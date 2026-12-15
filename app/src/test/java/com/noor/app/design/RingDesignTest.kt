@@ -89,11 +89,11 @@ class RingDesignTest {
             loop = true, maxSeconds = 600, snoozeMinutes = if (snooze) 10 else 0), ar, dubai, sky(sun))
     }
 
-    private fun prayer(p: Prayer, ar: Boolean, time: String, sun: Pair<Double, Boolean>, sound: String?, day: Int = 4, parted: Boolean = false, friday: Boolean = false): RingUi {
+    private fun prayer(p: Prayer, ar: Boolean, time: String, sun: Pair<Double, Boolean>, sound: String?, day: Int = 4, friday: Boolean = false): RingUi {
         val name = if (friday) (if (ar) "الجمعة" else "Jumu’ah") else if (ar) p.ar else p.en
         val title = if (p == Prayer.SHURUQ) (if (ar) "الشروق · انتهى وقت الفجر" else "Shuruq · Fajr time has ended") else if (ar) "حان وقت صلاة $name" else "Time for $name"
         // (Every voice named here is one of the library's Adhans; Shuruq's is an alert sound.)
-        return ringUi(Playing(title, "$time · ${if (ar) "دبي" else "Dubai"}", at(if (friday) 6 else day, 12, 0), prayer = p), ar, dubai, sky(sun), sound, parted, adhan = sound != null)
+        return ringUi(Playing(title, "$time · ${if (ar) "دبي" else "Dubai"}", at(if (friday) 6 else day, 12, 0), prayer = p), ar, dubai, sky(sun), sound, adhan = sound != null)
     }
 
     private fun set(u: RingUi, time: Pair<String, String?>, p: Float = -1f, left: String? = null, ph: RingPhase = RingPhase.RINGING, lvl: Float = 1f, snoozed: Pair<String, String?>? = null) {
@@ -179,7 +179,7 @@ class RingDesignTest {
             set(prayer(Prayer.MAGHRIB, ar, "5:40 $pm", sunset, makkah), "5:40" to pm, 0.12f, "2:56"); shot("adhan_maghrib_$tag")
             set(prayer(Prayer.ISHA, ar, "6:55 $pm", ishaSun, makkah), "6:55" to pm, 0.86f, "0:28"); shot("adhan_isha_$tag")
             // Ended: what it was, and Done.
-            set(prayer(Prayer.FAJR, ar, "5:12 $am", fajrSun, makkah, parted = true), "5:16" to am, 1f, null, RingPhase.ENDED); shot("ended_fajr_$tag")
+            set(prayer(Prayer.FAJR, ar, "5:12 $am", fajrSun, makkah), "5:16" to am, 1f, null, RingPhase.ENDED); shot("ended_fajr_$tag")
             // Snoozed.
             set(alarm(ar), "4:47" to am, ph = RingPhase.SNOOZED, snoozed = "4:57" to am); shot("snoozed_$tag")
             // (0.33 review) Shuruq's alert sound played to its end: "Sound finished", not "Adhan".
@@ -189,7 +189,7 @@ class RingDesignTest {
         h.arabic = false
         set(prayer(Prayer.ASR, false, "3:14 PM", asrSun, "Madinah"), "3:14" to "PM", 0.5f, "1:44"); shot("adhan_asr_en")
         set(prayer(Prayer.DHUHR, false, "12:05 PM", noon, "Makkah", friday = true), "12:05" to "PM", 0.05f, "3:10"); shot("jumuah_en")
-        set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah", parted = true), "5:42" to "PM", 0.7f, "0:58"); shot("adhan_maghrib_clock_moved_on_en")
+        set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah"), "5:42" to "PM", 0.7f, "0:58"); shot("adhan_maghrib_clock_moved_on_en")
         set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, null), "5:40" to "PM"); shot("adhan_before_the_sound_en")
         set(alarm(false, snooze = false), "4:47" to "AM"); shot("alarm_no_snooze_en")
         set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM"); shot("alarm_named_en")
@@ -214,9 +214,9 @@ class RingDesignTest {
             h.arabic = true
             set(alarm(true), "4:47" to "ص"); shot("alarm_text_${tag}_ar")
             h.arabic = false
-            set(prayer(Prayer.FAJR, false, "5:12 AM", fajrSun, "Makkah", parted = true), "5:14" to "AM", 0.5f, "1:40"); shot("adhan_text_${tag}_en")
+            set(prayer(Prayer.FAJR, false, "5:12 AM", fajrSun, "Makkah"), "5:14" to "AM", 0.5f, "1:40"); shot("adhan_text_${tag}_en")
             h.arabic = true
-            set(prayer(Prayer.FAJR, true, "5:12 ص", fajrSun, "مكة المكرمة", parted = true), "5:14" to "ص", 0.5f, "1:40"); shot("adhan_text_${tag}_ar")
+            set(prayer(Prayer.FAJR, true, "5:12 ص", fajrSun, "مكة المكرمة"), "5:14" to "ص", 0.5f, "1:40"); shot("adhan_text_${tag}_ar")
             h.arabic = false
         }
         h.fontScale = 1f
@@ -231,7 +231,7 @@ class RingDesignTest {
                 set(prayer(Prayer.MAGHRIB, ar, if (ar) "5:40 م" else "5:40 PM", sunset, if (ar) "مكة المكرمة" else "Makkah"), "5:40" to if (ar) "م" else "PM", 0.45f, "1:50"); shot("${tag}_adhan_$l")
             }
             h.arabic = false
-            set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah", parted = true), "5:44" to "PM", 1f, null, RingPhase.ENDED); shot("${tag}_ended_en")
+            set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah"), "5:44" to "PM", 1f, null, RingPhase.ENDED); shot("${tag}_ended_en")
             set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("${tag}_snoozed_en")
             h.arabic = true
             set(alarm(true), "4:47" to "ص", ph = RingPhase.SNOOZED, snoozed = "4:57" to "ص"); shot("${tag}_snoozed_ar")
@@ -239,10 +239,10 @@ class RingDesignTest {
             if (tag == "small" || tag == "landscape") {
                 h.fontScale = 2f
                 set(alarm(false, label = "Wake the children for suhoor"), "4:47" to "AM"); shot("${tag}_alarm_text_200_en")
-                set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah", parted = true), "5:42" to "PM", 0.45f, "1:50"); shot("${tag}_adhan_text_200_en")
+                set(prayer(Prayer.MAGHRIB, false, "5:40 PM", sunset, "Makkah"), "5:42" to "PM", 0.45f, "1:50"); shot("${tag}_adhan_text_200_en")
                 set(alarm(false), "4:47" to "AM"); shot("${tag}_alarm_plain_text_200_en")
                 h.arabic = true
-                set(prayer(Prayer.MAGHRIB, true, "5:40 م", sunset, "مكة المكرمة", parted = true), "5:42" to "م", 0.45f, "1:50"); shot("${tag}_adhan_text_200_ar")
+                set(prayer(Prayer.MAGHRIB, true, "5:40 م", sunset, "مكة المكرمة"), "5:42" to "م", 0.45f, "1:50"); shot("${tag}_adhan_text_200_ar")
                 h.arabic = false
                 set(alarm(false, snooze = false), "4:47" to "AM"); shot("${tag}_alarm_no_snooze_text_200_en")
                 set(alarm(false), "4:47" to "AM", ph = RingPhase.SNOOZED, snoozed = "4:57" to "AM"); shot("${tag}_snoozed_text_200_en")
@@ -292,7 +292,7 @@ class RingDesignTest {
         h.sheet("motion_leaving", listOf(0L, 80L, 160L, 260L).map { step -> h.advance(if (step == 0L) 16 else 90); shot("motion_leaving_%04d".format(step), settle = false) })
         // The sound's end: the controls give way to Done.
         set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah"), "5:15" to "AM", 0.99f, "0:01"); h.advance(600)
-        set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah", parted = true), "5:16" to "AM", 1f, null, RingPhase.ENDED)
+        set(prayer(Prayer.FAJR, false, "5:12 AM", -14.0 to false, "Makkah"), "5:16" to "AM", 1f, null, RingPhase.ENDED)
         h.sheet("motion_ending", listOf(0L, 100L, 200L, 450L).map { step -> h.advance(if (step == 0L) 16 else 120); shot("motion_ending_%04d".format(step), settle = false) })
         // (0.33 review) Snoozing: Snooze goes, "Snoozed until" comes over the time it rings again, Stop stays (its gold goes out).
         set(alarm(false), "4:47" to "AM"); h.advance(600)

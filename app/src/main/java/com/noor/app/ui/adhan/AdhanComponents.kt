@@ -387,14 +387,14 @@ internal fun String.together(): String = replace(' ', NBSP)
  * editor's line under its time). Read out by TalkBack as one text, without the dots.
  */
 @Composable
-fun FactsLine(facts: List<String>, style: TextStyle, color: Color, modifier: Modifier = Modifier, center: Boolean = false) {
+fun FactsLine(facts: List<String>, style: TextStyle, color: Color, modifier: Modifier = Modifier, center: Boolean = false, separator: String = " · ") {
     val parts = facts.filter { it.isNotBlank() }
     if (parts.isEmpty()) return
     val align = if (center) TextAlign.Center else TextAlign.Start
     androidx.compose.ui.layout.Layout(
         content = {
             parts.forEach { Text(it, style = style, color = color, textAlign = align) }
-            repeat(parts.size - 1) { Text(" · ", style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { }) }
+            repeat(parts.size - 1) { Text(separator, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { }) }
         },
         modifier = modifier.semantics(mergeDescendants = true) { },
     ) { measurables, cs ->
