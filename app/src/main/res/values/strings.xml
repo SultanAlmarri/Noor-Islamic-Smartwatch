@@ -396,7 +396,7 @@
     <string name="sky_graphics_title">Graphics</string>
     <string name="sky_graphics_auto">Automatic</string>
     <string name="sky_graphics_auto_short">Auto</string>
-    <string name="sky_graphics_auto_now">Chose %1$s for this phone.</string>
+    <string name="sky_graphics_auto_now">Using %1$s on this phone.</string>
     <string name="sky_graphics_high">High</string>
     <string name="sky_graphics_high_desc">The most realistic sky.</string>
     <string name="sky_graphics_medium">Medium</string>
