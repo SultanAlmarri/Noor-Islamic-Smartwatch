@@ -206,7 +206,8 @@ fun rememberWxPlaces(on: Boolean, open: Boolean, place: ResolvedPlace, settings:
                     runCatching { store.refresh(sp) }
                     waiting.value = waiting.value - sp.id
                     runCatching { store.refreshConfidence(sp.id, sp.point, sp.zone()) }
-                    delay(10 * 60_000L)
+                    // (12 Dec 2026) Sooner when Open-Meteo's refusal ends sooner.
+                    delay(store.repository(sp).nextAskInMs(10 * 60_000L))
                 }
                 else -> while (true) {
                     runCatching { store.refreshConfidence(PlaceForecasts.PRAYER, place.point, place.zone) }
@@ -235,6 +236,13 @@ fun rememberWxPlaces(on: Boolean, open: Boolean, place: ResolvedPlace, settings:
     val placeState = rememberUpdatedState(place)
     val adjustState = rememberUpdatedState(settings.hijriAdjust)
     return remember(pager, store) { WxPlaces(pager, pagesState, readingsState, confidences, waiting, store, placeState, adjustState) }
+}
+
+/** (12 Dec 2026) Whether Open-Meteo is refusing the forecast's requests now (too many from this network): the weather says it is busy. */
+@Composable
+private fun wxBusyNow(): Boolean {
+    val until by com.noor.app.weather.ForecastGate.of(LocalContext.current).until.collectAsState()
+    return until > System.currentTimeMillis()
 }
 
 /** Today's and tomorrow's prayers (and Shuruq) at an added place, exactly as Minhad would give them there; empty if they cannot be worked out. */
@@ -266,7 +274,7 @@ fun PlacesHero(w: WxPlaces?, units: WxUnits, at: Instant, away: Boolean, onNow: 
                 else {
                     val r = w.reading(k)
                     if (r != null) WeatherHero(r, units, at, away, onNow)
-                    else Text(stringResource(if (w.waiting(k)) R.string.wx_waiting else R.string.wx_offline), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Sky.OnSky)
+                    else Text(stringResource(if (wxBusyNow()) R.string.wx_busy else if (w.waiting(k)) R.string.wx_waiting else R.string.wx_offline), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Sky.OnSky)
                 }
             }
         }
@@ -447,7 +455,7 @@ private fun ExtraPage(w: WxPlaces, p: SavedPlace, page: Int, units: WxUnits, at:
     if (r == null) {
         Card(padding = 18.dp) {
             Text(name, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold), color = Value)
-            Text(stringResource(if (w.waiting(page)) R.string.wx_pl_fetching else R.string.wx_pl_none_yet), style = TextStyle(fontSize = 14.5.sp, lineHeight = 20.sp), color = Label, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(if (wxBusyNow()) R.string.wx_busy else if (w.waiting(page)) R.string.wx_pl_fetching else R.string.wx_pl_none_yet), style = TextStyle(fontSize = 14.5.sp, lineHeight = 20.sp), color = Label, modifier = Modifier.padding(top = 4.dp))
         }
         return
     }

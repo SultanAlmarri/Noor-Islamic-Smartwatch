@@ -1129,6 +1129,7 @@
     <string name="wx_stale">ليس محدَّثًا: تعذّر جلب طقس أحدث.</string>
     <string name="wx_waiting">يجري جلب الطقس…</string>
     <string name="wx_offline">تعذّر جلب الطقس. سيُعاد المحاولة عند الاتصال بالإنترنت.</string>
+    <string name="wx_busy">خدمة الطقس مشغولة الآن. ستُعاد المحاولة بعد قليل.</string>
     <string name="wx_dir_n">من الشمال</string>
     <string name="wx_dir_ne">من الشمال الشرقي</string>
     <string name="wx_dir_e">من الشرق</string>

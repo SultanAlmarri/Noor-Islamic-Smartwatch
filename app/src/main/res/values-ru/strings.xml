@@ -1211,6 +1211,7 @@
     <string name="wx_stale">Данные устарели: не удалось получить более свежую погоду.</string>
     <string name="wx_waiting">Загрузка погоды…</string>
     <string name="wx_offline">Не удалось получить погоду. Попытка повторится, когда появится интернет.</string>
+    <string name="wx_busy">Сервис погоды сейчас занят. Скоро будет новая попытка.</string>
     <string name="wx_dir_n">север</string>
     <string name="wx_dir_ne">северо-восток</string>
     <string name="wx_dir_e">восток</string>
