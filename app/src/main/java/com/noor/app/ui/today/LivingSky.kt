@@ -722,12 +722,18 @@ internal fun LivingSky(
         }
         // (The blur behind the weather's cards follows the finger: every frame counts while it changes, and a moment more.)
         val blurSeen = remember { floatArrayOf(0f, 0f) }
+        // (Polish hunt, 15 December 2026) The page's panel follows the weather opening and closing at every frame too.
+        // Until now nothing made the renderer draw while it moved: the prayers' light page stood still over the bottom
+        // of the weather for a third of a second, a hard band, then vanished at a stroke (seen on the emulator).
+        val panelSeen = remember { floatArrayOf(Float.NaN, 0f) }
         val frame: () -> com.noor.app.sky.RealSkyFrame? = {
             val v = skyView; val l = look
             val blur = real.weatherBlur().coerceIn(0f, 1f)
+            val open = real.weatherOpen().coerceIn(0f, 1f)
             val nowMs = android.os.SystemClock.uptimeMillis().toFloat()
             if (kotlin.math.abs(blur - blurSeen[0]) > 0.0005f) { blurSeen[0] = blur; blurSeen[1] = nowMs }
-            val blurring = nowMs - blurSeen[1] < 300f
+            if (panelMoved(panelSeen[0], open)) { panelSeen[0] = open; panelSeen[1] = nowMs }
+            val blurring = nowMs - blurSeen[1] < 300f || nowMs - panelSeen[1] < 300f
             if (v == null || l == null || real.w <= 0f) null else {
                 val o = opening()
                 com.noor.app.sky.RealSkyFrame.of(
@@ -1179,6 +1185,12 @@ private const val TAIL_STEP = 22.0 / (24 * 60)
  * (16') plus refraction, scaled so that at the standard sunrise and sunset elevation (−50') the edge is exactly on the
  * horizon, and fading out between there and 4° below, where nothing is seen.
  */
+/**
+ * (Polish hunt, 15 December 2026) Whether the weather's opening has moved since the real sky last saw it at [seen] (NaN:
+ * never seen): while it moves the page's panel in the picture moves with it, so every frame must be drawn.
+ */
+internal fun panelMoved(seen: Float, open: Float): Boolean = seen.isNaN() || kotlin.math.abs(open - seen) > 0.0005f
+
 /**
  * (0.20; 0.23) How much the land hides the Sun's disc (0 seen .. 1 hidden): the Sun at [sunY] (px, its centre), the land's
  * top at its x [landTop], the disc's radius [disc], its true elevation [el]. The Sun itself is drawn behind the land at
