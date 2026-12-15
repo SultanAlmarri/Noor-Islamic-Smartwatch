@@ -196,9 +196,9 @@ class AdhanAlertActivity : AppCompatActivity() {
             // it, its clouds were the day's drawn weather and changed to the real weather's in front of the user.
             var weatherRead by remember { mutableStateOf(false) }
             LaunchedEffect(scene == null, s?.realWeather) {   // (once: a scene laid out again must not read it again and change its clouds)
-                if (s == null) return@LaunchedEffect
+                if (s == null || scene == null) return@LaunchedEffect   // (no scene: none is drawn, nothing to wait for)
                 if (scene != null && s?.realWeather == true) runCatching { kotlinx.coroutines.withTimeoutOrNull(WEATHER_WAIT_MS) { ringWeather(this@AdhanAlertActivity, scene) } }
-                android.util.Log.i("NoorRing", "Weather read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms"); weatherRead = true
+                android.util.Log.i("NoorRing", "Weather read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms (real weather ${s?.realWeather})"); weatherRead = true
             }
             val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
             val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
