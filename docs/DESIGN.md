@@ -446,9 +446,18 @@ brightest cloud are (`SceneLayout.words`, given by RingScreen through `LocalRing
 behind them (`final.frag` `wordsShade`, limit 0.68; the medium sky's clouds `SetClouds.WORDS_CAP` 0.55, eased once
 the set and its deck are whole): across the whole width and fading over more than the words' own height above and
 below, so it reads as the light of the sky rather than an oval. The Sun's disc is kept, its glare only close round it.
+(16 December 2026) The ringing screen waits for its scene up to `HOLD_MS` (5 s) out of sight; on a busy phone it is
+shown first, on its own sky of the moment, and the scene comes in over it when whole (`RingScenery`): a fade of about
+1 s by the frame clock, never more than 1/12 a frame. Until then it was a 900 ms animation, which on an emulator whose
+renderer was busy with the scene's first pictures (animations on, scale 1) went by in one frame: a cut. The words and
+the buttons stand as they are throughout.
 By day (not in the glow of sunrise and sunset) the veil decks over the window's top (`deckAt`, and the medium sky's
 port) thin with height as a sheet of cloud does (the path through it is shorter the higher it is seen): carried up
 unchanged from 22 or 30 degrees, they made the ringing screen's upper sky one milky white at Asr.
+In the glow of sunrise and sunset the medium sky's deck (`SetClouds.deck`) is lit in linear light, as the real sky's
+is before its tone map, its colour kept where a channel would pass white, and is an even sheet (its thickness varies
+only a little): lit on display values it clipped, and where its noise ran thick it stood as two nearly white pink
+blobs at the top corners of the small home screen (16 December 2026).
 
 **The glass.** Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
 its brightest part asks (never brighter than 0.24 where white text stands), so the land's forms and texture show

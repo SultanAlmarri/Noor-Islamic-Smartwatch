@@ -536,8 +536,10 @@ internal object SetClouds {
                         }
                         if (glow > 0) {
                             // The glow of sunrise and sunset, rose where the veil is thick and lilac where it is thin.
-                            val up = 1 + 0.22 * smooth(40.0, 54.0, e)
-                            val g = DoubleArray(3) { c[it] / (0.80 + 0.55 * n) * (0.92 + 0.60 * n) * up }
+                            // (16 December 2026, the coordinator: at dawn two hot spots at the top, one nearly white.) Worked
+                            // in light, as scene.frag's is, and no brighter than the cloud it is read from: on the display's
+                            // values the shader's 1.2 to 1.7 times (its light is tone mapped after) ran them into white.
+                            val g = DoubleArray(3) { linearFast(c[it] / (0.80 + 0.55 * n)) * (0.95 + 0.10 * n) }
                             val gl0 = luma(g)
                             for (q in 0..2) g[q] = max(gl0 + (g[q] - gl0) * 1.18, 0.0)
                             val gl = luma(g)
@@ -548,7 +550,13 @@ internal object SetClouds {
                                 lilac + (rose - lilac) * smooth(0.35, 0.65, n)
                             }
                             val tl = max(luma(tint), 1e-5)
-                            for (q in 0..2) c[q] += (tint[q] * (gl / tl) - c[q]) * glow
+                            // (Its hue kept where a part would pass white.)
+                            val k = gl / tl * min(1.0, 0.92 / max(tint.max() * gl / tl, 1e-5))
+                            for (q in 0..2) c[q] += (srgbFast(tint[q] * k) - c[q]) * glow
+                            // (And an even sheet, thicker and thinner only a little: where the noise ran thick the deck stood
+                            // as a lit blob on the dark top of the sky. Its light still comes from the sky under it, column
+                            // by column, so it is brightest towards the Sun.)
+                            da += (cov * (0.35 + 0.30 * smooth(0.2, 0.8, n)) - da) * glow
                         }
                     }
                     // Round the Sun the lower clouds stand apart when the weather lets it through, as under the top.
