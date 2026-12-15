@@ -172,8 +172,15 @@ internal object RingDuaText {
         return Parts(text.substring(0, a).trim(), text.substring(a, b).trim(), text.substring(b, c).trim(), text.substring(c).trim())
     }
 
-    /** The same words, each hyphen one that never breaks a line (U+2011): "hadhihi-dda`watit-tammah" stays whole. */
-    fun unbroken(s: String): String = s.replace('-', '‑')
+    /**
+     * The same words, no line broken after a hyphen: "hadhihi-dda`watit-tammah" stays whole. The source's own hyphen
+     * stays, held to the next letter by a word joiner (U+2060, unseen). (Until 15 December 2026 it was swapped for the
+     * non-breaking hyphen U+2011, which the card's font has no glyph for: on the phone every hyphen came out as a low
+     * stroke, "hadhihi_dda`watit_tammah".)
+     */
+    fun unbroken(s: String): String = s.replace("-", "-$WORD_JOINER")
+
+    const val WORD_JOINER = '⁠'
 }
 
 /**

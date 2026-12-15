@@ -131,7 +131,11 @@ class TestHookReceiver : BroadcastReceiver() {
                         // As Settings does it: the app's own language for its screens (per-app language).
                         val tags = when (intent.getStringExtra("lang")) { "ar" -> "ar"; "en" -> "en"; else -> "" }
                         kotlinx.coroutines.withContext(Dispatchers.Main) {
-                            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(tags))
+                            // (Android 13+: straight to the system. AppCompat finds the system's LocaleManager through an
+                            // open activity, and from this receiver, with none open, its call did nothing.)
+                            if (android.os.Build.VERSION.SDK_INT >= 33) app.getSystemService(android.app.LocaleManager::class.java)
+                                ?.applicationLocales = android.os.LocaleList.forLanguageTags(tags)
+                            else androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags(tags))
                         }
                         com.noor.app.notify.StatusNotification.refresh(app)
                         Log.i(TAG, "LANG done ${intent.getStringExtra("lang")} ${intent.getStringExtra("numerals")}")
@@ -163,7 +167,9 @@ class TestHookReceiver : BroadcastReceiver() {
                     }
                     // (0.37) One of the user's alarms, tried as the alarm editor's "Try it" does (the same receiver, player and
                     // ringing screen), without saving it: [minutes] before (or with `after`, after) [prayer], Snooze [snooze].
-                    "com.noor.smartwatch.debug.ALARM" -> {
+                    // (Named apart from ALARM above, which saves an alarm in the settings: under one name the first
+                    // branch took both, and this one never rang.)
+                    "com.noor.smartwatch.debug.ALARM_RING" -> {
                         val alarm = com.noor.prayer.alerts.PrayerAlarm(com.noor.prayer.alerts.PrayerAlarm.MAX,
                             intent.getStringExtra("prayer")?.let { n -> Prayer.entries.firstOrNull { it.name == n } } ?: Prayer.FAJR,
                             intent.getIntExtra("minutes", 25), intent.getBooleanExtra("after", false),

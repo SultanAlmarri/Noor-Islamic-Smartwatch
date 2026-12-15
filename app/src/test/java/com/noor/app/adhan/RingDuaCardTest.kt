@@ -97,8 +97,14 @@ class RingDuaCardTest {
         rule.onNodeWithTag("ring_dua_said", useUnmergedTree = true).assert(hasText("Allah's Messenger (ﷺ) said, \"Whoever after listening to the Adhan says,"))
         rule.onNodeWithTag("ring_dua_latin", useUnmergedTree = true).assertIsDisplayed()
             .assert(hasText(RingDuaText.unbroken("'" + DuaEvidence.adhanDuaLatin + "'")))
-        assertTrue("no hyphen in it can break a line", RingDuaText.unbroken(DuaEvidence.adhanDuaLatin).none { it == '-' })
-        assertEquals("only the hyphens are shown otherwise", DuaEvidence.adhanDuaLatin, RingDuaText.unbroken(DuaEvidence.adhanDuaLatin).replace('‑', '-'))
+        val held = RingDuaText.unbroken(DuaEvidence.adhanDuaLatin)
+        assertTrue("the source has hyphens to hold", DuaEvidence.adhanDuaLatin.count { it == '-' } >= 3)
+        assertTrue("no hyphen in it can break a line: each is held to the next letter by a word joiner",
+            held.indices.filter { held[it] == '-' }.all { held.getOrNull(it + 1) == RingDuaText.WORD_JOINER })
+        // (The visible characters are the source's own, its hyphens U+002D: the card's font has no glyph for the
+        // non-breaking hyphen U+2011, which showed on the phone as a low stroke.)
+        assertTrue("no character the font may lack", held.none { it == '‑' })
+        assertEquals("what shows is the source, letter for letter", DuaEvidence.adhanDuaLatin, held.replace(RingDuaText.WORD_JOINER.toString(), ""))
         rule.onNodeWithTag("ring_dua_meaning", useUnmergedTree = true).assert(hasText("[" + DuaEvidence.adhanDuaMeaning + "],"))
         rule.onNodeWithTag("ring_dua_tail", useUnmergedTree = true).assert(hasText("then my intercession for him will be allowed on the Day of Resurrection\"."))
         rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("Sahih al-Bukhari 614"))
