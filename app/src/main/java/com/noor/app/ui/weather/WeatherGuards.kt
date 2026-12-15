@@ -16,6 +16,9 @@ import kotlin.math.roundToInt
  *   date when the forecast is more than six hours old ([WeatherReading.stale]).
  */
 internal fun pct(f: Formatter, v: Float, unit: String = ""): String = if (v.isNaN()) "–" else f.number(v.roundToInt()) + unit
+/** (Polish hunt, 16 December 2026) A share as the language writes it ([Formatter.percent]): "٣٪" in Arabic, "50 %" in
+ *  German, "%50" in Turkish; the weather added a bare "%" ("%٠" in Arabic). */
+internal fun share(f: Formatter, v: Float): String = if (v.isNaN()) "–" else f.percent(v.roundToInt())
 
 @Composable
 internal fun updatedLine(r: WeatherReading, units: WxUnits): String {

@@ -123,9 +123,9 @@ internal fun specOf(d: Detail, r: WeatherReading, units: WxUnits, point: GeoPoin
             Detail.UV -> Spec(listOf(Ser({ h.at(h.uv, it) }, Look.UV)), whole, null, hourly, lo = 0f, hi = { maxOf(8f, it + 1f) })
             Detail.WIND -> Spec(listOf(Ser({ sU(h.at(h.wind, it)) }, Look.WHITE), Ser({ sU(h.at(h.gusts, it)) }, Look.SOFT, dashed = true, name = gusts)),
                 whole, kmh, hourly, lo = 0f, minSpan = 10f)
-            Detail.HUMIDITY -> Spec(listOf(Ser({ h.at(h.humidity, it) }, Look.CYAN)), whole, "%", hourly, lo = 0f, hi = { 100f })
-            Detail.RAIN -> Spec(listOf(Ser({ h.rainChance.getOrElse(h.hourOf(it)) { Float.NaN } }, Look.RAIN_BARS)), whole, "%", hourly, lo = 0f, hi = { 100f })
-            Detail.SUNSHINE, Detail.CLOUDS -> Spec(listOf(Ser({ r.coverAt(it) }, Look.CLOUD)), whole, "%", hourly, lo = 0f, hi = { 100f })
+            Detail.HUMIDITY -> Spec(listOf(Ser({ h.at(h.humidity, it) }, Look.CYAN)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
+            Detail.RAIN -> Spec(listOf(Ser({ h.rainChance.getOrElse(h.hourOf(it)) { Float.NaN } }, Look.RAIN_BARS)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
+            Detail.SUNSHINE, Detail.CLOUDS -> Spec(listOf(Ser({ r.coverAt(it) }, Look.CLOUD)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
             Detail.VISIBILITY -> Spec(listOf(Ser({ h.at(h.visibility, it) / 1000f * (if (units.fahrenheit) 0.621371f else 1f) }, Look.WHITE)),
                 { f.decimal(String.format(java.util.Locale.ROOT, if (it < 10) "%.1f" else "%.0f", it)) }, distUnit, hourly, lo = 0f, hi = { maxOf(it, 20f) })
             Detail.PRESSURE -> Spec(listOf(Ser({ h.at(h.pressure, it) }, Look.WHITE)), whole, hpa, hourly, minSpan = 6f)
@@ -308,7 +308,7 @@ internal fun Hero(top: String, value: String, unit: String?, second: String?, ca
         Row(Modifier.padding(top = 8.dp)) {
             val big = if (value.length > 6) 44.sp else 58.sp
             Text(value, style = TextStyle(fontFamily = Plex, fontSize = big, fontWeight = FontWeight.Light).merge(Tabular), color = Value, maxLines = 1, modifier = Modifier.digitsOnly(big).alignByBaseline())
-            if (unit != null) Text(if (unit == "%") unit else " $unit", style = TextStyle(fontFamily = Plex, fontSize = 22.sp, fontWeight = FontWeight.Normal), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.digitsOnly(22.sp).alignByBaseline())
+            if (unit != null) Text(if (unit == "%" || unit == "٪") unit else " $unit", style = TextStyle(fontFamily = Plex, fontSize = 22.sp, fontWeight = FontWeight.Normal), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.digitsOnly(22.sp).alignByBaseline())
             if (second != null) Text("  $second", style = TextStyle(fontFamily = Plex, fontSize = 30.sp, fontWeight = FontWeight.Light).merge(Tabular), color = Label, maxLines = 1, modifier = Modifier.digitsOnly(30.sp).alignByBaseline())
         }
         Text(caption, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, maxLines = 2, modifier = Modifier.padding(top = 10.dp))
@@ -383,7 +383,7 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             Moment.NOW -> stringResource(R.string.wx_now)
             Moment.FUTURE -> stringResource(R.string.wx_at_forecast, time)
         }
-        Hero(top, if (v.isNaN()) "–" else sp.num(v), if (v.isNaN()) null else sp.unit, null, (listOf(measure) + extra).joinToString(" · "))
+        Hero(top, if (v.isNaN()) "–" else sp.num(v), if (v.isNaN()) null else sp.shownUnit, null, (listOf(measure) + extra).joinToString(" · "))
         return
     }
     val nowT = r.now.epochSecond
@@ -406,7 +406,7 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     }
     val v0 = if (isToday && sp.covered(nowT)) sp.series[0].v(nowT) else Float.NaN
     if (!v0.isNaN()) {
-        Hero(stringResource(R.string.wx_now), sp.num(v0), sp.unit, null, measure + " · " + nowWord(d, r, units))
+        Hero(stringResource(R.string.wx_now), sp.num(v0), sp.shownUnit, null, measure + " · " + nowWord(d, r, units))
         return
     }
     // Another day: its own figure.
@@ -417,10 +417,10 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
         d == Detail.FEELS && pts.size >= 20 -> Hero(top, sp.num(pts.max()), null, sp.num(pts.min()), measure)
         d == Detail.UV && j >= 0 && !dl.uvMax[j].isNaN() -> Hero(top, f.number(dl.uvMax[j].roundToInt()), null, null, stringResource(R.string.wx_d_high) + " · " + stringResource(UV_WORDS[uvBand(dl.uvMax[j])]))
         d == Detail.WIND && j >= 0 -> Hero(top, units.speed(dl.windMax[j]), stringResource(speedUnit(units)), null, stringResource(R.string.wx_d_high) + " · " + stringResource(BFT[beaufort(dl.windMax[j])]))
-        d == Detail.RAIN && j >= 0 -> Hero(top, f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }), "%",
+        d == Detail.RAIN && j >= 0 -> Hero(top, f.number(dl.rainChance[j].let { if (it.isNaN()) 0 else it.roundToInt() }), f.percentSign,
             stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, dl.rain[j])), measure)
         d == Detail.AIR && pts.size >= 20 -> Hero(top, sp.num(pts.max()), null, null, stringResource(R.string.wx_d_high) + " · " + stringResource(AQI_WORDS[aqiBand(pts.max())]))
-        pts.size >= 20 -> Hero(top, sp.num(pts.average().toFloat()), sp.unit, null, stringResource(R.string.wx_d_avg_day) + (if (d == Detail.CLOUDS) " · " + stringResource(cloudWord(pts.average().toFloat())) else ""))
+        pts.size >= 20 -> Hero(top, sp.num(pts.average().toFloat()), sp.shownUnit, null, stringResource(R.string.wx_d_avg_day) + (if (d == Detail.CLOUDS) " · " + stringResource(cloudWord(pts.average().toFloat())) else ""))
         j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(WeatherReading.codeKind(dl.code[j]), false))
         else -> Hero(top, "–", null, null, measure)
     }
@@ -750,11 +750,12 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
     class Row_(val date: LocalDate, val lo: Float, val hi: Float, val a: String, val b: String, val c: String = "")
     val rows = days.mapNotNull { dd ->
         val j = dl.indexOf(dd); if (j < 0) return@mapNotNull null
-        fun fromHours(suffix: String = ""): Row_? {
+        fun fromHours(share: Boolean = false): Row_? {
             val s = dd.atStartOfDay(zone).toEpochSecond()
             val v = (0..23).map { s + it * 3600L }.filter { sp.covered(it) }.map { sp.series[0].v(it) }.filter { !it.isNaN() }
             if (v.size < 20) return null
-            return Row_(dd, v.min(), v.max(), sp.num(v.min()) + suffix, sp.num(v.max()) + suffix)
+            fun w(x: Float) = if (share) f.percentText(sp.num(x)) else sp.num(x)
+            return Row_(dd, v.min(), v.max(), w(v.min()), w(v.max()))
         }
         when (d) {
             Detail.TEMP -> Row_(dd, if (dl.low[j].isNaN() || dl.high[j].isNaN()) Float.NaN else units.t(dl.low[j]).toFloat(), units.t(dl.high[j]).toFloat(), units.temp(dl.low[j]), units.temp(dl.high[j]))
@@ -774,7 +775,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                     ch?.let { (if (it >= 0) "+" else "−") + stringResource(R.string.wx_d_sec, f.number(abs(it).toInt())) } ?: "")
             }
             // (A share of the sky or of the air: the % beside each figure, so a row is not read as degrees.)
-            Detail.CLOUDS, Detail.HUMIDITY -> fromHours("%")
+            Detail.CLOUDS, Detail.HUMIDITY -> fromHours(share = true)
             else -> fromHours()
         }
     }

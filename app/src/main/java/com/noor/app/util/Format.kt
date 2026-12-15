@@ -191,7 +191,13 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
 
     /** (Bug hunt, 10 December 2026) [n] percent in the language's own form: "٪" in Arabic, "50 %" with a fixed space in
      *  German, French and Russian (core_percent); before, a bare "%" was added at about two dozen places. */
-    fun percent(n: Int): String = other?.percent(number(n)) ?: (number(n) + (if (arabic) "٪" else "%"))
+    fun percent(n: Int): String = percentText(number(n))
+    /** [number] (already written in the app's digits, perhaps with a decimal) as a percent, as [percent]. */
+    fun percentText(number: String): String = other?.percent(number) ?: (number + percentSign)
+    /** (Polish hunt, 16 December 2026) The sign alone, where a large figure and a smaller sign are set apart: Arabic's
+     *  own "٪" (the weather wrote "%٠" for 0 % in Arabic). It follows the figure, so on a right-to-left line it stands
+     *  on the figure's left, as Arabic writes "٥٠٪". */
+    val percentSign: String get() = if (arabic) "٪" else "%"
 
     /** Signed degrees: "+83.49°" / "−43.09°". */
     fun signedDegrees(d: Double): String = LRM + (if (d > 0) "+" else if (d < 0) "−" else "") + degrees(kotlin.math.abs(d))

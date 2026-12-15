@@ -523,12 +523,12 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
     val air = r.fc.air
     return buildList {
         add(stringResource(R.string.wx_feels_title) to units.temp(h.at(h.feelsLike, s)))
-        add(stringResource(R.string.wx_rain_chance) to pct(f, h.rainChance.getOrElse(idx) { 0f }, "%"))
+        add(stringResource(R.string.wx_rain_chance) to share(f, h.rainChance.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_gusts) to units.speed(h.at(h.gusts, s)) + " " + stringResource(speedUnit(units)))
-        add(stringResource(R.string.wx_humidity) to pct(f, h.at(h.humidity, s), "%"))
+        add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
         add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_clouds) to pct(f, h.cloud.getOrElse(idx) { 0f }, "%"))
+        add(stringResource(R.string.wx_clouds) to share(f, h.cloud.getOrElse(idx) { 0f }))
         if (air != null) add(stringResource(R.string.wx_air) to air.at(air.usAqi, s).let { if (it.isNaN()) "–" else f.number(it.roundToInt()) })
     }
 }
@@ -587,7 +587,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             GlyphIcon(Glyph.UMBRELLA, 10.dp, if (wet) RainBlue else Label)
                             Spacer(Modifier.width(2.dp))
-                            Text(pct(f, rc, "%"), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
+                            Text(share(f, rc), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
                         }
                         Spacer(Modifier.height(tempArea))
                     }
@@ -748,7 +748,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 Row(Modifier.width(46.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
                     GlyphIcon(Glyph.UMBRELLA, 11.dp, if (wet) RainBlue else Label)
                     Spacer(Modifier.width(3.dp))
-                    Text(pct(f, d.rainChance, "%"), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
+                    Text(share(f, d.rainChance), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
                 }
                 Box(Modifier.graphicsLayer { alpha = dim }) { WeatherSign(d.dayKind, false, 26.dp) }
                 Spacer(Modifier.width(8.dp))
@@ -917,7 +917,7 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
             androidx.compose.foundation.text.BasicText(value, style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Value).merge(Tabular),
                 maxLines = 1, modifier = Modifier.alignByBaseline(),
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 30.sp, stepSize = 1.sp))
-            if (unit != null) Text(" $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
+            if (unit != null) Text(if (unit == "%" || unit == "٪") unit else " $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
         }
         if (!note.isNullOrEmpty()) Text(note, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular),
             color = Label, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
@@ -1022,7 +1022,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val hum = r.humidity; val before = h.at(h.humidity, now - 86_400L)
             val cmp = if (hum.isNaN() || before.isNaN()) null else (hum - before).let { d -> when { abs(d) < 5f -> R.string.wx_cmp_same; d > 0 -> R.string.wx_cmp_higher; else -> R.string.wx_cmp_lower } }
             Tile(stringResource(R.string.wx_humidity), Glyph.DROP, if (cmp != null) stringResource(cmp) else stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[humBand(r.dewPoint)]),
-                pct(f, hum), "%", m, { onOpen(Detail.HUMIDITY) },
+                pct(f, hum), f.percentSign, m, { onOpen(Detail.HUMIDITY) },
                 accent = Color(0xFF5FD4F5), note = dayRange(h.humidity)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, f.percent(lo.roundToInt()), f.percent(hi.roundToInt())) },
                 fill = if (hum.isNaN()) null else {
                     // The water's surface is the next day's humidity, hour by hour, from now at the start.
@@ -1108,7 +1108,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 visual = if (frac.isNaN()) null else ({ SunRing(frac, Modifier.size(84.dp)) }))
             // (Round 13) Clouds: the sky covered as it is seen, in a word and a bar (the owner: "clouds don't get enough credit").
             val c = r.coverAt(now)
-            Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), "%", m, { onOpen(Detail.CLOUDS) },
+            Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), f.percentSign, m, { onOpen(Detail.CLOUDS) },
                 accent = Color(0xFFDCE4F0),
                 note = cloudTurn(r, c)?.let { (clearer, at) -> stringResource(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
                     ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),

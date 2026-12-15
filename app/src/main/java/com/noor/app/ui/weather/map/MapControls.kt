@@ -650,7 +650,7 @@ internal fun Legend(layer: MapLayer, units: WxUnits) {
         MapLayer.RAIN -> stringResource(if (units.fahrenheit) R.string.wx_map_unit_inh else R.string.wx_map_unit_mmh)
         MapLayer.TEMP -> leftToRight(if (units.fahrenheit) "°F" else "°C")
         MapLayer.WIND -> stringResource(if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh)
-        MapLayer.CLOUDS -> "%"
+        MapLayer.CLOUDS -> units.f.percentSign
         MapLayer.DUST -> stringResource(R.string.wx_map_unit_ug)
         MapLayer.AIR -> stringResource(R.string.wx_map_unit_aqi)
     }
