@@ -479,11 +479,11 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val measure = res.getString(measureOf(d))
     fun degDiff(c: Float) = f.withDegree(f.number(abs(units.t(c) - units.t(0f))))
     val out = mutableListOf<String>()
-    fun range() { if (full && mn != null && mx != null) out += res.getString(R.string.wx_sum_range, measure, sp.fmt(mn.second), at(mn.first), sp.fmt(mx.second), at(mx.first)) }
+    fun range(lo: String? = null, hi: String? = null) { if (full && mn != null && mx != null) out += res.getString(R.string.wx_sum_range, measure, lo ?: sp.fmt(mn.second), at(mn.first), hi ?: sp.fmt(mx.second), at(mx.first)) }
     val prayers = r.sunDay(day).prayers.filter { it.first.isPrayer }
     when (d) {
         Detail.TEMP -> {
-            if (full) range() else if (j >= 0) out += res.getString(R.string.wx_sum_hilo, units.temp(dl.high[j]), units.temp(dl.low[j]))
+            if (full) range(dayTemp(dl.low, j, units), dayTemp(dl.high, j, units)) else if (j >= 0) out += res.getString(R.string.wx_sum_hilo, units.temp(dl.high[j]), units.temp(dl.low[j]))
             // (10 December 2026, seen on the emulator: "a high of 24° at 12:00 AM. Warmest around Fajr", 5 h 31 min
             // later) Only where a prayer is near the warmest hour: within 75 minutes of it.
             val near = if (mx == null) null else prayerNear(prayers, mx.first)
@@ -631,6 +631,14 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     }
 }
 
+/**
+ * (Polish hunt, 16 December 2026, seen on the emulator) The temperature page said "Highest 26°" and "a high of 26°"
+ * right under the day bar's "19° – 27°", and the 15-day list and the home screen said 27° too: the warmest hour
+ * rounded to 26°, the day's own high (each model's warmest moment, blended) to 27°. The day's high and low are
+ * now the same figure everywhere; the hour beside them is still the hourly series' warmest and coolest hour.
+ */
+private fun dayTemp(v: FloatArray, j: Int, units: WxUnits): String? = v.getOrNull(j)?.takeIf { !it.isNaN() }?.let { units.temp(it) }
+
 /** The day's highest, lowest and average, or what adds up (the rain, the sunshine, the Sun's day), side by side in one card. */
 @Composable
 private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units: WxUnits, hours: List<Long>) {
@@ -683,7 +691,8 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
             val pts = hours.filter { sp.covered(it) }.map { it to sp.series[0].v(it) }.filter { !it.second.isNaN() }
             if (pts.isEmpty()) emptyList() else {
                 val mx = pts.maxBy { it.second }; val mn = pts.minBy { it.second }
-                listOf(Triple(stringResource(R.string.wx_d_high), sp.fmt(mx.second), at(mx.first)), Triple(stringResource(R.string.wx_d_low), sp.fmt(mn.second), at(mn.first)),
+                val hi = if (d == Detail.TEMP) dayTemp(dl.high, j, units) else null; val lo = if (d == Detail.TEMP) dayTemp(dl.low, j, units) else null
+                listOf(Triple(stringResource(R.string.wx_d_high), hi ?: sp.fmt(mx.second), at(mx.first)), Triple(stringResource(R.string.wx_d_low), lo ?: sp.fmt(mn.second), at(mn.first)),
                     Triple(stringResource(R.string.wx_d_avg), sp.fmt(pts.map { it.second }.average().toFloat()), ""))
             }
         }
