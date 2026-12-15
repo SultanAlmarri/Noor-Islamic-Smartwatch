@@ -630,7 +630,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         fun place(arabic: Boolean): String? {
             if (o.placeShown == PlaceMode.OFF) return null
             val (area, city) = WidgetRender.placeParts(r, arabic)
-            return if (area != null && city != null && o.placeShown == PlaceMode.FULL) area + (if (arabic) "، " else ", ") + city else area
+            return if (area != null && city != null && o.placeShown == PlaceMode.FULL) area + (if (arabic) "، " else if (arabic == r.f.arabic) r.f.listComma else ", ") + city else area
         }
         fun areaOnly(arabic: Boolean): String? = if (o.placeShown == PlaceMode.OFF) null else WidgetRender.placeParts(r, arabic).first
         // (The place alone at its size, as before 0.32; with the dates, at least 11 dp as shown.)
@@ -1295,8 +1295,11 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val year = f.digits(h.year.toString()) + (if (f.other != null) " " + f.era else if (f.arabic) " هـ" else " AH")
         // (0.34: capitals in the language's own rules, Turkish "İ"; none in a script without them.)
         val weekday = f.weekday(today).let { if (f.arabic) it else if (f.other != null) (if (f.lang.cased) it.uppercase(f.locale) else it) else it.uppercase() }
-        /** "1448 AH · 4 Nov" / "٤ نوفمبر ١٤٤٨ هـ". */
-        val sub = if (f.arabic) "${f.number(today.dayOfMonth)} ${f.monthName(today.month)} $year" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
+        /**
+         * "1448 AH · 4 Nov" / "١٤٤٨ هـ · ٤ نوفمبر". (Polish hunt, 15 December 2026) The Arabic was "٤ نوفمبر ١٤٤٨ هـ", read
+         * as one date, a Gregorian day and month in a Hijri year; now in the English order, the two apart.
+         */
+        val sub = if (f.arabic) "$year · ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
         val gregorian = "${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
         val next = WidgetRender.nextOccasion(today, r.s.hijriAdjust)
         val occasion = next?.let { e -> f.event(e.event) }
