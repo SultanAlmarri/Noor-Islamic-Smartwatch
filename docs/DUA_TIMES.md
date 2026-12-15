@@ -538,3 +538,8 @@ H1, H2: the two calls; L: lā ilāha illā-llāh; HAWL: the reply at both calls;
 
 `AdhanWordsTest` holds every meaning to its published text (the explanation's letter for letter), and each language to
 exactly the phrases above.
+
+On an Urdu screen the Adhan's words are as on an Arabic one (15 December 2026: Urdu readers read the Arabic script):
+never a Latin spelling. The phrase in Arabic, its Urdu meaning under it where one is published (the two calls),
+nothing where none is; the reply pane «کہیے» (`ring_say`, values-ur) with the reply in Arabic. `RingAdhanWordsUrduTest`
+checks that no Latin letter is anywhere in the words.

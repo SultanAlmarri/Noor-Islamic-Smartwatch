@@ -230,7 +230,7 @@ internal object AdhanWords {
 /**
  * (0.37, the owner approved the preview: "this level of quality") The phrase being said, over the sky: its Arabic,
  * large, in the light of the sky (on one line, smaller only if it must be); under it its meaning (in Arabic nothing: it is
- * the Arabic; where no published meaning is known, its Latin spelling); and once the muezzin has said it, a pane of glass
+ * the Arabic; where no published meaning is known, its Latin spelling, but never in Urdu, which reads the Arabic); and once the muezzin has said it, a pane of glass
  * with "Say" and the reply: its Latin spelling, bold, and its meaning (in Arabic, the Arabic reply). Each line keeps to
  * one line, drawn smaller only when it must be: a single word never goes onto a line of its own.
  * [position]: where the player is in the sound, ms (below 0: not known). [lang]: the screen's language.
@@ -239,6 +239,9 @@ internal object AdhanWords {
 internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: String, modifier: Modifier = Modifier) {
     val motion = LocalAmbientMotion.current
     val arabic = lang == "ar"
+    // (15 December 2026, the coordinator: Urdu readers read the Arabic script) Urdu as Arabic: no Latin spelling ever;
+    // under the Arabic, the Urdu meaning where one is published; the reply in Arabic, with its Urdu meaning if any.
+    val urdu = lang == "ur"
     // (A few times a second: only which phrase, and whether it has been said, change what is drawn.)
     val now by produceState(-1 to false, phrases) {
         while (true) {
@@ -257,7 +260,7 @@ internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: S
         }) { i ->
         if (i < 0) { Spacer(Modifier.fillMaxWidth().height(1.dp)); return@AnimatedContent }
         val s = AdhanWords.said(phrases.breaths[i], lang)
-        val under = if (arabic) null else s.meaning ?: s.latin
+        val under = if (arabic) null else if (urdu) s.meaning else s.meaning ?: s.latin
         Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = listOfNotNull(s.ar, under).joinToString(". ") },
             horizontalAlignment = Alignment.CenterHorizontally) {
             // The Arabic: in a box of its own height, standing on its foot, so the lines under it keep their places.
@@ -276,33 +279,37 @@ internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: S
             }
             Spacer(Modifier.height(if (under != null) 30.dp else 22.dp))
             // Once he has said it: what the listener says (Muslim 385).
-            Box(Modifier.heightIn(min = 96.dp), contentAlignment = Alignment.TopCenter) { SayReveal(done, motion, s, arabic) }
+            Box(Modifier.heightIn(min = 96.dp), contentAlignment = Alignment.TopCenter) { SayReveal(done, motion, s, arabic, urdu) }
         }
     }
 }
 
 /** The reply's pane, coming in once the muezzin has said the words. */
 @Composable
-private fun SayReveal(done: Boolean, motion: Boolean, s: AdhanWords.Said, arabic: Boolean) {
+private fun SayReveal(done: Boolean, motion: Boolean, s: AdhanWords.Said, arabic: Boolean, urdu: Boolean) {
     AnimatedVisibility(visible = done, enter = fadeIn(tween(if (motion) 650 else 0)) + slideInVertically(tween(if (motion) 750 else 0)) { it / 6 },
-        exit = fadeOut(tween(if (motion) 250 else 0))) { SayBox(s, arabic) }
+        exit = fadeOut(tween(if (motion) 250 else 0))) { SayBox(s, arabic, urdu) }
 }
 
-/** The pane of glass with "Say" and the reply. */
+/** The pane of glass with "Say" and the reply ([urdu]: its Arabic, as in Arabic, then its Urdu meaning if one is published). */
 @Composable
-private fun SayBox(s: AdhanWords.Said, arabic: Boolean) {
+private fun SayBox(s: AdhanWords.Said, arabic: Boolean, urdu: Boolean = false) {
     val shape = RoundedCornerShape(14.dp)
     Column(Modifier.padding(horizontal = 12.dp).widthIn(max = 366.dp).background(Color(0x4D140C20), shape).border(0.6.dp, Color(0x47FFE1B4), shape)
         .padding(horizontal = 15.dp, vertical = 11.dp).testTag("ring_say"), horizontalAlignment = Alignment.CenterHorizontally) {
         Text1(stringResource(R.string.ring_say), TextStyle(fontSize = 12.sp, letterSpacing = 2.3.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFFFD58F),
             shadow = Shadow(Color(0x80000000), Offset(0f, 1f), 3f)))
         Spacer(Modifier.height(3.dp))
-        if (arabic) {
+        if (arabic || urdu) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 BasicText(s.replyAr, Modifier.testTag("ring_say_reply"), maxLines = 1, softWrap = false,
                     style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 40.sp, color = Color(0xFFFFF6E4),
                         textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = SAY_SHADOW),
                     autoSize = TextAutoSize.StepBased(minFontSize = 15.sp, maxFontSize = 26.sp, stepSize = 1.sp))
+            }
+            if (urdu) s.replyMeaning?.let {
+                Spacer(Modifier.height(4.dp))
+                OneLine(it, 15.2f, FontWeight.SemiBold, Color.White, SAY_SHADOW, Modifier.testTag("ring_say_meaning"))
             }
         } else {
             OneLine(s.replyLatin, 23.6f, FontWeight.Bold, Color(0xFFFFF6E4), SAY_SHADOW, Modifier.testTag("ring_say_reply"))
