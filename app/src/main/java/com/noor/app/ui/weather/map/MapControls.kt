@@ -503,9 +503,14 @@ internal fun MapTimeBar(timeline: MapTimeline, index: Int, seenWord: String?, da
                 val cx = (x(0f) + nowX) / 2f
                 drawText(t, Color(0xCC9CCBFF).copy(alpha = 0.8f * partAlpha), Offset((cx - t.size.width / 2f).coerceIn(0f, (w - t.size.width).coerceAtLeast(0f)), 0f))
             }
-            val fl = measurer.measure(forecastWord, small)
-            val fx = if (rtl) nowX - 8.dp.toPx() - fl.size.width else nowX + 8.dp.toPx()
-            drawText(fl, Color(0xB3FFFFFF).copy(alpha = 0.7f * partAlpha), Offset(fx.coerceIn(0f, (w - fl.size.width).coerceAtLeast(0f)), 0f))
+            // (Polish hunt, 16 December 2026, seen on the emulator) Only where there are two parts to tell apart: on a
+            // bar that is all forecast (temperature, wind, dust, air) the card's line above already says "Forecast",
+            // and the word said it a second time over the track.
+            if (timeline.hasSeen && seenWord != null) {
+                val fl = measurer.measure(forecastWord, small)
+                val fx = if (rtl) nowX - 8.dp.toPx() - fl.size.width else nowX + 8.dp.toPx()
+                drawText(fl, Color(0xB3FFFFFF).copy(alpha = 0.7f * partAlpha), Offset(fx.coerceIn(0f, (w - fl.size.width).coerceAtLeast(0f)), 0f))
+            }
         }
         // The thumb.
         val r = (9f + 2f * bubble).dp.toPx()
