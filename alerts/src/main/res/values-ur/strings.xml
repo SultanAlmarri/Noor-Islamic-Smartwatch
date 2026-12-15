@@ -64,7 +64,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">آنے والے الارم</string>
-    <string name="noor_channel_upcoming_desc">ہر الارم بجنے سے آدھا گھنٹہ پہلے ایک خاموش اطلاع، بند کرنے کے اختیار کے ساتھ۔</string>
+    <string name="noor_channel_upcoming_desc">ہر الارم بجنے سے پہلے ایک خاموش اطلاع (الارم کی ترتیبات میں نہ بدلیں تو آدھا گھنٹہ پہلے)، بند کرنے کے اختیار کے ساتھ۔</string>
     <string name="noor_upcoming_alarm">آنے والا الارم</string>
     <string name="noor_upcoming_skipped_title">چھوڑ دیا گیا</string>
     <string name="noor_upcoming_skipped">آپ کا %1$s کا الارم آج نہیں بجے گا</string>

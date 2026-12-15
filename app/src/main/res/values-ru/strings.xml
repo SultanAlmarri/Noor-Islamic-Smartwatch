@@ -692,6 +692,12 @@
     </plurals>
     <string name="alarm_snoozed">Отложен</string>
     <string name="alarm_snooze_dismiss">Закрыть</string>
+    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <string name="alarms_more">Другие параметры</string>
+    <string name="alarms_settings">Настройки</string>
+    <string name="alarm_notice_title">Уведомление о предстоящем будильнике</string>
+    <string name="alarm_notice_footer">Уведомление приходит за это время до каждого вашего будильника, с кнопкой «Закрыть», чтобы пропустить этот звонок. Чтобы отключить эти уведомления, выключите «Предстоящие будильники» в настройках уведомлений Minhad.</string>
+    <string name="alarm_notice_channel">Настройки уведомлений</string>
     <!-- long -->
     <string name="alarm_save">Сохранить</string>
     <!-- long -->

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AlarmOff
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Snooze
@@ -334,6 +335,35 @@ private fun AlarmSnoozePage(contentPadding: PaddingValues, a: PrayerAlarm, last:
     }
 }
 
+/**
+ * (15 December 2026) The alarms' own settings, reached from ⋮ on the Alarms tab, as Samsung's Clock has them: "Upcoming
+ * alarm notification", how many minutes before each alarm rings its notice comes (5, 10, 15 or 30; Samsung's Galaxy S22
+ * User Guide, Clock, p. 76), and the way to Android's switch for those notices (their channel), which turns them off, as on
+ * a Galaxy.
+ */
+@Composable
+internal fun AlarmSettingsPage(contentPadding: PaddingValues, minutes: Int, f: Formatter, onBack: () -> Unit, onMinutes: (Int) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    NoorPage(stringResource(R.string.alarms_settings), contentPadding, onBack = onBack, spacing = 14.dp) {
+        com.noor.app.ui.settings.SettingsSection(stringResource(R.string.alarm_notice_title)) {
+            com.noor.prayer.alerts.AlertSettings.ALARM_NOTICE_CHOICES.forEachIndexed { i, m ->
+                if (i > 0) OptionDivider()
+                SnoozeChoice(pluralStringResource(R.plurals.alarm_minutes_long, m, f.number(m)), null, minutes == m) { onMinutes(m) }
+            }
+        }
+        Text(stringResource(R.string.alarm_notice_footer), style = FootnoteStyle, color = NoorTheme.colors.textSecondary,
+            modifier = Modifier.padding(horizontal = 8.dp))
+        GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 26.dp) {
+            OptionRow(stringResource(R.string.alarm_notice_channel), null, onOpen = {
+                com.noor.alerts.AlertNotifications.ensureChannels(context)
+                context.open(android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, com.noor.alerts.AlertNotifications.CHANNEL_UPCOMING))
+            })
+        }
+    }
+}
+
 /** One of the Snooze page's choices: its words (and what Custom is set to under them), and the gold check when chosen. */
 @Composable
 private fun SnoozeChoice(name: String, detail: String?, on: Boolean, onClick: () -> Unit) {
@@ -615,6 +645,8 @@ internal fun AlarmsList(
     vm: AdhanViewModel = viewModel(),
     /** (0.26 review) What is being chosen, held by the page, whose foot shows Delete ([AlarmsDeleteBar]). */
     choice: AlarmChoice = remember { AlarmChoice() },
+    /** (15 December 2026) ⋮ > Settings, as Samsung's Clock has it (the alarms' own settings); null: no ⋮. */
+    onSettings: (() -> Unit)? = null,
 ) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
@@ -686,6 +718,21 @@ internal fun AlarmsList(
                         .semantics { contentDescription = add },
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Rounded.Add, null, tint = c.goldText.copy(alpha = if (full) 0.38f else 1f), modifier = Modifier.size(30.dp)) }
+                // (15 December 2026) ⋮ beside "+", as Samsung's Clock: Settings, the alarms' own.
+                if (onSettings != null) {
+                    var menu by remember { mutableStateOf(false) }
+                    Box {
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = withTick { menu = true })
+                                .testTag("alarms_more"),
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.alarms_more), tint = c.goldText, modifier = Modifier.size(26.dp)) }
+                        androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surfaceRaised) {
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.alarms_settings), color = c.textPrimary) },
+                                onClick = { menu = false; onSettings() })
+                        }
+                    }
+                }
             }
         }
 

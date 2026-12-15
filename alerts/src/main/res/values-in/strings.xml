@@ -62,7 +62,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Alarm mendatang</string>
-    <string name="noor_channel_upcoming_desc">Pemberitahuan senyap setengah jam sebelum setiap alarm Anda berbunyi, dengan pilihan Tutup.</string>
+    <string name="noor_channel_upcoming_desc">Pemberitahuan senyap sebelum setiap alarm Anda berbunyi (setengah jam sebelumnya, kecuali diubah di setelan tab Alarm), dengan pilihan Tutup.</string>
     <string name="noor_upcoming_alarm">Alarm mendatang</string>
     <string name="noor_upcoming_skipped_title">Dilewati</string>
     <string name="noor_upcoming_skipped">Alarm pukul %1$s Anda tidak akan berbunyi hari ini</string>

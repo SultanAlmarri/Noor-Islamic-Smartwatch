@@ -76,7 +76,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Предстоящие будильники</string>
-    <string name="noor_channel_upcoming_desc">Тихое уведомление за полчаса до каждого вашего будильника, с кнопкой «Закрыть».</string>
+    <string name="noor_channel_upcoming_desc">Тихое уведомление перед каждым вашим будильником (за полчаса, если не изменить это в настройках вкладки «Будильники»), с кнопкой «Закрыть».</string>
     <string name="noor_upcoming_alarm">Предстоящий будильник</string>
     <string name="noor_upcoming_skipped_title">Пропущен</string>
     <string name="noor_upcoming_skipped">Ваш будильник на %1$s сегодня не прозвенит</string>
