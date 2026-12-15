@@ -24,7 +24,7 @@ import kotlinx.coroutines.launch
  *   With `scheduled`, no test alarm: every prayer's Adhan is on (limited to [max] seconds) and the real prayer alarms
  *   are armed; the next one is logged (NEXT at=<epoch ms>) so the test can move the clock to just before it and let
  *   the actual scheduled path fire, exactly as at a prayer time.
- * - ALARM (0.37): one of the user's alarms rung through the alarm editor's "Try it" path in [seconds] (not saved):
+ * - ALARM_RING (0.37): one of the user's alarms rung through the alarm editor's "Try it" path in [seconds] (not saved):
  *   [minutes] before [prayer] (or `after`), Snooze [snooze] minutes, an optional [label]; for the ringing screen's pictures.
  * - DUMP: writes the alert history to logcat (tag NoorE2E), one line per alert.
  * - CITY: a chosen city by id (e.g. dxb, ist), onboarding done; used by tools/devicetest/home_sky.sh.

@@ -50,7 +50,8 @@ object AlertNotifications {
     const val CHANNEL_REMIND = "noor_reminder"
     private const val ID_REMIND_BASE = 4300
     /**
-     * (0.37) "Upcoming alarms": an alarm's notice 30 minutes before it rings, with Skip today ([UpcomingAlarms]). Default
+     * (0.37) "Upcoming alarms": an alarm's notice 30 minutes before it rings, with Dismiss (until 15 December 2026
+     * Skip today and Keep) ([UpcomingAlarms]). Default
      * importance, no sound, no vibration: in the shade and the status bar, never a heads-up or a full screen, so it is
      * never taken for the alarm itself.
      */
