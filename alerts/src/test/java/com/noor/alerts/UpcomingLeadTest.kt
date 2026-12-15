@@ -39,11 +39,13 @@ class UpcomingLeadTest {
     private fun noticeArmed(phone: SimPhone, id: Int): Long? = phone.armed.firstOrNull { phone.intentOf(it).let { i ->
         i.action == UpcomingAlarms.ACTION_UPCOMING && i.getIntExtra(AlertScheduler.EXTRA_ALARM, 0) == id } }?.triggerAtTime
     private fun notice(id: Int): StatusBarNotification? = nm.activeNotifications.firstOrNull { it.id == AlertNotifications.upcomingId(id) }
+    /** The steps at which alarm [id]'s notice was in the shade ([SimPhone.notes] lists it at every step it is there). */
     private fun posted(phone: SimPhone, id: Int) = phone.notes.filter { it.id == AlertNotifications.upcomingId(id) }.map { it.nowMs }.distinct()
 
     @Test fun eachChoiceIsHonouredForEveryAlarm() {
         for (lead in AlertSettings.ALARM_NOTICE_CHOICES) {
             SimPhone.reset()
+            nm.cancelAll()
             val phone = SimPhone(at(0, 3, 0))
             phone.keepNotifications = true
             phone.app.config = config(lead)
@@ -127,10 +129,12 @@ class UpcomingLeadTest {
         phone.arm()
         phone.run(at(0, 4, 57))
         assertNotNull(notice(1))
-        // 3 minutes to go, 5 chosen: the notice is in its time for 5 too, and is not posted twice.
+        val shown = UpcomingAlarms.shown(app, 1)
+        // 3 minutes to go, 5 chosen: the notice is in its time for 5 too; it stays as it was, nothing armed again.
         phone.app.config = config(5)
         phone.arm()
         assertNotNull(notice(1))
-        assertEquals(listOf(at(0, 4, 30)), posted(phone, 1))
+        assertEquals(shown, UpcomingAlarms.shown(app, 1))
+        assertNull(noticeArmed(phone, 1))
     }
 }

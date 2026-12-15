@@ -4,9 +4,9 @@ import com.noor.prayer.alerts.AlarmPlanner
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.PlannedAlarm
 import com.noor.prayer.alerts.PrayerAlarm
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.Test
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate

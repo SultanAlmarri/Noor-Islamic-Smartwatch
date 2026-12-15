@@ -232,18 +232,26 @@ not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `he
 2026: "even for the notification that asks you if you want to dismiss the upcoming alarm. Implement it the same way that
 Samsung does." Samsung Clock's "Upcoming alarms" notification has Dismiss, which turns off that one ring. Its lead
 time is not on any Samsung page: Galaxy users on One UI 7 and the S25 report 30 minutes, others an hour or a few minutes
-(`reports/snooze-1215/SAMSUNG.md`). So it stays 30 minutes, one constant, `AlarmPlanner.HEADS_UP`.
+(`reports/snooze-1215/SAMSUNG.md`). Then Samsung's own Galaxy S22 User Guide (Clock, Alarm settings, p. 76): "Tap
+Upcoming alarm notification to choose the number of minutes before an upcoming alarm". So since 15 December 2026 it is
+the user's choice, for every alarm: the Alarms tab's ⋮ > Settings (`AlarmSettingsPage`), "Upcoming alarm notification",
+5, 10, 15 or 30 minutes (`AlertSettings.ALARM_NOTICE_CHOICES`; Samsung's list of choices is not printed anywhere found),
+30 by default (`alarmNoticeMinutes`, written as `anotice=` only when not 30: settings written before read 30;
+`AlarmPlanner.leadOf`). Under the choices, a row opens Android's settings of the "Upcoming alarms" channel: its switch
+turns the notices off, as on a Galaxy.
 
 - **Which rings.** The next ring of every alarm that is on, as `AlertScheduler` arms it (the same plan: a skipped ring is
   passed over, a ring due and not yet delivered is kept), on the device that rings the alarms (the phone). Every alarm
   repeats, and all of them are tied to a prayer ("30 min before Fajr"), so the notice moves with the prayer. Never for a
   prayer's Adhan, a snooze or an alarm being tried, nor for an alarm whose sound is "Notification" (it does not ring: a
   notice half an hour before a notice would be noise; its skip from the list is still in the history).
-- **When.** 30 minutes before the ring, by a plain exact alarm (request code 7500 + id; not an alarm-clock alarm, so
+- **When.** The lead time chosen (30 minutes unless changed) before the ring, by a plain exact alarm (request code 7500 + id; not an alarm-clock alarm, so
   Android's "next alarm" stays the alarm itself). It is worked out again at every re-arming: a restart (also before the
   first unlock, from the Direct Boot copy), an app update, a clock or time-zone change, a prayer time that moved, an
-  alarm saved, turned on or off, deleted or skipped. An alarm made, turned on or moved with less than 30 minutes and more
-  than a minute to go gets its notice at once; in the last minute, none (`AlarmPlanner.HEADS_UP_LAST`). The notice's own
+  alarm saved, turned on or off, deleted or skipped, the lead time changed. An alarm made, turned on or moved with less
+  than the lead time and more than a minute to go gets its notice at once (so does one whose lead time is made longer
+  than what is left); a notice already shown earlier than a lead time made shorter since goes, and comes again at its
+  new time (`UpcomingLeadTest`); in the last minute, none (`AlarmPlanner.HEADS_UP_LAST`). The notice's own
   alarm does nothing but re-arm: the re-arming posts it from the times and alarms as they are then, so a notice of a ring
   changed meanwhile never shows. Without "Alarms & reminders" it is armed inexactly and the scheduler's wake-ups bring it
   forward, as the reminders' (it can then come up to about 9 minutes late, still before the ring; the re-arming says so
