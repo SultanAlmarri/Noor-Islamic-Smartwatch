@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -266,16 +267,28 @@ internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: S
             // The Arabic: in a box of its own height, standing on its foot, so the lines under it keep their places.
             Box(Modifier.fillMaxWidth().height(PHRASE_BOX).padding(horizontal = 26.dp), contentAlignment = Alignment.BottomCenter) {
                 val most = if (s.ar.length > 26) 38f else 45f
+                val d = LocalDensity.current.density
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    // (16 December 2026, the coordinator: the words on near-white cloud at Asr, and the owner refused a dark
+                    // blotch behind them) The words carry their own shade, as Apple Weather's do on a bright sky: a wide, very
+                    // soft one under a close one (a dark copy of the words with the wide shadow, the words themselves with the
+                    // close one), so the sky behind them is barely touched. About 3:1 against the sky right round the
+                    // letters on the brightest skies (the real sky's bench); until now a warm glow, which on a white sky
+                    // only made the white round the letters whiter.
+                    fun style(color: Color, shadow: Shadow) = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = most.sp,
+                        lineHeight = (most * 1.5f).sp, color = color, textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = shadow)
+                    val size = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = most.sp, stepSize = 1.sp)
+                    BasicText(s.ar, Modifier.fillMaxWidth().clearAndSetSemantics { }, maxLines = 1, softWrap = false,
+                        style = style(NIGHT, Shadow(Color(0x8C14081E), Offset(0f, 1f * d), 16f * d)), autoSize = size)
                     BasicText(s.ar, Modifier.fillMaxWidth().testTag("ring_live_ar"), maxLines = 1, softWrap = false,
-                        style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = most.sp, lineHeight = (most * 1.5f).sp, color = Color.White,
-                            textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = Shadow(Color(0x73FFD6A0), Offset.Zero, 48f)),
-                        autoSize = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = most.sp, stepSize = 1.sp))
+                        style = style(Color.White, Shadow(Color(0xBF14081E), Offset.Zero, 3f * d)), autoSize = size)
                 }
             }
             if (under != null) {
                 Spacer(Modifier.height(8.dp))
-                OneLine(under, 19f, FontWeight.Medium, Color.White.copy(alpha = 0.97f), WORDS_SHADOW, Modifier.padding(horizontal = 12.dp).testTag("ring_live_meaning"))
+                val d = LocalDensity.current.density
+                OneLine(under, 19f, FontWeight.Medium, Color.White.copy(alpha = 0.97f), Shadow(Color(0xCC14081E), Offset.Zero, 2.5f * d),
+                    Modifier.testTag("ring_live_meaning"), back = Shadow(Color(0x8014081E), Offset(0f, 1f * d), 12f * d), outer = Modifier.padding(horizontal = 12.dp))
             }
             Spacer(Modifier.height(if (under != null) 30.dp else 22.dp))
             // Once he has said it: what the listener says (Muslim 385).
@@ -324,17 +337,27 @@ private fun SayBox(s: AdhanWords.Said, arabic: Boolean, urdu: Boolean = false) {
 @Composable
 private fun Text1(text: String, style: TextStyle) = BasicText(text, style = style, maxLines = 1)
 
-/** One line, drawn smaller (to [LEAST_SP] at most) rather than broken. */
+/**
+ * One line, drawn smaller (to [LEAST_SP] at most) rather than broken. [back]: a second, wider shadow, under a dark copy
+ * of the line (the words over the sky); [outer]: the place of both copies, [modifier] the line's own (its tag).
+ */
 @Composable
-private fun OneLine(text: String, size: Float, weight: FontWeight, color: Color, shadow: Shadow, modifier: Modifier = Modifier) {
+private fun OneLine(text: String, size: Float, weight: FontWeight, color: Color, shadow: Shadow, modifier: Modifier = Modifier,
+                    back: Shadow? = null, outer: Modifier = Modifier) {
     // (At the largest text sizes the line is still one line: its size is held in dp.)
     val sp = with(LocalDensity.current) { size.dp.toSp() }
-    BasicText(text, modifier, maxLines = 1, softWrap = false,
-        style = TextStyle(fontSize = sp, lineHeight = sp * 1.25f, fontWeight = weight, color = color, textAlign = TextAlign.Center, textDirection = TextDirection.Ltr, shadow = shadow),
-        autoSize = TextAutoSize.StepBased(minFontSize = with(LocalDensity.current) { LEAST_SP.dp.toSp() }, maxFontSize = sp, stepSize = 0.5.sp))
+    fun style(c: Color, sh: Shadow) = TextStyle(fontSize = sp, lineHeight = sp * 1.25f, fontWeight = weight, color = c, textAlign = TextAlign.Center,
+        textDirection = TextDirection.Ltr, shadow = sh)
+    val auto = TextAutoSize.StepBased(minFontSize = with(LocalDensity.current) { LEAST_SP.dp.toSp() }, maxFontSize = sp, stepSize = 0.5.sp)
+    if (back == null) { BasicText(text, outer.then(modifier), maxLines = 1, softWrap = false, style = style(color, shadow), autoSize = auto); return }
+    Box(outer, contentAlignment = Alignment.Center) {
+        BasicText(text, Modifier.clearAndSetSemantics { }, maxLines = 1, softWrap = false, style = style(NIGHT, back), autoSize = auto)
+        BasicText(text, modifier, maxLines = 1, softWrap = false, style = style(color, shadow), autoSize = auto)
+    }
 }
 
 private val PHRASE_BOX = 126.dp
 private const val LEAST_SP = 11.4f
-private val WORDS_SHADOW = Shadow(Color(0xCC14081E), Offset(0f, 2f), 22f)
+/** The dark of the words' shade (their copy under them). */
+private val NIGHT = Color(0xFF14081E)
 private val SAY_SHADOW = Shadow(Color(0x8C000000), Offset(0f, 1f), 3f)

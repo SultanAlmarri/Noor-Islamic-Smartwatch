@@ -443,9 +443,12 @@ Sun's true elevation through the atmosphere model.
 (limits 0.34 and 0.50); neither the Sun nor the Moon is dimmed.
 (16 December 2026) The ringing screen's Adhan words stand in the middle of its sky, where at Asr the Sun and the
 brightest cloud are (`SceneLayout.words`, given by RingScreen through `LocalRingWords`). The same filter eases the sky
-behind them (`final.frag` `wordsShade`, limit 0.68; the medium sky's clouds `SetClouds.WORDS_CAP` 0.55, eased once
+behind them (`final.frag` `wordsShade`, limit 0.85; the medium sky's clouds `SetClouds.WORDS_CAP` 0.85, eased once
 the set and its deck are whole): across the whole width and fading over more than the words' own height above and
 below, so it reads as the light of the sky rather than an oval. The Sun's disc is kept, its glare only close round it.
+The words themselves carry most of it, as Apple Weather's do on a bright sky: a dark copy of them under a wide, very
+soft shadow, and over it the words with a close one (`RingAdhanWords`), about 3:1 against the sky right round the
+letters on the brightest skies of the bench; RingScreen's own shade round them is lighter (0.18 at its middle).
 (16 December 2026) The ringing screen waits for its scene up to `HOLD_MS` (5 s) out of sight; on a busy phone it is
 shown first, on its own sky of the moment, and the scene comes in over it when whole (`RingScenery`): a fade of about
 1 s by the frame clock, never more than 1/12 a frame. Until then it was a 900 ms animation, which on an emulator whose

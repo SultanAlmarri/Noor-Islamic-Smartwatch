@@ -454,9 +454,10 @@ internal fun RingScreen(
                 val foot = Brush.verticalGradient(0f to SCRIM_FOOT.copy(alpha = 0f), 0.4f to SCRIM_FOOT.copy(alpha = 0.55f), 1f to SCRIM_FOOT.copy(alpha = 0.82f),
                     startY = h * 0.708f, endY = h)
                 // (15 December 2026, the owner: a dark blotch in the middle of the sky) Lighter, and falling away so slowly it
-                // has no edge to see: the words keep their own shadow.
+                // has no edge to see: the words keep their own shadow. (16 December 2026: on a white veil it still showed as a
+                // grey oval; lighter again, the words' own two-layer shade doing most of it, RingAdhanWords.)
                 val rx = w * 0.72f; val ry = h * 0.24f
-                val words = Brush.radialGradient(0f to SCRIM_WORDS.copy(alpha = 0.30f), 0.35f to SCRIM_WORDS.copy(alpha = 0.24f), 0.7f to SCRIM_WORDS.copy(alpha = 0.08f), 1f to SCRIM_WORDS.copy(alpha = 0f),
+                val words = Brush.radialGradient(0f to SCRIM_WORDS.copy(alpha = 0.18f), 0.35f to SCRIM_WORDS.copy(alpha = 0.144f), 0.7f to SCRIM_WORDS.copy(alpha = 0.048f), 1f to SCRIM_WORDS.copy(alpha = 0f),
                     center = Offset(w / 2f, 0f), radius = rx)
                 onDrawBehind {
                     drawRect(top, size = Size(w, h * 0.233f))

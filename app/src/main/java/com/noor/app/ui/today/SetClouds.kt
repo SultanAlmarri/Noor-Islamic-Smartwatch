@@ -161,7 +161,7 @@ internal object SetClouds {
     /** The brightest a cloud may be behind the text (linear luminance), and the glare's strength. */
     const val TEXT_CAP = 0.34
     /** (16 December 2026) The brightest a cloud may be behind the ringing screen's words, in the middle of the sky. */
-    const val WORDS_CAP = 0.55
+    const val WORDS_CAP = 0.85
     const val GLARE = 0.8
 
     private fun smooth(a: Double, b: Double, x: Double): Double { val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return t * t * (3 - 2 * t) }

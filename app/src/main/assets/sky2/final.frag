@@ -38,7 +38,8 @@ float exposure() {
 }
 
 // (16 December 2026) The ringing screen's Adhan words, in the middle of the sky, where at Asr the Sun and the brightest
-// cloud stand behind them: how much of the same filter they ask for at a point (0..1). Wider than the words (the whole
+// cloud stand behind them: how much of the same filter they ask for at a point (0..1). Light (0.85): the words carry their
+// own two-layer shade (RingAdhanWords); at 0.60 and 0.68 it showed on a white veil as a grey band. Wider than the words (the whole
 // width) and falling away over more than their own height again above and below, so that it reads as the light of the
 // sky and never as an oval.
 float wordsShade(vec2 vp) {
@@ -60,7 +61,7 @@ float textLimit(vec2 vp) {
         vec2 q = (vp - vec2(0.5 * uView.x, cap - 0.085 * uView.y)) / vec2(0.44 * uView.x, 0.125 * uView.y);
         lim = mix(1.0, 0.58, smoothstep(1.70, 0.25, length(q)));
     }
-    return min(lim, mix(1.0, 0.68, wordsShade(vp)));
+    return min(lim, mix(1.0, 0.85, wordsShade(vp)));
 }
 
 void main() {
