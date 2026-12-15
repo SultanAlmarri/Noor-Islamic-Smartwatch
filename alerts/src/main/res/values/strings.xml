@@ -65,4 +65,13 @@
         <item quantity="other">%1$s hours</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">Upcoming alarms</string>
+    <string name="noor_channel_upcoming_desc">A quiet notice half an hour before each of your alarms rings, with Skip today.</string>
+    <string name="noor_upcoming_title">Alarm at %1$s</string>
+    <string name="noor_upcoming_skip">Skip today</string>
+    <string name="noor_upcoming_keep">Keep</string>
+    <string name="noor_upcoming_skipped_title">Skipped</string>
+    <string name="noor_upcoming_skipped">Your %1$s alarm won’t ring today</string>
+    <string name="noor_upcoming_undo">Undo</string>
 </resources>

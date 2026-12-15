@@ -221,5 +221,5 @@ internal object AlertStore {
     fun snapshot(context: Context): WatchConfig? = prefs(context).getString(SNAPSHOT, null)?.let { runCatching { WatchConfig.decode(it) }.getOrNull() }
 
     @androidx.annotation.VisibleForTesting
-    fun clearForTests(context: Context) { prefs(context).edit().clear().commit(); inFlight.clear() }
+    fun clearForTests(context: Context) { prefs(context).edit().clear().commit(); inFlight.clear(); UpcomingAlarms.clearForTests(context) }
 }

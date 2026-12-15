@@ -44,6 +44,13 @@ enum class AlertOutcome {
      * alarms) and did not ring; "Missed alarm" said so. [AlertRecord.alarm] names it.
      */
     ALARM_MISSED,
+    /**
+     * (0.37) One ring of one of the user's alarms skipped by the user, from its notice 30 minutes before or in the alarms'
+     * list ([AlertRecord.dueAtMs]: the ring's time; [AlertRecord.firedAtMs]: when it was skipped). It does not sound.
+     */
+    ALARM_SKIPPED,
+    /** (0.37) A skip ([ALARM_SKIPPED]) lifted before its ring while the alarm was still on (Undo, or the alarm changed): it rings as set. */
+    ALARM_SKIP_UNDONE,
 }
 
 /**

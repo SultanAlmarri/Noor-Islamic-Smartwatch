@@ -236,4 +236,47 @@ object AlarmPlanner {
 
     /** (0.36) An alarm later than this is not even said to be missed, as a prayer's ([AlertPlanner.LATE_LIMIT]). */
     val MISSED_LIMIT: Duration get() = AlertPlanner.LATE_LIMIT
+
+    /**
+     * (0.37) How long before each ring of an alarm that is on its notice comes ("Alarm at 5:30 AM", with Skip today and
+     * Keep; the owner, 11 December 2026: "exactly 30 minutes before the alarm is scheduled to ring").
+     */
+    val HEADS_UP: Duration = Duration.ofMinutes(30)
+
+    /**
+     * (0.37) Closer than this to its ring, an alarm's notice is not posted at all: the alarm itself is about to sound,
+     * and a "Skip today" that came a few seconds before it could not be read and acted on in time.
+     */
+    val HEADS_UP_LAST: Duration = Duration.ofMinutes(1)
+
+    /** (0.37) What to do about the notice of the ring [ring], seen at [now]. */
+    sealed interface HeadsUp {
+        /** Arm it for [at] ([HEADS_UP] before the ring). */
+        data class At(val at: Instant) : HeadsUp
+        /** Post it now: the alarm was made, turned on or moved with less than [HEADS_UP] to go (or the clock moved on). */
+        data object Now : HeadsUp
+        /** None: the ring is [HEADS_UP_LAST] away or less, or already due. */
+        data object None : HeadsUp
+    }
+
+    fun headsUp(ring: PlannedAlarm, now: Instant): HeadsUp {
+        val left = Duration.between(now, ring.at)
+        return when {
+            left <= HEADS_UP_LAST -> HeadsUp.None
+            left <= HEADS_UP -> HeadsUp.Now
+            else -> HeadsUp.At(ring.at.minus(HEADS_UP))
+        }
+    }
+
+    /**
+     * (0.37) The ring of the alarm [id] of the prayer date [date] as it is now, skipped or not ([PrayerAlarm.skips] is the
+     * caller's to ask): null when the alarm is off or deleted, or does not ring on that day. What a notice's Skip today
+     * and Undo check before they act: the ring they name must still be the alarm's ring at the time they say.
+     */
+    fun ringOf(config: WatchConfig, alerts: AlertSettings, id: Int, date: LocalDate): PlannedAlarm? {
+        val alarm = alerts.alarms.firstOrNull { it.id == id && it.enabled } ?: return null
+        if (!alarm.on(date.dayOfWeek)) return null
+        val prayerAt = config.day(date).instant(alarm.prayer) ?: return null
+        return PlannedAlarm(alarm, date, prayerAt, prayerAt.plus(alarm.offset))
+    }
 }

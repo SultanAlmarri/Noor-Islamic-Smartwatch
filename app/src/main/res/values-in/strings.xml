@@ -734,6 +734,8 @@
     <string name="alarm_skipped_tomorrow">Dilewati besok</string>
     <string name="alarm_skipped_on">Dilewati %1$s</string>
     <string name="alarm_rings_again">Berbunyi lagi %1$s</string>
+    <string name="alarm_rings_again_today">Berbunyi lagi hari ini %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Berbunyi lagi besok %1$s</string>
     <string name="alarm_warn_exact">Alarm tidak dapat berbunyi sampai alarm tepat waktu diizinkan untuk Minhad.</string>
     <string name="alarm_exact_title">Biarkan alarm berbunyi tepat waktu</string>
     <string name="alarm_exact_body">Android meminta Anda mengizinkan “Alarm &amp; pengingat” untuk Minhad. Tanpanya, alarm Anda tidak dapat berbunyi.</string>
@@ -1189,6 +1191,15 @@
     <string name="wx_dir_sw">barat daya</string>
     <string name="wx_dir_w">barat</string>
     <string name="wx_dir_nw">barat laut</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">U</string>
+    <string name="wx_pt_ne">TL</string>
+    <string name="wx_pt_e">T</string>
+    <string name="wx_pt_se">TG</string>
+    <string name="wx_pt_s">S</string>
+    <string name="wx_pt_sw">BD</string>
+    <string name="wx_pt_w">B</string>
+    <string name="wx_pt_nw">BL</string>
     <string name="wx_layer_temp">Suhu</string>
     <string name="wx_layer_rain">Hujan</string>
     <string name="wx_layer_wind">Angin</string>
@@ -1359,7 +1370,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Suhu di tempat teduh, dua meter di atas tanah. Garis putus-putus adalah hari sebelumnya, sebagai pembanding. Pita yang lebih gelap adalah malam; garis emas adalah waktu salat.</string>
     <string name="wx_about_uv">Indeks UV mengukur sinar Matahari yang membakar kulit, dari rendah, sedang, tinggi, dan sangat tinggi hingga ekstrem. Mulai dari sedang, carilah tempat teduh, pakai topi, dan gunakan tabir surya, terutama sekitar waktu Dzuhur.</string>
-    <string name="wx_about_wind">Kecepatan angin adalah rata-rata pada sepuluh meter di atas tanah; embusan (putus-putus) adalah tiupan terkuat. Pada kompas, Ka’bah menandai arah kiblat.</string>
+    <string name="wx_about_wind">Kecepatan angin adalah rata-rata pada sepuluh meter di atas tanah; embusan (putus-putus) adalah tiupan terkuat. Pada kompas, panah menunjukkan arah tiupan angin: angin datang dari ujung yang berbulu.</string>
     <string name="wx_about_feels">Suhu yang terasa menggabungkan suhu (putus-putus) dengan kelembapan, angin, dan matahari. Udara lembap membuat panas terasa lebih panas; angin membuat udara sejuk terasa lebih dingin.</string>
     <string name="wx_about_humidity">Kelembapan relatif menunjukkan seberapa penuh udara oleh uap air. Titik embun menunjukkan seberapa gerah rasanya: makin tinggi, makin berat udaranya.</string>
     <string name="wx_about_rain">Batang adalah peluang hujan setiap jam. Total adalah jumlah hujan yang diperkirakan turun sepanjang hari.</string>
@@ -1651,4 +1662,7 @@
     <plurals name="wx_moon_age_days">
         <item quantity="other">%1$s hari</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Dilewati oleh Anda: kali ini tidak berbunyi. Alarm berbunyi lagi pada hari berikutnya.</string>
+    <string name="history_o_alarm_skip_undone">Dilewati, lalu diurungkan sebelum waktunya: berbunyi sesuai pengaturan.</string>
 </resources>

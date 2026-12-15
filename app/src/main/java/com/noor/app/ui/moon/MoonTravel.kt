@@ -2,12 +2,12 @@ package com.noor.app.ui.moon
 
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.calculateTargetValue
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.splineBasedDecay
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.foundation.Canvas
@@ -89,7 +89,7 @@ internal class MoonTravel(private val scope: CoroutineScope) {
     val stop: MoonTimeline.Stop? by derivedStateOf { timeline?.stopAt(position.toDouble()) }
     val atNow: Boolean by derivedStateOf { stop?.isNow ?: true }
 
-    private val limit: Float get() = (timeline?.days ?: 15).toFloat()
+    private val limit: Float get() = (timeline?.days ?: MoonTimeline.PAGE_DAYS).toFloat()
 
     fun start() { glide?.cancel(); touching = true; moving = true }
     fun dragBy(days: Float) { position = (position + days).coerceIn(-limit, limit) }
@@ -98,30 +98,38 @@ internal class MoonTravel(private val scope: CoroutineScope) {
     fun end() { touching = false; stop?.let { glideTo(it.position.toFloat()) } ?: run { moving = false } }
 
     /**
-     * (December 2026) The finger lifts from the Moon moving at [velocity] (days a second): the month runs on and slows
-     * as any list flung on Android does ([decay], Android's own fling, worked out in [pxPerDay] pixels of the drag), and
-     * comes to rest on the stop nearest where that fling would end. The fling is made just as much longer or shorter as
-     * it takes to end on that stop, so it never snaps at the end; a stop behind the fling's way (a slow lift) is reached
-     * by a spring that starts at the finger's own speed. A fling that would run past the end of the month keeps the
-     * finger's speed and stops at the end, as a list does at its last item.
+     * (December 2026) The finger lifts from the Moon moving at [velocity] (days a second): the month runs on, slows and
+     * comes to rest on a stop ([planFling]), worked out in [pxPerDay] pixels of the drag. A stop behind the fling's way (a
+     * slow lift) is reached by a spring that starts at the finger's own speed.
+     *
+     * (11 December 2026, the owner: "the scrolling is not that good ... I have to scroll my finger multiple times to get
+     * to a certain place") Until then it slowed as Android's list fling does, whose reach grows far slower than the
+     * finger's speed: a gentle flick (300 dp a second) carried the month under two days, a medium one (500 dp/s) four. It
+     * now slows exponentially, starts at the finger's own speed and ends exactly on the stop nearest where it would have
+     * ended: the slowing is made a little stronger or weaker for that, never the speed changed at the lift, so it never
+     * snaps. Towards the window's end it brakes harder to stop there, instead of running into it at full speed.
+     * (Review the same evening: a slow lift must add little, so a finger can make small, precise moves.) How far it runs
+     * on grows with the square of the finger's speed ([GLIDE_K]): a slow lift (under 100 dp/s) a few hours, a medium
+     * flick (~450 dp/s) 3 to 7 days, a fast one (over 1 000 dp/s) two weeks or more.
      */
-    fun fling(velocity: Float, decay: DecayAnimationSpec<Float>, pxPerDay: Float) {
+    fun fling(velocity: Float, pxPerDay: Float) {
         touching = false
         val t = timeline ?: run { moving = false; return }
         val from = position
-        val natural = decay.calculateTargetValue(from * pxPerDay, velocity * pxPerDay) / pxPerDay
-        val target = t.stopAt(natural.toDouble()).position.toFloat().coerceIn(-limit, limit)
-        val dist = (target - from) * pxPerDay
-        if (abs(velocity * pxPerDay) < FLING_MIN_PX || abs(dist) < 0.5f || (dist > 0f) != (velocity > 0f)) { glideTo(target, velocity); return }
-        val v = if (abs(natural) > limit) velocity * pxPerDay else velocityFor(decay, dist)
+        val plan = planFling(from, velocity, t)
+        if (abs(velocity * pxPerDay) < FLING_MIN_PX || plan == null) {
+            glideTo(t.stopAt((from + velocity * glideTau(velocity)).toDouble()).position.toFloat(), velocity); return
+        }
+        val target = plan.target
+        val decay = exponentialDecay<Float>(frictionMultiplier = plan.friction, absVelocityThreshold = 0.05f)
         glide?.cancel()
         moving = true
         glide = scope.launch {
             try {
-                AnimationState(from * pxPerDay, v).animateDecay(decay) {
-                    // (The fling is sized to end on the stop; the last few hundredths of a pixel are not left to chance.)
+                AnimationState(from * pxPerDay, plan.velocity * pxPerDay).animateDecay(decay) {
+                    // (It nears the stop ever more slowly: the last hundredth of a day, under half a pixel, is not waited for.)
                     val p = value / pxPerDay
-                    position = if ((dist > 0f && p >= target) || (dist < 0f && p <= target)) target else p
+                    position = if (abs(target - p) < 0.01f || (target > from && p >= target) || (target < from && p <= target)) target else p
                     if (position == target) cancelAnimation()
                 }
                 position = target
@@ -152,21 +160,72 @@ internal class MoonTravel(private val scope: CoroutineScope) {
     fun lookWhileMoving(out: FloatArray): FloatArray? {
         val t = timeline ?: return null
         if (!moving) return null
-        t.lookAt(position.toDouble(), out, nowKey)
+        t.lookAt(position.toDouble(), out, nowKey, north ?: t.anchorNorth)
         return out
     }
 
-    /** The Moon of now (what the page shows at rest on now), for day 0 while moving: [MoonTimeline.lookAt]'s `now`. */
+    /**
+     * The Moon of now (what the page shows at rest on now), for day 0 while moving: [MoonTimeline.lookAt]'s `now`; and
+     * (11 December 2026) the sky's turn every other moment is drawn in ([seen]).
+     */
     fun nowIs(s: com.noor.prayer.astro.MoonState) {
         if (nowOf === s) return
         nowKey = FloatArray(MoonTimeline.KEY).also { MoonTimeline.keyOf(s, it) }; nowOf = s
+        north = MoonTimeline.northOf(s).toFloat()
     }
     private var nowKey: FloatArray? = null
     private var nowOf: com.noor.prayer.astro.MoonState? = null
+    /** Where the celestial north stands on the disc in the sky every moment is drawn in ([MoonTimeline.northOf]): now's. */
+    private var north: Float? = null
+
+    /**
+     * (11 December 2026) [s] (a stop's Moon) as the page draws it: in the sky's turn of now ([MoonTimeline.turned]), as
+     * the moving Moon is ([MoonTimeline.lookAt]), so nothing turns when it comes to rest. Its phase, lit side against the
+     * sky's north, axis and libration are its own: only the sky's daily turn is now's (the owner: the Moon "flipping up and
+     * down and left and right" from one day to the next). Now itself is exactly as seen.
+     */
+    fun seen(s: com.noor.prayer.astro.MoonState): com.noor.prayer.astro.MoonState {
+        val n = north ?: timeline?.anchorNorth ?: return s
+        return MoonTimeline.turned(s, n.toDouble())
+    }
+
+    /** A fling: it rests on [target] (days, a stop), starting at [velocity] (days a second) and slowing exponentially by [friction] (Compose's `exponentialDecay`: by e every 1 / (4.2 × friction) s). */
+    class Fling(val target: Float, val velocity: Float, val friction: Float)
 
     companion object {
         /** Below this speed (px a second) a lift is not a fling: the thumb glides to the nearest stop. */
         const val FLING_MIN_PX = 50f
+
+        /**
+         * (11 December 2026, review) A fling at v dp a second runs on v² / [GLIDE_K] dp of the drag (an exponential slowing
+         * whose time, v / [GLIDE_K] s, grows with the speed): 76 dp/s about 3 dp, 450 dp/s about 100 dp (4 days), 1 100
+         * dp/s about 600 dp (25 days).
+         */
+        const val GLIDE_K = 2000f
+        /** The time (s) in which a fling at [velocity] (days a second) slows by e: [GLIDE_K] in the drag's own dp. */
+        fun glideTau(velocity: Float): Float = abs(velocity) * MOON_DRAG_DP_PER_DAY / GLIDE_K
+        /** The strongest and the weakest slowing a fling is given to end on its stop (s for the speed to fall by e). */
+        private const val TAU_MIN = 0.06f
+        private const val TAU_MAX = 1.2f
+
+        /**
+         * (11 December 2026) Where a finger lifted at [from] (days) moving at [velocity] (days a second) comes to rest, and
+         * how: on the stop nearest where an exponential slowing of [glideTau] would end, starting at the finger's own
+         * speed, the slowing made as much stronger or weaker as it takes to end there exactly (within [TAU_MIN]..[TAU_MAX]
+         * of a second; beyond that the start is made slower or faster). Null when the stop is not ahead (the nearest stop
+         * is behind the finger, or where it is): a spring takes it there.
+         */
+        fun planFling(from: Float, velocity: Float, t: MoonTimeline): Fling? {
+            val limit = t.days.toFloat()
+            if (velocity == 0f || velocity.isNaN()) return null
+            val natural = from + velocity * glideTau(velocity)
+            val target = t.stopAt(natural.toDouble()).position.toFloat().coerceIn(-limit, limit)
+            val dist = target - from
+            if (abs(dist) < 0.02f || (dist > 0f) != (velocity > 0f)) return null
+            // Exponential slowing: it goes on velocity × tau; tau = dist / velocity to end on the stop.
+            val tau = (dist / velocity).coerceIn(TAU_MIN, TAU_MAX)
+            return Fling(target, dist / tau, 1f / (4.2f * tau))
+        }
 
         /** The initial speed (px a second, signed like [distance]) at which [decay] comes to rest [distance] px on. */
         fun velocityFor(decay: DecayAnimationSpec<Float>, distance: Float): Float {
@@ -199,7 +258,11 @@ internal object ScrubGeometry {
 }
 
 /** How far (dp) a finger moves on the large Moon for one day. */
-internal const val MOON_DRAG_DP_PER_DAY = 14f
+/**
+ * How far a finger drags the Moon for a day (it follows the finger one to one). (11 December 2026, review: 14 dp a day
+ * made a short, slow drag of 114 dp eight days: too coarse for a small, precise move; flings carry the long ones.)
+ */
+internal const val MOON_DRAG_DP_PER_DAY = 24f
 
 /**
  * Horizontal drags on the large Moon move [travel] (the thumb follows the finger: to the right is later in a
@@ -210,7 +273,6 @@ internal const val MOON_DRAG_DP_PER_DAY = 14f
  */
 internal fun Modifier.moonDrag(travel: MoonTravel, rtl: Boolean): Modifier = pointerInput(travel, rtl) {
     val perDay = MOON_DRAG_DP_PER_DAY.dp.toPx()
-    val decay = splineBasedDecay<Float>(this)
     val tracker = VelocityTracker()
     coroutineScope {
         // Every event of the first finger, seen before the drag below handles it (a new touch starts afresh).
@@ -225,7 +287,7 @@ internal fun Modifier.moonDrag(travel: MoonTravel, rtl: Boolean): Modifier = poi
             onDragStart = { travel.start() },
             onDragEnd = {
                 val vx = tracker.calculateVelocity().x
-                travel.fling((if (rtl) -vx else vx) / perDay, decay, perDay)
+                travel.fling((if (rtl) -vx else vx) / perDay, perDay)
             },
             onDragCancel = { travel.end() },
             onHorizontalDrag = { change, dx -> change.consume(); travel.dragBy((if (rtl) -dx else dx) / perDay) },
@@ -262,7 +324,7 @@ internal fun MoonScrubber(
     val measurer = rememberTextMeasurer()
     val pillStyle = androidx.compose.material3.MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
     val stop = travel.stop
-    val days = timeline?.days ?: 15
+    val days = timeline?.days ?: MoonTimeline.PAGE_DAYS
     val describeNow by rememberUpdatedState(describe)
     val offsetNow by rememberUpdatedState(offsetLabel)
     val a11y = if (stop != null) Modifier.semantics {
@@ -280,7 +342,7 @@ internal fun MoonScrubber(
             Modifier.fillMaxWidth().height(46.dp).then(a11y)
                 .pointerInput(travel, rtl) {
                     val e = edge.toPx()
-                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
+                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: MoonTimeline.PAGE_DAYS, rtl)
                     detectTapGestures { o ->
                         val t = travel.timeline ?: return@detectTapGestures
                         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
@@ -292,7 +354,7 @@ internal fun MoonScrubber(
                 }
                 .pointerInput(travel, rtl) {
                     val e = edge.toPx()
-                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: 15, rtl)
+                    fun daysAt(x: Float): Float = ScrubGeometry.daysAt(x, size.width.toFloat(), e, travel.timeline?.days ?: MoonTimeline.PAGE_DAYS, rtl)
                     detectHorizontalDragGestures(
                         onDragStart = { o -> travel.start(); travel.dragTo(daysAt(o.x)) },
                         onDragEnd = { travel.end() },

@@ -121,7 +121,9 @@ internal enum class OutcomeGroup(val icon: androidx.compose.ui.graphics.vector.I
 }
 
 internal fun outcomeGroup(o: AlertOutcome): OutcomeGroup = when (o) {
-    AlertOutcome.PLAYED, AlertOutcome.NOTIFICATION, AlertOutcome.SILENT, AlertOutcome.QUIET_BY_CHOICE -> OutcomeGroup.AS_SET
+    // (0.37: a skip, and a skip undone, are what the user chose.)
+    AlertOutcome.PLAYED, AlertOutcome.NOTIFICATION, AlertOutcome.SILENT, AlertOutcome.QUIET_BY_CHOICE,
+    AlertOutcome.ALARM_SKIPPED, AlertOutcome.ALARM_SKIP_UNDONE -> OutcomeGroup.AS_SET
     AlertOutcome.PLAYED_FALLBACK, AlertOutcome.BACKUP_SOUND, AlertOutcome.STARTING, AlertOutcome.IN_CALL -> OutcomeGroup.DIFFERED
     else -> OutcomeGroup.FAILED
 }
@@ -143,6 +145,8 @@ internal fun outcomeText(r: AlertRecord, f: Formatter): String = when (r.outcome
     AlertOutcome.LATE -> stringResource(R.string.history_o_late)
     AlertOutcome.NO_SETTINGS -> stringResource(R.string.history_o_no_settings)
     AlertOutcome.ALARM_MISSED -> stringResource(R.string.history_o_alarm_missed)
+    AlertOutcome.ALARM_SKIPPED -> stringResource(R.string.history_o_alarm_skipped)
+    AlertOutcome.ALARM_SKIP_UNDONE -> stringResource(R.string.history_o_alarm_skip_undone)
 }
 
 @Composable
@@ -171,7 +175,9 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
             // (0.35) Minhad sets the alarm volume itself while it sounds: a zero silenced it only where it cannot.
             val volumeZero = r.alarmVolumePercent == 0 && !com.noor.alerts.AlertPlayer.ownVolume(context)
             val extras = buildList {
-                add(if (day == LocalDate.now(zone)) stringResource(R.string.history_today) else f.gregorianDate(day)); add(f.timeAt(due, zone).together()); add(timing)
+                add(if (day == LocalDate.now(zone)) stringResource(R.string.history_today) else f.gregorianDate(day)); add(f.timeAt(due, zone).together())
+                // (0.37: a skip is set before its ring: "on time" or "late" would say nothing true of it.)
+                if (r.outcome != AlertOutcome.ALARM_SKIPPED && r.outcome != AlertOutcome.ALARM_SKIP_UNDONE) add(timing)
                 if (!r.exactAlarms) add(stringResource(R.string.history_exact_off))
                 if (volumeZero) add(stringResource(R.string.history_volume_zero))
             }

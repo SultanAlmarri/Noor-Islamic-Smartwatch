@@ -120,8 +120,9 @@ class AlertsReview036Test {
         phone.app.config = dubai(on.copy(alarms = listOf(PrayerAlarm(1, Prayer.FAJR, 20, after = true))))   // 05:50
         phone.arm()
         fun wakes() = phone.armed.filter { phone.intentOf(it).action == AlertScheduler.ACTION_REARM }
-        // One wake-up, where the planning puts it, before Fajr's 05:30.
-        assertEquals(AlertPlanner.wakeAt(phone.now, listOf(Instant.ofEpochMilli(at(0, 5, 30)), Instant.ofEpochMilli(at(0, 5, 50)))), Instant.ofEpochMilli(wakes().single().triggerAtTime))
+        // One wake-up, where the planning puts it, before Fajr's 05:30 (0.37: and before the alarm's notice, 05:20).
+        assertEquals(AlertPlanner.wakeAt(phone.now, listOf(Instant.ofEpochMilli(at(0, 5, 30)), Instant.ofEpochMilli(at(0, 5, 50)), Instant.ofEpochMilli(at(0, 5, 20)))),
+            Instant.ofEpochMilli(wakes().single().triggerAtTime))
         assertEquals(5, phone.armed.count { phone.intentOf(it).action == AlertScheduler.ACTION_FIRE })
         // A day and a half, every alarm (wake-ups too) on its time: each prayer once, the alarm once, and a wake-up armed
         // ahead of each, none left once there is no need.

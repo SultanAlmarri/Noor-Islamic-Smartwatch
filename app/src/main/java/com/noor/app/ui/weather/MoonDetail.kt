@@ -155,7 +155,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val travel = remember(day, point) { MoonTravel(scope) }
-    val timeline = offMain(info.moment.epochSecond / 1800, point, zone) { MoonTimeline.build(info.moment, zone, point) }
+    val timeline = offMain(info.moment.epochSecond / 1800, point, zone) { MoonTimeline.build(info.moment, zone, point, MoonTimeline.PAGE_DAYS) }
     androidx.compose.runtime.SideEffect { if (timeline != null && travel.timeline !== timeline) travel.timeline = timeline }
     val sizePx = with(LocalDensity.current) { 280.dp.roundToPx() }
     val assets = LocalContext.current.assets
@@ -223,6 +223,8 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
     val s = if (onNow) info.state else tl!!.state(stop!!)
     val shownAt = if (onNow) info.moment else tl!!.moment(stop!!)
     val shownDay = shownAt.atZone(zone).toLocalDate()
+    // (11 December 2026) Day 0 is the Moon shown at rest, and every other moment is drawn in its sky's turn ([MoonTravel.seen]).
+    travel.nowIs(info.state)
 
     // The Moon, large, as it is seen from here.
     val phaseName = stringResource(PHASES[Moon.phaseIndex(s.elongation)])
@@ -239,7 +241,7 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
                 val lit = s.illuminated.toFloat()
                 drawCircle(Brush.radialGradient(0f to Color(0xFFDCE4FF).copy(alpha = 0.05f + 0.10f * lit), 0.55f to Color(0xFFDCE4FF).copy(alpha = 0.02f + 0.04f * lit), 1f to Color.Transparent), size.minDimension / 2)
             }
-            NoorTheme(ThemeMode.DARK) { MoonPicture(s, pictures, travel.moving, Modifier.requiredSize(280.dp).moonDrag(travel, rtl), travel) }
+            NoorTheme(ThemeMode.DARK) { MoonPicture(if (onNow) s else travel.seen(s), pictures, travel.moving, Modifier.requiredSize(280.dp).moonDrag(travel, rtl), travel) }
         }
         Text(phaseName, style = TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.SemiBold), color = Value, textAlign = TextAlign.Center)
         Text(stringResource(R.string.wx_moon_lit, litPercent(f, s.illuminated)) + " · " + stringResource(if (s.waxing) R.string.wx_moon_waxing else R.string.wx_moon_waning),
@@ -255,8 +257,8 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
                     val t = travel.timeline ?: return@MoonScrubber ""
                     val st0 = if (st.isNow) info.state else t.state(st)
                     val at0 = if (st.isNow) info.moment else t.moment(st)
-                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + ", " +
-                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + ", " + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
+                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + listComma(f) +
+                        res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + listComma(f) + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
                 }, modifier = Modifier.padding(horizontal = 8.dp))
         }
     }

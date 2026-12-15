@@ -40,6 +40,17 @@ class TestHostApp : Application(), AlertHost {
     override suspend fun alertConfig(): WatchConfig? = config
     override fun launchIntent(context: Context): Intent = Intent(Intent.ACTION_MAIN).setPackage(context.packageName)
     override fun adhanScreen(context: Context): Intent = Intent("com.noor.test.ADHAN_SCREEN").setPackage(context.packageName)
+    /** (0.37) As the phone writes an alarm's skip from its notice (NoorApplication.setAlarmSkip); false: as before the first unlock. */
+    var canWrite = true
+    override suspend fun setAlarmSkip(id: Int, date: LocalDate?, undoing: LocalDate?, today: LocalDate): Boolean {
+        val c = config ?: return false
+        val a = c.alerts ?: return false
+        val alarm = a.alarms.firstOrNull { it.id == id && it.enabled } ?: return false
+        if (!canWrite || (date == null && alarm.skipDate != undoing)) return false
+        config = c.copy(alerts = a.withSkip(id, date, today))
+        return true
+    }
+    override fun alarmsIntent(context: Context): Intent = Intent("com.noor.test.ALARMS").setPackage(context.packageName)
 }
 
 @RunWith(RobolectricTestRunner::class)

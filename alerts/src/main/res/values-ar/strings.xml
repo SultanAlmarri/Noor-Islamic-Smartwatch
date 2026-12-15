@@ -75,4 +75,13 @@
         <item quantity="other">%1$s ساعة</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s و%2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">المنبهات القادمة</string>
+    <string name="noor_channel_upcoming_desc">إشعار هادئ قبل رنين كل منبه بنصف ساعة، مع خيار تخطّيه اليوم.</string>
+    <string name="noor_upcoming_title">منبه الساعة %1$s</string>
+    <string name="noor_upcoming_skip">تخطّي اليوم</string>
+    <string name="noor_upcoming_keep">إبقاء</string>
+    <string name="noor_upcoming_skipped_title">تم التخطّي</string>
+    <string name="noor_upcoming_skipped">لن يرنّ منبه الساعة %1$s اليوم</string>
+    <string name="noor_upcoming_undo">تراجع</string>
 </resources>

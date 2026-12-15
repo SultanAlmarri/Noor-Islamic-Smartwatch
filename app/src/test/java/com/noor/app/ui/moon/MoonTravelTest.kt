@@ -156,20 +156,21 @@ class MoonTravelTest {
     /**
      * (December 2026) The Moon drawn while a finger travels ([MoonTimeline.lookAt]): on every stop the page can rest on, the
      * stop's own Moon (so nothing jumps when it comes to rest); between stops it changes smoothly, never by more than a
-     * degree for a thousandth of a day of travel, its face a true rotation throughout.
+     * degree for a thousandth of a day of travel, its face a true rotation throughout. (11 December 2026: each stop's own
+     * Moon in the sky's turn of the moment shown at rest, [MoonTimeline.turned]: MoonSteadyTest.)
      */
     @Test fun theMovingMoonIsEachStopsOwnAndChangesSmoothlyBetween() {
         val out = FloatArray(MoonTimeline.LOOK); val ref = FloatArray(MoonTimeline.LOOK)
         val stops = (-15..15).map { tl.stopAt(it.toDouble()) } + tl.phases.map { tl.stopAt(it.position) }
         for (s in stops.distinct()) {
             tl.lookAt(s.position, out)
-            MoonTimeline.looks(tl.state(s), ref)
+            MoonTimeline.looks(MoonTimeline.turned(tl.state(s), tl.anchorNorth.toDouble()), ref)
             for (k in 0 until MoonTimeline.LOOK) assertEquals("look $k at the stop $s", ref[k], out[k], 2e-6f)
         }
         // Day 0 is the Moon of now when the page gives it.
         val later = Moon.at(at.plusSeconds(1200), dubai)
         val nowKey = FloatArray(MoonTimeline.KEY).also { MoonTimeline.keyOf(later, it) }
-        tl.lookAt(0.0, out, nowKey); MoonTimeline.looks(later, ref)
+        tl.lookAt(0.0, out, nowKey, MoonTimeline.northOf(later).toFloat()); MoonTimeline.looks(later, ref)
         for (k in 0 until MoonTimeline.LOOK) assertEquals(ref[k], out[k], 2e-6f)
         var p = -15.0
         val prev = FloatArray(MoonTimeline.LOOK).also { tl.lookAt(p, it) }

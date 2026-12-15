@@ -40,7 +40,9 @@ class AlertReceiver : BroadcastReceiver() {
         // (0.17: the user's alarms are neither a prayer alert nor in its history, like the reminders.)
         val alarm = intent.action == AlertScheduler.ACTION_ALARM || intent.action == AlertScheduler.ACTION_ALARM_DISMISS
         // (0.36: nor is a wake-up, which only re-arms, below.)
-        val reminder = intent.action == AlertScheduler.ACTION_REMIND || intent.action == AlertScheduler.ACTION_REARM || alarm
+        // (0.37: nor an alarm's notice before it rings, or its buttons.)
+        val reminder = intent.action == AlertScheduler.ACTION_REMIND || intent.action == AlertScheduler.ACTION_REARM || alarm ||
+            UpcomingAlarms.handles(intent.action)
         // (0.36) A reminder being delivered is no longer waiting to be: the re-arming below plans its next.
         if (intent.action == AlertScheduler.ACTION_REMIND) prayerOf(intent)?.let { p -> dateOf(intent)?.let { d ->
             runCatching { AlertStore.claimReminder(app, p, intent.getBooleanExtra(AlertScheduler.EXTRA_AFTER, false), d) } } }
@@ -67,6 +69,12 @@ class AlertReceiver : BroadcastReceiver() {
                     AlertScheduler.ACTION_ALARM_DISMISS -> AlertScheduler.cancelSnooze(app, intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0))
                     // (0.36) A wake-up without exact alarms: the re-arming in `finally` is all it is for.
                     AlertScheduler.ACTION_REARM -> Unit
+                    // (0.37) An alarm's notice is due: the re-arming in `finally` posts it ([UpcomingAlarms.apply]), from
+                    // the times and alarms as they are now, so a notice of a ring changed meanwhile never shows.
+                    UpcomingAlarms.ACTION_UPCOMING -> Unit
+                    UpcomingAlarms.ACTION_SKIP -> UpcomingAlarms.skip(app, intent)
+                    UpcomingAlarms.ACTION_UNDO -> UpcomingAlarms.undo(app, intent)
+                    UpcomingAlarms.ACTION_KEEP -> UpcomingAlarms.keep(app, intent)
                     else -> handle(app, intent, firedAt)
                 }
             } catch (e: Exception) {
@@ -395,6 +403,8 @@ internal object AlarmDispatcher {
         // carries the last id, 20, and its notes took the place of the saved alarm 20's.)
         val slot = if (tried != null) 0 else a.id
         val id = AlertNotifications.alarmId(slot)
+        // (0.37) The ring has come: its notice ("Alarm at 5:30 AM") has done its job.
+        if (tried == null) UpcomingAlarms.cancelNotice(context, a.id)
         // (0.22: every note of an alarm before a prayer goes when the prayer begins, not only a notification-only one's.)
         val stays = noteStays(p, tried != null)
         if (a.sound == AlarmSound.NOTIFICATION) { AlertNotifications.postAlarmNote(context, slot, title, body, p.at, stays); return }

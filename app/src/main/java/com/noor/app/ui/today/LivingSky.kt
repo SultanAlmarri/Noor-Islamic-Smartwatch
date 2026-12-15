@@ -1067,36 +1067,43 @@ internal fun LivingSky(
                     val sunAt = Offset(g.x(shownF), g.y(sunEl, shownF))
                     val sunShown = sunDiscShown(sunEl)
                     val near = 9.dp.toPx(); val clear = 20.dp.toPx()
-                    // (10 December 2026, the owner: "when the sun reaches one of the prayer time points, that point
-                    // disappears. I don't like that.") A mark the Sun's disc stands on is not taken away: it opens into a
-                    // ring round the disc, so the moment is seen to be reached, and the Sun is never turned into a ring.
-                    val ringR = 15.dp.toPx()
+                    // (11 December 2026, the owner, of 10 December's 15 dp ring round a mark the Sun reached: "that circle
+                    // is huge ... that smaller circle in the middle should be there, shouldn't disappear. But it should be
+                    // just a little different because the sun has passed through it.") The mark stays, at its own size,
+                    // and lights up where the Sun's disc stands on it: a dot filled with the Sun's own light, a thin gold
+                    // rim at the mark's edge and a soft glow no wider than twice the mark ([PrayerMarkLook]).
+                    val glowR = PrayerMarkLook.GLOW_DP.dp.toPx()
+                    val edgeR = PrayerMarkLook.EDGE_DP.dp.toPx()
+                    val dotR = PrayerMarkLook.DOT_DP.dp.toPx()
+                    val rimStroke = Stroke(PrayerMarkLook.RIM_STROKE_DP.dp.toPx())
                     if (showPath) marks.forEach { (p, f, pt) ->
                         val onSun = sunShown * (1f - smoothstep(near, clear, (pt - sunAt).getDistance()))
-                        if (onSun > 0.01f) {
-                            drawCircle(MarkRing.copy(alpha = 0.45f * onSun * marksIn), ringR, pt, style = Stroke(3.4.dp.toPx()))
-                            drawCircle(MarkGold.copy(alpha = onSun * marksIn), ringR, pt, style = Stroke(1.7.dp.toPx()))
-                        }
-                        val markAlpha = marksIn * (1f - onSun)
                         val passed = smoothstep(-1f, 1f, ((shownF - f) / soft).toFloat())
+                        val look = PrayerMarkLook.of(onSun, passed)
+                        val markAlpha = marksIn
+                        val dotColour = androidx.compose.ui.graphics.lerp(MarkGold, MarkLit, look.dotLit)
+                        if (look.glowAlpha > 0.01f) drawCircle(Brush.radialGradient(0f to MarkLit.copy(alpha = look.glowAlpha * markAlpha),
+                            0.45f to MarkLit.copy(alpha = 0.45f * look.glowAlpha * markAlpha), 1f to Color.Transparent, center = pt, radius = glowR), glowR, pt)
 
                         // Below the horizon a mark sits on the land: a soft shadow keeps it readable there.
-                        if (pt.y > hy + 2.dp.toPx()) drawCircle(Color.Black.copy(alpha = 0.28f * markAlpha), 7.dp.toPx(), pt)
+                        if (pt.y > hy + 2.dp.toPx()) drawCircle(Color.Black.copy(alpha = 0.28f * markAlpha * (1f - onSun)), 7.dp.toPx(), pt)
                         when {
                             p == scene.next -> {
-                                // The next prayer's ring breathes, slowly, while it waits.
+                                // The next prayer's ring breathes, slowly, while it waits (and holds still on the Sun).
                                 val breath = if (ambient) 0.5f + 0.5f * sin(2 * PI * nowNow.value() * 40).toFloat() else 0.5f
-                                drawCircle(Sky.GoldOnSky.copy(alpha = (0.16f + 0.16f * breath) * markAlpha), (9f + 3f * breath).dp.toPx(), pt)
-                                drawCircle(Sky.GoldOnSky.copy(alpha = markAlpha), 5.5.dp.toPx(), pt, style = Stroke(1.8.dp.toPx()))
+                                drawCircle(Sky.GoldOnSky.copy(alpha = (0.16f + 0.16f * breath) * markAlpha * (1f - onSun)), (9f + 3f * breath).dp.toPx(), pt)
+                                drawCircle(Sky.GoldOnSky.copy(alpha = markAlpha), PrayerMarkLook.NEXT_RING_DP.dp.toPx(), pt, style = Stroke(1.8.dp.toPx()))
+                                if (onSun > 0.01f) drawCircle(dotColour.copy(alpha = onSun * markAlpha), dotR, pt)
                             }
                             else -> {
                                 // (Round 12) As on the weather page's Sun path: a gold dot in a dark ring; the prayers
                                 // still to come a little paler than those the Sun has passed.
                                 // (Round 12b) Passed: a gold dot in a dark ring, as the trail of light has reached it. To
                                 // come: an empty ring on the dots, waiting to be lit.
-                                drawCircle(MarkRing.copy(alpha = (0.55f + 0.35f * passed) * markAlpha), 4.6.dp.toPx(), pt)
-                                if (passed > 0f) drawCircle(MarkGold.copy(alpha = passed * markAlpha), 3.1.dp.toPx(), pt)
-                                if (passed < 1f) drawCircle(MarkGold.copy(alpha = 0.9f * (1f - passed) * markAlpha), 2.9.dp.toPx(), pt, style = Stroke(1.3.dp.toPx()))
+                                drawCircle(MarkRing.copy(alpha = look.edgeAlpha * markAlpha), edgeR, pt)
+                                if (look.dotAlpha > 0f) drawCircle(dotColour.copy(alpha = look.dotAlpha * markAlpha), dotR, pt)
+                                if (look.hollowAlpha > 0f) drawCircle(MarkGold.copy(alpha = look.hollowAlpha * markAlpha), PrayerMarkLook.HOLLOW_DP.dp.toPx(), pt, style = Stroke(1.3.dp.toPx()))
+                                if (look.rimAlpha > 0.01f) drawCircle(MarkGold.copy(alpha = look.rimAlpha * markAlpha), edgeR, pt, style = rimStroke)
                             }
                         }
                     }
@@ -1113,6 +1120,42 @@ private const val CYCLE_SECONDS = 240.0
 /** (Round 12) The prayers' marks on the Sun's path, as the weather page's Sun card draws them. */
 private val MarkRing = Color(0xFF1B2B44)
 private val MarkGold = Color(0xFFF1C878)
+/** (11 December 2026) A mark the Sun stands on, lit: the Sun's own warm white. */
+private val MarkLit = Color(0xFFFFF4D8)
+
+/**
+ * (11 December 2026) How a prayer's mark on the Sun's path is drawn: [onSun] how far the Sun's disc stands on it (0..1),
+ * [passed] how far the Sun has gone past it (0..1). Away from the Sun exactly round 12b's mark (a dark disc [EDGE_DP], a
+ * gold dot [DOT_DP] once passed, an empty gold ring [HOLLOW_DP] before). On the Sun it stays, at the same size, and only
+ * lights up: the dot filled in the Sun's light ([dotLit]), a thin gold rim on its edge, a soft glow out to [GLOW_DP].
+ */
+internal data class PrayerMarkLook(
+    val edgeAlpha: Float, val dotAlpha: Float, val dotLit: Float, val hollowAlpha: Float, val rimAlpha: Float, val glowAlpha: Float,
+) {
+    companion object {
+        const val EDGE_DP = 4.6f
+        const val DOT_DP = 3.1f
+        const val HOLLOW_DP = 2.9f
+        const val NEXT_RING_DP = 5.5f
+        const val RIM_STROKE_DP = 1.1f
+        const val GLOW_DP = 8.5f
+        /** The widest thing drawn for a mark because the Sun is on it (10 December's ring was 15 dp, 17 with its shade). */
+        val LARGEST_DP = maxOf(GLOW_DP, EDGE_DP + RIM_STROKE_DP / 2f, NEXT_RING_DP + 0.9f)
+
+        fun of(onSun: Float, passed: Float): PrayerMarkLook {
+            val s = onSun.coerceIn(0f, 1f); val p = passed.coerceIn(0f, 1f)
+            return PrayerMarkLook(
+                edgeAlpha = (0.55f + 0.35f * p) * (1f - 0.6f * s),
+                dotAlpha = p + (1f - p) * s,
+                dotLit = s,
+                hollowAlpha = 0.9f * (1f - p) * (1f - s),
+                rimAlpha = s,
+                glowAlpha = 0.5f * s,
+            )
+        }
+    }
+}
+
 /** (Round 12b) The night's way that the Sun has gone through, in moonlight. */
 private val NightSilver = Color(0xFFC9D8F2)
 /** (Round 12b) The bright tail behind the Sun: four steps of this much of the day (22 minutes each). */

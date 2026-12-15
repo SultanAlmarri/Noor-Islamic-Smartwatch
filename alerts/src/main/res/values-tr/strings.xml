@@ -67,4 +67,13 @@
         <item quantity="other">%1$s saat</item>
     </plurals>
     <string name="noor_alarm_hm">%1$s %2$s</string>
+    <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
+    <string name="noor_channel_upcoming">Yaklaşan alarmlar</string>
+    <string name="noor_channel_upcoming_desc">Her alarmınız çalmadan yarım saat önce, Bugün atla seçeneğiyle sessiz bir bildirim.</string>
+    <string name="noor_upcoming_title">%1$s alarmı</string>
+    <string name="noor_upcoming_skip">Bugün atla</string>
+    <string name="noor_upcoming_keep">Kalsın</string>
+    <string name="noor_upcoming_skipped_title">Atlandı</string>
+    <string name="noor_upcoming_skipped">%1$s alarmınız bugün çalmayacak</string>
+    <string name="noor_upcoming_undo">Geri al</string>
 </resources>

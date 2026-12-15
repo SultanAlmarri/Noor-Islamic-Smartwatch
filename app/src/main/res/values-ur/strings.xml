@@ -694,6 +694,8 @@
     <string name="alarm_skipped_tomorrow">کل نہیں بجے گا</string>
     <string name="alarm_skipped_on">%1$s کو نہیں بجے گا</string>
     <string name="alarm_rings_again">دوبارہ بجے گا: %1$s</string>
+    <string name="alarm_rings_again_today">دوبارہ بجے گا: آج %1$s</string>
+    <string name="alarm_rings_again_tomorrow">دوبارہ بجے گا: کل %1$s</string>
     <string name="alarm_warn_exact">جب تک Minhad کو درست وقت کے الارمز کی اجازت نہ ہو، الارمز نہیں بجیں گے۔</string>
     <string name="alarm_exact_title">الارمز وقت پر بجنے دیں</string>
     <string name="alarm_exact_body">Android آپ سے Minhad کے لیے “الارمز اور یاد دہانیاں” کی اجازت مانگتا ہے۔ اس کے بغیر آپ کے الارمز نہیں بج سکتے۔</string>
@@ -1131,6 +1133,15 @@
     <string name="wx_dir_sw">جنوب مغرب</string>
     <string name="wx_dir_w">مغرب</string>
     <string name="wx_dir_nw">شمال مغرب</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">شمال</string>
+    <string name="wx_pt_ne">شمال مشرق</string>
+    <string name="wx_pt_e">مشرق</string>
+    <string name="wx_pt_se">جنوب مشرق</string>
+    <string name="wx_pt_s">جنوب</string>
+    <string name="wx_pt_sw">جنوب مغرب</string>
+    <string name="wx_pt_w">مغرب</string>
+    <string name="wx_pt_nw">شمال مغرب</string>
     <string name="wx_layer_temp">درجۂ حرارت</string>
     <string name="wx_layer_rain">بارش</string>
     <string name="wx_layer_wind">ہوا</string>
@@ -1301,7 +1312,7 @@
     <string name="wx_moon_km">%1$s کلومیٹر</string>
     <string name="wx_about_temp">سائے میں، زمین سے دو میٹر اوپر کا درجۂ حرارت۔ ٹوٹی لکیر موازنے کے لیے گزشتہ دن ہے۔ سایہ دار پٹیاں رات ہیں؛ سنہری لکیریں نمازیں ہیں۔</string>
     <string name="wx_about_uv">UV انڈیکس سورج کی جلانے والی شعاعوں کو ناپتا ہے، کم سے معتدل، زیادہ اور بہت زیادہ ہوتے ہوئے شدید تک۔ معتدل اور اس سے اوپر سائے میں رہیں، ٹوپی پہنیں اور سن اسکرین لگائیں، خاص طور پر ظہر کے آس پاس۔</string>
-    <string name="wx_about_wind">ہوا کی رفتار زمین سے دس میٹر اوپر کی اوسط ہے؛ جھونکے (ٹوٹی لکیر) سب سے تیز جھٹکے ہیں۔ قطب نما پر کعبہ قبلہ کی نشاندہی کرتا ہے۔</string>
+    <string name="wx_about_wind">ہوا کی رفتار زمین سے دس میٹر اوپر کی اوسط ہے؛ جھونکے (ٹوٹی لکیر) سب سے تیز جھٹکے ہیں۔ قطب نما پر تیر دکھاتا ہے کہ ہوا کس طرف چل رہی ہے: ہوا پروں والے سرے سے آتی ہے۔</string>
     <string name="wx_about_feels">محسوس ہونے والا درجۂ حرارت اصل درجۂ حرارت (ٹوٹی لکیر) کو نمی، ہوا اور دھوپ کے ساتھ ملاتا ہے۔ مرطوب ہوا گرمی کو زیادہ گرم محسوس کراتی ہے؛ ہوا ٹھنڈی فضا کو زیادہ ٹھنڈا۔</string>
     <string name="wx_about_humidity">اضافی نمی بتاتی ہے کہ ہوا میں آبی بخارات کتنے بھرے ہیں۔ نقطۂ شبنم بتاتا ہے کہ حبس کتنا محسوس ہوتا ہے: یہ جتنا زیادہ ہو، ہوا اتنی بھاری۔</string>
     <string name="wx_about_rain">پٹیاں ہر گھنٹے بارش کا امکان ہیں۔ کل مقدار وہ ہے جتنی بارش دن بھر میں ہونے کی توقع ہے۔</string>
@@ -1595,4 +1606,7 @@
         <item quantity="one">%1$s دن</item>
         <item quantity="other">%1$s دن</item>
     </plurals>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">آپ نے چھوڑ دیا: اس بار نہیں بجے گا۔ اگلے دن پھر بجے گا۔</string>
+    <string name="history_o_alarm_skip_undone">چھوڑا گیا، پھر وقت سے پہلے واپس لیا گیا: ترتیب کے مطابق بجے گا۔</string>
 </resources>

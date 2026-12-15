@@ -677,6 +677,8 @@
     <string name="alarm_skipped_tomorrow">Skipped tomorrow</string>
     <string name="alarm_skipped_on">Skipped %1$s</string>
     <string name="alarm_rings_again">Rings again %1$s</string>
+    <string name="alarm_rings_again_today">Rings again today %1$s</string>
+    <string name="alarm_rings_again_tomorrow">Rings again tomorrow %1$s</string>
     <string name="alarm_warn_exact">Alarms cannot ring until exact alarms are allowed for Minhad.</string>
     <string name="alarm_exact_title">Let alarms ring on time</string>
     <string name="alarm_exact_body">Android asks you to allow “Alarms &amp; reminders” for Minhad. Without it, your alarms cannot ring.</string>
@@ -1108,6 +1110,15 @@
     <string name="wx_dir_sw">southwest</string>
     <string name="wx_dir_w">west</string>
     <string name="wx_dir_nw">northwest</string>
+    <!-- (11 December 2026) The eight points, short, for the middle of the wind's compass. -->
+    <string name="wx_pt_n">N</string>
+    <string name="wx_pt_ne">NE</string>
+    <string name="wx_pt_e">E</string>
+    <string name="wx_pt_se">SE</string>
+    <string name="wx_pt_s">S</string>
+    <string name="wx_pt_sw">SW</string>
+    <string name="wx_pt_w">W</string>
+    <string name="wx_pt_nw">NW</string>
     <string name="wx_layer_temp">Temperature</string>
     <string name="wx_layer_rain">Rain</string>
     <string name="wx_layer_wind">Wind</string>
@@ -1282,7 +1293,7 @@
     <string name="wx_moon_km">%1$s km</string>
     <string name="wx_about_temp">Temperature in the shade, two metres above the ground. The dashed line is the day before, to compare. The shaded bands are night; the gold lines are the prayers.</string>
     <string name="wx_about_uv">The UV index measures the Sun\'s burning rays, from low through moderate, high and very high to extreme. From moderate upward, seek shade, wear a hat and use sunscreen, most of all around Dhuhr.</string>
-    <string name="wx_about_wind">Wind speed is the average ten metres above the ground; gusts (dashed) are the strongest bursts. On the compass, the Kaaba marks the Qibla.</string>
+    <string name="wx_about_wind">Wind speed is the average ten metres above the ground; gusts (dashed) are the strongest bursts. On the compass, the arrow shows the way the wind blows: it comes from the feathered end.</string>
     <string name="wx_about_feels">Feels like combines the temperature (dashed) with humidity, wind and sun. Humid air makes heat feel hotter; wind makes cool air feel colder.</string>
     <string name="wx_about_humidity">Relative humidity is how full of water vapour the air is. The dew point says how muggy it feels: the higher it is, the heavier the air.</string>
     <string name="wx_about_rain">The bars are the chance of rain each hour. The total is what is expected to fall over the day.</string>
@@ -1585,4 +1596,7 @@
     </plurals>
     <!-- (0.36) The Weather tab -->
     <string name="tab_weather">Weather</string>
+    <!-- 0.37: an alarm's skip in the alert history. -->
+    <string name="history_o_alarm_skipped">Skipped by you: this ring does not sound. The alarm rings again on its next day.</string>
+    <string name="history_o_alarm_skip_undone">Skipped, then the skip was undone before its time: it rings as set.</string>
 </resources>

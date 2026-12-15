@@ -348,7 +348,7 @@ private fun GenericBody(d: Detail, day: LocalDate, r: WeatherReading, units: WxU
     if (d == Detail.CLOUDS) CloudsAtPrayers(day, r, units)
     Compare(d, sp, day, r, units)
     if (covered || d == Detail.SUN || d == Detail.SUNSHINE) Stats(d, sp, day, r, units, hours)
-    Extra(d, day, r, units, qibla)
+    Extra(d, day, r, units, qibla, if (covered) sel?.let { start + (it * (end - start)).toLong() } else null)
     if (d == Detail.VISIBILITY) FogDetail(r, units, point, day)   // (0.36 fog: FogViews.kt)
     if (d == Detail.TEMP || d == Detail.RAIN) ConfidenceCard(d == Detail.RAIN, day, r, units)   // (Plan 036 places) ConfidenceUi.kt
     Week(d, sp, day, stripDays(d, r), r, units, onDay)
@@ -703,9 +703,9 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
     }
 }
 
-/** What else the measure has: the wind's compass and gusts, the air's particles, the day's forecast. */
+/** What else the measure has: the wind's compass and gusts, the air's particles, the day's forecast. [at]: the moment a finger holds on the chart. */
 @Composable
-private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, qibla: Double) {
+private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, qibla: Double, at: Long? = null) {
     val f = units.f; val zone = r.zone; val dl = r.fc.daily; val j = dl.indexOf(day); val h = r.fc.hourly
     when (d) {
         Detail.TEMP -> if (j >= 0) DetailCard {
@@ -719,18 +719,7 @@ private fun Extra(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, 
                 stringResource(R.string.wx_rain_amount) to stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)),
             ))
         }
-        Detail.WIND -> if (day == r.today) DetailCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Compass(r.windFrom, 104.dp, units.f)
-                Spacer(Modifier.width(16.dp))
-                val s = day.atStartOfDay(zone).toEpochSecond()
-                val g = (0..23).map { s + it * 3600L }.maxByOrNull { h.at(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }
-                DetailGrid(listOfNotNull(
-                    stringResource(R.string.wx_gusts) to units.speed(r.gusts) + " " + stringResource(speedUnit(units)),
-                    g?.let { stringResource(R.string.wx_d_gusts_max) + ", " + units.time(Instant.ofEpochSecond(it), zone) to units.speed(h.at(h.gusts, it)) + " " + stringResource(speedUnit(units)) },
-                ), Modifier.weight(1f))
-            }
-        }
+        Detail.WIND -> WindCard(day, r, units, at)
         Detail.AIR -> r.fc.air?.let { air ->
             if (day == r.today) DetailCard {
                 val t = r.now.epochSecond
@@ -832,3 +821,50 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
 }
 
 private fun heatOf(v: Float, units: WxUnits) = heat(if (units.fahrenheit) (v - 32f) * 5f / 9f else v)
+
+/**
+ * (11 December 2026, the owner: "I don't like the wind compass. It's not even showing the degrees ... doesn't even move at
+ * all") The wind's card: the compass large ([WindCompass]: the arrow points to where the wind comes from, its bearing
+ * and point in the middle), the way it comes from in words and degrees, then its speed, gusts and the day's strongest gust
+ * in the units chosen. It follows the moment shown: the finger on the day's chart ([at]), else now (today) or midday (another
+ * day), and the arrow turns to each new direction. Shown on every day the forecast covers (until then, today only).
+ */
+@Composable
+private fun WindCard(day: LocalDate, r: WeatherReading, units: WxUnits, at: Long?) {
+    val zone = r.zone; val h = r.fc.hourly
+    val start = day.atStartOfDay(zone).toEpochSecond()
+    val nowT = r.now.epochSecond
+    val t = at ?: if (day == r.today) nowT else start + 12 * 3600L
+    // Now is the reading's own hour (as the page's words say it); another moment between its hours, the shorter way round.
+    val from = if (at == null && day == r.today) r.windFrom else windFromAt(h, t)
+    val wind = if (at == null && day == r.today) r.wind else h.at(h.wind, t)
+    val gust = if (at == null && day == r.today) r.gusts else h.at(h.gusts, t)
+    if (from.isNaN() && wind.isNaN()) return
+    val unit = stringResource(speedUnit(units))
+    val time = units.time(Instant.ofEpochSecond(t), zone)
+    val top = when {
+        at == null && day == r.today -> stringResource(R.string.wx_now)
+        else -> when (momentOf(t, nowT)) {
+            Moment.PAST -> stringResource(R.string.wx_at_earlier, time)
+            Moment.NOW -> stringResource(R.string.wx_now)
+            Moment.FUTURE -> stringResource(R.string.wx_at_forecast, time)
+        }
+    }
+    val fromWords = if (from.isNaN()) "–" else stringResource(R.string.wx_wind_from, compassWord(from))
+    DetailCard {
+        CardLabel(top)
+        Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), contentAlignment = Alignment.Center) {
+            WindCompass(from, 208.dp, units.f, sway = swayDeg(wind, gust), description = fromWords + listComma(units.f) + windDegrees(units.f, from))
+        }
+        Text(fromWords + "  ·  " + windDegrees(units.f, from), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
+        Spacer(Modifier.height(14.dp))
+        val g = (0..23).map { start + it * 3600L }.maxByOrNull { h.at(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }
+            ?.takeIf { !h.at(h.gusts, it).isNaN() }
+        DetailGrid(listOfNotNull(
+            stringResource(R.string.wx_m_wind) to units.speed(wind) + " " + unit,
+            stringResource(R.string.wx_gusts) to units.speed(gust) + " " + unit,
+            g?.let { stringResource(R.string.wx_d_gusts_max) + listComma(units.f) + units.time(Instant.ofEpochSecond(it), zone) to units.speed(h.at(h.gusts, it)) + " " + unit },
+        ))
+    }
+}

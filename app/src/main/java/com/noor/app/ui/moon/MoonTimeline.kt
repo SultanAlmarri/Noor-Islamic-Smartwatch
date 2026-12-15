@@ -106,6 +106,9 @@ class MoonTimeline private constructor(
         keyLook = FloatArray(sorted.size * KEY).also { o -> sorted.forEachIndexed { k, m -> keyOf(m.second, o, k * KEY) } }
     }
 
+    /** Where the celestial north stands on the disc (deg from the zenith, as [northOf]) at the anchor: [lookAt]'s default turn. */
+    val anchorNorth: Float = northOf(dayStates[days]).toFloat()
+
     /**
      * (December 2026) What the Moon is drawn from at [position] while a finger travels (any position, not only the
      * stops), into [out] ([LOOK] floats, as [looks] writes them). The page shows the month a day at a time, each day at the
@@ -115,8 +118,18 @@ class MoonTimeline private constructor(
      * in-between hour (that turns with the sky through the day: the Moon would spin under the finger). [now] (a [KEY]
      * look, [keyOf]) stands for day 0 when given: the page at rest on now shows the Moon of now, not of the moment the
      * month was built. No allocation. Only for drawing the moving Moon: what the page says is always a stop's own.
+     *
+     * (11 December 2026, the owner: "it keeps dancing around when I'm scrolling ... flipping up and down and left and
+     * right") Every stop is held in the sky's turn of one moment, [north] (where the celestial north stands on the disc,
+     * deg from the zenith: [northOf] of the Moon the page shows at rest on now, else the anchor's), not in its own: the
+     * keys are the Moon against the celestial north ([keyOf]), turned by [north] here. So what changes under the finger
+     * is the Moon's own change (its phase, the position angle of its lit side and of its axis, its libration), which is
+     * slow and continuous, and never the sky's daily turn, which differs from one stop to the next by tens of degrees, up
+     * to half a turn when the Moon passes near the zenith (the stops are days at a fixed clock time, at which the Moon
+     * stands each day some 12° further from the meridian, and the phases at their own hours). On now it is exactly the
+     * Moon as seen.
      */
-    fun lookAt(position: Double, out: FloatArray, now: FloatArray? = null) {
+    fun lookAt(position: Double, out: FloatArray, now: FloatArray? = null, north: Float = anchorNorth) {
         val p = position.coerceIn(keyPos.first(), keyPos.last())
         var i = 0
         while (i < keyPos.size - 2 && keyPos[i + 1] <= p) i++
@@ -131,9 +144,12 @@ class MoonTimeline private constructor(
         var lx = a[ao] + (b[bo] - a[ao]) * t; var ly = a[ao + 1] + (b[bo + 1] - a[ao + 1]) * t; var lz = a[ao + 2] + (b[bo + 2] - a[ao + 2]) * t
         val l = sqrt(lx * lx + ly * ly + lz * lz)
         if (l > 1e-6f) { lx /= l; ly /= l; lz /= l }
-        out[0] = lx; out[1] = ly; out[2] = lz
+        // Turned from the celestial north to the sky of [north] (a turn of the disc's plane: a limb angle th becomes
+        // th + north; x = -sin th, y = -cos th).
+        val nr = Math.toRadians(north.toDouble()); val cn = cos(nr).toFloat(); val sn = sin(nr).toFloat()
+        out[0] = lx * cn + ly * sn; out[1] = ly * cn - lx * sn; out[2] = lz
         // The face: its axis the shorter way round, the libration in between.
-        val axis = a[ao + 3] + turn(a[ao + 3], b[bo + 3]) * t
+        val axis = a[ao + 3] + turn(a[ao + 3], b[bo + 3]) * t + north
         faceInto(axis, a[ao + 4] + (b[bo + 4] - a[ao + 4]) * t, a[ao + 5] + (b[bo + 5] - a[ao + 5]) * t, out, 3)
         out[12] = a[ao + 6] + (b[bo + 6] - a[ao + 6]) * t
     }
@@ -148,13 +164,40 @@ class MoonTimeline private constructor(
         /** Floats in a stop's Moon for [lookAt]: the sunlight's direction (3), the axis, the libration in longitude and latitude (deg), the lit share. */
         const val KEY = 7
 
-        /** Writes [s] as a stop's Moon ([KEY] floats) into [out] at [at]. */
+        /**
+         * Writes [s] as a stop's Moon ([KEY] floats) into [out] at [at]: against the celestial north (its light and axis
+         * as if the celestial north were up: [turned] to 0), so that [lookAt] can hold every stop in one sky's turn.
+         */
         fun keyOf(s: MoonState, out: FloatArray, at: Int = 0) {
-            val l = com.noor.app.ui.today.MoonLook.lightOf(s)
+            val n = turned(s, 0.0)
+            val l = com.noor.app.ui.today.MoonLook.lightOf(n)
             out[at] = l[0]; out[at + 1] = l[1]; out[at + 2] = l[2]
-            out[at + 3] = s.axis.toFloat(); out[at + 4] = s.librationLon.toFloat(); out[at + 5] = s.librationLat.toFloat()
+            out[at + 3] = n.axis.toFloat(); out[at + 4] = s.librationLon.toFloat(); out[at + 5] = s.librationLat.toFloat()
             out[at + 6] = s.illuminated.toFloat()
         }
+
+        /**
+         * (11 December 2026) Where the celestial north stands on [s]'s disc as it is seen: deg from the zenith,
+         * counter-clockwise, as [MoonState.axis] is measured (0..360). The sky's turn at that moment and place (it follows
+         * the parallactic angle); [MoonState.axisNorth] is the axis's angle from it.
+         */
+        fun northOf(s: MoonState): Double = mod360(s.axis - s.axisNorth)
+
+        /**
+         * [s] as it would look in a sky turned so that the celestial north stands at [north] (deg from the zenith,
+         * [northOf]): its bright limb and axis turned together by the difference, everything else (phase, libration,
+         * place, distance) its own. With [north] = [northOf] of [s] itself, [s] exactly.
+         */
+        fun turned(s: MoonState, north: Double): MoonState {
+            val d = north - northOf(s)
+            if (d == 0.0) return s
+            return MoonState(
+                s.unixSeconds, s.altitude, s.apparentAltitude, s.azimuth, s.distanceKm, s.semidiameter, s.illuminated, s.phaseAngle,
+                s.elongation, mod360(s.brightLimb + d), mod360(s.axis + d), s.librationLon, s.librationLat, s.brightLimbNorth, s.axisNorth, s.parallactic,
+            )
+        }
+
+        private fun mod360(x: Double): Double = ((x % 360.0) + 360.0) % 360.0
 
         /** From [a] to [b] (deg) the shorter way round. */
         private fun turn(a: Float, b: Float): Float = ((b - a) % 360f + 540f) % 360f - 180f
@@ -187,7 +230,13 @@ class MoonTimeline private constructor(
 
         private fun sec(t: Instant) = t.epochSecond + t.nano / 1e9
 
-        /** Builds the window (about 40 ms of arithmetic on a phone: off the main thread). */
+        /**
+         * (11 December 2026, review: ±15 days was short) The pages' window: a lunation and a day either side, so every
+         * phase of the month before and after is in reach.
+         */
+        const val PAGE_DAYS = 30
+
+        /** Builds the window (about 40 ms of arithmetic on a phone for ±15 days: off the main thread). */
         fun build(anchor: Instant, zone: ZoneId, point: GeoPoint, days: Int = 15): MoonTimeline {
             fun dm(n: Int) = if (n == 0) anchor else anchor.atZone(zone).plusDays(n.toLong()).toInstant()
             val from = sec(dm(-days)); val to = sec(dm(days))

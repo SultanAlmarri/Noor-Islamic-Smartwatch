@@ -475,7 +475,20 @@ fun TodayContent(
     androidx.activity.compose.BackHandler(enabled = wxMapOpen) { wxMapOpen = false }
     androidx.compose.runtime.SideEffect { com.noor.app.ui.weather.WeatherNav.open.value = wxOpenTarget; com.noor.app.ui.weather.WeatherNav.mapOpen.value = wxMapOpen }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.noor.app.ui.weather.WeatherNav.open.value = false; com.noor.app.ui.weather.WeatherNav.mapOpen.value = false } }
-    val wxOpenState = animateFloatAsState(if (wxOpenTarget) 1f else 0f, spring(dampingRatio = 0.86f, stiffness = 220f), label = "weather")
+    // (11 December 2026, the owner: "the prayer time indicator is very choppy and it's bouncing in a weird choppy way ... the
+    // transition as a whole is not good".) One progress for everything that changes between the prayers and the weather,
+    // on an eased curve that never overshoots (it was a spring that went past 1 and came back), begun one frame after the
+    // frame that builds the coming page, so that frame's work is not taken out of the movement as a jump. Turned back
+    // half way, it goes back from where it is, in the time the rest of the way needs.
+    val wxOpenAnim = remember { androidx.compose.animation.core.Animatable(if (wxOpenTarget) 1f else 0f) }
+    LaunchedEffect(wxOpenTarget) {
+        val to = if (wxOpenTarget) 1f else 0f
+        if (wxOpenAnim.value == to) return@LaunchedEffect
+        androidx.compose.runtime.withFrameNanos { }
+        val ms = (WxMotion.MS * abs(to - wxOpenAnim.value)).roundToInt().coerceAtLeast(WxMotion.MS / 3)
+        wxOpenAnim.animateTo(to, tween(ms, easing = WxMotion.Ease))
+    }
+    val wxOpenState: androidx.compose.runtime.State<Float> = wxOpenAnim.asState()
     // (10 December 2026, measured on the owner's Samsung recording: the name's capsule comes in once the page has gone
     // 14..24 dp; the scene behind the cards is wholly out of focus once it has gone 158 dp.)
     val wxPinFrom = with(LocalDensity.current) { 18.dp.toPx() }
@@ -497,9 +510,20 @@ fun TodayContent(
     var wxAt by remember { mutableStateOf<java.time.Instant?>(null) }
     val units = remember(f, u.settings.fahrenheit) { com.noor.app.ui.weather.WxUnits(f, u.settings.fahrenheit) }
     // (Round 11) The width of the capsule at the sky's start (the degrees, or the way back from the weather): the place's capsule keeps clear of it.
-    val startChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    /** The switch's width as the way back (where the weather's place stands after it). */
+    /** The switch's width as the degrees, and as the way back (where the weather's place stands after it). */
+    val degreesChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val prayerChipPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // (11 December 2026, the owner's "choppy" change between the prayers and the weather) The place's capsule keeps clear of
+    // the switch as it changes width. It was told the switch's width once the switch had been laid out (onSizeChanged),
+    // so it followed a frame behind, at every frame of the change. Now it works the width out itself, from the two ends
+    // and the one progress, in the frame it is laid out.
+    val chipGone = reading == null && !wxOpenTarget
+    val startChip: () -> Int = {
+        if (chipGone) 0 else {
+            val o = wxOpenState.value.coerceIn(0f, 1f)
+            (degreesChipPx.intValue + (prayerChipPx.intValue - degreesChipPx.intValue) * o).roundToInt()
+        }
+    }
     // (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open.
     val wxSkyLift = (home.heroHeight - maxHeight * 0.385f + 20.dp).coerceAtLeast(0.dp)
     val bridge = remember { RealSkyBridge() }
@@ -570,13 +594,13 @@ fun TodayContent(
         val headerFoot = com.noor.app.ui.theme.LocalBackdrop.current.at((home.heroHeight / pageHeight).coerceIn(0f, 1f))
         // (Round 11) The width of the capsule at the sky's start (the degrees, or the way back from the weather), so that the
         // place's capsule keeps clear of it (PlaceRow).
-        if (reading == null && !wxOpenTarget) androidx.compose.runtime.SideEffect { startChipPx.intValue = 0 }
+        // ([startChip]: none while there is no switch.)
         // (The owner, 10 Dec 2026: one Moon page) With the weather on, a tap on the Moon opens the weather and its Moon page
         // (its compass and its travel through the month are there); with it off, the Moon page of its own.
         val outerMoon = com.noor.app.ui.moon.LocalOpenMoon.current
         val moonHere: (() -> Unit)? = if (wxOn && outerMoon != null) ({ com.noor.app.ui.weather.WeatherNav.openMoon.value = true; wxOpenTarget = true }) else outerMoon
         androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides moonHere) {
-        SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, startChip = { startChipPx.intValue }, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
+        SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, startChip = startChip, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday && !wxOpenTarget, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh,
             wxOpen = { wxOpenState.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
             // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
@@ -636,22 +660,16 @@ fun TodayContent(
         val risePx = with(LocalDensity.current) { 72.dp.roundToPx() }
         // (10 December 2026, the owner: "make sure that the transition between the prayer section and the weather section is
         // absolutely breathtaking ... the smoothest ... but of course, don't make it annoying.") The cards rise into place
-        // on a spring (the same feel as the opening's: no overshoot to speak of, about 450 ms, taken over by a touch), as
-        // the day's times settle down and away beneath them; going back, the times rise and the cards sink.
-        AnimatedContent(wxOpenTarget && wxOn, Modifier.fillMaxWidth(), transitionSpec = {
-            val rise = androidx.compose.animation.core.spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = 0.86f, stiffness = 240f)
-            val toWeather = targetState
-            // (A set distance, not a share of the page: a fifth of the long weather page was hundreds of dp, so the cards
-            // came late and at a rush.)
-            // (The weather's colours come in quickly, so the prayers' panel, which the sky draws and lifts with the land,
-            // is never seen bare between the two: the recording showed a band of plain navy for a tenth of a second.)
-            ((fadeIn(tween(if (toWeather) 150 else 260, delayMillis = if (toWeather) 0 else 60)) + slideInVertically(rise) { if (toWeather) risePx else risePx / 2 } +
-                androidx.compose.animation.scaleIn(androidx.compose.animation.core.spring(dampingRatio = 0.86f, stiffness = 240f), initialScale = 0.97f)) togetherWith
-                (fadeOut(tween(170)) + androidx.compose.animation.slideOutVertically(tween(260, easing = NoorMotion.Ease)) { if (toWeather) risePx / 3 else risePx } +
-                    androidx.compose.animation.scaleOut(tween(260), targetScale = 0.98f)))
-                .using(androidx.compose.animation.SizeTransform(clip = false))
-        }, label = "weatherPage") { wxPage ->
-        if (wxPage) {
+        // as the day's times settle down and away beneath them; going back, the times rise and the cards sink.
+        // (11 December 2026, the owner: "the prayer time indicator is very choppy and it's bouncing in a weird choppy way".)
+        // Until then an AnimatedContent on springs of its own (past their end and back), which animated the page's height
+        // at every frame (SizeTransform: the whole page laid out again, frame by frame) and built the day's times anew each
+        // time the weather closed (three days of them, the third a frame later, during the movement). Now both stay built
+        // while they cross, are moved only as pictures (graphicsLayer) on the one progress [wxOpenState] that moves the sky,
+        // the switch and the words, and the page's height changes once, at an end ([WxCrossing]).
+        val wxSettled: () -> Boolean = { wxOpenState.value >= 1f }
+        androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.weather.LocalWxSettled provides wxSettled) {
+        WxCrossing(open = { wxOpenState.value }, weatherIn = wxOn && wxVisible, prayersIn = !(wxOn && wxFull), rise = risePx.toFloat(), weather = {
             // (Round 5: the sky goes on under the cards, as in Samsung's, rather than a block of colour: from the land
             // into the sky's own blue by day, its night blue by night, deepening downwards.)
             // (Round 8) The colours follow the sky's mood at the moment shown: day, cloud and rain, dust, dawn and dusk, night.
@@ -708,10 +726,10 @@ fun TodayContent(
                     Spacer(Modifier.height(contentPadding.calculateBottomPadding() + 24.dp))
                 }
             }
-        } else
+        }) {
         // The page is the land: its nearest ridge is the page colour, so the day's times sit on the ground under the sky.
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
-        Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             val shown = DateWindow.dateOf(pager.currentPage)
             androidx.compose.runtime.SideEffect { viewingToday = shown == today }
             val todayPage = DateWindow.pageOf(today)
@@ -794,6 +812,7 @@ fun TodayContent(
             }
         }
         }
+        }
     }
     // (The owner, 10 Dec 2026, Samsung's recording) Scrolled, the weather's top stays: a shade over the status bar so
     // the cards pass under it, the way back (sharp, never faded) and the place's name where it stood.
@@ -831,9 +850,9 @@ fun TodayContent(
             opened = wxOpenTarget, open = { wxOpenState.value },
             onOpen = { wxOpenTarget = true }, onClose = { wxOpenTarget = false },
             onPrayerWidth = { if (prayerChipPx.intValue != it) prayerChipPx.intValue = it },
+            onDegreesWidth = { if (degreesChipPx.intValue != it) degreesChipPx.intValue = it },
             dark = { wxOpenState.value * (wxPin.value * 2f).coerceAtMost(1f) },
             modifier = Modifier.align(Alignment.TopStart).padding(top = lineTop)
-                .onSizeChanged { startChipPx.intValue = it.width }
                 .graphicsLayer {
                     // Fading with the scroll on the prayers (as the sky's words do); staying, over the cards, on the weather.
                     val o = wxOpenState.value
@@ -851,10 +870,10 @@ fun TodayContent(
             pinned = { wxPin.value }, now = u.now)
     }, Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = 20.dp).padding(top = lineTop)) { items, c ->
         val w = c.maxWidth
-        val p = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = PlaceSpot.width(w, startChipPx.intValue, this, endFree = true)))
+        val p = items[0].measure(androidx.compose.ui.unit.Constraints(maxWidth = PlaceSpot.width(w, startChip(), this, endFree = true)))
         // (Its capsule is the column's first 48 dp: centred on the column's width, which is the capsule's unless the page
         // dots under it are wider.)
-        val x0 = PlaceSpot.x(w, p.width, startChipPx.intValue, this, endFree = true)
+        val x0 = PlaceSpot.x(w, p.width, startChip(), this, endFree = true)
         layout(w, p.height) { p.placeRelative(x0, 0) }
     }
     // (0.36) The weather map, over everything, from the weather page's map card.
@@ -1026,11 +1045,13 @@ private fun SkyHeader(
         scope.launch { shown.animateTo(target.toFloat(), follow) }
     }
     val holds by rememberUpdatedState(wxHolds)
+    // (11 December 2026, the owner: no bounce between the prayers and the weather) The Sun goes back to now, when the
+    // weather closes or a drag ends, on a critically damped spring: it was 0.9, and went a little past now and back.
     fun backToNow() {
         held = false
         scope.launch {
             val now = nowShown()
-            if (ambient) shown.animateTo(now, spring(dampingRatio = 0.9f, stiffness = 90f)) else shown.snapTo(now)
+            if (ambient) shown.animateTo(now, spring(dampingRatio = 1f, stiffness = 90f)) else shown.snapTo(now)
         }
     }
     fun release() {
@@ -1040,7 +1061,7 @@ private fun SkyHeader(
         held = false
         scope.launch {
             val now = nowShown()
-            if (ambient) shown.animateTo(now, spring(dampingRatio = 0.9f, stiffness = 90f)) else shown.snapTo(now)
+            if (ambient) shown.animateTo(now, spring(dampingRatio = 1f, stiffness = 90f)) else shown.snapTo(now)
         }
     }
 
@@ -2123,3 +2144,65 @@ internal fun sceneryFoot(b: Biome, page: Color): Color {
 @Composable
 internal fun spokenComma(): String =
     if (androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language in setOf("ar", "ur", "fa")) "، " else ", "
+
+/**
+ * (11 December 2026) The change between the prayers and the weather on the home screen: how long it takes and its curve,
+ * and how each side follows its one progress (0 the prayers, 1 the weather). Eased in and out and never past its end:
+ * nothing in it bounces, and turned back half way it goes back the way it came.
+ */
+internal object WxMotion {
+    const val MS = 440
+    /** Soft off the mark, most of the way in the middle, a long gentle settle; no overshoot (a cubic within 0..1). */
+    val Ease = androidx.compose.animation.core.CubicBezierEasing(0.3f, 0f, 0.12f, 1f)
+    /** How far the day's times have gone at [o]: gone by 30% of the way, before the cards are much more than seen. */
+    fun prayersGone(o: Float): Float = smooth01(o / 0.3f)
+    /**
+     * How far the weather's cards have come in at [o]: from 6% of the way, whole by 38%. (The fades are short, about a
+     * third of the movement each way, as the AnimatedContent's were (150 and 170 ms): a side part see-through is drawn
+     * apart into a picture of its own every frame, and the weather's page is several screens tall. With the fades over
+     * half the movement, measured on the emulator, closing the weather cost more frames than before.)
+     */
+    fun weatherIn(o: Float): Float = smooth01((o - 0.06f) / 0.32f)
+    private fun smooth01(x: Float): Float { val k = x.coerceIn(0f, 1f); return k * k * (3f - 2f * k) }
+}
+
+/**
+ * (11 December 2026) The day's times and the weather's cards in the one place under the sky ([WxMotion]). Both stay built
+ * while they cross and are moved only as pictures, read from [open] when drawn: no frame of the change composes or lays
+ * out anything. The day's times stay built while the weather is open (only not placed: neither drawn nor touched), so
+ * closing the weather has nothing to build; the weather is built while it is seen or coming ([weatherIn]). The height is
+ * the larger of the two placed, so it changes only when one of them comes or goes, at an end of the change.
+ */
+@Composable
+private fun WxCrossing(open: () -> Float, weatherIn: Boolean, prayersIn: Boolean, rise: Float, weather: @Composable () -> Unit, prayers: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = {
+        Box(Modifier.graphicsLayer {
+            val o = open().coerceIn(0f, 1f)
+            alpha = 1f - WxMotion.prayersGone(o)
+            // The times settle down and away a third of the cards' rise, and draw back a little.
+            translationY = rise / 3f * o
+            val k = 1f - 0.02f * o
+            scaleX = k; scaleY = k
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+        }) { prayers() }
+        if (weatherIn) Box(Modifier.graphicsLayer {
+            val o = open().coerceIn(0f, 1f)
+            alpha = WxMotion.weatherIn(o)
+            // The cards rise into place from [rise] below, growing from 97%.
+            translationY = rise * (1f - o)
+            val k = 0.97f + 0.03f * o
+            scaleX = k; scaleY = k
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+        }) { weather() }
+    }, Modifier.fillMaxWidth()) { items, c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val p = items[0].measure(loose)
+        val wx = items.getOrNull(1)?.measure(c.copy(minHeight = 0))
+        val w = c.maxWidth
+        val h = maxOf(if (prayersIn) p.height else 0, wx?.height ?: 0).coerceAtLeast(c.minHeight)
+        layout(w, h) {
+            if (prayersIn) p.place((w - p.width) / 2, 0)
+            wx?.place(0, 0)
+        }
+    }
+}

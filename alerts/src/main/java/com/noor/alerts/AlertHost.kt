@@ -50,6 +50,18 @@ interface AlertHost {
      */
     val ringsAlarms: Boolean get() = false
 
+    /**
+     * (0.37) The alarm [id]'s ring of the prayer date [date] skipped (an alarm's notice, "Skip today"), or, [date] null,
+     * the skip of [undoing] lifted (its Undo; nothing is done when the alarm's skip is no longer [undoing]). [today] is the
+     * place's date (skips gone by are cleared with it). Written where the app keeps its alarms, as its own Skip and Undo
+     * write them. True when it was written; false when the alarm is off or gone, or the settings cannot be written (before
+     * the first unlock after a restart). A device that does not ring alarms ([ringsAlarms] false) writes nothing.
+     */
+    suspend fun setAlarmSkip(id: Int, date: java.time.LocalDate?, undoing: java.time.LocalDate?, today: java.time.LocalDate): Boolean = false
+
+    /** (0.37) The alarms' list, opened from an alarm's notice; null: the app as [launchIntent] opens it. */
+    fun alarmsIntent(context: Context): Intent? = null
+
     /** Arm prayer alarms as alarm-clock alarms (the phone, for Android 17's background audio rules); false keeps exact alarms. */
     val alarmClockAlarms: Boolean get() = false
 
