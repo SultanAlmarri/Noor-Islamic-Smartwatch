@@ -621,6 +621,22 @@ internal fun keyTicks(layer: MapLayer): List<Float> = when (layer) {
     MapLayer.AIR -> listOf(0f, 50f, 100f, 150f, 200f, 300f)
 }
 
+/** What the clouds' key shows under each amount: the dark of a clear sky over the map. */
+internal const val KEY_CLEAR = 0xFF1E2636.toInt()
+
+/**
+ * The key's colour at [v], opaque. Every layer's own colour at full strength, except the clouds': they are one white
+ * whose amount is only its opacity, so at full strength their key was one flat white bar from 0 to 100 % (the owner's
+ * previews, 15 December 2026). Theirs is laid over [KEY_CLEAR] as the map lays them over the land: clear dark, full white.
+ */
+internal fun keyColor(layer: MapLayer, v: Float): Int {
+    val c = layer.color(v)
+    if (layer != MapLayer.CLOUDS) return c or (0xFF shl 24)
+    // (Cloud cover is drawn from 10 % up: below that the key shows the clear sky.)
+    val a = (c ushr 24) / 255f
+    return MapLayer.mix(KEY_CLEAR, c or (0xFF shl 24), a)
+}
+
 /** The layer's key: its colours along a thin bar, a few values under it, its unit after them. */
 @Composable
 internal fun Legend(layer: MapLayer, units: WxUnits) {
@@ -642,7 +658,7 @@ internal fun Legend(layer: MapLayer, units: WxUnits) {
                 for (k in 0 until n) {
                     val pos = k / (n - 1f) * (ticks.size - 1); val i = pos.toInt().coerceAtMost(ticks.size - 2); val t = pos - i
                     val v = ticks[i] + (ticks[i + 1] - ticks[i]) * t
-                    drawRect(Color(layer.color(v) or (0xFF shl 24)), Offset(size.width * k / n, 0f), Size(size.width / n + 1f, size.height))
+                    drawRect(Color(keyColor(layer, v)), Offset(size.width * k / n, 0f), Size(size.width / n + 1f, size.height))
                 }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 2.dp).height(13.dp)) {
