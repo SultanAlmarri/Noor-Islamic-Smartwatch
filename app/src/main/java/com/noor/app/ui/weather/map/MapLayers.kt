@@ -117,11 +117,13 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
                 c0[i] = floor(x).toInt().coerceAtMost(cols - 2).coerceAtLeast(0); fx[i] = (x - c0[i]).toFloat()
             }
             val f = FloatArray(width * height)
+            val lats = DoubleArray(height)
             val across = FloatArray(cols)
             fun at(r: Int, c: Int) = v[r.coerceIn(0, rows - 1) * cols + c.coerceIn(0, cols - 1)]
             for (j in 0 until height) {
                 // (Rows from the top, north.)
                 val lat = latOfMercY(y1 - (y1 - y0) * (j + 0.5) / height)
+                lats[j] = lat
                 val y = ((lat - g.south) / g.step).coerceIn(0.0, rows - 1.0)
                 val r0 = floor(y).toInt().coerceAtMost(rows - 2).coerceAtLeast(0); val fy = (y - r0).toFloat()
                 for (c in 0 until cols) across[c] = cr(at(r0 - 1, c), at(r0, c), at(r0 + 1, c), at(r0 + 2, c), fy)
@@ -139,6 +141,12 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
             // (Curves drawn across rows and columns leave one rainy point a rounded square, plain to see when the
             // points are far apart: softened by a third of the points' spacing, it is round, as weather is.)
             soften(f, width, height, (width * g.step / spanX / 3.0).roundToInt().coerceIn(0, 24))
+            // (Map round 17) The clouds: the cover says how much, CloudLook draws how it looks.
+            if (layer == CLOUDS) {
+                val lons = DoubleArray(width) { g.west + spanX * (it + 0.5) / width }
+                val (dx, dy) = cloudDrift(g, hour)
+                return Triple(CloudLook.paint(f, width, height, lons, lats, dx, dy), width, height)
+            }
             return Triple(IntArray(width * height) { layer.color(f[it]) }, width, height)
         }
 
@@ -154,6 +162,21 @@ enum class MapLayer(val label: Int, val field: Field, val stops: List<Pair<Float
             val (px, w, h) = colours(g, layer, hour, width)
             // (Android's usual pre-blended pixels are what MapLibre expects: stored plain, faint edges came out hard and jagged.)
             return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        }
+
+        /**
+         * (Map round 17) How far the clouds' texture has moved by [hour] of [g]: with the grid's mean wind (km/h, at 10 m),
+         * from the start of the grid's first day (UTC), so that grids fetched at other times agree within a day.
+         */
+        internal fun cloudDrift(g: WeatherGrid, hour: Float): Pair<Double, Double> {
+            val t0 = g.time.firstOrNull() ?: return 0.0 to 0.0
+            val hours = (t0 - Math.floorDiv(t0, 86_400L) * 86_400L) / 3600.0 + hour
+            val u = g.pointsAt(Field.WIND_U, 0f); val v = g.pointsAt(Field.WIND_V, 0f)
+            if (u == null || v == null) return 0.0 to 0.0
+            val mu = u.filter { !it.isNaN() }.average().takeIf { !it.isNaN() } ?: 0.0
+            val mv = v.filter { !it.isNaN() }.average().takeIf { !it.isNaN() } ?: 0.0
+            // (km/h to degrees an hour: a degree of latitude is 111 km.)
+            return hours * mu / 111.0 to hours * mv / 111.0
         }
 
         private fun cr(a: Float, b: Float, c: Float, d: Float, x: Float): Float =

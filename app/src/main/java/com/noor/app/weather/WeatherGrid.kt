@@ -3,6 +3,8 @@ package com.noor.app.weather
 import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -185,6 +187,12 @@ class WeatherGrid(
              */
             const val MAX_POINTS = 300
             /**
+             * (Map round 17) The most points of the map's own view grid: 120 (one part, [WeatherGrids.CHUNK]), about 2.5°
+             * apart at the opening zoom. The clouds take their look from [com.noor.app.ui.weather.map.CloudLook], not
+             * from more points; an opening's grid costs 120 of Open-Meteo's calls, not 190 (and 190 more for the air).
+             */
+            const val VIEW_POINTS = 120
+            /**
              * (Map round 15) The whole world's grid, under every view (so no part of the world is ever without weather):
              * 12° apart, 465 points (within a minute's share, [GridBudget.PER_MINUTE]), asked for once and kept for
              * [WeatherGrids.keepFor] (six hours); the view's own, finer grid is laid over it close in.
@@ -283,6 +291,12 @@ class WeatherGrid(
  */
 class WeatherGrids(private val context: Context) {
     private val lock = Mutex()
+    /**
+     * (Map round 17) One lock for each grid, not one for all: before, the view's grid, waiting for Open-Meteo's minute
+     * share, kept the world's grid waiting behind it (the dust layer took 20 s on the emulator, 11 December 2026).
+     */
+    private val locks = HashMap<String, Mutex>()
+    private fun lockFor(key: String) = synchronized(locks) { locks.getOrPut(key) { Mutex() } }
     private val memory = LinkedHashMap<String, WeatherGrid>()
     private val dir get() = File(context.filesDir, "weather/grids")
 
@@ -290,55 +304,176 @@ class WeatherGrids(private val context: Context) {
      * (Bug hunt, 9 Dec 2026) Forgets every grid, on the phone and in memory (the switch turned off), under the grids' own
      * lock: a grid fetch under way finishes first, and finding the switch off keeps nothing.
      */
-    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { dir.deleteRecursively(); memory.clear() } }
+    suspend fun clear() = lock.withLock { withContext(Dispatchers.IO) { dir.deleteRecursively(); synchronized(memory) { memory.clear() } } }
 
     /** A grid that covers [r] (kept or fetched), with the air when [air]; null if none could be had. */
-    suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lock.withLock {
+    suspend fun get(r: WeatherGrid.Region, air: Boolean): WeatherGrid? =
+        com.noor.app.ui.weather.map.MapTrace.timed("grid points=${r.points} step=${r.step} air=$air") { getTimed(r, air) }
+
+    private suspend fun getTimed(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lockFor(r.key + air).withLock {
         val now = System.currentTimeMillis() / 1000
         fun fresh(g: WeatherGrid) = now - g.fetchedAt < keepFor(g.step) && (!air || g.has(WeatherGrid.Field.DUST))
-        memory.values.firstOrNull { it.covers(r) && fresh(it) }?.let { return@withLock it }
+        synchronized(memory) { memory.values.firstOrNull { it.covers(r) && fresh(it) } }?.let { return@withLock it }
         val file = File(dir, r.key + (if (air) "_a" else "") + ".json")
         withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { fresh(it) } }.getOrNull() }?.let { g ->
-            memory[r.key] = g; trimMemory(); return@withLock g
+            synchronized(memory) { memory[r.key] = g; trimMemory() }; return@withLock g
         }
+        // (Map round 17) Any grid on the phone that holds these points, at least as finely, still fresh (another opening's
+        // view nearby, or the world's): used rather than asked for again.
+        withContext(Dispatchers.IO) { keptCovering(r, air)?.takeIf { fresh(it) } }?.let { g ->
+            synchronized(memory) { memory[g.key()] = g; trimMemory() }; return@withLock g
+        }
+        // (Map round 17) Refused for asking too much (HTTP 429: Open-Meteo's minute or hour share, which other apps on the
+        // same connection spend too): asked again only once its Retry-After, or a wait doubling from 5 s, has passed, at
+        // most [TRIES] times; the map meanwhile keeps its picture and its pill's loading line (the fetch is under way).
+        // A longer wait (the hour's share spent: Open-Meteo then says an hour) is not waited here: the last grid had for
+        // the place is used, however old, or none (the map says the service is busy), and [retryAtMs] says when the map
+        // may ask again.
+        // (15 Dec 2026) Open-Meteo refuses a whole connection, so the forecast's wait ([ForecastGate]) holds the map too.
+        val gate = ForecastGate.of(context).also { withContext(Dispatchers.IO) { it.warm() } }
+        var tries = 0
+        while (true) {
+            val hosts = if (air) listOf(FORECAST_HOST, AIR_HOST) else listOf(FORECAST_HOST)
+            val w = OpenMeteoShare.waitMs(hosts.maxOf { HostBackoff.of(it).waitMs(System.currentTimeMillis()) }, gate)
+            if (w > WAIT_IN_PLACE_MS) {
+                Log.i(TAG, "grid: Open-Meteo asked to wait ${w / 1000} s")
+                retryAtMs = System.currentTimeMillis() + w
+                break
+            }
+            if (w > 0) kotlinx.coroutines.delay(w)
+            try {
+                fetched(r, air, file, now)?.let { return@withLock it }
+                break
+            } catch (e: HttpRefused) {
+                if (e.code != 429) break
+                val host = e.host ?: FORECAST_HOST
+                HostBackoff.of(host).refused(System.currentTimeMillis(), e.retryAfterS)
+                OpenMeteoShare.refused(gate, e.retryAfterS)
+                if (++tries >= TRIES) break
+            }
+        }
+        failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED.takeIf { failure == null } ?: failure
+        synchronized(memory) { staleFor(memory.values, r, air) }
+            ?: withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { !air || it.has(WeatherGrid.Field.DUST) } }.getOrNull() }
+    }
+
+    /** A grid's key in memory and on the phone. */
+    private fun WeatherGrid.key() = WeatherGrid.Region(south, west, step, rows, cols).key
+
+    /** A grid kept on the phone that covers [r] (with the air when [air]), the finest first; its file's name says where. */
+    private fun keptCovering(r: WeatherGrid.Region, air: Boolean): WeatherGrid? {
+        val files = dir.listFiles() ?: return null
+        val candidates = files.mapNotNull { f ->
+            val name = f.name.removeSuffix(".json")
+            val withAir = name.endsWith("_a")
+            if (air && !withAir) return@mapNotNull null
+            val p = name.removeSuffix("_a").split('_')
+            if (p.size != 5) return@mapNotNull null
+            val south = p[0].toDoubleOrNull() ?: return@mapNotNull null; val west = p[1].toDoubleOrNull() ?: return@mapNotNull null
+            val step = p[2].toDoubleOrNull() ?: return@mapNotNull null
+            val rows = p[3].toIntOrNull() ?: return@mapNotNull null; val cols = p[4].toIntOrNull() ?: return@mapNotNull null
+            if (System.currentTimeMillis() - f.lastModified() >= keepFor(step) * 1000) return@mapNotNull null
+            val c = WeatherGrid.Region(south, west, step, rows, cols)
+            if (r.step < step - 1e-9 || r.south < c.south - 1e-9 || r.north > c.north + 1e-9) return@mapNotNull null
+            f to c
+        }.sortedBy { it.second.step }
+        for ((f, c) in candidates) {
+            val g = runCatching { parsed(JSONObject(f.readText()), c) }.getOrNull() ?: continue
+            if (g.covers(r) && (!air || g.has(WeatherGrid.Field.DUST))) return g
+        }
+        return null
+    }
+
+    /**
+     * One fetch of [r]'s grid (with the air's fields when [air]), kept on the phone and in memory; null if none could be
+     * had. Throws [HttpRefused] for HTTP 429 (too many asks), for [getTimed] to wait and ask again.
+     */
+    private suspend fun fetched(r: WeatherGrid.Region, air: Boolean, file: File, now: Long): WeatherGrid? {
         // (Map round 13) Within Open-Meteo's free limits, counted here as it counts them (a point a call): past a minute's
         // share the fetch waits (the map keeps its picture meanwhile; a newer view cancels the wait); past an hour's share
         // nothing more is asked until it frees.
-        if (!GridBudget.take(FORECAST_HOST, r.points)) { Log.i(TAG, "grid: the hour's share of Open-Meteo is spent"); failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED; return@withLock null }
+        // (Map round 17) The forecast's part already on the phone for these points (fetched without the air), when only
+        // the air is wanted now: reused, and only the air asked for.
+        val plain = File(dir, r.key + ".json")
+        val kept = if (air && plain.exists() && System.currentTimeMillis() - plain.lastModified() < keepFor(r.step) * 1000)
+            withContext(Dispatchers.IO) { runCatching { JSONObject(plain.readText()).getString("forecast") }.getOrNull() } else null
+        // (Map round 17) The map's own share of Open-Meteo's free calls (MapCallBudget: an hour's and a day's, kept across
+        // the app's restarts), counted as Open-Meteo counts them; the rest is the forecast's, which the map never spends.
+        val calls = (if (kept == null) callsFor(r.points, FORECAST_VARIABLES, HOURS) else 0) + (if (air) callsFor(r.points, AIR_VARIABLES, HOURS) else 0)
+        if (!MapCallBudget.shared(context).take(calls, System.currentTimeMillis())) {
+            Log.i(TAG, "grid: the map's share of Open-Meteo is spent ($calls calls asked)")
+            retryAtMs = MapCallBudget.shared(context).freesAt(calls, System.currentTimeMillis())
+            failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED; return null
+        }
+        com.noor.app.ui.weather.map.MapTrace.note("calls $calls points=${r.points} air=$air reused=${kept != null}")
+        if (kept == null && !GridBudget.take(FORECAST_HOST, r.points)) { Log.i(TAG, "grid: the hour's share of Open-Meteo is spent"); failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED; return null }
         val airOk = air && GridBudget.take(AIR_HOST, r.points)
-        withContext(Dispatchers.IO) {
+        var tooMany: HttpRefused? = null
+        val g = withContext(Dispatchers.IO) {
             runCatching {
-                val lats = StringBuilder(); val lons = StringBuilder()
-                for (i in 0 until r.rows) for (j in 0 until r.cols) {
-                    if (lats.isNotEmpty()) { lats.append(','); lons.append(',') }
-                    lats.append(String.format(Locale.ROOT, "%.3f", r.south + i * r.step))
-                    lons.append(String.format(Locale.ROOT, "%.3f", normLon(r.west + j * r.step)))
-                }
+                // (Map round 17) Open-Meteo answers a request of many points one point after another (465 points took
+                // some 10 s; 120 points 3 s, measured 11 December 2026): the points are asked for in parts of at most
+                // [CHUNK], all at once, and the forecast and the air at once too. The same points are counted.
+                val points = ArrayList<Pair<String, String>>(r.points)
+                for (i in 0 until r.rows) for (j in 0 until r.cols)
+                    points += String.format(Locale.ROOT, "%.3f", r.south + i * r.step) to String.format(Locale.ROOT, "%.3f", normLon(r.west + j * r.step))
                 // (Sent in the request's body: a view's few hundred points make an address longer than servers take.)
-                val at = "latitude=$lats&longitude=$lons&timeformat=unixtime&forecast_hours=$HOURS"
-                val f = http("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m")
-                val a = if (airOk) runCatching { http("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
-                    .onFailure { Log.i(TAG, "grid air: ${it.message}") }.getOrNull() else null
+                val parts = points.chunked(CHUNK).map { c ->
+                    "latitude=${c.joinToString(",") { it.first }}&longitude=${c.joinToString(",") { it.second }}&timeformat=unixtime&forecast_hours=$HOURS"
+                }
+                val (f, a) = kotlinx.coroutines.coroutineScope {
+                    val fj = if (kept != null) null else parts.map { at -> async { http("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m") } }
+                    val aj = if (airOk) parts.map { at -> async { runCatching { http("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
+                        .onFailure { Log.i(TAG, "grid air: ${it.message}"); if (it is HttpRefused && it.code == 429) tooMany = it }.getOrNull() } } else null
+                    (kept ?: joined(fj!!.awaitAll())) to aj?.awaitAll()?.let { all -> if (all.any { it == null }) null else joined(all.filterNotNull()) }
+                }
                 val o = JSONObject().put("fetchedAt", now).put("forecast", f).put("air", a ?: "")
                 // (Bug hunt, 9 Dec 2026) The switch turned off while the answer was on its way: nothing is kept.
                 if ((context.applicationContext as? com.noor.app.NoorApplication)?.container?.settings?.current()?.realWeather == false) return@runCatching null
                 dir.mkdirs()
                 // (Only the latest few grids are kept on the phone.)
                 dir.listFiles()?.filterNot { it.name.startsWith(WeatherGrid.Region.world().key) }?.sortedByDescending { it.lastModified() }?.drop(KEEP_FILES - 1)?.forEach { it.delete() }
-                file.writeText(o.toString())
+                // (Map round 17: the air refused, what came is kept under the forecast's own name, where an ask for the
+                // air alone finds it; written whole or not at all.)
+                val target = if (air && a == null) plain else file
+                val tmp = File(target.path + ".part")
+                tmp.writeText(o.toString())
+                if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
                 parsed(o, r)
             }.onFailure {
                 Log.i(TAG, "grid: ${it.message}")
+                if (it is HttpRefused && it.code == 429) tooMany = it
                 failure = if (it is HttpRefused) com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED else com.noor.app.ui.weather.map.MapTileLooks.Failure.OFFLINE
             }.getOrNull()
-        }?.also { g -> memory[r.key] = g; trimMemory(); failure = null }
+        }
+        // (The forecast had but the air refused for asking too much: the dust waits and asks again; what came is kept.)
+        if (g != null) { synchronized(memory) { memory[r.key] = g; trimMemory() }; failure = null; HostBackoff.of(FORECAST_HOST).ok(); ForecastGate.of(context).answered() }
+        tooMany?.let { throw it }
+        if (g != null && airOk) HostBackoff.of(AIR_HOST).ok()
+        return g
     }
+
+    /** The answers of the parts of a request ([CHUNK]), each a list of points (or one point alone), as one list in order. */
+    private fun joined(parts: List<String>): String {
+        if (parts.size == 1) return parts[0]
+        val out = org.json.JSONArray()
+        for (p in parts) {
+            val t = p.trimStart()
+            if (t.startsWith("[")) { val a = org.json.JSONArray(t); for (k in 0 until a.length()) out.put(a.get(k)) } else out.put(JSONObject(t))
+        }
+        return out.toString()
+    }
+
+    /** (Map round 17) When the map may ask Open-Meteo again after it asked to wait (ms since 1970; 0: no wait asked). */
+    @Volatile var retryAtMs: Long = 0L
+        private set
 
     /** (Map round 15) Why the last grid could not be had (the service refused, or no connection); null after one came. */
     @Volatile var failure: com.noor.app.ui.weather.map.MapTileLooks.Failure? = null
         private set
 
-    private class HttpRefused(code: Int) : java.io.IOException("HTTP $code")
+    /** A request refused with HTTP [code] by [host]; [retryAfterS]: its Retry-After, in seconds, if it gave one. */
+    internal class HttpRefused(val code: Int, val host: String? = null, val retryAfterS: Long? = null) : java.io.IOException("HTTP $code")
 
     private fun trimMemory() { while (memory.size > 6) memory.remove(memory.keys.first()) }
 
@@ -356,7 +491,7 @@ class WeatherGrids(private val context: Context) {
         try {
             c.outputStream.use { it.write(form.toByteArray(Charsets.UTF_8)) }
             val code = c.responseCode
-            if (code !in 200..299) throw HttpRefused(code)
+            if (code !in 200..299) throw HttpRefused(code, URL(url).host, c.getHeaderField("Retry-After")?.trim()?.toLongOrNull())
             val raw = c.inputStream
             val s = if (c.contentEncoding.equals("gzip", ignoreCase = true)) java.util.zip.GZIPInputStream(raw) else raw
             return s.bufferedReader().use { it.readText() }
@@ -370,6 +505,31 @@ class WeatherGrids(private val context: Context) {
         /** (Map round 13) The world's coarse grids (2° apart and more) change little in three hours: kept that long. */
         fun keepFor(step: Double): Long = if (step >= 10.0) 6 * KEEP_SECONDS else if (step >= 2.0) 3 * KEEP_SECONDS else KEEP_SECONDS
         const val KEEP_FILES = 16
+        /** (Map round 17) How many times a grid refused for asking too much (HTTP 429) is asked for, waiting between. */
+        const val TRIES = 4
+        /** The forecast's hourly values asked for, and the air's (Open-Meteo counts a call for every ten). */
+        const val FORECAST_VARIABLES = 6
+        const val AIR_VARIABLES = 2
+
+        /**
+         * (Map round 17) What a request costs, as Open-Meteo counts its free calls: each place a call, more for more than
+         * ten values or more than two weeks of hours.
+         */
+        fun callsFor(points: Int, variables: Int, hours: Int): Int =
+            points * maxOf(1, Math.ceil(variables / 10.0).toInt()) * maxOf(1, Math.ceil(hours / (14.0 * 24)).toInt())
+        /** (Map round 17) The longest wait for Open-Meteo's leave sat out while the map waits; longer: [staleFor]. */
+        const val WAIT_IN_PLACE_MS = 20_000L
+        /** (Map round 17) Whether [g] is still fresh enough not to be asked for again. */
+        fun fresh(g: WeatherGrid, nowS: Long = System.currentTimeMillis() / 1000): Boolean = nowS - g.fetchedAt < keepFor(g.step)
+
+        /**
+         * (Map round 17) The grid kept in [grids] that covers [r] (with the air's fields when [air]), however old: what the
+         * map shows when a fresh one cannot be had. The finest first.
+         */
+        internal fun staleFor(grids: Collection<WeatherGrid>, r: WeatherGrid.Region, air: Boolean): WeatherGrid? =
+            grids.filter { it.serves(r.south, r.west, r.north, r.east, Double.MAX_VALUE) && (!air || it.has(WeatherGrid.Field.DUST)) }.minByOrNull { it.step }
+        /** (Map round 17) The most points asked for in one request; more are asked for in parts, at once. */
+        const val CHUNK = 120
         const val FORECAST_HOST = "api.open-meteo.com"
         const val AIR_HOST = "air-quality-api.open-meteo.com"
         fun normLon(l: Double): Double = ((l + 540.0) % 360.0) - 180.0
@@ -383,6 +543,133 @@ class WeatherGrids(private val context: Context) {
  * limits for one address (600 a minute, 5 000 an hour; each point is one call): [take] waits for a minute's share, and
  * refuses past an hour's.
  */
+/**
+ * (Map round 17) A service's wait after it refused for asking too much (HTTP 429): its Retry-After if it gave one, else
+ * [baseMs] doubling with each refusal in a row up to [maxMs]; a success starts the doubling again. Every request to the
+ * service waits it out ([waitMs]), so a refusal is never answered with more asking.
+ */
+internal class Backoff(private val baseMs: Long = 5_000L, private val maxMs: Long = 300_000L) {
+    private var inARow = 0
+    private var untilMs = 0L
+
+    /** How long a request at [nowMs] must wait (0: it may go). */
+    @Synchronized fun waitMs(nowMs: Long): Long = (untilMs - nowMs).coerceAtLeast(0L)
+
+    /** A refusal at [nowMs], with the service's Retry-After [retryAfterS] if any; the wait it sets (ms). */
+    @Synchronized fun refused(nowMs: Long, retryAfterS: Long?): Long {
+        val doubling = (baseMs shl minOf(inARow, 16)).coerceAtMost(maxMs)
+        inARow++
+        // (The service's own word, up to an hour, before the doubling's.)
+        val wait = retryAfterS?.takeIf { it > 0 }?.let { minOf(it * 1000L, 3_600_000L) } ?: doubling
+        untilMs = maxOf(untilMs, nowMs + wait)
+        return wait
+    }
+
+    @Synchronized fun ok() { inARow = 0 }
+}
+
+/**
+ * (15 Dec 2026) The map and the forecast ask Open-Meteo from one connection, and a refusal holds for all of it: the
+ * map waits while the forecast's [RateGate] waits, and tells it of a refusal that holds the connection longer than the
+ * map waits in place (the hour's share spent), once: so the forecast does not ask only to be refused, and a refusal is
+ * counted once. A refusal for the minute's share (a short Retry-After, or none) stays the map's own ([HostBackoff]):
+ * the gate's shortest wait is a minute, longer than the map's.
+ */
+internal object OpenMeteoShare {
+    fun waitMs(mapWaitMs: Long, gate: RateGate): Long = maxOf(mapWaitMs, gate.waitMs())
+
+    /** Returns whether the refusal was passed on to [gate]. */
+    fun refused(gate: RateGate, retryAfterS: Long?): Boolean {
+        val ms = retryAfterS?.takeIf { it > 0 }?.times(1000L) ?: return false
+        if (ms <= WeatherGrids.WAIT_IN_PLACE_MS || gate.waitMs() >= ms) return false
+        gate.refused(ms)
+        return true
+    }
+}
+
+/** (Map round 17) Each service's [Backoff], shared by every grid asked of it. */
+internal object HostBackoff {
+    private val all = HashMap<String, Backoff>()
+    @Synchronized fun of(host: String): Backoff = all.getOrPut(host) { Backoff() }
+    @Synchronized fun reset() = all.clear()
+}
+
+/**
+ * (Map round 17) The map's own share of Open-Meteo's free calls, which are counted for each connection (about 600 a
+ * minute, 5,000 an hour, 10,000 a day): at most [perHour] an hour and [perDay] a day for the map's grids together, so
+ * that the app's own forecast (the home page, the widgets) always has the rest. Kept in [file] across the app's restarts.
+ * When it is spent the map shows the grids it has, or says the service is busy.
+ */
+class MapCallBudget(private val file: File?, val perHour: Int = PER_HOUR, val perDay: Int = PER_DAY) {
+    private val spent = ArrayDeque<LongArray>()
+    private var loaded = false
+
+    private fun load() {
+        if (loaded) return
+        loaded = true
+        val f = file ?: return
+        // (A line that cannot be read is passed over, not the rest of the file.)
+        runCatching { if (f.exists()) f.readLines() else emptyList() }.getOrDefault(emptyList()).forEach { l ->
+            val p = l.trim().split(' ')
+            val t = p.getOrNull(0)?.toLongOrNull(); val n = p.getOrNull(1)?.toLongOrNull()
+            if (p.size == 2 && t != null && n != null && n > 0) spent.addLast(longArrayOf(t, n))
+        }
+        spent.sortedBy { it[0] }.let { spent.clear(); spent.addAll(it) }
+    }
+
+    /** Written whole or not at all: to a file beside it, then put in its place. */
+    private fun save() {
+        val f = file ?: return
+        runCatching {
+            f.parentFile?.mkdirs()
+            val tmp = File(f.path + ".part")
+            tmp.writeText(spent.joinToString("\n") { "${it[0]} ${it[1]}" })
+            if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        }
+    }
+
+    /**
+     * Forgets what has passed out of the day (a rolling 24 hours, as strict as a day from midnight or stricter), and
+     * what is dated ahead of [nowMs] (the phone's clock set back): kept, it would count for days.
+     */
+    private fun drop(nowMs: Long) {
+        spent.removeAll { nowMs - it[0] >= DAY_MS || it[0] - nowMs > CLOCK_SLACK_MS }
+    }
+    private fun within(nowMs: Long, ms: Long) = spent.filter { nowMs - it[0] < ms }.sumOf { it[1] }
+
+    /** Whether [calls] may be made at [nowMs]; if so they are counted (and kept). */
+    @Synchronized fun take(calls: Int, nowMs: Long): Boolean {
+        load(); drop(nowMs)
+        if (calls <= 0) return true
+        if (within(nowMs, HOUR_MS) + calls > perHour || within(nowMs, DAY_MS) + calls > perDay) return false
+        spent.addLast(longArrayOf(nowMs, calls.toLong())); save()
+        return true
+    }
+
+    /** The calls counted in the hour and the day before [nowMs]. */
+    @Synchronized fun used(nowMs: Long): Pair<Long, Long> { load(); drop(nowMs); return within(nowMs, HOUR_MS) to within(nowMs, DAY_MS) }
+
+    /** When [calls] will fit again (ms since 1970), as the oldest calls counted pass out of the hour and the day. */
+    @Synchronized fun freesAt(calls: Int, nowMs: Long): Long {
+        load(); drop(nowMs)
+        val times = (listOf(nowMs) + spent.flatMap { listOf(it[0] + HOUR_MS, it[0] + DAY_MS) }).filter { it >= nowMs }.sorted()
+        for (t in times) if (within(t, HOUR_MS) + calls <= perHour && within(t, DAY_MS) + calls <= perDay) return t
+        return nowMs + DAY_MS
+    }
+
+    companion object {
+        const val PER_HOUR = 1_500
+        const val PER_DAY = 4_000
+        private const val HOUR_MS = 3_600_000L
+        private const val DAY_MS = 86_400_000L
+        private const val CLOCK_SLACK_MS = 60_000L
+        @Volatile private var instance: MapCallBudget? = null
+        fun shared(context: Context): MapCallBudget = instance ?: synchronized(this) {
+            instance ?: MapCallBudget(File(context.applicationContext.filesDir, "weather/map-calls.txt")).also { instance = it }
+        }
+    }
+}
+
 internal object GridBudget {
     const val PER_MINUTE = 540
     const val PER_HOUR = 4500

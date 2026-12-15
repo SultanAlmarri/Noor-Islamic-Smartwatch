@@ -129,6 +129,7 @@ internal object MapTags {
     const val HERE = "map-here"
     const val LAYERS = "map-layers"
     const val SWEEP = "map-loading-sweep"
+    const val LOADING = "map-loading"
     const val STATUS = "map-status"
     const val SOURCES = "map-sources"
     const val PLAY = "map-play"
@@ -149,7 +150,9 @@ internal fun Modifier.keepsTouches(): Modifier = pointerInput(Unit) { awaitPoint
  * (Map round 15, the owner, 11 December 2026: "the fact that I have to click twice to change the weather displayed setting
  * on the map ... make it look cleaner".) The top of the map: close, and every layer at once in one segmented control of
  * glass, each its sign and its short name; one touch shows a layer. The white pill behind the layer shown slides to the
- * one touched (a spring), and sweeps with light while that layer's weather is on its way ([loading]).
+ * one touched (a spring). While that layer's weather is on its way ([loading]) the pill alone says so, calmly
+ * ([LoadingLine]): map round 17, the owner: "the loading animation, it's way too fast and bright and way too annoying ...
+ * don't have the loading animation be on the map itself. Just keep it on that indicator."
  */
 @Composable
 internal fun MapTopBar(layer: MapLayer, loading: Boolean, motion: Boolean, onClose: () -> Unit, onPick: (MapLayer) -> Unit, modifier: Modifier = Modifier) {
@@ -171,16 +174,12 @@ internal fun MapLayerPicker(current: MapLayer, loading: Boolean, motion: Boolean
         val target = seg * layers.indexOf(current)
         val x by androidx.compose.animation.core.animateDpAsState(target,
             if (motion) androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = 520f) else androidx.compose.animation.core.snap(), label = "pill")
-        val sweep = if (loading && motion) rememberInfiniteTransition(label = "pill-sweep")
-            .animateFloat(-0.6f, 1.6f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "sweep") else null
-        // The pill: white glass behind the layer shown; light runs across it while its weather comes.
-        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(seg).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(Color.White)
-            .drawWithContent {
-                drawContent()
-                val s = sweep?.value ?: return@drawWithContent
-                val w = size.width; val cx = w * s
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.55f), Color.Transparent), cx - w * 0.45f, cx + w * 0.45f))
-            })
+        val loadingWord = stringResource(R.string.wx_map_loading)
+        // The pill: white glass behind the layer shown; a slow, faint line along its foot while its weather comes.
+        Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.width(seg).fillMaxHeight().clip(RoundedCornerShape(15.dp)).background(Color.White)) {
+            LoadingLine(loading, motion, Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 10.dp, bottom = 4.dp)
+                .fillMaxWidth().height(3.dp))
+        }
         Row(Modifier.fillMaxSize()) {
             layers.forEach { l ->
                 val on = l == current
@@ -188,7 +187,7 @@ internal fun MapLayerPicker(current: MapLayer, loading: Boolean, motion: Boolean
                     if (motion) tween(220) else snap(), label = "fg")
                 val label = stringResource(l.short)
                 Column(Modifier.weight(1f).fillMaxHeight().testTag(MapTags.layer(l))
-                    .semantics { selected = on; contentDescription = label }
+                    .semantics { selected = on; contentDescription = label; if (on && loading) stateDescription = loadingWord }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) {
                         if (!on) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onPick(l) }
                     },
@@ -224,57 +223,59 @@ internal fun Modifier.mapGlass(shape: androidx.compose.ui.graphics.Shape): Modif
 internal fun HereButton(onHere: () -> Unit, modifier: Modifier = Modifier) =
     RoundButton(stringResource(R.string.wx_map_here), onHere, modifier.testTag(MapTags.HERE)) { drawTarget(it) }
 
-/** What the map says over itself: its weather on the way, or why it cannot come. */
+/** What the map says about its weather: on its way, or why it cannot come. */
 enum class MapStatus { LOADING, OFFLINE, BUSY }
 
 /**
- * (Map round 15, the owner: "The loading should be displayed a lot better ... maybe a loading animation.") While a layer's
- * weather is on its way the map is never left blank and still: the last picture stays, a soft band of light sweeps slowly
- * across the whole map (from the right in Arabic), and a small capsule under the layers says so; it says instead when
- * there is no connection or the service refused, and goes once the weather is in. Nothing moves when the phone's
- * animations are off ([motion]).
+ * (Map round 17, the owner, 11 December 2026: "the loading animation, it's way too fast and bright and way too annoying. I
+ * like the idea, but it's implemented in a wrong way ... don't have the loading animation be on the map itself. Just keep
+ * it on that indicator.") Round 15's band of light swept over the whole map and a capsule said "Loading"; now nothing of
+ * the loading is drawn over the map, which stays as it is and answers every touch: the layer's own pill says it
+ * ([MapLayerPicker], [LoadingLine]), and the play button while Play gathers its pictures. Over the map, only when the
+ * weather cannot come: a still capsule under the layers, "No connection" or "The weather service is busy".
  */
 @Composable
 internal fun BoxScope.MapLoading(status: MapStatus?, motion: Boolean, topPad: androidx.compose.ui.unit.Dp) {
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    AnimatedVisibility(status == MapStatus.LOADING && motion, Modifier.matchParentSize(), enter = fadeIn(tween(400)), exit = fadeOut(tween(500))) {
-        val t = rememberInfiniteTransition(label = "map-sweep").animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = androidx.compose.animation.core.FastOutSlowInEasing)), label = "t")
-        Box(Modifier.fillMaxSize().testTag(MapTags.SWEEP).drawBehind {
-            val w = size.width; val h = size.height
-            val p = if (rtl) 1f - t.value else t.value
-            val cx = -w * 0.5f + p * w * 2f
-            // (A band some half the screen wide, leaning as light through a window, faint enough to read the map through.)
-            drawRect(Brush.linearGradient(listOf(Color.Transparent, Color(0x26BFD9FF), Color(0x4DFFFFFF), Color(0x26BFD9FF), Color.Transparent),
-                start = Offset(cx - w * 0.4f, 0f), end = Offset(cx + w * 0.4f, h * 0.3f)))
-            // (Its bright edge: a thin line of gold leading the light.)
-            drawRect(Brush.linearGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.22f), Color.Transparent),
-                start = Offset(cx + w * 0.02f, 0f), end = Offset(cx + w * 0.1f, h * 0.3f)))
-        })
-    }
-    AnimatedVisibility(status != null, Modifier.align(Alignment.TopCenter).padding(top = topPad),
-        enter = fadeIn(tween(220)) + slideInVertically(if (motion) spring(dampingRatio = 0.7f, stiffness = 420f) else snap()) { -it / 2 },
-        exit = fadeOut(tween(260))) {
-        val s = status ?: MapStatus.LOADING
-        val text = stringResource(when (s) { MapStatus.LOADING -> R.string.wx_map_loading; MapStatus.OFFLINE -> R.string.wx_map_offline; MapStatus.BUSY -> R.string.wx_map_busy })
-        val shine = if (s == MapStatus.LOADING && motion) rememberInfiniteTransition(label = "shine")
-            .animateFloat(-0.5f, 1.5f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "x") else null
+    val problem = status?.takeIf { it != MapStatus.LOADING }
+    AnimatedVisibility(problem != null, Modifier.align(Alignment.TopCenter).padding(top = topPad),
+        enter = fadeIn(tween(300)) + slideInVertically(if (motion) spring(dampingRatio = 0.9f, stiffness = 300f) else snap()) { -it / 3 },
+        exit = fadeOut(tween(300))) {
+        val s = problem ?: MapStatus.OFFLINE
+        val text = stringResource(if (s == MapStatus.OFFLINE) R.string.wx_map_offline else R.string.wx_busy)
         Row(Modifier.testTag(MapTags.STATUS).padding(horizontal = 24.dp).mapGlass(CircleShape).semantics { contentDescription = text }
-            .drawWithContent {
-                drawContent()
-                val p = shine?.value ?: return@drawWithContent
-                val cx = size.width * (if (rtl) 1f - p else p)
-                drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x33FFFFFF), Color.Transparent), cx - size.width * 0.25f, cx + size.width * 0.25f))
-            }
             .padding(start = 14.dp, end = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (s == MapStatus.LOADING) {
-                val pulse = if (motion) rememberInfiniteTransition(label = "dot").animateFloat(0.35f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "a") else null
-                Box(Modifier.size(8.dp).graphicsLayer { alpha = pulse?.value ?: 1f }.clip(CircleShape).background(Gold))
-            } else Canvas(Modifier.size(14.dp)) { drawCloudOff(Color.White) }
+            Canvas(Modifier.size(14.dp)) { drawCloudOff(Color.White) }
             Spacer(Modifier.width(8.dp))
             Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 2)
         }
     }
 }
+
+/**
+ * (Map round 17) The loading cue: a short line gliding slowly along a thin track, eased at both ends, in the ink of the
+ * pill it sits in (soft, but plain to see: the first, fainter, was "almost invisible" in the owner's review); it fades in and out (never flashes) and stands still, at half its track, when the phone's
+ * animations are off ([motion]). Tagged [MapTags.LOADING] while shown.
+ */
+@Composable
+internal fun LoadingLine(loading: Boolean, motion: Boolean, modifier: Modifier = Modifier, ink: Color = Ink) {
+    val shown by androidx.compose.animation.core.animateFloatAsState(if (loading) 1f else 0f,
+        if (motion) tween(if (loading) 500 else 350) else snap(), label = "loading-alpha")
+    if (shown <= 0f && !loading) return
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val glide = if (motion) rememberInfiniteTransition(label = "loading").animateFloat(0f, 1f,
+        infiniteRepeatable(tween(LOADING_GLIDE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse), label = "glide") else null
+    Canvas(modifier.then(if (loading) Modifier.testTag(MapTags.LOADING) else Modifier)) {
+        val w = size.width; val h = size.height; val y = h / 2f
+        drawLine(ink.copy(alpha = 0.14f * shown), Offset(0f, y), Offset(w, y), h, StrokeCap.Round)
+        val seg = w * 0.42f
+        val p = glide?.value ?: 0.5f
+        val x0 = (if (rtl) 1f - p else p) * (w - seg)
+        drawLine(ink.copy(alpha = 0.62f * shown), Offset(x0, y), Offset(x0 + seg, y), h, StrokeCap.Round)
+    }
+}
+
+/** One glide of the loading line, from one end to the other: slow, so that it reads as waiting, not as alarm. */
+internal const val LOADING_GLIDE_MS = 1600
 
 /** The sign of a layer, drawn in [c] (the same weight as the map's other signs). */
 internal fun DrawScope.drawLayerSign(l: MapLayer, c: Color) {
@@ -332,13 +333,16 @@ internal class MapMoment(
 
 /**
  * The floating card at the bottom: the moment, the value at the place, play and the time bar, the key, the credits.
- * [index]: the step shown on [timeline].
+ * [index]: the step shown on [timeline]; [buffering]: while Play gathers its pictures, how many are in (0 to 1), shown
+ * round the play button; [position], [moving], [labelOf], [onScrub]: the time bar's moving thumb ([MapTimeBar]).
  */
 @Composable
 internal fun MapBottomCard(
-    moment: MapMoment, timeline: MapTimeline, index: Int, playing: Boolean, seenWord: String?, prayerTimes: List<Long>,
+    moment: MapMoment, timeline: MapTimeline, index: Int, playing: Boolean, seenWord: String?,
     dayMarks: List<Pair<Long, String>>, legend: @Composable () -> Unit, credits: String,
     onPlay: () -> Unit, onNow: () -> Unit, onPick: (Int) -> Unit, modifier: Modifier = Modifier,
+    buffering: Float? = null, position: () -> Float = { index.toFloat() }, moving: () -> Float = { 0f },
+    labelOf: (Int) -> String = { "" }, onScrub: (Float?) -> Unit = {},
 ) {
     val shape = RoundedCornerShape(24.dp)
     Column(modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 8.dp)
@@ -362,10 +366,10 @@ internal fun MapBottomCard(
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val seen = timeline.steps[index].seen
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-            RoundButton(stringResource(if (playing) R.string.wx_map_pause else if (seen) R.string.wx_map_play_seen else R.string.wx_map_play), onPlay,
-                Modifier.testTag(MapTags.PLAY), light = true) { if (playing) drawPause(it) else drawPlay(it, rtl) }
+            PlayButton(stringResource(if (playing) R.string.wx_map_pause else if (seen) R.string.wx_map_play_seen else R.string.wx_map_play),
+                playing, buffering, onPlay, rtl)
             Spacer(Modifier.width(6.dp))
-            MapTimeBar(timeline, index, seenWord, prayerTimes, dayMarks, onPick, Modifier.weight(1f).padding(end = 8.dp))
+            MapTimeBar(timeline, index, seenWord, dayMarks, position, moving, labelOf, onScrub, onPick, Modifier.weight(1f).padding(end = 8.dp))
         }
         Spacer(Modifier.height(6.dp))
         Box(Modifier.padding(horizontal = 16.dp)) { legend() }
@@ -405,26 +409,36 @@ internal fun MapSources(credits: String) {
 }
 
 /**
- * The time bar: the steps of [timeline] along a slim track, the pictures seen tinted and named ([seenWord]), the forecast
- * named, Now marked by a line and named, the day names at midnight, the prayers as gold dots, and the moment shown as a
- * knob. A touch lands at once on the nearest step (within 14 dp of Now, on Now), and a drag follows the finger: one
- * gesture detector, so that a tap and a drag never cancel each other.
+ * (Map round 17, the owner: "the player ... It's horrible ... so choppy ... It doesn't even make much sense ... There's
+ * some weird golden dots on the line.") The time bar, made as the best weather maps make theirs (Apple Weather's map,
+ * Windy, Zoom Earth, RainViewer): one clean track, the past (the pictures seen, tinted blue and named) apart from the
+ * forecast by a gap at **Now**, which is marked across the track and named under it; the day names at their midnights;
+ * nothing else on the line. The thumb is where the map is: it glides with Play and follows the finger continuously (the
+ * map cross-fades between the two pictures either side of it, [Crossfade]), and while it moves a label rides above it
+ * with the moment it shows. Drawn in one Canvas that reads the moving position only as it draws, so a drag or Play
+ * redraws the bar alone, sixty times a second, and composes nothing.
+ *
+ * [position]: where the thumb is, in steps (between two while it moves); [moving]: how much the moment's label shows (0
+ * to 1); [labelOf]: a step's moment in words. A touch lands at once and a drag follows the finger ([onScrub] with the
+ * position, null when the finger lifts); [onPick] whenever the nearest step changes; within 14 dp of Now, Now.
  */
 @Composable
-internal fun MapTimeBar(timeline: MapTimeline, index: Int, seenWord: String?, prayerTimes: List<Long>, dayMarks: List<Pair<Long, String>>,
-                        onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun MapTimeBar(timeline: MapTimeline, index: Int, seenWord: String?, dayMarks: List<Pair<Long, String>>,
+                        position: () -> Float, moving: () -> Float, labelOf: (Int) -> String,
+                        onScrub: (Float?) -> Unit, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val tl by rememberUpdatedState(timeline)
     val pick by rememberUpdatedState(onPick)
+    val scrub by rememberUpdatedState(onScrub)
     val current by rememberUpdatedState(index)
     val haptics = LocalHapticFeedback.current
     val forecastWord = stringResource(R.string.wx_map_forecast)
     val nowWord = stringResource(R.string.wx_now)
-    val label = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
-    val measurer = rememberTextMeasurer()
+    val small = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Medium)
+    val bubbleStyle = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.SemiBold).merge(Tabular)
+    val measurer = rememberTextMeasurer(cacheSize = 48)
     val desc = stringResource(R.string.wx_map_title)
-    Canvas(modifier.height(52.dp).testTag(MapTags.BAR)
-        // (A drag along the bar near the screen's edge is the bar's, not Android's back gesture.)
+    Canvas(modifier.height(60.dp).testTag(MapTags.BAR)
         .systemGestureExclusion()
         .semantics {
             contentDescription = desc
@@ -433,52 +447,103 @@ internal fun MapTimeBar(timeline: MapTimeline, index: Int, seenWord: String?, pr
         }
         .pointerInput(rtl) {
             val snap = 14.dp.toPx()
+            var last = -1
             fun at(x: Float) {
                 val w = size.width.toFloat().coerceAtLeast(1f)
                 val fr = ((if (rtl) w - x else x) / w).coerceIn(0f, 1f)
-                val i = tl.nearest(fr, snap / w)
-                if (i != current) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); pick(i) }
+                val p = tl.positionAt(fr, snap / w)
+                scrub(p)
+                val i = tl.between(p).nearest
+                if (i != last) { last = i; if (i != current) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); pick(i) } }
             }
             awaitEachGesture {
                 val down = awaitFirstDown()
+                last = current
                 down.consume(); at(down.position.x)
                 drag(down.id) { c -> c.consume(); at(c.position.x) }
+                scrub(null)
             }
         }) {
-        val w = size.width; val mid = size.height * 0.56f
+        val w = size.width; val mid = 35.dp.toPx()
         fun x(fr: Float) = (if (rtl) 1f - fr else fr) * w
-        val track = 4.dp.toPx()
-        drawLine(Color(0x33FFFFFF), Offset(0f, mid), Offset(w, mid), track, StrokeCap.Round)
+        val track = 4.dp.toPx(); val gap = 3.dp.toPx()
         val nowX = x(timeline.fraction(timeline.nowIndex))
+        val p = position().coerceIn(0f, timeline.last.toFloat())
+        val kx = x(timeline.fractionAt(p))
+        val toward = if (rtl) -1f else 1f
+        // The past and the forecast, apart at Now.
         if (timeline.hasSeen) {
-            drawLine(Color(0x806FB7FF), Offset(x(0f), mid), Offset(nowX, mid), track, StrokeCap.Round)
-            if (seenWord != null) {
-                val t = measurer.measure(seenWord, label)
-                val cx = (x(0f) + nowX) / 2f
-                drawText(t, Color(0xCC9CCBFF), Offset((cx - t.size.width / 2f).coerceIn(0f, (w - t.size.width).coerceAtLeast(0f)), 0f))
-            }
-        }
-        // (The forecast's word just after Now, unless a day's name stands there.)
-        val fl = measurer.measure(forecastWord, label)
-        val fx = if (rtl) nowX - 8.dp.toPx() - fl.size.width else nowX + 8.dp.toPx()
-        if (dayMarks.none { kotlin.math.abs(x(timeline.fractionOf(it.first)) - (fx + fl.size.width / 2f)) < fl.size.width }) drawText(fl, Color(0xB3FFFFFF), Offset(fx.coerceIn(0f, (w - fl.size.width).coerceAtLeast(0f)), 0f))
-        // The part played so far from Now.
-        if (index > timeline.nowIndex) drawLine(Color(0xCCF1E1B8), Offset(nowX, mid), Offset(x(timeline.fraction(index)), mid), track, StrokeCap.Round)
+            drawLine(Color(0x666FB7FF), Offset(x(0f), mid), Offset(nowX - toward * gap, mid), track, StrokeCap.Round)
+            drawLine(Color(0x33FFFFFF), Offset(nowX + toward * gap, mid), Offset(x(1f), mid), track, StrokeCap.Round)
+        } else drawLine(Color(0x33FFFFFF), Offset(x(0f), mid), Offset(x(1f), mid), track, StrokeCap.Round)
+        // From Now to the thumb: how far into the forecast (cream) or back into the past (blue).
+        val nowP = timeline.nowIndex.toFloat()
+        if (p > nowP + 0.01f) drawLine(Color(0xD9F1E1B8), Offset(nowX + toward * gap, mid), Offset(kx, mid), track, StrokeCap.Round)
+        else if (p < nowP - 0.01f) drawLine(Color(0xFF6FB7FF), Offset(kx, mid), Offset(nowX - toward * gap, mid), track, StrokeCap.Round)
+        // The day names at their midnights, under the track.
+        val nl = measurer.measure(nowWord, small)
+        val nowLabelX = (nowX - nl.size.width / 2f).coerceIn(0f, (w - nl.size.width).coerceAtLeast(0f))
+        val under = mid + 10.dp.toPx()
         dayMarks.forEach { (t, name) ->
             val dx = x(timeline.fractionOf(t))
-            drawLine(Color(0x66FFFFFF), Offset(dx, mid - 9.dp.toPx()), Offset(dx, mid + 6.dp.toPx()), 1.dp.toPx())
-            val tl2 = measurer.measure(name, label)
-            drawText(tl2, Color(0xB3FFFFFF), Offset((dx - tl2.size.width / 2f).coerceIn(0f, (w - tl2.size.width).coerceAtLeast(0f)), 0f))
+            drawLine(Color(0x59FFFFFF), Offset(dx, mid - 5.dp.toPx()), Offset(dx, mid + 5.dp.toPx()), 1.dp.toPx())
+            val dl = measurer.measure(name, small)
+            val lx = (dx - dl.size.width / 2f).coerceIn(0f, (w - dl.size.width).coerceAtLeast(0f))
+            if (lx + dl.size.width < nowLabelX - 6.dp.toPx() || lx > nowLabelX + nl.size.width + 6.dp.toPx()) drawText(dl, Color(0x8CFFFFFF), Offset(lx, under))
         }
-        prayerTimes.forEach { t -> if (t >= timeline.steps.first().time && t <= timeline.steps.last().time) drawCircle(Gold, 2.6.dp.toPx(), Offset(x(timeline.fractionOf(t)), mid)) }
         // Now: a line across the track, named under it.
         drawLine(Color.White, Offset(nowX, mid - 8.dp.toPx()), Offset(nowX, mid + 8.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
-        val nl = measurer.measure(nowWord, label)
-        drawText(nl, if (index == timeline.nowIndex) Color(0x99FFFFFF) else Color.White, Offset((nowX - nl.size.width / 2f).coerceIn(0f, (w - nl.size.width).coerceAtLeast(0f)), mid + 10.dp.toPx()))
-        val kx = x(timeline.fraction(index))
-        drawCircle(Color(0x55000000), 11.dp.toPx(), Offset(kx, mid + 1.dp.toPx()))
-        drawCircle(Color.White, 10.dp.toPx(), Offset(kx, mid))
-        drawCircle(if (timeline.steps[index].seen) Color(0xFF2F7BEA) else Ink, 4.dp.toPx(), Offset(kx, mid))
+        drawText(nl, Color.White, Offset(nowLabelX, under))
+        // What each part is, above the track (hidden under the moment's label while it shows).
+        val bubble = moving().coerceIn(0f, 1f)
+        val partAlpha = 1f - bubble
+        if (partAlpha > 0.01f) {
+            if (timeline.hasSeen && seenWord != null) {
+                val t = measurer.measure(seenWord, small)
+                val cx = (x(0f) + nowX) / 2f
+                drawText(t, Color(0xCC9CCBFF).copy(alpha = 0.8f * partAlpha), Offset((cx - t.size.width / 2f).coerceIn(0f, (w - t.size.width).coerceAtLeast(0f)), 0f))
+            }
+            val fl = measurer.measure(forecastWord, small)
+            val fx = if (rtl) nowX - 8.dp.toPx() - fl.size.width else nowX + 8.dp.toPx()
+            drawText(fl, Color(0xB3FFFFFF).copy(alpha = 0.7f * partAlpha), Offset(fx.coerceIn(0f, (w - fl.size.width).coerceAtLeast(0f)), 0f))
+        }
+        // The thumb.
+        val r = (9f + 2f * bubble).dp.toPx()
+        drawCircle(Color(0x59000000), r + 1.dp.toPx(), Offset(kx, mid + 1.dp.toPx()))
+        drawCircle(Color.White, r, Offset(kx, mid))
+        drawCircle(if (p < nowP + 0.5f && timeline.hasSeen && timeline.steps[timeline.between(p).nearest].seen) Color(0xFF2F7BEA) else Ink, 3.5.dp.toPx(), Offset(kx, mid))
+        // The moment's label, riding above the thumb while it moves.
+        if (bubble > 0.01f) {
+            val text = measurer.measure(labelOf(timeline.between(p).nearest), bubbleStyle)
+            val pw = text.size.width + 16.dp.toPx(); val ph = text.size.height + 6.dp.toPx()
+            val left = (kx - pw / 2f).coerceIn(0f, (w - pw).coerceAtLeast(0f))
+            val top = (mid - r - 6.dp.toPx() - ph).coerceAtLeast(0f)
+            drawRoundRect(Color.White.copy(alpha = bubble), Offset(left, top), Size(pw, ph), CornerRadius(ph / 2f))
+            drawText(text, Ink.copy(alpha = bubble), Offset(left + 8.dp.toPx(), top + 3.dp.toPx()))
+        }
+    }
+}
+
+/**
+ * (Map round 17) Play, and pause. While Play gathers the pictures it will loop through (they are all on the phone before
+ * it starts, so that it never waits for one), a thin ring fills slowly round the button, as many as are in.
+ */
+@Composable
+internal fun PlayButton(desc: String, playing: Boolean, buffering: Float?, onClick: () -> Unit, rtl: Boolean) {
+    val loadingWord = stringResource(R.string.wx_map_loading)
+    val ring by androidx.compose.animation.core.animateFloatAsState(buffering ?: 0f, tween(400), label = "ring")
+    Box(Modifier.size(48.dp).testTag(MapTags.PLAY).clip(CircleShape).background(Cream)
+        .clickable(role = Role.Button, onClickLabel = desc, onClick = onClick)
+        .semantics { contentDescription = desc; if (buffering != null) stateDescription = loadingWord }
+        .drawWithContent {
+            drawContent()
+            if (buffering == null) return@drawWithContent
+            val st = 2.5.dp.toPx(); val inset = 3.dp.toPx() + st / 2
+            val box = Size(size.width - 2 * inset, size.height - 2 * inset)
+            drawArc(Ink.copy(alpha = 0.12f), 0f, 360f, false, Offset(inset, inset), box, style = Stroke(st))
+            drawArc(Ink.copy(alpha = 0.45f), -90f, 360f * ring.coerceIn(0f, 1f), false, Offset(inset, inset), box, style = Stroke(st, cap = StrokeCap.Round))
+        }, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(18.dp)) { if (playing) drawPause(Ink) else drawPlay(Ink, rtl) }
     }
 }
 

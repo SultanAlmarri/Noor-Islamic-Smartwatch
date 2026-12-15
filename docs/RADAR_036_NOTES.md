@@ -199,3 +199,88 @@ against this branch, in alternating order; six 250 ms swipes per pan, `dumpsys g
   hundredth 187 and 119 against 152 and 124); Play on the temperature 26.5 and 30.0 against 35.4 and 26.3 ms. Before
   round 15 (e89776b5) a close-in pan measured about 25 ms: the second run here is above it; the forecast's tiles, loaded
   as the map moves, are what remains.
+
+## Round 17 (11 December 2026): a calm loading cue, a map that is quick, and a real scrubber
+
+The owner: the loading "way too fast and bright and way too annoying ... don't have the loading animation be on the map
+itself. Just keep it on that indicator"; the map "very slow ... I want it to work immediately ... Especially the cloud
+section"; the player "horrible ... so choppy ... weird golden dots on the line ... Think of something actually good."
+
+- **Measuring** (`MapTrace`, log tag `NoorMapT`): when a layer is chosen (`pick`), when its picture is put on the map
+  (`shown`), when MapLibre has drawn it whole (`full`), each list and grid fetched and each tile redrawn (`tile look=..
+  net= redraw=`). The debug hook's `clearcache` empties every cache for a cold start. Scripts and results:
+  `ProjectMinhad/reports/mapux-1211/`.
+- **Causes found** (emulator, before): the world forecast's three lists came one after another behind one lock; the
+  clouds' list was asked for only when the clouds were chosen, and its two satellites' lists one after the other;
+  EUMETView takes 0.6-4.6 s to draw any tile, 256 or 512 pixels alike, and three frames of them were asked for at once
+  (the frame shown and two unseen); Open-Meteo took 10-20 s for the world's 465 points, and the view's grid waited
+  behind it on one lock (the dust layer: 20 s); Play waited for each hour's tiles and cut between pictures seen.
+- **Loading**: nothing over the map. A slow, faint line glides along the foot of the chosen layer's pill (1.6 s each
+  way, eased, ink at 38 %; still when the phone's animations are off; said to screen readers). The capsule over the map
+  is left only for "no connection" and "the service is busy". Play's gathering is a thin ring on its button.
+- **Speed**: every list asked for at once, and as soon as the weather page shows the map's card (`MapPrefetch.lists`;
+  kept in memory, and the forecast's lists on the phone between runs); the world's grid (with the air) asked for as the
+  map opens, in parts of 120 points at once, and each grid under its own lock; the satellite's tiles 512 pixels (a
+  quarter as many); every redrawn tile kept on the phone (`TileStore`: 24 MB in memory, 96 MB on disk, a forecast tile
+  3 h, a picture seen 24 h) and served from there at once; the neighbouring hours and frames fetched ahead over the
+  view, at most six at a time and never counted as loading (`MapPrefetch.warm`); a step waits for its tiles at most
+  1.5 s, then shows them as they come. Cloud tiles are redrawn faster (cosines once a row and a column, a table of the
+  greys), the same pixels.
+- **Player** (`MapPlayer.kt`, `MapTimeBar`): one track, the past (blue, named) apart from the forecast at Now, which is
+  marked across the track and named; day names; no prayer dots. The moment is a position between steps: a finger moves
+  it continuously and the map cross-fades the two pictures either side (`Crossfade`: together always as opaque as one,
+  so the map never shows through mid-change); a white label with the moment rides over the thumb while it moves. Play
+  first gathers every picture of its loop onto the phone (all pictures seen, or 16 forecast steps: rain an hour apart,
+  the rest three), then moves at a steady pace (`PlayClock`: 650 ms a picture seen, 750 ms a forecast step; rest, then an
+  eased glide; a longer rest at the end), drawn every frame without composing the screen.
+- **Clouds** (`CloudLook`; the owner's review of the previews, "still big soft blobs"): the forecast's cover (a value
+  every 2° in the view's grid, the finest Open-Meteo's free share of calls allows at this zoom) says how much of the sky
+  is covered; the look is drawn from a texture fixed to the Earth: gradient noise, up to five octaves, its places pushed
+  about by a slower noise, made even (each value as likely as any other) and set against the cover over a soft band. At
+  0 % nothing, at 100 % a deck; in between, ragged decks thick in the middle and thin at the edges. The share of a region
+  at least half dense, and its mean density, are the forecast's cover (tested at 20-80 %, within 6 points); a finer
+  octave thins the decks a little (alpha only, white throughout); at most 88 % opaque. It drifts with the grid's mean
+  wind, hour by hour. Worked out at every other pixel and filled in between, off the main thread, kept like every grid
+  picture.
+- **The grids' order**: the view's own grid (190 points, with the air's fields) first, once the map has settled; the
+  world's (465) only where the view's cannot serve. Before, the world's took the minute's share of calls and the view's
+  waited for the next minute: dust 20-26 s after its touch, now 0.2 s.
+- **At open**: once the first picture is on the map and its tiles are in, the rain's and the clouds' pictures at Now,
+  over the view only, are fetched onto the phone (the layers most often chosen next).
+- **Open-Meteo's free calls** (found while measuring, 12 December 2026: a day of test openings from one address spent
+  its hour, and Open-Meteo refused everything, the app's own forecast too, for an hour, HTTP 429 with Retry-After 3600).
+  Its limits are for each connection (about 600 calls a minute, 5,000 an hour, 10,000 a day; a place a call, more for
+  more than ten values or two weeks). The map now keeps to its own share (`MapCallBudget`: 1,500 an hour, 4,000 a day,
+  kept across restarts), so the forecast always has the rest; asks for a grid only when a picture needs one (not at Now
+  on the clouds or the rain, not for the temperature drawn from tiles); asks for the air only for the dust and the air,
+  reusing the forecast's part already on the phone; a view grid of at most 120 places (`VIEW_POINTS`); any fresh grid on
+  the phone that holds the view is used, another opening's included. Refused (429): every request to the service waits
+  out its Retry-After, or a wait doubling from 5 s (`Backoff`); a wait of up to 20 s is sat out with the pill's line, a
+  longer one shows the last grid had for the place (or the still "busy" note) and the map asks again once allowed.
+  Cost, counted as Open-Meteo counts: before this round, an opening 64 calls and a tour of the layers some 1,700; midway
+  (the view grid with the air at open) 444 an opening; now (measured, the app's own `calls` lines) 0 an opening, 208 for
+  a tour of the layers (the wind's view grid 104, the dust's air 104), 0 again within the hour.
+- **One wait with the forecast** (15 December 2026, after the forecast's own `RateGate`, main f0d995a7): a refusal holds
+  the whole connection, so the map waits while the forecast's gate waits, tells it once of a refusal for the hour's share
+  (a Retry-After over the 20 s the map sits out; not again while the gate waits as long), and clears it on an answer;
+  the minute's refusals stay the map's own (`OpenMeteoShare`). The map's "busy" note is now the forecast's own ("busy,
+  trying again shortly"): "try again in a minute" was wrong once the map asks again by itself, an hour later at worst.
+- **Review** (15 December 2026): a grid's picture was painted in the coroutine of whoever asked first, and a second
+  grid arriving restarted that effect, cancelling the painting under the effect that then waited for it: the clouds' 6
+  hours ahead never showed (seen on the emulator). Pictures are now painted apart from who asks. The call budget forgets
+  calls dated ahead of the clock (set back, they would count for days), passes over a broken line, and is written whole
+  or not at all, as are the grids.
+- **The satellites' far zooms**: MapLibre asks for four zooms out of every source; for the pictures seen at the opening
+  zoom that meant EUMETSAT's pictures of a hemisphere and the world (200-300 KB, 8-18 s each to draw), and the pill's
+  loading line stayed 13 s after the clouds' touch although every tile of the view was on the phone. Their sources now
+  ask one zoom out (`MapPrefetch.SEEN_PARENTS`, MapLibre's per-source prefetch delta), fetched ahead to match.
+- **Measured at the end** (emulator `map2-1210`, host GPU, another emulator busy on the PC;
+  seconds after the touch, shown / whole, median of three cold starts a minute apart). Before the round: temperature
+  1.40 / 2.94, rain 0.03 / 3.90, wind 1.02 / 1.08, clouds 1.98 / 7.57, dust 20.39 / 20.40, air 0.16 / 0.17. After:
+  temperature 0.44 / 2.09, rain 0.03 / 0.34 (one run after the last change; 1.84 before it), wind 0.27 / 0.31, clouds
+  0.02 / 0.07, dust 1.60 / 1.62 (one cold run, the view's air fetched; the map's day share of calls was spent by the
+  testing for the other two), air 0.12 / 0.13 (warm). Warm (all on the phone): every layer whole within 0.8 s. Frames
+  (`dumpsys gfxinfo`), the main thread's median / 99th percentile in ms, before -> after: opening 2.9 / 112 -> 0.8 / 6.2,
+  clouds 3.4 / 92 -> 0.9 / 5.7, Play 7.1 / 127 -> 1.4 / 5.5, scrubbing 7.7 / 132 -> 1.0 / 4.4; no frame of the main
+  thread over 16 ms after (8-18 before). Drawing on the emulator's GPU takes about 19.5 ms a frame whatever the app does:
+  60 frames a second is not shown there, and has not been tried on a phone.

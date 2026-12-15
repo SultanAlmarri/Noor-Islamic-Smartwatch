@@ -22,6 +22,10 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -48,8 +52,13 @@ import org.robolectric.annotation.GraphicsMode
  *
  * (Map round 15, the owner, 11 December 2026: "the fact that I have to click twice to change the weather displayed setting
  * on the map".) The layers are all at the top, side by side: one touch on any shows it, in English and in Arabic (where
- * they run from the right); the map's loading shows itself (a sweep of light over the map and a capsule) and goes when
- * the weather is in; the sources open and close on a touch.
+ * they run from the right); the map's loading shows itself and goes when the weather is in; the sources open and close
+ * on a touch.
+ *
+ * (Map round 17, the owner, 11 December 2026: "don't have the loading animation be on the map itself. Just keep it on
+ * that indicator".) The loading is on the layer's pill alone (a slow line, and said to a screen reader): nothing over
+ * the map; the capsule over the map only when the weather cannot come. The time bar is a scrubber: a drag reports a
+ * position between steps as the finger moves, and lets go when it lifts; Play's gathering is said on its button.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -67,6 +76,8 @@ class MapControlsTouchTest {
     private var layer by mutableStateOf(MapLayer.RAIN)
     private var status by mutableStateOf<MapStatus?>(null)
     private var playing by mutableStateOf(false)
+    private var buffering by mutableStateOf<Float?>(null)
+    private val scrubs = ArrayList<Float?>()
     private var closes = 0; private var heres = 0; private var plays = 0; private var nows = 0; private var underMap = 0; private var oldTaps = 0
 
     /** A finger's tap: down, a little movement (well under the touch slop), up. */
@@ -83,9 +94,9 @@ class MapControlsTouchTest {
                     MapLoading(status, motion = true, topPad = 80.dp)
                     HereButton({ heres++ }, Modifier.align(Alignment.CenterEnd))
                     val m = MapMoment(if (index == timeline.nowIndex) "Now" else "Thu 14:00", "Rain seen by satellite", false, null, "Satellite")
-                    MapBottomCard(m, timeline, index, playing, "Satellite", emptyList(), emptyList(), legend = {}, credits = "Credits",
+                    MapBottomCard(m, timeline, index, playing, "Satellite", emptyList(), legend = {}, credits = "Credits",
                         onPlay = { plays++; playing = !playing }, onNow = { nows++; index = timeline.nowIndex }, onPick = { index = it },
-                        modifier = Modifier.align(Alignment.BottomCenter))
+                        modifier = Modifier.align(Alignment.BottomCenter), buffering = buffering, labelOf = { "step $it" }, onScrub = { scrubs += it })
                     // The old panel's way, for comparison: every event taken by the panel, a button inside it.
                     if (oldPanel) Box(Modifier.align(Alignment.Center).fillMaxWidth().height(120.dp).testTag("old")
                         .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }) {
@@ -111,6 +122,11 @@ class MapControlsTouchTest {
         rule.onNodeWithTag(MapTags.BAR).performTouchInput { down(Offset(width * 0.1f, centerY)); moveTo(Offset(width * 0.5f, centerY)); moveTo(Offset(width * 0.95f, centerY)); up() }
         rule.waitForIdle()
         assertTrue("the drag did not follow the finger: $index", index > timeline.last - 4)
+        // The scrubber: positions between steps while the finger moves, rising with it; let go when it lifts.
+        val moved = scrubs.filterNotNull()
+        assertTrue("no positions while dragging: $scrubs", moved.size >= 3)
+        assertTrue("positions between steps: $moved", moved.any { it != Math.round(it).toFloat() })
+        assertEquals(null, scrubs.last())
 
         // Now, shown while away from it: one touch.
         tap(MapTags.NOW); assertEquals(1, nows); assertEquals(timeline.nowIndex, index)
@@ -124,14 +140,27 @@ class MapControlsTouchTest {
         rule.onNodeWithTag(MapTags.LAYERS).performTouchInput { fingerTap(Offset(width * 0.5f, centerY)) }; rule.waitForIdle()
         assertEquals(0, underMap)
 
-        // The loading: nothing while the weather is in; while it comes, the sweep over the map and the capsule; gone after.
+        // The loading: nothing while the weather is in; while it comes, on the layer's pill alone (shown, and said), nothing
+        // over the map and the map still answering; gone after. Over the map only when the weather cannot come.
+        val loadingWord = rule.activity.getString(com.noor.app.R.string.wx_map_loading)
         rule.onNodeWithTag(MapTags.STATUS).assertDoesNotExist(); rule.onNodeWithTag(MapTags.SWEEP).assertDoesNotExist()
+        rule.onNodeWithTag(MapTags.LOADING).assertDoesNotExist()
         status = MapStatus.LOADING; rule.waitForIdle()
-        rule.onNodeWithTag(MapTags.STATUS).assertIsDisplayed(); rule.onNodeWithTag(MapTags.SWEEP).assertExists()
+        rule.onNodeWithTag(MapTags.STATUS).assertDoesNotExist(); rule.onNodeWithTag(MapTags.SWEEP).assertDoesNotExist()
+        rule.onNodeWithTag(MapTags.LOADING, useUnmergedTree = true).assertExists()
+        rule.onNodeWithTag(MapTags.layer(layer)).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, loadingWord))
+        rule.onRoot().performTouchInput { fingerTap(Offset(width * 0.5f, height * 0.45f)) }; rule.waitForIdle()
+        assertEquals("the map under the loading did not answer", 1, underMap)
         status = MapStatus.OFFLINE; rule.waitForIdle()
         rule.onNodeWithTag(MapTags.STATUS).assertIsDisplayed(); rule.onNodeWithTag(MapTags.SWEEP).assertDoesNotExist()
+        rule.onNodeWithTag(MapTags.LOADING, useUnmergedTree = true).assertDoesNotExist()
         status = null; rule.waitForIdle()
-        rule.onNodeWithTag(MapTags.STATUS).assertDoesNotExist()
+        rule.onNodeWithTag(MapTags.STATUS).assertDoesNotExist(); rule.onNodeWithTag(MapTags.LOADING, useUnmergedTree = true).assertDoesNotExist()
+        underMap = 0
+        // Play gathering its pictures: said on its button.
+        buffering = 0.4f; rule.waitForIdle()
+        rule.onNodeWithTag(MapTags.PLAY).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, loadingWord))
+        buffering = null; rule.waitForIdle()
 
         // The sources: one line; a touch opens them all in the card, another closes them.
         rule.onNodeWithText("Credits").assertDoesNotExist()

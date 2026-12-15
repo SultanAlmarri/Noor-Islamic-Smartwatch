@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import okhttp3.Dispatcher
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -80,34 +81,80 @@ object MapTileLooks {
     }
 
     @Volatile private var installed = false
+    @Volatile private var client: OkHttpClient? = null
+    @Volatile private var warmClient: OkHttpClient? = null
 
-    /** Gives MapLibre an HTTP client that redraws the marked tiles (once, before the first map). */
-    fun install() {
+    /**
+     * Gives MapLibre an HTTP client that redraws the marked tiles, and keeps them ([TileStore]); and the lists' and the
+     * tiles' places on the phone (once, before the first map or the first [MapPrefetch]).
+     */
+    fun install(context: android.content.Context) {
         if (installed) return
         synchronized(this) {
             if (installed) return
+            // (MapLibre's HTTP layer may only be touched once MapLibre is set up: the weather page's card installs this
+            // before any map exists. Found on the emulator, 11 December 2026: the app stopped as the card showed.)
+            org.maplibre.android.MapLibre.getInstance(context.applicationContext)
+            TileStore.init(context)
+            com.noor.app.weather.WorldTiles.dir = java.io.File(context.cacheDir, "map-lists")
             // (MapLibre's own client asks up to 20 tiles of one host at once. Map round 15: on the emulator, 11 December, a
             // third of the base map stayed dark for seconds after the map opened: OkHttp's default of 64 requests at once
             // was all taken by the satellite's slow pictures, every frame of them asked for at once, and the base map's
             // tiles waited behind them. Now more at once, fewer of one host, and the frames are asked for a few at a time.)
             val d = Dispatcher().apply { maxRequests = 128; maxRequestsPerHost = 16 }
-            HttpRequestUtil.setOkHttpClient(OkHttpClient.Builder().dispatcher(d).addInterceptor(Redraw).build())
+            val c = OkHttpClient.Builder().dispatcher(d).addInterceptor(Redraw).build()
+            HttpRequestUtil.setOkHttpClient(c)
+            client = c
+            // (Map round 17) The tiles fetched ahead ([MapPrefetch]): the same connections, their own few at a time, so
+            // that they never hold up the tiles the map is drawing.
+            warmClient = c.newBuilder().dispatcher(Dispatcher().apply { maxRequests = 12; maxRequestsPerHost = 6 }).build()
             installed = true
         }
     }
 
+    /** A request header: a tile fetched ahead ([MapPrefetch]), not counted as the map's loading. */
+    private const val AHEAD = "X-Minhad-Ahead"
+
+    /**
+     * (Map round 17) Fetches and redraws the tile at [url] (marked, [mark]) into [TileStore] if it is not there; true if it
+     * is there after. Called off the main thread, by [MapPrefetch].
+     */
+    fun fetchForStore(url: String): Boolean {
+        val u = url.toHttpUrlOrNull() ?: return false
+        if (TileStore.has(TileStore.key(u))) return true
+        val c = warmClient ?: return false
+        return runCatching { c.newCall(okhttp3.Request.Builder().url(u).header(AHEAD, "1").build()).execute().use { it.isSuccessful } }.getOrDefault(false)
+    }
+
     private object Redraw : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
-            val req = chain.request()
-            val code = req.url.queryParameter(MARK) ?: return chain.proceed(req)
+            val req0 = chain.request()
+            val code = req0.url.queryParameter(MARK) ?: return chain.proceed(req0)
             val look = Look.entries.firstOrNull { it.code == code }
+            val ahead = req0.header(AHEAD) != null
+            val req = if (ahead) req0.newBuilder().removeHeader(AHEAD).build() else req0
             val clean = req.url.newBuilder().removeAllQueryParameters(MARK).build()
-            if (look != null && look.world) return world(chain, req, clean, look)
-            count(Family.SEEN, +1)
-            try { return seen(chain, req, clean, look) } finally { count(Family.SEEN, -1) }
+            val family = look?.family ?: Family.SEEN
+            val ttl = TileStore.ttlSeconds(look)
+            // (Map round 17) A tile on the phone is served from there at once: no network, no redrawing.
+            val key = if (ttl > 0) TileStore.key(req.url) else null
+            if (key != null) TileStore.get(key)?.let { return stored(req, it, ttl) }
+            if (!ahead) count(family, +1)
+            try {
+                fun make(): Response = if (look != null && look.world) world(chain, req, clean, look) else seen(chain, req, clean, look, ahead)
+                if (key == null) return make()
+                // (Two asks for one tile at once, the map's and one ahead of it: fetched once.)
+                var own: Response? = null
+                val bytes = TileStore.obtain(key, ttl) {
+                    val r = make()
+                    if (r.isSuccessful && r.header(REDRAWN) != null) r.body?.bytes() else { own = r; null }
+                }
+                if (bytes != null) return stored(req, bytes, ttl)
+                return own ?: make()
+            } finally { if (!ahead) count(family, -1) }
         }
 
-        private fun seen(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look?): Response {
+        private fun seen(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look?, ahead: Boolean = false): Response {
             val box = (clean.queryParameter("bbox") ?: clean.queryParameter("BBOX"))
                 ?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }?.takeIf { it.size == 4 }?.toDoubleArray()
             val width = clean.queryParameter("width")?.toIntOrNull() ?: 256
@@ -117,44 +164,63 @@ object MapTileLooks {
             val asked = if (grid == null) clean else clean.newBuilder()
                 .setQueryParameter("bbox", grid.box.joinToString(",") { String.format(Locale.ROOT, "%.3f", it) })
                 .setQueryParameter("width", grid.cols.toString()).setQueryParameter("height", grid.rows.toString()).build()
+            val t0 = android.os.SystemClock.elapsedRealtime()
             val resp = chain.proceed(req.newBuilder().url(asked).build())
             if (look == null || !resp.isSuccessful) return resp
             val body = resp.body ?: return resp
             val type = body.contentType()
             val bytes = body.bytes()
+            val t1 = android.os.SystemClock.elapsedRealtime()
             val out = runCatching { behindTheScreen { redraw(bytes, look, box, grid, width, height) } }
                 .onFailure { Log.i("NoorMap", "tile: ${it.message}") }.getOrNull()
-            return resp.newBuilder().removeHeader("Content-Length")
-                .body(if (out != null) out.toResponseBody("image/png".toMediaType()) else bytes.toResponseBody(type)).build()
+            // (The tile's zoom, from its box's width, and whether it was fetched ahead: for measuring.)
+            val z = box?.let { b -> Math.round(kotlin.math.ln(2 * 20037508.342789244 / (b[2] - b[0])) / kotlin.math.ln(2.0)) }
+            MapTrace.note("tile look=${look.code} z=$z ahead=$ahead net=${t1 - t0} redraw=${android.os.SystemClock.elapsedRealtime() - t1} in=${bytes.size} out=${out?.size ?: 0}")
+            return if (out != null) resp.newBuilder().removeHeader("Content-Length").header(REDRAWN, "1").body(out.toResponseBody("image/png".toMediaType())).build()
+                else resp.newBuilder().removeHeader("Content-Length").body(bytes.toResponseBody(type)).build()
         }
     }
 
+    /** A response header: the tile was redrawn (and may be kept). */
+    private const val REDRAWN = "X-Minhad-Redrawn"
+
+    /** A kept tile as MapLibre wants it, told it may keep it as long ([ttl] seconds). */
+    private fun stored(req: okhttp3.Request, bytes: ByteArray, ttl: Long): Response = Response.Builder()
+        .request(req).protocol(okhttp3.Protocol.HTTP_1_1).code(200).message("OK")
+        .header("Content-Type", "image/png").header("Cache-Control", "max-age=$ttl")
+        .body(bytes.toResponseBody("image/png".toMediaType())).build()
+
     /**
-     * (Map round 15) One of MET Norway's world tiles: asked for with the app's name (its terms), counted while on its way,
-     * and redrawn in the map's colours ([worldPixels]).
+     * (Map round 15) One of MET Norway's world tiles: asked for with the app's name (its terms), and redrawn in the map's
+     * colours ([worldPixels]).
      */
     private fun world(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look): Response {
-        count(look.family, +1)
-        try {
-            val resp = try {
-                chain.proceed(req.newBuilder().url(clean).header("User-Agent", com.noor.app.weather.WorldTiles.USER_AGENT).build())
-            } catch (e: java.io.IOException) { count(look.family, 0, Failure.OFFLINE); throw e }
-            if (!resp.isSuccessful) { if (resp.code != 404) count(look.family, 0, Failure.REFUSED); return resp }
-            val body = resp.body ?: return resp
-            val bytes = body.bytes()
-            val zxy = tileOf(clean.encodedPath)
-            val out = runCatching { behindTheScreen {
-                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
-                    inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return@runCatching null
-                val w = bmp.width; val h = bmp.height
-                val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h); bmp.recycle()
-                worldPixels(px, w, h, look, zxy?.let { tileBox(it[0], it[1], it[2]) })
-                val o = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-                ByteArrayOutputStream().use { s -> o.compress(Bitmap.CompressFormat.PNG, 100, s); o.recycle(); s.toByteArray() }
-            } }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return resp.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
-            count(look.family, 0, ok = true)
-            return resp.newBuilder().removeHeader("Content-Length").body(out.toResponseBody("image/png".toMediaType())).build()
-        } finally { count(look.family, -1) }
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        val resp = try {
+            chain.proceed(req.newBuilder().url(clean).header("User-Agent", com.noor.app.weather.WorldTiles.USER_AGENT).build())
+        } catch (e: java.io.IOException) { count(look.family, 0, Failure.OFFLINE); throw e }
+        if (!resp.isSuccessful) { if (resp.code != 404) count(look.family, 0, Failure.REFUSED); return resp }
+        val body = resp.body ?: return resp
+        val bytes = body.bytes()
+        val t1 = android.os.SystemClock.elapsedRealtime()
+        val zxy = tileOf(clean.encodedPath)
+        val out = runCatching { behindTheScreen {
+            val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply {
+                inPremultiplied = false; inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return@runCatching null
+            val w = bmp.width; val h = bmp.height
+            val px = IntArray(w * h); bmp.getPixels(px, 0, w, 0, 0, w, h); bmp.recycle()
+            worldPixels(px, w, h, look, zxy?.let { tileBox(it[0], it[1], it[2]) })
+            encode(px, w, h)
+        } }.onFailure { Log.i("NoorMap", "world tile: ${it.message}") }.getOrNull() ?: return resp.newBuilder().body(bytes.toResponseBody(body.contentType())).build()
+        count(look.family, 0, ok = true)
+        MapTrace.note("tile look=${look.code} z=${zxy?.get(0)} net=${t1 - t0} redraw=${android.os.SystemClock.elapsedRealtime() - t1} in=${bytes.size} out=${out.size}")
+        return resp.newBuilder().removeHeader("Content-Length").header(REDRAWN, "1").body(out.toResponseBody("image/png".toMediaType())).build()
+    }
+
+    /** A redrawn tile's pixels as a picture file for MapLibre. */
+    private fun encode(px: IntArray, w: Int, h: Int): ByteArray {
+        val o = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
+        return ByteArrayOutputStream().use { s -> o.compress(Bitmap.CompressFormat.PNG, 100, s); o.recycle(); s.toByteArray() }
     }
 
     /**
@@ -264,8 +330,7 @@ object MapTileLooks {
             px = enlarge(px, DataGrid(grid.box, w, h), box, width, height)
             w = width; h = height
         }
-        val out = Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
-        return ByteArrayOutputStream().use { s -> out.compress(Bitmap.CompressFormat.PNG, 100, s); out.recycle(); s.toByteArray() }
+        return encode(px, w, h)
     }
 
     // ---- The satellite's pixels, enlarged smoothly.
@@ -343,24 +408,56 @@ object MapTileLooks {
         return out
     }
 
-    /** [px] (ARGB, not pre-blended, [w] × [h], rows from the north) redrawn as [look] in place. */
+    /**
+     * [px] (ARGB, not pre-blended, [w] × [h], rows from the north) redrawn as [look] in place. (Map round 17: the same
+     * pixels as before, worked out faster: the satellites' reach is the cosine of a row's latitude times that of a
+     * column's longitude, so the cosines are taken once a row and once a column, and an arc only where a pixel lies in the
+     * band where a picture fades; a cloud's colour is read from a table of the 766 greys.)
+     */
     fun redrawPixels(px: IntArray, w: Int, h: Int, look: Look, box: DoubleArray?) {
-        for (j in 0 until h) {
-            val lat = if (box == null) 0.0 else latOf(box[3] - (box[3] - box[1]) * (j + 0.5) / h)
-            for (i in 0 until w) {
-                val lon = if (box == null) look.satellite else Math.toDegrees((box[0] + (box[2] - box[0]) * (i + 0.5) / w) / EARTH)
-                val p = px[j * w + i]
-                px[j * w + i] = when (look) {
-                    Look.HSAF_RAIN, Look.HSAF_RAIN_IODC -> fade(rain(p), rainSeen(lon, lat, look.satellite))
-                    Look.CLOUDS_IODC -> fade(cloud(p), iodcShare(lon, lat))
-                    Look.CLOUDS_AROUND_IODC -> fade(cloud(p), (1f - iodcShare(lon, lat)) * worldSeen(lon, lat))
-                    Look.CLOUDS -> fade(cloud(p), worldSeen(lon, lat))
-                    // (The world forecast's tiles are redrawn by [worldPixels], never here.)
-                    else -> p
+        val cosLat = DoubleArray(h) { j -> if (box == null) 1.0 else kotlin.math.cos(Math.toRadians(latOf(box[3] - (box[3] - box[1]) * (j + 0.5) / h))) }
+        val lons = DoubleArray(w) { i -> if (box == null) look.satellite else Math.toDegrees((box[0] + (box[2] - box[0]) * (i + 0.5) / w) / EARTH) }
+        fun cosTo(lon0: Double) = DoubleArray(w) { i -> kotlin.math.cos(Math.toRadians(lons[i] - lon0)) }
+        when (look) {
+            Look.HSAF_RAIN, Look.HSAF_RAIN_IODC -> {
+                val cl = cosTo(look.satellite)
+                for (j in 0 until h) for (i in 0 until w) { val k = j * w + i; px[k] = fade(rain(px[k]), RAIN_REACH.of(cosLat[j] * cl[i])) }
+            }
+            Look.CLOUDS_IODC -> {
+                val cl = cosTo(IODC_LON)
+                for (j in 0 until h) for (i in 0 until w) { val k = j * w + i; px[k] = fade(cloud(px[k]), IODC_REACH.of(cosLat[j] * cl[i])) }
+            }
+            Look.CLOUDS_AROUND_IODC, Look.CLOUDS -> {
+                val ci = if (look == Look.CLOUDS_AROUND_IODC) cosTo(IODC_LON) else null
+                // (The nearest of the ring of satellites: the largest cosine; the row's cosine is never negative.)
+                val best = DoubleArray(w) { i -> GEO_LONS.maxOf { g -> kotlin.math.cos(Math.toRadians(lons[i] - g)) } }
+                for (j in 0 until h) for (i in 0 until w) {
+                    val k = j * w + i
+                    val seen = WORLD_REACH.of(cosLat[j] * best[i])
+                    px[k] = fade(cloud(px[k]), if (ci == null) seen else (1f - IODC_REACH.of(cosLat[j] * ci[i])) * seen)
                 }
             }
+            // (The world forecast's tiles are redrawn by [worldPixels], never here.)
+            else -> Unit
         }
     }
+
+    /**
+     * How much is shown at a place whose arc from a satellite's point below has cosine c: all within [near] degrees,
+     * none beyond [far], smoothly between ([rainSeen], [iodcShare], [worldSeen] in one).
+     */
+    private class Reach(val near: Double, val far: Double) {
+        private val cNear = kotlin.math.cos(Math.toRadians(near)); private val cFar = kotlin.math.cos(Math.toRadians(far))
+        fun of(c: Double): Float {
+            if (c >= cNear) return 1f
+            if (c <= cFar) return 0f
+            val x = ((far - Math.toDegrees(kotlin.math.acos(c.coerceIn(-1.0, 1.0)))) / (far - near)).coerceIn(0.0, 1.0)
+            return (x * x * (3 - 2 * x)).toFloat()
+        }
+    }
+    private val RAIN_REACH by lazy { Reach(RAIN_NEAR, RAIN_FAR) }
+    private val IODC_REACH by lazy { Reach(IODC_NEAR, IODC_FAR) }
+    private val WORLD_REACH by lazy { Reach(WORLD_NEAR, WORLD_FAR) }
 
     /**
      * (Seen on the emulator, 10 December 2026: wedges of the heaviest rain, magenta, over Lapland and Novaya Zemlya, and
@@ -393,14 +490,24 @@ object MapTileLooks {
     fun cloud(argb: Int): Int {
         val a0 = (argb ushr 24) and 0xFF
         if (a0 == 0) return 0
-        val g = ((argb shr 16 and 0xFF) + (argb shr 8 and 0xFF) + (argb and 0xFF)) / 3f
-        val t = ((g - CLOUD_FROM) / (CLOUD_FULL - CLOUD_FROM)).coerceIn(0f, 1f)
-        val s = t * t * (3f - 2f * t)
-        val alpha = (a0 * 0.94f * s.toDouble().pow(0.85).toFloat()).toInt().coerceIn(0, 255)
+        val sum = (argb shr 16 and 0xFF) + (argb shr 8 and 0xFF) + (argb and 0xFF)
+        val alpha = (a0 * 0.94f * cloudShare[sum]).toInt().coerceIn(0, 255)
         if (alpha == 0) return 0
-        // (Thin cloud a cool grey-white, thick cloud white.)
-        val rgb = MapLayer.mix(0xFFC9D3E2.toInt(), 0xFFFFFFFF.toInt(), s) and 0xFFFFFF
-        return (alpha shl 24) or rgb
+        return (alpha shl 24) or cloudRgb[sum]
+    }
+
+    /** (Map round 17) [cloud]'s thickness (of 1, before its 0.94) and colour for each sum of the three channels, 0 to 765. */
+    private val cloudShare = FloatArray(766)
+    private val cloudRgb = IntArray(766)
+    init {
+        for (sum in 0..765) {
+            val g = sum / 3f
+            val t = ((g - CLOUD_FROM) / (CLOUD_FULL - CLOUD_FROM)).coerceIn(0f, 1f)
+            val s = t * t * (3f - 2f * t)
+            cloudShare[sum] = s.toDouble().pow(0.85).toFloat()
+            // (Thin cloud a cool grey-white, thick cloud white.)
+            cloudRgb[sum] = MapLayer.mix(0xFFC9D3E2.toInt(), 0xFFFFFFFF.toInt(), s) and 0xFFFFFF
+        }
     }
 
     private fun fade(argb: Int, k: Float): Int {

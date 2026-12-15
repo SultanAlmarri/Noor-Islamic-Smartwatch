@@ -102,6 +102,36 @@ class MapTimeline(seen: List<Long>, val now: Long, forecastEnd: Long) {
         return best
     }
 
+    // ---- (Map round 17) The moment as a position between steps: where the thumb is while it moves.
+
+    /** The steps either side of [pos] (a position in steps, between two while Play or a finger moves it). */
+    internal fun between(pos: Float): Between {
+        val p = pos.coerceIn(0f, last.toFloat())
+        val a = p.toInt().coerceAtMost(last)
+        if (a >= last) return Between(last, last, 0f)
+        return Between(a, a + 1, p - a)
+    }
+
+    /** Where along the bar (0 to 1) the position [pos] stands: a step's own place, or between two steps' places. */
+    fun fractionAt(pos: Float): Float {
+        val b = between(pos)
+        return if (b.a == b.b) fraction(b.a) else fraction(b.a) + (fraction(b.b) - fraction(b.a)) * b.s
+    }
+
+    /**
+     * The position at a point along the bar ([fraction] 0 to 1): between the two steps either side of it, so that a thumb
+     * dragged along it moves as smoothly as the finger; within [snapNow] of Now, Now.
+     */
+    fun positionAt(fraction: Float, snapNow: Float = 0f): Float {
+        if (abs(fraction - fraction(nowIndex)) <= snapNow) return nowIndex.toFloat()
+        if (fraction <= fraction(0)) return 0f
+        for (i in 0 until last) {
+            val a = fraction(i); val b = fraction(i + 1)
+            if (fraction <= b) return i + if (b > a) ((fraction - a) / (b - a)).coerceIn(0f, 1f) else 0f
+        }
+        return last.toFloat()
+    }
+
     companion object {
         const val MIN_SEEN = 0.22f
     }
