@@ -635,7 +635,7 @@
     <string name="alarm_full">%1$s alarm: batas maksimal Minhad</string>
     <string name="alarms_empty_footer">Misalnya, %1$s menit sebelum Subuh.</string>
     <string name="alarm_new">Alarm baru</string>
-    <string name="alarm_edit">Edit alarm</string>
+    <string name="alarm_edit">Ubah alarm</string>
     <string name="alarm_before">%1$s sebelum %2$s</string>
     <string name="alarm_after">%1$s setelah %2$s</string>
     <string name="alarm_before_word">sebelum</string>
