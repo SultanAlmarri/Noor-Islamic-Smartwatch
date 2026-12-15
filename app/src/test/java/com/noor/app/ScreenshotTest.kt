@@ -304,7 +304,7 @@ class ScreenshotTest {
         // stands on the screen of this 915 dp phone above the app's tab bar (82 dp) and a gesture bar (24 dp).
         assertTrue("\"Calibrate the compass\" is said once", shown("Calibrate the compass") == 1)
         fitsOneScreen("94_qibla_poor_day_en")
-        theme = ThemeMode.DARK; arabic = true; shot("95_qibla_poor_night_ar", "الرقم 8"); fitsOneScreen("95"); arabic = false
+        theme = ThemeMode.DARK; arabic = true; shot("95_qibla_poor_night_ar", "الرقم ثمانية"); fitsOneScreen("95"); arabic = false
         theme = ThemeMode.DARK; reading = reading(301.4, 34.0, 1, 71.0, 4.0)
         screen = Screen.CALIBRATION; shot("17_calibration_night_en", "Calibrate")
         // Watch setup, every state from nothing to done (as the phone would see it).

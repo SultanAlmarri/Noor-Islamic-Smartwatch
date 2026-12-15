@@ -129,7 +129,7 @@
     <string name="acc_poor">کمزور</string>
     <string name="cal_title">قطب نما کیلیبریٹ کریں</string>
     <string name="cal_step1">دھات اور مقناطیس سے دور ہو جائیں: گاڑی، اسپیکر، مقناطیسی کور۔</string>
-    <string name="cal_step2">کلائی گھماتے ہوئے ہوا میں چند بار 8 کی شکل بنائیں۔</string>
+    <string name="cal_step2">کلائی گھماتے ہوئے ہوا میں چند بار آٹھ کی شکل بنائیں۔</string>
     <string name="cal_step3">فون کو سیدھا رکھیں اور چند سیکنڈ انتظار کریں۔</string>
     <string name="cal_live">موجودہ درستی: %1$s</string>
     <string name="watch_no_wear_os_title">پہلے اپنی گھڑی سیٹ اپ کریں</string>
@@ -576,7 +576,7 @@
     <string name="basis_manual">آپ کا منتخب کردہ طریقہ۔</string>
     <string name="hijri_today_is">آج: %s</string>
     <string name="watch_how_to">Minhad اپنی گھڑی پر کیسے لائیں</string>
-    <string name="qibla_figure8">فون کو 8 کی شکل میں گھمائیں</string>
+    <string name="qibla_figure8">فون کو آٹھ کی شکل میں گھمائیں</string>
     <string name="adhan_action_notifications">اطلاعات آن کریں</string>
     <string name="adhan_action_channel">اذان کی کیٹیگری آن کریں</string>
     <!-- long -->
@@ -619,6 +619,7 @@
     <string name="alarm_snooze_interval">وقفہ</string>
     <string name="alarm_snooze_repeat">دہرائیں</string>
     <string name="alarm_snooze_custom">حسبِ منشا</string>
+    <string name="alarm_snooze_custom_title">مؤخر کرنے کا وقفہ</string>
     <string name="alarm_snooze_forever">ہمیشہ</string>
     <string name="alarm_snooze_summary">%1$s، %2$s</string>
     <plurals name="alarm_snooze_times">

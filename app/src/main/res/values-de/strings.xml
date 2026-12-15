@@ -677,6 +677,7 @@
     <string name="alarm_snooze_interval">Intervall</string>
     <string name="alarm_snooze_repeat">Wiederholen</string>
     <string name="alarm_snooze_custom">Benutzerdefiniert</string>
+    <string name="alarm_snooze_custom_title">Schlummerintervall</string>
     <string name="alarm_snooze_forever">Unbegrenzt</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">

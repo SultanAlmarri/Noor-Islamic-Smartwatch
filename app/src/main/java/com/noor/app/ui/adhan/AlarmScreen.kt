@@ -319,7 +319,8 @@ private fun AlarmSnoozePage(contentPadding: PaddingValues, a: PrayerAlarm, last:
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { custom = false },
             containerColor = c.surface, titleContentColor = c.textPrimary,
-            title = { Text(stringResource(R.string.alarm_snooze_custom)) },
+            // (Polish hunt, 15 December 2026) Says what is chosen: the dialog was titled just "Custom".
+            title = { Text(stringResource(R.string.alarm_snooze_custom_title)) },
             text = {
                 Wheel((1..PrayerAlarm.MAX_SNOOZE).map { f.number(it) }, pick - 1, { i -> pick = i + 1 }, stringResource(R.string.alarm_snooze_interval),
                     Modifier.fillMaxWidth().testTag("snooze_custom_wheel"), size = 30f, unit = stringResource(R.string.alarm_unit_minutes), visible = 3, rowHeight = 52.dp)

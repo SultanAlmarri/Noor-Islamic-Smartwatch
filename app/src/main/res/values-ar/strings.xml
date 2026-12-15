@@ -125,7 +125,7 @@
     <string name="acc_poor">ضعيفة</string>
     <string name="cal_title">معايرة البوصلة</string>
     <string name="cal_step1">ابتعد عن المعادن والمغناطيس: سيارة أو مكبّر صوت أو غلاف مغناطيسي.</string>
-    <string name="cal_step2">ارسم بالهاتف الرقم 8 في الهواء عدة مرات مع تدوير معصمك.</string>
+    <string name="cal_step2">ارسم بالهاتف شكل الرقم ثمانية في الهواء عدة مرات مع تدوير معصمك.</string>
     <string name="cal_step3">ضع الهاتف مستويًا وانتظر بضع ثوانٍ.</string>
     <string name="cal_live">الدقة الحالية: %1$s</string>
     <string name="watch_no_wear_os_title">اضبط ساعتك أولًا</string>
@@ -565,7 +565,7 @@
     <string name="basis_manual">الطريقة التي اخترتها.</string>
     <string name="hijri_today_is">اليوم: %s</string>
     <string name="watch_how_to">كيف تضع منهاد على ساعتك</string>
-    <string name="qibla_figure8">حرّك هاتفك على شكل الرقم 8</string>
+    <string name="qibla_figure8">حرّك هاتفك على شكل الرقم ثمانية</string>
     <string name="adhan_action_notifications">تفعيل الإشعارات</string>
     <string name="adhan_action_channel">تفعيل فئة الأذان</string>
     <string name="adhan_action_exact">السماح بالمنبّهات الدقيقة</string>
@@ -605,6 +605,7 @@
     <string name="alarm_snooze_interval">الفاصل الزمني</string>
     <string name="alarm_snooze_repeat">التكرار</string>
     <string name="alarm_snooze_custom">مخصص</string>
+    <string name="alarm_snooze_custom_title">الفاصل الزمني للغفوة</string>
     <string name="alarm_snooze_forever">بلا حدود</string>
     <string name="alarm_snooze_summary">%1$s، %2$s</string>
     <plurals name="alarm_snooze_times">

@@ -600,6 +600,7 @@
     <string name="alarm_snooze_interval">Interval</string>
     <string name="alarm_snooze_repeat">Repeat</string>
     <string name="alarm_snooze_custom">Custom</string>
+    <string name="alarm_snooze_custom_title">Snooze interval</string>
     <string name="alarm_snooze_forever">Forever</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">

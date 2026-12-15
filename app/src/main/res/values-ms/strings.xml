@@ -661,6 +661,7 @@
     <string name="alarm_snooze_interval">Selang masa</string>
     <string name="alarm_snooze_repeat">Ulang</string>
     <string name="alarm_snooze_custom">Tersuai</string>
+    <string name="alarm_snooze_custom_title">Selang masa tunda</string>
     <string name="alarm_snooze_forever">Selamanya</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">

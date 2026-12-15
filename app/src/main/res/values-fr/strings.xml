@@ -712,6 +712,7 @@
     <string name="alarm_snooze_interval">Intervalle</string>
     <string name="alarm_snooze_repeat">Nombre de répétitions</string>
     <string name="alarm_snooze_custom">Personnalisé</string>
+    <string name="alarm_snooze_custom_title">Intervalle de répétition</string>
     <string name="alarm_snooze_forever">Toujours</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">

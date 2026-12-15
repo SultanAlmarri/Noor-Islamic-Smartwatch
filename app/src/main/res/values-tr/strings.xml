@@ -636,6 +636,7 @@
     <string name="alarm_snooze_interval">Aralık</string>
     <string name="alarm_snooze_repeat">Tekrar</string>
     <string name="alarm_snooze_custom">Özel</string>
+    <string name="alarm_snooze_custom_title">Erteleme aralığı</string>
     <string name="alarm_snooze_forever">Sınırsız</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">

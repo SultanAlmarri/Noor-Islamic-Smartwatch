@@ -682,6 +682,7 @@
     <string name="alarm_snooze_interval">Интервал</string>
     <string name="alarm_snooze_repeat">Повтор</string>
     <string name="alarm_snooze_custom">Свой вариант</string>
+    <string name="alarm_snooze_custom_title">Интервал повтора</string>
     <string name="alarm_snooze_forever">Без ограничений</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">
