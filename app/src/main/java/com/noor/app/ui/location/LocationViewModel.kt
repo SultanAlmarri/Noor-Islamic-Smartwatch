@@ -42,7 +42,23 @@ data class SearchState(
  * were titled "Ḩārat al Bāb wa ash Shāmīyah"). Display only: what is saved is [picked], as before.
  */
 data class Preview(val picked: PickedPlace, val day: PrayerDay?, val official: Boolean, val methodEn: String, val methodAr: String,
-                   val city: WorldPlaces.Place? = null, val asrCalculated: Boolean = false)
+                   val city: WorldPlaces.Place? = null, val asrCalculated: Boolean = false, val zoom: Double = POINT_ZOOM)
+
+/** The satellite picture's zoom for a point put on the map or typed in: the very place, street by street. */
+internal const val POINT_ZOOM = 15.5
+
+/**
+ * (Polish hunt, 16 December 2026, seen on the emulator) The zoom the confirmation's satellite picture opens at for a
+ * place picked from the list. It always opened at street level ([POINT_ZOOM]), so "Dubai" showed a motorway junction
+ * near Wadi Al Safa (the list's point for the city, from GeoNames, which the prayer times are worked out for): a city
+ * now shows the city around its point, some 35 km across for a city of a million or more, a district its streets.
+ */
+internal fun confirmZoom(p: WorldPlaces.Place): Double = when {
+    p.neighbourhood -> 13.5
+    p.population >= 1_000_000 -> 10.5
+    p.population >= 100_000 -> 11.5
+    else -> 12.5
+}
 
 class LocationViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
@@ -78,7 +94,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun pick(p: WorldPlaces.Place) = resolve(pinned = false) { store.picked(p) }
+    fun pick(p: WorldPlaces.Place) = resolve(pinned = false, zoom = confirmZoom(p)) { store.picked(p) }
 
     internal companion object {
         /** For tests (0.33): told of each search of the offline list as it ends, on the thread that ran it. */
@@ -102,14 +118,14 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
      * Only the place asked for last is resolved (0.14): an earlier one still being named (a slow geocoder) is given up,
      * so it can no longer arrive late and put itself under the confirmation of the place chosen after it.
      */
-    private fun resolve(pinned: Boolean, block: suspend () -> PickedPlace) {
+    private fun resolve(pinned: Boolean, zoom: Double = POINT_ZOOM, block: suspend () -> PickedPlace) {
         resolveJob?.cancel()
         resolveJob = viewModelScope.launch {
             resolving.value = true
             preview.value = null
             try {
                 val picked = block()
-                preview.value = previewOf(picked).let { if (pinned) it.copy(city = cityOfDistrict(picked)) else it }
+                preview.value = previewOf(picked).let { if (pinned) it.copy(city = cityOfDistrict(picked)) else it }.copy(zoom = zoom)
             } finally {
                 if (resolveJob == coroutineContext[Job]) resolving.value = false
             }

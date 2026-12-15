@@ -585,7 +585,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Noor.Gap)) {
             // The point on the satellite picture.
             Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(Noor.CardRadius))) {
-                val state = remember(p.point) { MapState(p.point, 15.5) }
+                val state = remember(p.point, preview.zoom) { MapState(p.point, preview.zoom) }
                 TileMap(state, MapLayer.SATELLITE, rememberTileCache(), Modifier.fillMaxSize())
                 Pin(Modifier.align(Alignment.Center), lifted = false)
             }
