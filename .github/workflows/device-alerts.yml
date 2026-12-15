@@ -78,7 +78,8 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          # (E2E experiment adhan/e2e-guest, 16 Dec: the guest renderer instead of swiftshader_indirect, which crashes the emulator under the ring screen.)
+          emulator-options: -no-window -gpu guest -no-snapshot -no-boot-anim -camera-back none
           # (0.33) Then the ringing screen itself (tools/devicetest/ring_screen.sh): photographed while the Adhan plays and once
           # it has played to its end; (0.35) a tap on Stop must stop it, and so must Volume down (without changing the
           # volume); Done must close the ended screen. Not yet a gate (`|| true`): its first runs are also the test of the script; read
