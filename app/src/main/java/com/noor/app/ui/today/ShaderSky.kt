@@ -152,6 +152,8 @@ internal class GpuSkyInputs(
     val state: Weather.State,
     /** The moment shown (now, or where the Sun has been drawn to): where the stars stand. */
     val shownAt: java.time.Instant = scene.now,
+    /** (16 December 2026) The middle of words written lower on the sky (px; SceneLayout.words); 0: none. */
+    val words: Float = 0f,
 )
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)

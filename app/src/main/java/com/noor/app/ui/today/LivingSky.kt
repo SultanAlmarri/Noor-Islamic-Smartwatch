@@ -206,6 +206,12 @@ data class SceneLayout(
     val horizon: Float,
     /** Where the deepest point of the night part of the path is drawn. */
     val ground: Float,
+    /**
+     * (16 December 2026) The middle of words written lower on the sky, in the middle of it (the ringing screen's Adhan),
+     * as a part of the height; 0: none. Behind them the brightest of the sky and its clouds is eased down, as behind the
+     * header's text.
+     */
+    val words: Float = 0f,
 )
 
 /**
@@ -703,7 +709,7 @@ internal fun LivingSky(
         }
     }
     val gpuInputs: () -> GpuSkyInputs? = {
-        if (skyView != null && look != null && skyLight != null) GpuSkyInputs(scene, skyView, look, skyLight, weather, landProfile, page, skyView.cloudTopY - 8 * densityValue, weatherNow, scene.instantAt(display)) else null
+        if (skyView != null && look != null && skyLight != null) GpuSkyInputs(scene, skyView, look, skyLight, weather, landProfile, page, skyView.cloudTopY - 8 * densityValue, weatherNow, scene.instantAt(display), words = layout.words * skyView.h) else null
     }
     val skyImage = remember(skyLight, skyView) { if (shaders == null && skyLight != null && skyView != null) screenSky(skyLight, skyView) else null }
     // (15 December 2026, the ringing screen) Told once when the drawn sky (medium or low) is whole: its light worked out,
@@ -759,7 +765,7 @@ internal fun LivingSky(
                     scene, v, l, real.biome, wx, year, display, scene.instantAt(display), real.w, real.h,
                     textBottom = v.cloudTopY - 8 * densityValue, panelTop = real.weatherOpen().let { w -> real.panelTop + (real.h + real.radius * 4f - real.panelTop) * w * w * (3f - 2f * w) }, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
                     fade = smoothstep(0f, 0.38f, o), busy = scrubbing || o < 1f || blurring, still = !ambient, lapse = OpeningSky.cloudLapse(o), trueStars = real.trueStars,
-                    fogShown = if (tester.on) tester.fog else null,
+                    fogShown = if (tester.on) tester.fog else null, words = layout.words * v.h,
                 ).also { it.sceneBlur = blur }
             }
         }

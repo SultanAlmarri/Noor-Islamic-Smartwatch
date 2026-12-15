@@ -441,6 +441,14 @@ Sun's true elevation through the atmosphere model.
 
 **Text on the sky.** Behind the header text the sky is darkened like a photographer's graduated filter, as in 0.10
 (limits 0.34 and 0.50); neither the Sun nor the Moon is dimmed.
+(16 December 2026) The ringing screen's Adhan words stand in the middle of its sky, where at Asr the Sun and the
+brightest cloud are (`SceneLayout.words`, given by RingScreen through `LocalRingWords`). The same filter eases the sky
+behind them (`final.frag` `wordsShade`, limit 0.68; the medium sky's clouds `SetClouds.WORDS_CAP` 0.55, eased once
+the set and its deck are whole): across the whole width and fading over more than the words' own height above and
+below, so it reads as the light of the sky rather than an oval. The Sun's disc is kept, its glare only close round it.
+By day (not in the glow of sunrise and sunset) the veil decks over the window's top (`deckAt`, and the medium sky's
+port) thin with height as a sheet of cloud does (the path through it is shorter the higher it is seen): carried up
+unchanged from 22 or 30 degrees, they made the ringing screen's upper sky one milky white at Asr.
 
 **The glass.** Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
 its brightest part asks (never brighter than 0.24 where white text stands), so the land's forms and texture show

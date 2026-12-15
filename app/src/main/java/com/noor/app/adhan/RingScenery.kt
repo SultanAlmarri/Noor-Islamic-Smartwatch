@@ -50,6 +50,13 @@ import kotlin.math.abs
  * What the ringing screen's scene is drawn from: the user's place, scenery and graphics, as the home screen has them.
  * [landSeed]: the home screen's own seed for the place (`TodayScreen`), so that the day's weather is the same.
  */
+/**
+ * (16 December 2026) Where the Adhan's words stand over the scene: their middle, px from the top of the screen; 0 until
+ * they are first laid out (none on an alarm). RingScreen gives it, and the sky eases its light behind them
+ * (SceneLayout.words): at Asr the Sun and the brightest cloud stand right there.
+ */
+internal val LocalRingWords = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.FloatState?> { null }
+
 internal data class RingPlace(
     val point: GeoPoint, val zone: ZoneId, val scenery: Scenery, val graphics: SkyGraphics, val hijriAdjust: Int, val landSeed: Long,
     val seasons: Boolean = false, val trueStars: Boolean = false,
@@ -111,6 +118,7 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
         val h = horizon.coerceIn(0.45f, 0.9f)
         SceneLayout(cloudTop = 0.10f, arcTop = RingSkyPlan.arcTop(wordsFoot, h), horizon = h, ground = (horizon + 0.22f).coerceAtMost(0.98f))
     }
+    val wordsAt = LocalRingWords.current?.floatValue ?: 0f
     val bridge = remember { RealSkyBridge() }
     val density = LocalDensity.current
     // (The scene comes in over the screen's own sky once it is there: at once for the drawn skies, which are ready on
@@ -129,6 +137,7 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
     Box(modifier.clearAndSetSemantics { }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+            val laid = remember(layout, wordsAt, h) { if (wordsAt > 0f && h > 0f) layout.copy(words = wordsAt / h) else layout }
             val radius = with(density) { 28.dp.toPx() }
             val setup = if (real) remember(bridge, place.scenery, place.seasons, place.trueStars, w, h) {
                 // (No glass under this sky: its foot is the screen's.)
@@ -152,7 +161,7 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             }
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value }) {
                 if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { ready = true }) { bridge.frame.value?.invoke() }
-                LivingSky(scene, layout, display = display, scrubbing = false, page = PAGE, description = "",
+                LivingSky(scene, laid, display = display, scrubbing = false, page = PAGE, description = "",
                     modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,
                     onWhole = if (setup == null) ({ ready = true }) else null)
             }

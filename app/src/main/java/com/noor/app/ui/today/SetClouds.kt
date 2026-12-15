@@ -142,6 +142,8 @@ internal class CloudLight(
     val glare: Double, val glareColor: DoubleArray,
     /** The text written on the sky: the middle of the shade behind it (y, px), its height (px), the brightest a cloud may be there (linear luminance). */
     val textY: Float, val textR: Float, val textCap: Double,
+    /** (16 December 2026) Words written lower on the sky (SceneLayout.words): the middle of the shade behind them and its height (px); 0: none. */
+    val wordsY: Float = 0f, val wordsR: Float = 0f,
 )
 
 /** The sky view the clouds are laid out in: its width, its horizon (px), the lens (px per radian), mirrored or not. */
@@ -158,6 +160,8 @@ internal object SetClouds {
     const val AMBIENT = 3.0
     /** The brightest a cloud may be behind the text (linear luminance), and the glare's strength. */
     const val TEXT_CAP = 0.34
+    /** (16 December 2026) The brightest a cloud may be behind the ringing screen's words, in the middle of the sky. */
+    const val WORDS_CAP = 0.55
     const val GLARE = 0.8
 
     private fun smooth(a: Double, b: Double, x: Double): Double { val t = ((x - a) / (b - a)).coerceIn(0.0, 1.0); return t * t * (3 - 2 * t) }
@@ -375,6 +379,7 @@ internal object SetClouds {
             }
         }
         if (decked) deck(out, wc, ho, elOf, s.deckLevel, l, v, sd, when (s.deckLevel) { 2 -> 1.0; 1 -> 0.6; else -> 0.0 }, sinAz, cosAz, xPxOf, sazOf, azHalf, disp, lin)
+        if (l.wordsR > 0) easeBehindWords(out, wc, ho, l, v, tanOut, tanBot, xPxOf)
         val cx = v.w / 2 - m * v.focal * (off * DEG).toFloat()
         val half = v.focal * (azHalf * DEG).toFloat()
         return LitCloudSet(out, wc, ho, cx - half, cx + half, (v.hy - v.focal * tanOut).toFloat(), (v.hy - v.focal * tanBot).toFloat(), offset)
@@ -392,18 +397,48 @@ internal object SetClouds {
             }
         }
         // The text written on the sky stays readable: behind it the brightest parts of the clouds are eased down.
+        var lm = 1.0
         if (l.textR > 0) {
             val qx = (xPx - v.w / 2) / (0.44f * v.w)
             val q2 = (qx * qx + qy * qy).toDouble()
-            if (q2 < 1.70 * 1.70) {
-                val lm = 1 - (1 - l.textCap) * smooth(1.70, 0.25, sqrt(q2))
-                for (c in 0..2) lin[c] = linearFast(disp[c])
-                val lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-                if (lum > lm * 0.5) {
-                    val x = (lum - lm * 0.5) / (lm * 0.5)
-                    val y = lm * 0.5 + lm * 0.5 * (1 - exp(-x))
-                    for (c in 0..2) disp[c] = srgbFast(lin[c] * y / lum)
-                }
+            if (q2 < 1.70 * 1.70) lm = 1 - (1 - l.textCap) * smooth(1.70, 0.25, sqrt(q2))
+        }
+        if (lm < 1) {
+            for (c in 0..2) lin[c] = linearFast(disp[c])
+            val lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+            if (lum > lm * 0.5) {
+                val x = (lum - lm * 0.5) / (lm * 0.5)
+                val y = lm * 0.5 + lm * 0.5 * (1 - exp(-x))
+                for (c in 0..2) disp[c] = srgbFast(lin[c] * y / lum)
+            }
+        }
+    }
+
+    /**
+     * (16 December 2026) Behind the ringing screen's words, in the middle of its sky ([CloudLight.wordsY]): the brightest of
+     * the clouds eased down as behind the header's text, across the whole width and by degrees above and below, as
+     * final.frag's wordsShade does over the real sky. Done once the set is whole: the deck over the window's top takes
+     * its light from under the top, and must have it as the clouds are, not as they are seen behind the words.
+     */
+    private fun easeBehindWords(out: IntArray, wc: Int, ho: Int, l: CloudLight, v: CloudView, tanOut: Double, tanBot: Double, xPxOf: FloatArray) {
+        for (oy in 0 until ho) {
+            val yPx = (v.hy - v.focal * (tanOut - (oy + 0.5) / ho * (tanOut - tanBot))).toFloat()
+            val qw = (yPx - l.wordsY) / l.wordsR
+            if (abs(qw) >= 1.70f) continue
+            for (ox in 0 until wc) {
+                val i = oy * wc + ox
+                val p = out[i]
+                if (p ushr 24 == 0) continue
+                val qx = (xPxOf[ox] - v.w / 2) / (1.10f * v.w)
+                val q = sqrt((qx * qx + qw * qw).toDouble())
+                if (q >= 1.70) continue
+                val lm = 1 - (1 - WORDS_CAP) * smooth(1.70, 0.25, q)
+                val r = linearFast(((p shr 16) and 0xFF) / 255.0); val g = linearFast(((p shr 8) and 0xFF) / 255.0); val b = linearFast((p and 0xFF) / 255.0)
+                val lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+                if (lum <= lm * 0.5) continue
+                val k = (lm * 0.5 + lm * 0.5 * (1 - exp(-(lum - lm * 0.5) / (lm * 0.5)))) / lum
+                fun back(x: Double) = (srgbFast(x * k) * 255 + 0.5).toInt().coerceIn(0, 255)
+                out[i] = (p and 0xFF000000.toInt()) or (back(r) shl 16) or (back(g) shl 8) or back(b)
             }
         }
     }
@@ -488,6 +523,8 @@ internal object SetClouds {
                     } else {
                         // High and middle cloud: a veil, thicker and thinner, lit as it is under the top.
                         da = ((cov * (n - 0.2) * 3.3)).coerceIn(0.0, 1.0)
+                        // (By day crossed by a shorter path the higher it is seen, as scene.frag's deckAt: thinner overhead.)
+                        if (dayV > 0) da += (1 - (1 - min(da, 0.999)).pow(sin(re) / max(se, 0.1)) - da) * dayV
                         for (q in 0..2) c[q] *= 0.80 + 0.55 * n
                         if (dayV > 0) {
                             // (A veil is lit through only near the Sun: further from it the deck is given less light.)
@@ -603,6 +640,7 @@ internal object SetClouds {
             sunX = look.sunX, sunY = look.sunY, dp = v.density,
             glare = GLARE * smooth(-5.0, 0.5, el) * (1 - night), glareColor = glareCol,
             textY = i.textBottom - 0.085f * v.h, textR = 0.125f * v.h, textCap = TEXT_CAP,
+            wordsY = i.words, wordsR = if (i.words > 0) 0.14f * v.h else 0f,
         )
     }
 }

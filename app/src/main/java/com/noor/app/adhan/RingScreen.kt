@@ -443,7 +443,7 @@ internal fun RingScreen(
                 val l = size.height * horizon.floatValue
                 onDrawBehind { drawRingSky(sky, l, lit, stars = true) }
             })
-            SceneryHost(scenery, horizon, wordsFoot)
+            SceneryHost(scenery, horizon, wordsFoot, liveMid)
             // (T.html, the approved preview) A soft shade where the words and the buttons are, so they read over the brightest
             // sky and the busiest land: at the top, round the Adhan's words while they show, and over the foot.
             if (!RingDebug.bare) Spacer(Modifier.fillMaxSize().drawWithCache {
@@ -1093,8 +1093,9 @@ private fun Modifier.earlyPress(e: EarlyPress, armed: () -> Boolean): Modifier =
 /** (0.37) The user's scene, composed again only when where its land's edge stands moves. */
 @Composable
 private fun SceneryHost(scenery: @Composable (Float, Float, () -> Unit) -> Unit, horizon: androidx.compose.runtime.MutableFloatState,
-                        wordsFoot: androidx.compose.runtime.MutableFloatState) {
-    scenery(horizon.floatValue, wordsFoot.floatValue) { }
+                        wordsFoot: androidx.compose.runtime.MutableFloatState, words: androidx.compose.runtime.MutableFloatState) {
+    // (16 December 2026) Where the Adhan's words stand, so the sky eases its light behind them (RingScenery, LocalRingWords).
+    androidx.compose.runtime.CompositionLocalProvider(LocalRingWords provides words) { scenery(horizon.floatValue, wordsFoot.floatValue) { } }
 }
 
 /**
