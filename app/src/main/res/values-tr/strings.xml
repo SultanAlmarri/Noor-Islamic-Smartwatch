@@ -1156,6 +1156,7 @@
     <string name="wx_stale">Güncel değil: daha yeni hava durumu alınamadı.</string>
     <string name="wx_waiting">Hava durumu alınıyor…</string>
     <string name="wx_offline">Hava durumu alınamadı. İnternete bağlandığınızda yeniden denenecek.</string>
+    <string name="wx_busy">Hava durumu hizmeti şu anda meşgul. Birazdan yeniden denenecek.</string>
     <string name="wx_dir_n">kuzey</string>
     <string name="wx_dir_ne">kuzeydoğu</string>
     <string name="wx_dir_e">doğu</string>

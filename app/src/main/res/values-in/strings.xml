@@ -1185,6 +1185,7 @@
     <string name="wx_stale">Belum terbaru: cuaca yang lebih baru tidak dapat diambil.</string>
     <string name="wx_waiting">Mengambil cuaca…</string>
     <string name="wx_offline">Cuaca tidak dapat diambil. Akan dicoba lagi saat ponsel online.</string>
+    <string name="wx_busy">Layanan cuaca sedang sibuk. Akan dicoba lagi sebentar lagi.</string>
     <string name="wx_dir_n">utara</string>
     <string name="wx_dir_ne">timur laut</string>
     <string name="wx_dir_e">timur</string>

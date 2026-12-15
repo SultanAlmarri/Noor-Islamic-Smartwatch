@@ -38,7 +38,7 @@ class PlaceForecasts(private val context: Context) {
     private val ensembleWait = HashMap<String, Long>()
 
     @Synchronized
-    fun repository(p: SavedPlace): WeatherRepository = repos.getOrPut(p.id) { WeatherRepository(context, "places/" + p.id, switchedOn) }
+    fun repository(p: SavedPlace): WeatherRepository = repos.getOrPut(p.id) { WeatherRepository(context, "places/" + p.id, switchedOn = switchedOn) }
 
     /**
      * (Bug hunt, 9 Dec 2026) Whether the Real weather switch is on, asked by each place's repository before it fetches
@@ -114,6 +114,10 @@ class PlaceForecasts(private val context: Context) {
         if (kept == null && keptFor[key] != lat to lon) { flow.value = null; keptFor.remove(key) }
         if (kept != null && now - kept.fetchedAt < ENSEMBLE_FRESH_HOURS * 3600L || !network) return@withLock kept
         if (now - (ensembleTries[key] ?: 0L) < (ensembleWait[key] ?: ENSEMBLE_RETRY_MINUTES) * 60L) return@withLock kept
+        // (12 Dec 2026) Open-Meteo refused one of the forecast's requests lately (the same IP): not asked until it may be.
+        val gate = ForecastGate.of(context)
+        withContext(Dispatchers.IO) { gate.warm() }
+        if (!gate.allowed()) return@withLock kept
         ensembleTries[key] = now
         val fresh = withContext(Dispatchers.IO) {
             runCatching {
@@ -128,16 +132,15 @@ class PlaceForecasts(private val context: Context) {
                 c
             }.onFailure {
                 Log.i(TAG, "ensemble: ${it.message}")
-                ensembleWait[key] = if (it is TooMany) TOO_MANY_MINUTES else ENSEMBLE_RETRY_MINUTES
+                if (it is TooManyRequests) gate.refused(it.retryAfterMs)
+                ensembleWait[key] = if (it is TooManyRequests) TOO_MANY_MINUTES else ENSEMBLE_RETRY_MINUTES
             }.getOrNull()
         }
-        if (fresh != null) { flow.value = fresh; keptFor[key] = lat to lon; ensembleWait.remove(key) }
+        if (fresh != null) { flow.value = fresh; keptFor[key] = lat to lon; ensembleWait.remove(key); gate.answered() }
         flow.value
     }
 
     private val keptFor = HashMap<String, Pair<Double, Double>>()
-
-    private class TooMany : Exception("429")
 
     private fun http(url: String): String {
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -147,7 +150,7 @@ class PlaceForecasts(private val context: Context) {
         }
         try {
             val code = c.responseCode
-            if (code == 429) throw TooMany()
+            if (code == 429) throw TooManyRequests(OpenMeteoLimit.retryAfterMs(c.getHeaderField("Retry-After"), System.currentTimeMillis()))
             if (code !in 200..299) throw java.io.IOException("HTTP $code")
             val raw = c.inputStream
             val s = if (c.contentEncoding.equals("gzip", ignoreCase = true)) java.util.zip.GZIPInputStream(raw) else raw

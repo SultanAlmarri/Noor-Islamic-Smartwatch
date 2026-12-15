@@ -1198,6 +1198,7 @@
     <string name="wx_stale">Nicht aktuell: Neueres Wetter konnte nicht abgerufen werden.</string>
     <string name="wx_waiting">Wetter wird abgerufen…</string>
     <string name="wx_offline">Das Wetter konnte nicht abgerufen werden. Es wird erneut versucht, sobald Sie online sind.</string>
+    <string name="wx_busy">Der Wetterdienst ist gerade ausgelastet. Gleich wird es erneut versucht.</string>
     <string name="wx_dir_n">Nord</string>
     <string name="wx_dir_ne">Nordost</string>
     <string name="wx_dir_e">Ost</string>

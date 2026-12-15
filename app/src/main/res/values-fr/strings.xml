@@ -1255,6 +1255,7 @@
     <string name="wx_stale">Pas à jour&#160;: impossible d\'obtenir une météo plus récente.</string>
     <string name="wx_waiting">Récupération de la météo…</string>
     <string name="wx_offline">Impossible d\'obtenir la météo. Nouvel essai dès que vous serez en ligne.</string>
+    <string name="wx_busy">Le service météo est occupé. Nouvel essai dans un instant.</string>
     <string name="wx_dir_n">nord</string>
     <string name="wx_dir_ne">nord-est</string>
     <string name="wx_dir_e">est</string>

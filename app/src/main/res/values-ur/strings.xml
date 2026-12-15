@@ -1127,6 +1127,7 @@
     <string name="wx_stale">تازہ نہیں: نیا موسم حاصل نہیں ہو سکا۔</string>
     <string name="wx_waiting">موسم حاصل کیا جا رہا ہے…</string>
     <string name="wx_offline">موسم حاصل نہیں ہو سکا۔ آپ کے آن لائن ہونے پر دوبارہ کوشش ہوگی۔</string>
+    <string name="wx_busy">موسم کی سروس اس وقت مصروف ہے۔ تھوڑی دیر میں دوبارہ کوشش ہوگی۔</string>
     <string name="wx_dir_n">شمال</string>
     <string name="wx_dir_ne">شمال مشرق</string>
     <string name="wx_dir_e">مشرق</string>

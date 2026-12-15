@@ -1191,6 +1191,7 @@
     <string name="wx_stale">Tidak terkini: cuaca yang lebih baharu tidak dapat diambil.</string>
     <string name="wx_waiting">Mengambil cuaca…</string>
     <string name="wx_offline">Cuaca tidak dapat diambil. Ia akan cuba lagi apabila anda dalam talian.</string>
+    <string name="wx_busy">Perkhidmatan cuaca sedang sibuk. Ia akan cuba lagi sebentar lagi.</string>
     <string name="wx_dir_n">utara</string>
     <string name="wx_dir_ne">timur laut</string>
     <string name="wx_dir_e">timur</string>

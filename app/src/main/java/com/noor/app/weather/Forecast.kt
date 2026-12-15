@@ -162,6 +162,48 @@ class Forecast(
         private val WIND_MODELS = TEMP_MODELS + "gem_seamless"
 
         /**
+         * (12 Dec 2026) The blend asked for apart, so that only what is blended is asked of every model: Open-Meteo
+         * counts each variable once per model, and asking all 28 of five models weighed 14 calls before the days. The
+         * hours' blended values ([HOURLY_BLEND], of [HOURLY_BLEND_MODELS]) and the days' ([DAILY_BLEND], of
+         * [DAILY_BLEND_MODELS]) are put into Open-Meteo's own answer by [withBlend], which then reads as the one
+         * five-model answer did.
+         */
+        val HOURLY_BLEND = listOf("temperature_2m", "apparent_temperature", "dew_point_2m", "wind_speed_10m", "wind_direction_10m")
+        val DAILY_BLEND = listOf("temperature_2m_max", "temperature_2m_min")
+        val HOURLY_BLEND_MODELS = WIND_MODELS.joinToString(",")
+        val DAILY_BLEND_MODELS = TEMP_MODELS.joinToString(",")
+
+        /**
+         * Open-Meteo's own answer ([main], one model, no suffixes) with the models' hours ([hourly]) and days ([daily])
+         * put in, matched by their times; a blended value of Open-Meteo's own is renamed "…_best_match", as in a
+         * five-model answer. A missing or unreadable part is left out: the forecast is then Open-Meteo's own there.
+         */
+        fun withBlend(main: String, hourly: String?, daily: String?): String {
+            val f = JSONObject(main)
+            hourly?.let { s -> runCatching { mergeModels(f.getJSONObject("hourly"), JSONObject(s).getJSONObject("hourly"), HOURLY_BLEND) } }
+            daily?.let { s -> runCatching { mergeModels(f.getJSONObject("daily"), JSONObject(s).getJSONObject("daily"), DAILY_BLEND) } }
+            return f.toString()
+        }
+
+        private fun mergeModels(main: JSONObject, models: JSONObject, blended: List<String>) {
+            val t = main.optJSONArray("time") ?: return
+            val tm = models.optJSONArray("time") ?: return
+            val at = HashMap<Long, Int>(); for (i in 0 until tm.length()) at[tm.optLong(i)] = i
+            val index = IntArray(t.length()) { at[t.optLong(it)] ?: -1 }
+            if (index.none { it >= 0 }) return
+            val added = ArrayList<String>()
+            for (name in models.keys().asSequence().toList()) {
+                if (name == "time" || main.has(name)) continue
+                val k = blended.filter { name.startsWith(it + "_") }.maxByOrNull { it.length } ?: continue
+                val src = models.optJSONArray(name) ?: continue
+                val out = JSONArray()
+                for (i in index.indices) out.put(if (index[i] < 0 || src.isNull(index[i])) JSONObject.NULL else src.get(index[i]))
+                main.put(name, out); added += k
+            }
+            for (k in added.distinct()) if (main.has(k)) { main.put("${k}_best_match", main.get(k)); main.remove(k) }
+        }
+
+        /**
          * [k] averaged over [models] hour by hour where at least two of them have it (ICON ends after about a week, GEM
          * after ten days), Open-Meteo's own choice elsewhere. A one-model answer (no suffixes) is read as it is.
          */
