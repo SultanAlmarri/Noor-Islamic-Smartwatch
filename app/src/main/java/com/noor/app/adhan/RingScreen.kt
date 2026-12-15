@@ -269,6 +269,8 @@ internal object RingDebug {
     @Volatile var bare = false
     /** (0.37, debug builds' RING_SKY --ei seed N) Added to the scene's seed: another day's weather over the same place. */
     @Volatile var seedOffset = 0L
+    /** (16 December 2026, debug builds' RING_SKY --ei late N) The scene is whole N ms later than it is, as on a slow phone. */
+    @Volatile var lateSkyMs = 0L
 }
 
 /**

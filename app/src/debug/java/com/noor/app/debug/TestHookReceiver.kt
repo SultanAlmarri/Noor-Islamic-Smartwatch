@@ -61,7 +61,9 @@ class TestHookReceiver : BroadcastReceiver() {
                         // (Previews: --ez bare true, the scene alone, no words or buttons; --ei seed N, another day's weather.)
                         com.noor.app.adhan.RingDebug.bare = intent.getBooleanExtra("bare", false)
                         com.noor.app.adhan.RingDebug.seedOffset = intent.getIntExtra("seed", 0).toLong()
-                        Log.i(TAG, "RING_SKY done at=$at bare=${com.noor.app.adhan.RingDebug.bare} seed=${com.noor.app.adhan.RingDebug.seedOffset}")
+                        // (--ei late N: the scene whole N ms late, as on a slow phone, to see it come in over a screen shown first.)
+                        com.noor.app.adhan.RingDebug.lateSkyMs = intent.getIntExtra("late", 0).toLong()
+                        Log.i(TAG, "RING_SKY done at=$at bare=${com.noor.app.adhan.RingDebug.bare} seed=${com.noor.app.adhan.RingDebug.seedOffset} late=${com.noor.app.adhan.RingDebug.lateSkyMs}")
                     }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()

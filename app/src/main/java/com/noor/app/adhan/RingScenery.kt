@@ -1,7 +1,6 @@
 package com.noor.app.adhan
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,7 +29,6 @@ import com.noor.app.sky.RealSkySetup
 import com.noor.app.sky.RingClouds
 import com.noor.app.sky.SkyLevel
 import com.noor.app.sky.SkyLevels
-import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.today.LivingSky
 import com.noor.app.ui.today.SceneLayout
 import com.noor.app.ui.today.SkyScene
@@ -88,7 +86,6 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                          /** (15 December 2026) The screen is still out of sight ([AdhanAlertActivity.reveal]): the scene, once whole, is simply there. */
                          hidden: () -> Boolean = { false }) {
     val context = LocalContext.current
-    val motion = LocalAmbientMotion.current
     @Suppress("UNUSED_VARIABLE") val autoNow = SkyLevels.autoLevel.value   // (read: a step down recomposes, as on the home screen)
     val level = SkyLevels.resolve(context, place.graphics)
     val real = level == SkyLevel.HIGH && RealSky.usable(context, place.graphics) && RealSky.unusable.intValue == 0
@@ -148,22 +145,39 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // and the drawn skies' once their light, every set of cloud of the moment and the painted land are in
             // (LivingSky's onWhole). Until then the screen is out of sight; it then shows the scene whole, at once. (Only
             // when the screen had to be shown before that, the scene comes in over the screen's own sky, as until 0.37.)
+            var whole by remember { mutableStateOf(false) }
             var ready by remember { mutableStateOf(false) }
+            // (Debug builds only, RING_SKY --ei late N: the scene is whole N ms later, as on a slow phone.)
+            val late = remember { RingDebug.lateSkyMs }
+            LaunchedEffect(whole) { if (whole) { if (late > 0) delay(late); ready = true } }
             LaunchedEffect(ready) {
                 if (!ready) return@LaunchedEffect
-                if (hidden() || !motion) {
+                if (hidden()) {
                     reveal.snapTo(1f)
                     // (The screen is shown only once a picture with the scene in it has been drawn.)
                     withFrameNanos { }; withFrameNanos { }
+                    show()
+                    return@LaunchedEffect
                 }
+                // (16 December 2026, the coordinator: on a busy phone the screen was shown, HOLD_MS over, on its own sky,
+                // and the scene came in 2.5 s later at a stroke) Shown before the scene was whole, the scene fades in over
+                // the screen's own sky in about [REVEAL_MS], the words and buttons standing as they are: by the frame
+                // clock, but never more than [REVEAL_STEP] a frame, so that a slow phone's long frames (the very case:
+                // its renderer busy with the scene's first pictures) still give a fade, longer, never a cut. Also with
+                // the phone's animations off: a fade is not motion, and the cut is what the owner refused.
                 show()
-                reveal.animateTo(1f, tween(if (motion) 900 else 0))
+                var last = withFrameNanos { it }
+                while (reveal.value < 1f) {
+                    val now = withFrameNanos { it }
+                    reveal.snapTo((reveal.value + minOf((now - last) / 1e6f / REVEAL_MS, REVEAL_STEP)).coerceAtMost(1f))
+                    last = now
+                }
             }
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value }) {
-                if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { ready = true }) { bridge.frame.value?.invoke() }
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value.let { it * it * (3f - 2f * it) } }) {
+                if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { whole = true }) { bridge.frame.value?.invoke() }
                 LivingSky(scene, laid, display = display, scrubbing = false, page = PAGE, description = "",
                     modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,
-                    onWhole = if (setup == null) ({ ready = true }) else null)
+                    onWhole = if (setup == null) ({ whole = true }) else null)
             }
         }
     }
@@ -216,6 +230,11 @@ internal object RingSkyPlan {
     /** The Sun this near the horizon (degrees, over or under it): the screen faces it. */
     const val FACE_SUN = 12.0
 }
+
+/** (16 December 2026) How long the scene takes to come in over the screen's own sky when the screen was shown first. */
+private const val REVEAL_MS = 1000f
+/** The most it comes in by in one frame: at least 12 frames, however slow they are. */
+private const val REVEAL_STEP = 1f / 12f
 
 /** The page the scene comes in from: the night's own blue. */
 private val PAGE = Color(0xFF0B1426)
