@@ -141,7 +141,7 @@ object MapTileLooks {
             if (key != null) TileStore.get(key)?.let { return stored(req, it, ttl) }
             if (!ahead) count(family, +1)
             try {
-                fun make(): Response = if (look != null && look.world) world(chain, req, clean, look) else seen(chain, req, clean, look)
+                fun make(): Response = if (look != null && look.world) world(chain, req, clean, look) else seen(chain, req, clean, look, ahead)
                 if (key == null) return make()
                 // (Two asks for one tile at once, the map's and one ahead of it: fetched once.)
                 var own: Response? = null
@@ -154,7 +154,7 @@ object MapTileLooks {
             } finally { if (!ahead) count(family, -1) }
         }
 
-        private fun seen(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look?): Response {
+        private fun seen(chain: Interceptor.Chain, req: okhttp3.Request, clean: okhttp3.HttpUrl, look: Look?, ahead: Boolean = false): Response {
             val box = (clean.queryParameter("bbox") ?: clean.queryParameter("BBOX"))
                 ?.split(',')?.mapNotNull { it.trim().toDoubleOrNull() }?.takeIf { it.size == 4 }?.toDoubleArray()
             val width = clean.queryParameter("width")?.toIntOrNull() ?: 256
@@ -173,7 +173,9 @@ object MapTileLooks {
             val t1 = android.os.SystemClock.elapsedRealtime()
             val out = runCatching { behindTheScreen { redraw(bytes, look, box, grid, width, height) } }
                 .onFailure { Log.i("NoorMap", "tile: ${it.message}") }.getOrNull()
-            MapTrace.note("tile look=${look.code} net=${t1 - t0} redraw=${android.os.SystemClock.elapsedRealtime() - t1} in=${bytes.size} out=${out?.size ?: 0}")
+            // (The tile's zoom, from its box's width, and whether it was fetched ahead: for measuring.)
+            val z = box?.let { b -> Math.round(kotlin.math.ln(2 * 20037508.342789244 / (b[2] - b[0])) / kotlin.math.ln(2.0)) }
+            MapTrace.note("tile look=${look.code} z=$z ahead=$ahead net=${t1 - t0} redraw=${android.os.SystemClock.elapsedRealtime() - t1} in=${bytes.size} out=${out?.size ?: 0}")
             return if (out != null) resp.newBuilder().removeHeader("Content-Length").header(REDRAWN, "1").body(out.toResponseBody("image/png".toMediaType())).build()
                 else resp.newBuilder().removeHeader("Content-Length").body(bytes.toResponseBody(type)).build()
         }

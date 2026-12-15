@@ -357,9 +357,12 @@ fun WeatherMapScreen(
     // The tiles of a step's picture over the view, at the map's zoom (to fetch them ahead: MapPrefetch).
     fun viewNow() = idleView ?: view
     fun zoomNow() = map?.cameraPosition?.zoom ?: START_ZOOM
+    // (15 December 2026) The picture's tiles and its backdrop's together, the zoom out first (as MapLibre asks), to the
+    // depth MapLibre is allowed for them ([MapPrefetch.SEEN_PARENTS]).
     fun seenUrls(r: Radar, k: Int, ring: Int = 0): List<String> = viewNow()?.let { v ->
-        MapPrefetch.urls(listOf(r.frames[k].tiles), v, zoomNow(), r.tileSize, r.maxZoom, ring) +
-            r.backdrop?.let { b -> MapPrefetch.urls(listOf(b), v, zoomNow(), r.tileSize, RadarSources.WORLD_CLOUDS.maxZoom, ring) }.orEmpty() }.orEmpty()
+        val own = MapPrefetch.cover(v, zoomNow(), r.tileSize, r.maxZoom, ring, MapPrefetch.SEEN_PARENTS).map { it.z to MapPrefetch.url(r.frames[k].tiles, it) }
+        val back = r.backdrop?.let { b -> MapPrefetch.cover(v, zoomNow(), r.tileSize, RadarSources.WORLD_CLOUDS.maxZoom, ring, MapPrefetch.SEEN_PARENTS).map { it.z to MapPrefetch.url(b, it) } }.orEmpty()
+        (own + back).sortedBy { it.first }.map { it.second } }.orEmpty()
     fun tileUrls(f: WorldTiles.Frames, look: MapTileLooks.Look, n: Int): List<String> = viewNow()?.let { v ->
         MapPrefetch.urls(listOf(f.url(n, look)), v, zoomNow(), 256, f.maxZoom) }.orEmpty()
     // Which pictures' tiles are on the phone for this view (then a step to them is at once).
@@ -801,7 +804,8 @@ private fun addSeen(s: Style, r: Radar, prefix: String) {
     s.layers.filter { it.id.startsWith(prefix) }.forEach { s.removeLayer(it) }
     s.sources.filter { it.id.startsWith(prefix) }.forEach { s.removeSource(it) }
     fun add(id: String, tiles: String, maxZoom: Float) {
-        s.addSource(RasterSource("$prefix-s$id", TileSet("2.2.0", tiles).apply { this.maxZoom = maxZoom; attribution = r.credit }, r.tileSize))
+        s.addSource(RasterSource("$prefix-s$id", TileSet("2.2.0", tiles).apply { this.maxZoom = maxZoom; attribution = r.credit }, r.tileSize)
+            .apply { prefetchZoomDelta = MapPrefetch.SEEN_PARENTS })
         // (Off until shown or loading unseen: a layer on, even at no opacity, has its tiles loaded as the map moves.)
         s.addLayerBelow(RasterLayer("$prefix-l$id", "$prefix-s$id").withProperties(PropertyFactory.rasterOpacity(0f), PropertyFactory.visibility("none"),
             PropertyFactory.rasterFadeDuration(0f), PropertyFactory.rasterResampling("linear")).apply { rasterOpacityTransition = TransitionOptions(0, 0) }, MapStyle.BELOW)

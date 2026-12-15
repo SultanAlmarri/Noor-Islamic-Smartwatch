@@ -96,10 +96,13 @@ class MapPlayerTest {
 
     @Test fun theTilesFetchedAheadAreTheOnesTheMapAsksFor() {
         // The view round Dubai at the map's opening zoom: 512-pixel tiles at the map's zoom rounded, 256-pixel ones a zoom
-        // closer, and two zooms out of each (MapLibre asks for those first).
+        // closer, and two zooms out of each (MapLibre asks for those first), the zooms out first.
         val v = View(18.0, 45.0, 32.0, 62.0)
         val big = MapPrefetch.cover(v, 4.4, 512, 12f)
         assertEquals(setOf(4, 3, 2), big.map { it.z }.toSet())
+        assertEquals(2, big.first().z)
+        // The pictures seen: one zoom out, as their sources let MapLibre ask (the satellites' wider pictures take seconds).
+        assertEquals(setOf(4, 3), MapPrefetch.cover(v, 4.4, 512, 12f, parents = MapPrefetch.SEEN_PARENTS).map { it.z }.toSet())
         val small = MapPrefetch.cover(v, 4.4, 256, 12f)
         assertEquals(setOf(5, 4, 3), small.map { it.z }.toSet())
         // Never past what the source has.

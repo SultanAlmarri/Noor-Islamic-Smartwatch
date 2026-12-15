@@ -58,10 +58,11 @@ internal object MapPrefetch {
      * (its prefetch, [PARENTS] zooms). With [ring], that many tiles more round the view at the map's own zoom (only):
      * the edge tiles MapLibre asks for where the view's box and its own cover differ by a little.
      */
-    fun cover(v: View, zoom: Double, tileSize: Int, maxZoom: Float, ring: Int = 0): List<Tile> {
+    fun cover(v: View, zoom: Double, tileSize: Int, maxZoom: Float, ring: Int = 0, parents: Int = PARENTS): List<Tile> {
         val z0 = (zoom + ln(512.0 / tileSize) / ln(2.0)).roundToInt().coerceIn(0, floor(maxZoom.toDouble()).toInt())
         val out = ArrayList<Tile>()
-        for (z in z0 downTo maxOf(0, z0 - PARENTS)) {
+        // (The zooms out first: a tile or two each, and MapLibre asks for them first.)
+        for (z in maxOf(0, z0 - parents)..z0) {
             val n = 1 shl z
             val r = if (z == z0) ring else 0
             val x0 = floor(xOf(v.west) * n).toInt() - r; val x1 = floor(xOf(v.east) * n - 1e-9).toInt() + r
@@ -74,6 +75,15 @@ internal object MapPrefetch {
 
     /** MapLibre prefetches lower zooms of a view (its default delta is 4); asking for two of them covers what it shows first. */
     private const val PARENTS = 2
+
+    /**
+     * (15 December 2026) How many zooms out MapLibre asks for the pictures seen (the satellites', the radar's), set on
+     * their sources, and fetched ahead here to match. MapLibre's own four reached the satellites' pictures of a hemisphere
+     * or the world (200-300 KB each, which EUMETSAT took 8-18 s to draw) for a view at zoom 4: the view's own tiles were
+     * all on the phone at the touch, and the clouds still "loading" 13 s after it, three openings in three. One zoom out
+     * is a few tiles of 30-40 KB.
+     */
+    const val SEEN_PARENTS = 1
 
     private fun xOf(lon: Double) = (lon + 180.0) / 360.0
     private fun yOf(lat: Double): Double {
