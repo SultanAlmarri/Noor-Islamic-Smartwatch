@@ -82,6 +82,10 @@ class AdhanAlertActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // (Polish hunt, 16 December 2026) Upright on a phone, as the rest of the app ([com.noor.app.orientationFor]: below
+        // 600 dp, the screen's smaller side); free on a tablet or an opened foldable. This window is rebuilt at a change
+        // of size, so a foldable opened or closed while it rings asks again here.
+        requestedOrientation = com.noor.app.orientationFor(resources.configuration.smallestScreenWidthDp)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
