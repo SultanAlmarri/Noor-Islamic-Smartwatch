@@ -11,6 +11,9 @@
                 <action android:name="com.noor.smartwatch.debug.WATCH_CITY" />
                 <action android:name="com.noor.smartwatch.debug.FACE" />
                 <action android:name="com.noor.smartwatch.debug.FACE_STATE" />
+                <action android:name="com.noor.smartwatch.debug.ALERTS" />
+                <action android:name="com.noor.smartwatch.debug.TIMES" />
+                <action android:name="com.noor.smartwatch.debug.DUMP" />
             </intent-filter>
         </receiver>
     </application>

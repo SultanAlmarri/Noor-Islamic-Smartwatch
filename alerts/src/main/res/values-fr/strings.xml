@@ -22,6 +22,8 @@
     <string name="noor_alert_sub_fajr">L’Adhan de Fajr ne sert que pour Fajr&#160;: l’Adhan habituel a été joué.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Affichée pendant l’Adhan ou un son d’alerte, avec un bouton Arrêter.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Adhan · Vibrer</string>
     <string name="noor_channel_notify">Notifications des heures de prière</string>
     <string name="noor_channel_notify_desc">Prières réglées sur «&#160;Notification&#160;». Utilise votre son de notification et respecte Ne pas déranger.</string>
     <string name="noor_channel_silent">Notifications de prière silencieuses</string>

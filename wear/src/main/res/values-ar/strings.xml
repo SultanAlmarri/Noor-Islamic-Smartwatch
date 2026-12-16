@@ -188,4 +188,6 @@
     <string name="wxg_cd_hl">العظمى %1$s، والصغرى %2$s</string>
     <string name="wxg_high">ع:%1$s</string>
     <string name="wxg_low">ص:%1$s</string>
+    <!-- (16 December 2026) The watch's Adhan screen: the phone's own words (app adhan_screen_close). -->
+    <string name="alert_screen_hide">إخفاء ومتابعة التشغيل</string>
 </resources>

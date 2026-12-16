@@ -70,6 +70,17 @@ interface AlertHost {
      * make it an Ongoing Activity (an icon on the watch face and in Recents that leads back to the Stop button).
      */
     fun decoratePlaying(context: Context, notificationId: Int, builder: NotificationCompat.Builder, title: String) {}
+
+    /**
+     * (Wear alerts audit, 16 December 2026) The playing notification itself vibrates, through its own channel
+     * ([AlertNotifications.CHANNEL_ADHAN_BUZZ]), in place of the player's vibration, when the prayer is set to vibrate.
+     * For the watch: Wear OS 6 does not open a full-screen intent, and brings up as a heads-up only a notification that
+     * vibrates, so a quiet one never came to the screen. False (the phone): unchanged.
+     */
+    val buzzingNotice: Boolean get() = false
+
+    /** (Wear alerts audit) The sound has ended and its notification gone: what [decoratePlaying] put up goes too. */
+    fun playingEnded(context: Context) {}
 }
 
 internal val Context.alertHost: AlertHost? get() = applicationContext as? AlertHost

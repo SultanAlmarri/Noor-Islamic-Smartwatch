@@ -21,6 +21,8 @@
     <string name="noor_alert_sub_fajr">Azan Subuh hanya dipakai untuk Subuh, jadi azan standar yang diputar.</string>
     <string name="noor_channel_adhan">Azan</string>
     <string name="noor_channel_adhan_desc">Ditampilkan saat azan atau suara peringatan berbunyi, dengan tombol Hentikan.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Azan · Getar</string>
     <string name="noor_channel_notify">Notifikasi waktu salat</string>
     <string name="noor_channel_notify_desc">Salat yang diatur ke “Notifikasi”. Memakai suara notifikasi Anda dan mengikuti Jangan Ganggu.</string>
     <string name="noor_channel_silent">Notifikasi salat senyap</string>
