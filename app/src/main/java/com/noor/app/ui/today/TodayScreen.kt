@@ -115,6 +115,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag as semanticsTag
 import androidx.compose.ui.semantics.contentDescription
@@ -609,7 +610,7 @@ fun TodayContent(
             // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
             // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
             // scene does, its foot melting into the cards (it lay behind the first card until then).
-            wxSkyLift = wxSkyLift,
+            wxSkyLift = wxSkyLift, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
@@ -704,6 +705,7 @@ fun TodayContent(
             val fadeAt = with(LocalDensity.current) { fade.toPx() } / toneEnd
             val ground = sceneryFoot(Biome.of(u.settings.scenery), t1)
             val turnAt = with(LocalDensity.current) { 260.dp.toPx() } / toneEnd
+            val foot = 44.dp
             Box(Modifier.fillMaxWidth()
                 .layout { m, c ->
                     val up = lift.roundToPx()
@@ -714,10 +716,21 @@ fun TodayContent(
                 // fade-in effect" and "the transition between the scenery and the data is still so abrupt") No sheet of
                 // colour under the cards any more: they stand on the scene itself, which stays still behind them, as
                 // Samsung's do. "Feels like" is never under a fade.
-                .then(if (realSky) Modifier else Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to ground.copy(alpha = 0f), fadeAt * 0.45f to ground.copy(alpha = 0.6f), fadeAt to ground,
-                    fadeAt + turnAt * 0.5f to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), fadeAt + turnAt to skyTones[1],
-                    maxOf(0.45f, fadeAt + turnAt + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd))),
+                // (16 December 2026) Under the medium and low skies, the land's melt into the weather's colours stands
+                // still on the screen with the sky above it, as the real sky's scene does, while the cards pass over both:
+                // it went up with the cards over a sky that went at half their pace, and cut the land to a sliver.
+                // (And the melt begins higher, over the sky's own foot: there its nearest ridges fade into the prayers'
+                // light page, which lay between the land and the weather's colours as a pale silver band.)
+                .then(if (realSky) Modifier else Modifier.drawBehind {
+                    val over = foot.toPx()
+                    val end = toneEnd + over
+                    val f0 = (fadeAt * toneEnd + over) / end
+                    val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                        0f to ground.copy(alpha = 0f), f0 * 0.55f to ground.copy(alpha = 0.75f), f0 to ground,
+                        (f0 * end + turnAt * toneEnd * 0.5f) / end to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), (f0 * end + turnAt * toneEnd) / end to skyTones[1],
+                        maxOf(0.45f, (f0 * end + turnAt * toneEnd) / end + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = end)
+                    translate(top = scroll.value.toFloat() - over) { drawRect(brush, size = androidx.compose.ui.geometry.Size(size.width, size.height + over)) }
+                }),
                 contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = com.noor.app.ui.weather.CardMargin, end = com.noor.app.ui.weather.CardMargin, top = fade - 10.dp)) {
                     com.noor.app.ui.weather.PlacesPager(wxPlaces, units, wxAt ?: u.now, u.now) {
@@ -916,6 +929,8 @@ private fun SkyHeader(
     wxVeil: (@Composable () -> Unit)? = null,
     /** (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open. */
     wxSkyLift: Dp = 0.dp,
+    /** (16 December 2026) How far out of focus the scene behind the weather's scrolled cards is (0..1), read in layers only. */
+    wxBlur: () -> Float = { 0f },
 ) {
     val st = u.state ?: return
     val place = u.place ?: return
@@ -1130,7 +1145,17 @@ private fun SkyHeader(
             androidx.compose.runtime.SideEffect { OpeningSky.shownForTests = display }
             LivingSky(
                 scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
-                modifier = Modifier.fillMaxSize().graphicsLayer { translationY = -wxSkyLift.toPx() * wxOpen() }, parallax = { scroll.value.toFloat() }, stillTime = previewSkyTime,
+                // (16 December 2026, the whole-app helper's dawn sheet) The medium and low skies stand still behind the
+                // weather's cards as the real sky does, and go out of focus as they are scrolled: they went on up with the
+                // page at half its pace, so the land rose into a sliver under the place's capsule over the page's colour,
+                // their mist bands drawn out under it as silver smears (seen on an emulator under load, where Automatic
+                // had stepped down to the medium sky). (The real sky's scene is its own layer, behind; nothing here moves it.)
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val o = if (real == null) wxOpen() else 0f
+                    translationY = -wxSkyLift.toPx() * wxOpen() + scroll.value * o
+                    val r = 24.dp.toPx() * wxBlur() * o
+                    renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
+                }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,
                 opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() },
             )
         }
