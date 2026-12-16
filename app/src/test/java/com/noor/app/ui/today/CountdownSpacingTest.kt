@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,9 +24,10 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * (Polish hunt, 16 December 2026) The home countdown in Arabic-Indic digits read "− ١ ٦ : ٤ ٩": every digit stood in a
  * slot made for the widest (٣, 617 units in Plex, which has no tabular Arabic-Indic digits), and ١ and ٠ are 254.
- * Now the minutes and hours take their own widths, and the seconds stand close together straight after the colon in a
- * box of fixed width: at every tick the block keeps its width and place (no jitter, the owner's 29 November complaint).
- * Western digits are unchanged. Writes a strip of renders to build/design/countdown_ticks.png.
+ * Now the room is kept for the block, not for each digit: the hours and minutes stand close together at the end of a box
+ * of fixed width, the seconds close after their colon at the start of theirs. Through every second and every minute the
+ * block keeps its width and place (no jitter, the owner's 29 November complaint; HomeSteadyDesignTest), and the digits
+ * read as numbers. Western digits are unchanged. Writes a strip of renders to build/design/countdown_ticks.png.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -54,9 +53,15 @@ class CountdownSpacingTest {
                 assertEquals("$digits second $s: right", first.right.value, b.right.value, 0.5f)
             }
         }
-        // Arabic-Indic minutes take their own widths: "١١" is narrower than "٣٣"; the slots made them equal.
-        val narrow = width("−١١:٤٩"); val wide = width("−٣٣:٤٩")
-        assertTrue("١١ ($narrow) narrower than ٣٣ ($wide)", wide.value - narrow.value > 20f)
+        // Every minute of an hour too (the hours and minutes change once a minute): the same width and place.
+        for (digits in listOf(ar, "0123456789")) {
+            val first = bounds("−${digits[3]}:${digits[0]}${digits[0]}:${digits[4]}${digits[9]}")
+            for (m in 0..59) {
+                val b = bounds("−${digits[3]}:${digits[m / 10]}${digits[m % 10]}:${digits[4]}${digits[9]}")
+                assertEquals("$digits minute $m: left", first.left.value, b.left.value, 0.5f)
+                assertEquals("$digits minute $m: right", first.right.value, b.right.value, 0.5f)
+            }
+        }
         // Western digits are tabular in Plex: unchanged, every number the same width.
         assertEquals(width("−11:49").value, width("−33:49").value, 0.5f)
 
@@ -65,7 +70,14 @@ class CountdownSpacingTest {
         val frames = ArrayList<android.graphics.Bitmap>()
         fun ink(t: String): List<IntRange> {
             text.value = t; rule.mainClock.advanceTimeBy(2_000); rule.waitForIdle()
-            val b = rule.onNodeWithTag("countdown").captureToImage().asAndroidBitmap()
+            // (The Compose view drawn into a bitmap, then the countdown's bounds cut out: captureToImage waits for a
+            // frame Robolectric does not report.)
+            val n = rule.onNodeWithTag("countdown").fetchSemanticsNode().boundsInRoot
+            val view = rule.activity.findViewById<android.view.ViewGroup>(android.R.id.content).getChildAt(0)
+            val whole = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(whole))
+            val b = android.graphics.Bitmap.createBitmap(whole, n.left.toInt().coerceAtLeast(0), n.top.toInt().coerceAtLeast(0),
+                (n.right - n.left).toInt().coerceAtMost(whole.width - n.left.toInt().coerceAtLeast(0)), (n.bottom - n.top).toInt().coerceAtMost(whole.height - n.top.toInt().coerceAtLeast(0)))
             frames += b
             val cols = (0 until b.width).map { x -> (0 until b.height).any { y -> val c = b.getPixel(x, y); android.graphics.Color.red(c) > 200 && android.graphics.Color.alpha(c) > 200 || android.graphics.Color.red(c) in 110..200 && android.graphics.Color.blue(c) > 110 } }
             val runs = ArrayList<IntRange>(); var start = -1
@@ -73,13 +85,19 @@ class CountdownSpacingTest {
             if (start >= 0) runs += start until cols.size
             return runs
         }
-        for (t in listOf("−٣:٣٣:٤١", "−٣:٣٣:١٠", "−٣:١٦:٠٠", "−3:33:41")) {
+        for (t in listOf("−٣:٣٣:٤١", "−٣:٣٣:١٠", "−٣:١٦:٠٠", "−١:١٠:٠١", "−3:33:41")) {
             val r = ink(t)
             assertEquals("$t: one run of ink per character ($r)", t.length, r.size)
             val colon = t.lastIndexOf(':')
             val before = r[colon].first - r[colon - 1].last
             val after = r[colon + 1].first - r[colon].last
             assertTrue("$t: the seconds stand $after px after the colon, the minutes $before px before it", after <= before * 1.5f + 4)
+            // And the minutes' two digits stand together, as close as the minutes stand to the colon after them; and
+            // the hour as close to its colon (in slots, ":١٠" read ": ١  ٠").
+            val minutes = r[colon - 1].first - r[colon - 2].last
+            assertTrue("$t: the minutes' digits stand $minutes px apart, the minutes $before px before the colon", minutes <= before * 1.5f + 4)
+            val hour = r[2].first - r[1].last
+            assertTrue("$t: the hour stands $hour px before its colon, the minutes $before px before theirs", hour <= before * 1.5f + 4)
         }
         // A strip of one second's ticks, Arabic-Indic then Western, to look at.
         frames.clear()

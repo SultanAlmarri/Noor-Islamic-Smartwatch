@@ -1510,13 +1510,17 @@ internal fun Countdown(text: String, maxSp: Float) {
                 // (0.30) Every digit in a slot of one width (the widest digit's), so the block never changes width as
                 // the digits change: the Arabic-Indic digits are not tabular in Plex (from 254 to 617 units wide), and
                 // the countdown slid sideways at every tick (the owner, 29 November 2026: "the timer shifts to the left").
-                // (Polish hunt, 16 December 2026) But only the seconds, which change every second, need that: in a slot
-                // made for ٣ (617 units) the narrow ١ and ٠ (254) stood apart, "− ١ ٦ : ٤ ٩". The minutes and hours change at
-                // most once a minute, so each takes its own width (Plex has no tabular Arabic-Indic digits, "tnum" does
-                // nothing there) and the block eases to its new width as the digit rolls (AnimatedContent's SizeTransform),
-                // never at a tick. Western digits are all 600 units: nothing changes for them.
+                // (Polish hunt, 16 December 2026) But in slots made for ٣ (617 units) the narrow ١ and ٠ (254) stood apart,
+                // "− ١ ٦ : ٤ ٩" (Plex has no tabular Arabic-Indic digits: "tnum" does nothing there). Now the room is kept
+                // for the block, not for each digit: the hours and minutes stand close together, as written, at the end of
+                // a box as wide as the slots were (toward the seconds), and the seconds close after their colon at the
+                // start of theirs. The block's edges never move (HomeSteadyDesignTest); when a digit rolls to one of
+                // another width, the digits before it ease over (AnimatedContent's SizeTransform), within the box.
+                // Western digits are all 600 units: nothing changes for them.
                 val slot = digitSlot(style, text)
-                RollingText(main, style.copy(color = Sky.OnSky), null)
+                Box(Modifier.width(slotsWidth(style, main, slot)), contentAlignment = Alignment.BottomEnd) {
+                    RollingText(main, style.copy(color = Sky.OnSky), null)
+                }
                 RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)), slot)
             }
         }
@@ -1537,6 +1541,20 @@ private fun digitSlot(style: androidx.compose.ui.text.TextStyle, text: String): 
         val digits = if (arabicIndic) "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669" else "0123456789"
         with(density) { digits.maxOf { measurer.measure(it.toString(), plain, maxLines = 1).size.width }.toDp() }
     }
+}
+
+/** How wide [text] is with each digit as wide as [slot] (the widest digit) and the rest as they are: the same for any digits. */
+@Composable
+private fun slotsWidth(style: androidx.compose.ui.text.TextStyle, text: String, slot: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val plain = style.copy(shadow = null, color = Color.White)
+    val others = text.filterNot(::isDigitChar)
+    val digits = text.count(::isDigitChar)
+    val rest = remember(plain, density, others) {
+        with(density) { others.sumOf { measurer.measure(it.toString(), plain, maxLines = 1).size.width }.toDp() }
+    }
+    return rest + slot * digits
 }
 
 /** Whether [ch] is a digit the app writes (Western or Arabic-Indic). */
