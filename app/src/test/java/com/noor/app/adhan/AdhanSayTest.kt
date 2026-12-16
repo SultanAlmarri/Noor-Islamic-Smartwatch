@@ -187,4 +187,42 @@ class AdhanSayTest {
         assertEquals(Long.MAX_VALUE, r.soundEnd())
         assertFalse(r.phase == RingPhase.ENDED)
     }
+
+    /**
+     * (16 December 2026, the coordinator: on an emulator the player ran 4-8 % slow) The words follow the player's own
+     * position, never the time since the Adhan began: a player 8 % slow, frozen for 3 s on the way, is followed to within
+     * one reading (250 ms) all through a whole Adhan, and no reply comes before the muezzin has finished his phrase.
+     */
+    @Test fun theWordsFollowTheSlowPlayer() {
+        val makkah = AdhanPhrases.parse(File(assets, "voice/adhan_makkah.phr").readText())!!
+        val plan = AdhanSay.plan(makkah, "en")
+        val dhuhr = Playing("Time for Dhuhr", "12:28 PM · Dubai", 0L, prayer = Prayer.DHUHR, asset = "sounds/adhan_makkah.ogg")
+        val r = RingState()
+        r.onNow(dhuhr, 0L, 200_400L)
+        // The player: 8 % slow, and stalled from 100 to 103 s of wall time.
+        fun player(wall: Long): Long = (0.92 * (if (wall < 100_000) wall else if (wall < 103_000) 100_000 else wall - 3_000)).toLong()
+        var last = -1L
+        var worst = 0L
+        var wall = 0L
+        var at200 = -1L
+        while (wall < 220_000L) {
+            if (wall % 250 == 0L && wall > 0) r.sample(Progress(player(wall).toInt(), 200_400), wall)
+            val t = AdhanSay.forward(last, r.soundClockAt(wall))
+            if (t >= 0) {
+                val truth = player(wall)
+                worst = maxOf(worst, kotlin.math.abs(t - truth))
+                // Never behind the player; ahead by at most one reading's guess.
+                assertTrue("at $wall ms: words at $t, player at $truth", t >= truth - 1 && t - truth <= 250)
+                val k = plan.replyAt(t)
+                if (k >= 0) assertTrue("reply ${k + 1} at player $truth before his end ${makkah.breaths[k].endMs}",
+                    truth >= makkah.breaths[k].endMs - 250)
+            }
+            last = t
+            if (wall == 200_000L) at200 = t
+            wall += 10
+        }
+        assertTrue("followed within $worst ms", worst <= 250)
+        // After 200 s of wall time the words are where the player is (about 181 s), not at 200 s.
+        assertTrue("$at200", at200 in 181_000L..181_500L)
+    }
 }

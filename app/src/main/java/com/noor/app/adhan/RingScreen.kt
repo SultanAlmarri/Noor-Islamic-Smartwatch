@@ -410,7 +410,7 @@ internal fun RingScreen(
     // (A new sound that rings afresh closes it; so does one that is not a prayer's Adhan.)
     var duaOn by remember(ui.dua) { mutableStateOf(false) }
     LaunchedEffect(ui.dua, phase, wordsHold) {
-        if (ui.dua && phase == RingPhase.ENDED && !wordsHold) duaOn = true
+        if (ui.dua && phase == RingPhase.ENDED && !wordsHold) { if (!duaOn) android.util.Log.i("NoorSay", "dua"); duaOn = true }
         else if (phase == RingPhase.RINGING) duaOn = false
     }
     val duaIn = remember { Animatable(0f) }

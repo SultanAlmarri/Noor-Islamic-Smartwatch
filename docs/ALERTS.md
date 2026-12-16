@@ -397,10 +397,16 @@ not exactly for Hayya ala Salah." What the ringing screen does now (`AdhanSay` a
   - An opening alone (the short Adhan: the first two takbirs): the same; the du'a after it ends. (The du'a is said
     after the Adhan is heard; with the opening alone the screen still offers it as the prayer comes in, as it did. It
     never comes while the opening sounds.)
-  - A sound of the user's own, or one without phrases: the du'a as it ends.
+  - (The du'a is for a prayer's Adhan from the library only: DUA_TIMES.md section 8. Every one of them has its phrases
+    now; one without would show the du'a as it ends.)
+- **The clock** is the player's own position (`MediaPlayer.currentPosition`, read four times a second, carried on
+  between readings at most one reading's time, `AdhanSay.forward`): never the time since the Adhan began, which on a
+  slow or stalled player would drift (the emulators played 4-15 % slow on a loaded PC, 16 December 2026). Each change
+  is logged with the position it was decided at (logcat tag `NoorSay`: `phrase=<n> say=<n> at=<ms>`, `ended at=<ms>`,
+  `dua`), so a device test compares them with the phrase table whatever the screen's frame rate.
 - Tests: `AdhanSayTest` (every bundled Adhan in all eleven languages, walked 10 ms at a time: each reply from its
   phrase's end, never before; to the next phrase or its reading time; in one piece; the replies' words; the du'a after
-  the end; the sound's clock after it), `RingDuaCardTest` (not while it rings, not while the last reply is read, then
+  the end; the sound's clock after it; a player 8 % slow and frozen 3 s followed within 250 ms), `RingDuaCardTest` (not while it rings, not while the last reply is read, then
   there), `RingAdhanWordsUrduTest`, `AdhanWordsTest`.
 
 ### 0.35: why the slide could not be done, and the button that replaced it

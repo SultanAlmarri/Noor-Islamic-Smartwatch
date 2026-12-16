@@ -498,6 +498,7 @@ internal class RingState {
                     endedAtPositionMs = if (lastDurationMs > 0) minOf(p, lastDurationMs.toLong()) else p
                     endedAtMs = nowMs
                 }
+                android.util.Log.i("NoorSay", "ended at=$endedAtPositionMs")
                 phase = RingPhase.ENDED
             } else phase = RingPhase.LEAVING
         }

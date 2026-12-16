@@ -126,6 +126,15 @@ internal object AdhanSay {
     /** How long a reply of [words] words needs on the screen. */
     fun holdMs(words: Int): Long = (FIND_MS + PER_WORD_MS * words).coerceIn(LEAST_MS, MOST_MS)
 
+    /**
+     * The words' clock: [ms], the sound's place now ([RingState.soundClockAt]: the player's own position, read four times
+     * a second, carried on between readings), but never back by less than 2 s from [last], where the words already are.
+     * Between two readings the guess runs on at the wall clock's pace; a player running slow is then read a little
+     * behind it, and the words wait for it rather than take a reply away and bring it back (a flicker). A real jump back
+     * (the sound begun again) is followed. Below 0: not known.
+     */
+    fun forward(last: Long, ms: Long): Long = if (ms < 0) -1L else if (last >= 0 && ms in last - 2_000 until last) last else ms
+
     /** The words the reply's pane shows for [b] in [lang] (as [SayBox] draws them): its reply, and its meaning where shown. */
     fun shownWords(b: AdhanPhrases.Breath, lang: String): Int {
         val s = AdhanWords.said(b, lang)
@@ -328,11 +337,14 @@ internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: S
     val now by produceState(-1 to -1, plan) {
         var last = -1L
         while (true) {
-            val ms = position()
-            val t = if (ms < 0) -1L else if (last >= 0 && ms in last - 2_000 until last) last else ms
+            val t = AdhanSay.forward(last, position())
             last = t
             val end = soundEnd()
-            value = plan.phraseAt(t, end) to plan.replyAt(t, end)
+            val v = plan.phraseAt(t, end) to plan.replyAt(t, end)
+            // (16 December 2026) Each change, with the sound's place it was decided at (the player's own position), for
+            // the device tests: they compare it with the phrase table, whatever the screen's frame rate.
+            if (v != value) android.util.Log.i("NoorSay", "phrase=${v.first + 1} say=${v.second + 1} at=$t")
+            value = v
             delay(80)
         }
     }
