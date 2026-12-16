@@ -36,6 +36,12 @@ class TextFormatTest {
         if (expected != actual) throw AssertionError("${what()}: 0.33 wrote <$expected>, TextFormat <$actual>")
     }
 
+    /**
+     * (Polish hunt, 16 December 2026) 0.33's countdown, except a whole hour: "in 2 h", "بعد ٢ س", no longer "in 2 h 0 min",
+     * "بعد ٢ س ٠ د". Only those lose anything; every other text must still be 0.33's, character for character.
+     */
+    private fun wholeHours(t: String) = Regex("^(in|بعد) ([0-9٠-٩]+) (h|س) [0٠] (min|د)$").replace(t, "$1 $2 $3")
+
     private val combos = listOf(false, true).flatMap { ar -> listOf(false, true).flatMap { ad -> listOf(false, true).map { h -> Triple(ar, ad, h) } } }
 
     /** What the face asks of its text, from [TextFormat] directly or through the face's own [FaceText]. */
@@ -125,7 +131,7 @@ class TextFormatTest {
             val seconds = (-120L..200_000L step 7) + (0L..90_000L step 60).flatMap { listOf(it, it + 1, it + 59) }
             for (s in seconds) {
                 val dur = Duration.ofSeconds(s)
-                same(old.countdown(dur), new.countdown(dur)) { "${tag()} countdown(${s}s)" }
+                same(wholeHours(old.countdown(dur)), new.countdown(dur)) { "${tag()} countdown(${s}s)" }
                 same(old.countdownShort(dur), new.countdownShort(dur)) { "${tag()} countdownShort(${s}s)" }
             }
             var deg = -1.0

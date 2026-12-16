@@ -111,10 +111,14 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
         return total / 60 to total % 60
     }
 
-    /** Rounded up to the minute: "1 h 23 min", "7 min", "١ س ٢٣ د" (the watch's `WearText.remaining`). */
+    /** Rounded up to the minute: "1 h 23 min", "2 h", "7 min", "١ س ٢٣ د" (the watch's `WearText.remaining`). */
     fun span(d: Duration): String {
         val (h, m) = hoursMinutes(d)
-        return if (h > 0) words.hoursMinutes(number(h), number(m)) else words.minutes(number(m))
+        return when {
+            h == 0L -> words.minutes(number(m))
+            m == 0L -> words.hours(number(h))   // (16 December 2026) not "2 h 0 min"
+            else -> words.hoursMinutes(number(h), number(m))
+        }
     }
 
     /** "in 1 h 23 min", "بعد ١ س ٢٣ د" (the face's countdown). */

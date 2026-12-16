@@ -120,7 +120,11 @@ object DuaNames {
 @Composable
 internal fun duaDuration(d: Duration, f: Formatter): String {
     val (h, m) = f.hoursMinutes(d)
-    return if (h > 0) stringResource(R.string.hours_minutes, f.number(h.toInt()), f.number(m.toInt())) else stringResource(R.string.minutes_only, f.number(m.toInt()))
+    return when {
+        h == 0L -> stringResource(R.string.minutes_only, f.number(m.toInt()))
+        m == 0L -> stringResource(R.string.alarm_amount_h, f.number(h.toInt()))   // (16 December 2026) "2 h", not "2 h 0 min"
+        else -> stringResource(R.string.hours_minutes, f.number(h.toInt()), f.number(m.toInt()))
+    }
 }
 
 /** (0.27) The page "Times of du'a", opened from the home screen's sign or from the date sheet. */

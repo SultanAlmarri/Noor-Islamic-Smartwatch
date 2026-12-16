@@ -54,6 +54,12 @@ interface Words {
     /** A span of time: "1 h 23 min" ([hours] and [minutes] already in the chosen digits). */
     fun hoursMinutes(hours: String, minutes: String): String
 
+    /**
+     * (Polish hunt, 16 December 2026) A whole number of hours: "2 h", "٢ س", "2 گھنٹے". Not a wording of its own: the
+     * [hoursMinutes] form cut before its minutes ([hoursOnly]), so a whole hour is no longer "2 h 0 min".
+     */
+    fun hours(hours: String): String = hoursOnly(hoursMinutes(hours, MINUTES_MARK))
+
     /** "23 min". */
     fun minutes(minutes: String): String
 
@@ -120,6 +126,22 @@ interface Words {
     fun stepsUnit(count: Int): String = stepsUnit
 
     companion object {
+        /** Stands for the minutes' number in a span to be cut by [hoursOnly]. */
+        const val MINUTES_MARK = "\u0002"
+
+        /**
+         * A span written with [MINUTES_MARK] for its minutes, cut before them: everything up to the last space (or
+         * no-break space) before the mark, so "2 h ␂ min" is "2 h" and Arabic's "٢ س و␂ د" is "٢ س". A span whose
+         * minutes come first (no language so far) is left whole, with "0" for its minutes.
+         */
+        fun hoursOnly(marked: String): String {
+            val at = marked.indexOf(MINUTES_MARK)
+            if (at < 0) return marked
+            val head = marked.substring(0, at)
+            val cut = head.indexOfLast { it == ' ' || it == '\u00A0' }
+            return if (cut <= 0) marked.replace(MINUTES_MARK, "0") else head.substring(0, cut).trimEnd(' ', '\u00A0')
+        }
+
         /** The built-in words for [lang]: Arabic for Arabic, English for every other language (the last fallback). */
         fun builtIn(lang: Lang): Words = if (lang == Langs.AR) ArabicWords.STANDARD else EnglishWords
 

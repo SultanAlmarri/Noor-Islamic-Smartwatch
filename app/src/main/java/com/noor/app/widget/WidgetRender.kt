@@ -438,8 +438,7 @@ internal object WidgetRender {
         val c = r.c ?: return null
         val d = if (c.elapsed) Duration.between(c.countAt, r.now) else Duration.between(r.now, c.countAt)
         val (h, m) = (maxOf(0L, d.seconds) / 60).let { it / 60 to it % 60 }
-        val span = if (h > 0) r.ctx.getString(R.string.hours_minutes, r.f.number(h.toInt()), r.f.number(m.toInt()))
-            else r.ctx.getString(R.string.minutes_only, r.f.number(m.toInt()))
+        val span = com.noor.app.util.spanText(r.ctx.resources, r.f, h, m)
         val said = r.ctx.getString(if (c.elapsed) R.string.widget_cd_after else R.string.widget_cd_before, r.prayer, c.time, span)
         v.setContentDescription(android.R.id.background, said)
         return said

@@ -237,15 +237,19 @@ class PrayerTileService : TileService() {
                 }
                 val longest = w.inTime(w.hoursMinutes("88", "88"))
                 val dyn = DynamicString.onCondition(minutes.lt(1)).use(DynamicString.constant(context.getString(R.string.now)))
-                    .elseUse(DynamicString.onCondition(h.gt(0)).use(pieces(w.inTime(w.hoursMinutes("\u0001", "\u0002")))).elseUse(pieces(w.inTime(w.minutes("\u0002")))))
+                    .elseUse(DynamicString.onCondition(h.gt(0).and(m.eq(0))).use(pieces(w.inTime(w.hours("\u0001"))))   // "2 sa sonra", not "2 sa 0 dk"
+                    .elseUse(DynamicString.onCondition(h.gt(0)).use(pieces(w.inTime(w.hoursMinutes("\u0001", "\u0002")))).elseUse(pieces(w.inTime(w.minutes("\u0002"))))))
                 return LayoutString(fallback, dyn, StringLayoutConstraint.Builder(longest).build())
             }
             val (hu, mu, pre) = if (t.arabic) Triple(" س ", " د", "بعد ") else Triple(" h ", " min", "in ")
             val withHours = DynamicString.constant(pre).concat(h.format()).concat(DynamicString.constant(hu)).concat(m.format()).concat(DynamicString.constant(mu))
             val onlyMinutes = DynamicString.constant(pre).concat(m.format()).concat(DynamicString.constant(mu))
+            // (16 December 2026) A whole hour: "in 2 h", "بعد 2 س", not "in 2 h 0 min".
+            val onlyHours = DynamicString.constant(pre).concat(h.format()).concat(DynamicString.constant(hu.trimEnd()))
             // Past the time (the tile not yet switched to the next entry): "Now", never a negative countdown.
             val dynamic = DynamicString.onCondition(minutes.lt(1)).use(DynamicString.constant(context.getString(R.string.now)))
-                .elseUse(DynamicString.onCondition(h.gt(0)).use(withHours).elseUse(onlyMinutes))
+                .elseUse(DynamicString.onCondition(h.gt(0).and(m.eq(0))).use(onlyHours)
+                    .elseUse(DynamicString.onCondition(h.gt(0)).use(withHours).elseUse(onlyMinutes)))
             return LayoutString(fallback, dynamic, StringLayoutConstraint.Builder(pre + "88" + hu + "88" + mu).build())
         }
 

@@ -32,6 +32,7 @@ import com.noor.wear.Intervals
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
 import com.noor.wear.WearText
+import com.noor.wear.localizedFor
 import com.noor.wear.ui.MainActivity
 import java.time.Duration
 import java.time.Instant
@@ -84,11 +85,25 @@ internal class ComplicationBuilder(private val context: Context, private val con
 
     private fun icon(p: Prayer) = MonochromaticImage.Builder(Icon.createWithResource(context, iconRes(p))).build()
 
-    private fun countdown(iv: Interval, template: String? = null): ComplicationText =
-        TimeDifferenceComplicationText.Builder(TimeDifferenceStyle.SHORT_DUAL_UNIT, CountDownTimeReference(iv.end))
+    /**
+     * The live countdown, "^1" in [template] standing for it. (Polish hunt, 16 December 2026) From Wear OS 4 (API 33),
+     * where faces evaluate dynamic values, Minhad writes it itself in its own language and digits ([LiveCountdown]):
+     * Android's TimeDifference text wrote the watch's system language ("2h 16m" on the Noor face in Arabic or Urdu).
+     * Older watches keep Android's.
+     */
+    private fun countdown(iv: Interval, at: Instant, template: String? = null): ComplicationText {
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            val now = context.localizedFor(config).getString(R.string.now)
+            val (before, after) = template?.split("^1", limit = 2)?.let { it[0] to it.getOrElse(1) { "" } } ?: ("" to "")
+            val left = Duration.between(at, iv.end)
+            val fallback = before + LiveCountdown.at(left, text, now) + after
+            return androidx.wear.watchface.complications.data.DynamicComplicationText(LiveCountdown.until(iv.end, text, now, before, after), fallback)
+        }
+        return TimeDifferenceComplicationText.Builder(TimeDifferenceStyle.SHORT_DUAL_UNIT, CountDownTimeReference(iv.end))
             .setMinimumTimeUnit(TimeUnit.MINUTES)
             .apply { if (template != null) setText(template) }
             .build()
+    }
 
     private fun description(iv: Interval) =
         PlainComplicationText.Builder(text.name(iv.next) + " " + text.time(iv.end, config.zone)).build()
@@ -98,7 +113,7 @@ internal class ComplicationBuilder(private val context: Context, private val con
         // (0.34) The titles of the short and ranged complications take the short name (the same in English and Arabic).
         val short = text.shortName(iv.next)
         return when (type) {
-            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(countdown(iv), description(iv))
+            ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(countdown(iv, at), description(iv))
                 .setTitle(PlainComplicationText.Builder(short).build())
                 .setMonochromaticImage(icon(iv.next.prayer))
                 .setTapAction(tap)
@@ -106,7 +121,7 @@ internal class ComplicationBuilder(private val context: Context, private val con
 
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(
                 // "^1" is replaced by the live countdown, drawn by the watch face.
-                countdown(iv, "$name ${text.time(iv.end, config.zone)} · ^1"), description(iv),
+                countdown(iv, at, "$name ${text.time(iv.end, config.zone)} · ^1"), description(iv),
             )
                 .setTitle(PlainComplicationText.Builder(text.place(config)).build())
                 .setMonochromaticImage(icon(iv.next.prayer))
@@ -125,7 +140,7 @@ internal class ComplicationBuilder(private val context: Context, private val con
                 val dynamic = DynamicFloat.onCondition(elapsed.gt(total)).use(total)
                     .elseUse(DynamicFloat.onCondition(elapsed.lt(0f)).use(0f).elseUse(elapsed))
                 RangedValueComplicationData.Builder(dynamic, elapsedNow, 0f, total, description(iv))
-                    .setText(countdown(iv))
+                    .setText(countdown(iv, at))
                     .setTitle(PlainComplicationText.Builder(short).build())
                     .setMonochromaticImage(icon(iv.next.prayer))
                     .setTapAction(tap)

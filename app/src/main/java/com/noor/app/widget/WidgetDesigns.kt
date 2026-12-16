@@ -232,7 +232,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val total = Widgets.minuteCountdown(c, r.now, com.noor.app.util.Formatter(false, com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H24))
             .filter { it.isDigit() || it == ':' }.split(':').let { (it[0].toIntOrNull() ?: 0) * 60 + (it.getOrNull(1)?.toIntOrNull() ?: 0) }
         val h = total / 60; val m = total % 60
-        val span = if (h > 0) r.ctx.getString(R.string.hours_minutes, r.f.number(h), r.f.number(m)) else r.ctx.getString(R.string.minutes_only, r.f.number(m))
+        val span = com.noor.app.util.spanText(r.ctx.resources, r.f, h.toLong(), m.toLong())
         return r.ctx.getString(if (c.elapsed) R.string.widget_words_ago else R.string.widget_words_in, span)
     }
 

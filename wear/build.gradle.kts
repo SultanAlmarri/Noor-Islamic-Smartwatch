@@ -98,6 +98,7 @@ dependencies {
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    testImplementation(libs.wear.protolayout.expression.pipeline) // runs the face's live countdown in LiveCountdownTest
     debugImplementation(libs.wear.tiles.renderer) // only to render tile previews in tests
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
