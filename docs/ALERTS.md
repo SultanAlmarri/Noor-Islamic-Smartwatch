@@ -317,6 +317,37 @@ a second while the screen is in sight, for the line of light and the time left).
 The window's flags (over the lock screen, turn the screen on, keep it on while ringing), the full-screen intent and
 the heads-up fallback are unchanged.
 
+**Android 16's grouping (alerts audit, 16 December 2026).** The playing notification is *colorized* (Minhad's gold
+behind it in the shade). On Android 16, with two or more of Minhad's notifications in the shade (the morning's "Fajr"
+note and the playing one, for example), Android put the playing one into the app's automatic group and marked it
+silent, and SystemUI then refused its full-screen intent ("FSI suppressed: suppressive setSilent notification"): Dhuhr
+sounded on time with the screen off, but its screen, and so a volume key's Stop, never came. Android never groups a
+colorized foreground-service notification. `PlayingNotForceGroupedTest` holds it.
+Its gold measured in the shade (English and Arabic, light and dark theme): the text 5.3:1 on the gold, the Stop
+button 13:1.
+
+**One alert taking another's place (alerts audit, 16 December 2026).** Android 16's SystemUI decides on the
+full-screen screen only for a notification newly posted; an update of one already there gets only a heads-up decision,
+refused while the phone sleeps ("PEEK suppressed: device not in use"). So an alarm whose screen had been put away,
+replaced by Fajr's Adhan with the phone asleep, sounded with no screen. The playing notification now changes id when an
+alert takes another's place (4100 and 4101 in turn, `AlertNotifications.ID_PLAYING_2`): the service is put in the
+foreground with the new one first, then the old one is taken away, so there is never a moment without one. Stop,
+Snooze and a volume key act on whichever is current. `PlayingReplacedPostsAnewTest` holds it; on the emulator the
+case (an alarm's screen put away with Back, the phone asleep, Fajr replacing it) brought Fajr's screen up three times
+out of three.
+
+**The main thread on the alert path (alerts audit, 16 December 2026).** Two ANRs on an emulator starved by a busy PC
+were looked into: in both, Android itself was frozen (system_server's watchdog fired four times, 15 to 17 s, and
+SystemUI's input timed out), and Minhad's main thread was waiting in Android's own code. StrictMode on the bench build,
+a prayer alarm reaching a cold process with the phone asleep: the receivers hand their work to a coroutine
+(`goAsync`), the services' `onCreate` and `onStartCommand` read no settings and work out no times, the ring screen's
+pictures load on a thread of their own. What was left on the main thread was the alerts' preference files opened through
+a device-protected storage made afresh at every call, each opening looking for the folder on the disk again (some twenty
+`File.exists` in each Adhan, 1 to 80 ms each there): it is made once per process now (`DeviceStorageOnceTest`). Two
+writes stay on purpose: the phone's alarm volume written down before Minhad raises it (if the process died a moment
+later, the phone's own volume could not be put back otherwise), and the note cleared when it is put back (an `apply`
+there would be written on the main thread all the same, as Android finishes pending writes when the service stops).
+
 ### 0.37: the living scene, the motion, real buttons, and the du'a after the Adhan
 
 The owner, 11 December 2026: the screens "don't look that beautiful ... none of the animations that I wanted"; Hide and
@@ -538,6 +569,14 @@ that is Android's rule.
   25 km (`AlertStore.samePlace`), so a GPS fix a few hundred metres off is not a journey. A mark written before the
   place was kept, or a config without a place, counts as the same place. Two deliveries of one alarm at the same
   moment are looked at one after the other.
+  (Alerts audit, 16 December 2026) A mark for a time more than 30 minutes after now cannot be real: a clock that ran
+  ahead (a wrong date set by hand, a bad network time) made it, and has been put right. It is forgotten at every
+  re-arming (a change of the clock or the time zone re-arms) and before a prayer alarm is looked at
+  (`AlertStore.forgetImpossible`). Kept, the marks of days ahead silenced those days' prayers when they came, and they
+  filled the four days kept, so the prayer called now was dropped as soon as it was marked, armed again at its past time
+  and delivered again every five seconds: on an emulator its Adhan began again every five seconds without end. A clock
+  put back by less than 30 minutes still leaves the prayer dealt with. `AlarmAdversityTest.
+  theClockRunDaysAheadAndPutRightSilencesNoRealPrayer` holds it.
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own
@@ -588,6 +627,7 @@ original alert sounds. Credits, licences, provenance and the exact edits: [SOUND
 | The same on an Android 14 emulator (debug build, `ALARM` hook, clock moved with `date`): the notice came from its own alarm at 04:51:00 for a 05:21 ring; Skip today replaced it with "Skipped" and Undo; the skipped 05:21 did not ring (only `ALARM_SKIPPED` in the history); the next day's notice came at 04:51 and its ring played at 05:21:00 on the alarm stream; Arabic text; un-skipping in the list brought the notice back and logged `ALARM_SKIP_UNDONE`. After a manual clock jump to just before the ring, the "Skipped" notice stays until its own timer (real time) ends; at normal time it goes at the ring | Emulator, screenshots kept outside the repository | Pass |
 | Snooze as Samsung's Clock (15 December 2026): Interval and Repeat per alarm, the count to the last ring (which has no Snooze), Forever, each interval, a call's put-off not counted, the count kept through a restart and an app update, an alarm left ringing snoozing by itself while its repeats last, the snoozed notification (title, "Snoozed until", Dismiss, countdown only in the app's digits, swipeable), old alarms read as 3 repeats | `core/prayer` `SnoozeRepeatTest` (5), `PrayerAlarmTest`; `alerts` `SnoozeSamsungTest` (8), `CancelSnoozeTest` (Robolectric) | Pass |
 | The same on an Android 14 emulator (debug build, `ALARM` hook with `snooze 1`, `repeat 3`, English and Arabic): "Upcoming alarm" with Dismiss, Dismiss skipping that ring; Snooze from the ringing screen and its notification; "Snoozed until 4:30 PM" with Dismiss, which stopped the snooze; the list's "Snoozed" line and its Dismiss; the third snoozed ring with Stop only; the editor's Snooze page and Custom wheel. Found and fixed there: Android's countdown in Western digits over Arabic text | Emulator, screenshots kept outside the repository | Pass |
+| Reliability audit on an Android 16 emulator (16 December 2026, debug build): a restart with a PIN (re-armed before the first unlock, the next prayer rang over the lock screen), a time-zone round trip and a clock jump of an hour (nothing stale or late sounded), an app update, exact alarms and notifications revoked (warnings, the backup Adhan, nothing silent sounding), Battery Saver with Doze, an alarm snoozed into Fajr, Volume down with the screen off and locked. Found and fixed there: the full-screen screen refused on Android 16 when other Minhad notifications were in the shade (above) | `tools/devicetest/alerts_audit.sh` (debug build, one emulator; the `TIMES` hook gives the engine's times) | See the branch's report |
 | Real playback heard on a phone, a phone maker's battery manager, lock screen, watch transfer | Needs a real phone and watch | **Not yet tested** (see "Testing on a phone") |
 
 The audio decoding check for imported files (`MediaMetadataRetriever`) cannot run under Robolectric, so it is only

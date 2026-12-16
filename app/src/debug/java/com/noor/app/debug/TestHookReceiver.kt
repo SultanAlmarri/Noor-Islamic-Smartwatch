@@ -43,6 +43,9 @@ import kotlinx.coroutines.launch
  *   notice on an emulator (docs/ALERTS.md, "An alarm's notice before it rings").
  * - STATUS: turns the persistent prayer notification on and logs the moments its countdown changes next
  *   (STATUS done next=<epoch ms> prayer=<P> since=<epoch ms or -1>), for tools/devicetest/phone_097.sh.
+ * - TIMES: the place's prayer times from Minhad's own engine (today and `--ei days` more, 1 by default) and what is
+ *   armed (TIMES zone=... next=<P>@<epoch ms> armed=<n>), for tools/devicetest/alerts_audit.sh to check against
+ *   dumpsys alarm.
  */
 class TestHookReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -122,6 +125,21 @@ class TestHookReceiver : BroadcastReceiver() {
                             "next=${com.noor.prayer.alerts.AlarmPlanner.next(c!!, a, java.time.Instant.now())?.at}")
                         Log.i(TAG, "ALARM_STATE snoozed=${AlertScheduler.snoozed(app).value}")
                         Log.i(TAG, "ALARM_STATE done")
+                    }
+                    "com.noor.smartwatch.debug.TIMES" -> {
+                        // (16 December 2026, the alerts' audit) The place's prayer times for today and the next [days] days
+                        // (epoch ms), the place's zone and the phone's, and what the scheduler armed last: what
+                        // tools/devicetest/alerts_audit.sh compares Android's armed alarms (dumpsys alarm) with.
+                        val c = app.container.alertConfig() ?: error("no place chosen")
+                        val today = java.time.LocalDate.now(c.zone)
+                        Log.i(TAG, "TIMES zone=${c.zoneId} phoneZone=${java.time.ZoneId.systemDefault().id} now=${System.currentTimeMillis()} " +
+                            "exact=${AlertScheduler.canScheduleExact(app)} next=${AlertScheduler.lastStatus?.next?.prayer}@${AlertScheduler.lastStatus?.next?.at?.toEpochMilli()} " +
+                            "armed=${AlertScheduler.lastStatus?.count}")
+                        for (i in 0..intent.getIntExtra("days", 1)) {
+                            val d = today.plusDays(i.toLong())
+                            Log.i(TAG, "TIMES day=$d " + Prayer.entries.joinToString(" ") { p -> "${p.name}=${c.day(d).instant(p)?.toEpochMilli()}" })
+                        }
+                        Log.i(TAG, "TIMES done")
                     }
                     "com.noor.smartwatch.debug.STATUS" -> {
                         app.container.settings.setStatusNotification(true)

@@ -28,8 +28,20 @@ internal object AlertStore {
     /** Days of handled prayers kept per prayer (today, and a little before it for a clock put back). */
     private const val KEEP = 4
 
-    fun deviceContext(context: Context): Context =
-        if (Build.VERSION.SDK_INT >= 24) context.applicationContext.createDeviceProtectedStorageContext() else context.applicationContext
+    /**
+     * The app's device-protected storage (readable before the first unlock), made once per process. (Alerts audit,
+     * 16 December 2026: made afresh at every call, as until then, each preference file opened through it looked for its
+     * folder on the disk again, a `File.exists` on the main thread at every claim in AlertReceiver.onReceive, at the
+     * player's start and at its end: StrictMode counted some twenty in each Adhan on the bench build, 1 to 80 ms each on
+     * a busy emulator. Made once, the folder is looked for once.)
+     */
+    fun deviceContext(context: Context): Context {
+        val app = context.applicationContext
+        if (Build.VERSION.SDK_INT < 24) return app
+        deviceProtected?.let { (a, d) -> if (a === app) return d }
+        return app.createDeviceProtectedStorageContext().also { deviceProtected = app to it }
+    }
+    @Volatile private var deviceProtected: Pair<Context, Context>? = null
 
     private fun prefs(context: Context): SharedPreferences = deviceContext(context).getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
@@ -100,6 +112,34 @@ internal object AlertStore {
             val x = days[d.toString()]
             d.toString() + (x?.atMs?.let { "@$it" + (x.place?.let { pl -> "@$pl" } ?: "") } ?: "")
         }).apply()
+    }
+
+    /**
+     * (Alerts audit, 16 December 2026) Forgets the marks that cannot be real: a prayer dealt with at a time more than
+     * [SAME_PRAYER_MS] after [nowMs] (its time as it was dealt with; for an older mark, the time [config] gives it) was
+     * dealt with by a clock that ran ahead, a wrong date or a bad network time since put right. Kept, such a mark
+     * silenced that prayer when its real time came, and the marks of days ahead filled the few days kept, so the prayer
+     * dealt with now was dropped as soon as it was marked: it was armed again at its own, past, time, Android delivered
+     * it five seconds later, and its Adhan began again every five seconds, without end. A clock put back by less than
+     * [SAME_PRAYER_MS] leaves the prayer dealt with, as before (it is not called twice). Run at every re-arming
+     * (a change of the clock or the time zone re-arms) and before a prayer alarm is looked at.
+     */
+    fun forgetImpossible(context: Context, config: WatchConfig?, nowMs: Long) = synchronized(this) {
+        val edit = prefs(context).edit()
+        var forgot = 0
+        for (p in Prayer.entries) {
+            val days = handledDays(context, p)
+            val kept = days.filter { (d, x) ->
+                val at = x.atMs ?: runCatching { config?.day(LocalDate.parse(d))?.instant(p)?.toEpochMilli() }.getOrNull()
+                at == null || at <= nowMs + SAME_PRAYER_MS
+            }
+            if (kept.size == days.size) continue
+            forgot += days.size - kept.size
+            edit.putString("h." + p.name, kept.entries.joinToString(",") { (d, x) ->
+                d + (x.atMs?.let { "@$it" + (x.place?.let { pl -> "@$pl" } ?: "") } ?: "")
+            })
+        }
+        if (forgot > 0) { edit.apply(); android.util.Log.i("NoorAlert", "forgot $forgot prayer(s) dealt with ahead of the clock") }
     }
 
     /** As [isHandled], for planning: each prayer at the time and the place [config] gives it now. */

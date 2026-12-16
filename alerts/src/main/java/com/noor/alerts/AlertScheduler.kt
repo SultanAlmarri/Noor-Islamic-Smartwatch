@@ -100,6 +100,8 @@ object AlertScheduler {
         // (Kept for Direct Boot: what the alarms need, outside the app's credential-protected files.)
         if (unlocked && host != null) runCatching { AlertStore.saveSnapshot(context, config) }
         val now = AlertClock.now()
+        // (Alerts audit, 16 December 2026) A prayer marked as dealt with by a clock that ran ahead is forgotten first.
+        runCatching { AlertStore.forgetImpossible(context, config, now.toEpochMilli()) }
         val alerts = config?.alerts
         // (0.22: a prayer of a day already dealt with is never planned again; one armed and due but not yet delivered is
         // kept, not replaced by the next day's.)

@@ -134,6 +134,14 @@ class AdhanService : Service() {
      * sound's start (up to a second waiting for the foreground, and the player's preparing).
      */
     private var starting: android.os.PowerManager.WakeLock? = null
+    /**
+     * (Alerts audit, 16 December 2026) The id the playing notification has now: [AlertNotifications.ID_PLAYING] or
+     * [AlertNotifications.ID_PLAYING_2]. An alert taking the place of one still sounding is posted under the other
+     * ([foreground]), so Android sees a new notification and decides on its full-screen screen again: until now it was
+     * an update of the same one, and on Android 16 an update never opens the screen (Fajr's Adhan replacing an alarm
+     * whose screen had been put away, the phone asleep, sounded with no screen and so no Volume-down Stop).
+     */
+    private var playingId = AlertNotifications.ID_PLAYING
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -155,10 +163,9 @@ class AdhanService : Service() {
                     // (0.35 bug hunt) Started with startForegroundService: in the foreground first (or Android closes the
                     // app), then stopped, unless something is sounding.
                     runCatching {
-                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it)) }
+                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it), id = playingId) }
                             ?: AlertNotifications.placeholder(this)
-                        ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
-                            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                        foreground(playingId, n)
                     }
                     if (current == null) shutdown()
                     return START_NOT_STICKY
@@ -169,18 +176,20 @@ class AdhanService : Service() {
                 // the Adhan has begun (both alarms arrive at once): it reached here second and replaced the Adhan a
                 // moment after it began. Here the order is known: the Adhan stays, the alarm comes as a notification.
                 current?.takeIf { it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
-                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan))
-                    ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
-                        if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId)
+                    foreground(playingId, n)
                     AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body, Instant.ofEpochMilli(req.atMs),
                         timeoutMs = if (req.nextPrayerAtMs > 0) AlertNotifications.prayerNoteStays(req.nextPrayerAtMs) else AlertNotifications.NOTE_STAYS_MS)
                     return START_NOT_STICKY
                 }
-                // (0.35 bug hunt: one taking another's place alerts again, so its screen and heads-up come.)
+                // (0.35 bug hunt: one taking another's place alerts again, so its screen and heads-up come. Alerts audit,
+                // 16 December 2026: posted anew under the other playing id, the service in the foreground with it before
+                // the old one is taken away, since Android 16 opens the screen only for a notification newly posted.)
+                val replacing = current != null
+                val newId = if (replacing) otherPlayingId(playingId) else playingId
                 val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req),
-                    alertAgain = current != null)
-                ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
-                    if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                    alertAgain = replacing, id = newId)
+                foreground(newId, n)
                 current?.let { old ->
                     // (0.33 bug hunt) What the next alert cuts short is closed in the history as what was heard of it.
                     // Until 0.32 its entry stayed "started playing; Android closed Minhad before the end could be
@@ -324,7 +333,7 @@ class AdhanService : Service() {
             log(req) { it.copy(detail = "chosen sound: ${result.error}") }
             val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs),
                 listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req))
-            runCatching { androidx.core.app.NotificationManagerCompat.from(this).notify(AlertNotifications.ID_PLAYING, n) }
+            runCatching { androidx.core.app.NotificationManagerCompat.from(this).notify(playingId, n) }
             start(req, fb, usingFallback = true)
             return
         }
@@ -392,6 +401,18 @@ class AdhanService : Service() {
         letSleep()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf(lastStartId)
+    }
+
+    /**
+     * In the foreground with [n] under [id]. (Alerts audit, 16 December 2026) When [id] is not the one shown until now,
+     * Android takes the old one away itself as the service moves to the new; it is cancelled here too, after, so the
+     * service is never without its notification and no stale playing notification can stay.
+     */
+    private fun foreground(id: Int, n: android.app.Notification) {
+        ServiceCompat.startForeground(this, id, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+        val old = playingId
+        playingId = id
+        if (old != id) runCatching { getSystemService(android.app.NotificationManager::class.java)?.cancel(old) }
     }
 
     private fun holdAwake() {
@@ -469,6 +490,9 @@ class AdhanService : Service() {
             if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
             else @Suppress("DEPRECATION") v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
+
+        /** The playing id an alert taking another's place is posted under: the other of the two. */
+        internal fun otherPlayingId(id: Int) = if (id == AlertNotifications.ID_PLAYING) AlertNotifications.ID_PLAYING_2 else AlertNotifications.ID_PLAYING
 
         internal fun stopVibration(context: Context) { runCatching { vibrator(context)?.cancel() } }
 
