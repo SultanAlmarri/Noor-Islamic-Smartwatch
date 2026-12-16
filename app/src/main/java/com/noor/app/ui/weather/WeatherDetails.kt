@@ -856,22 +856,46 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
     val bW = maxOf(48.dp, widest(rows.map { it.b }, TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular)) + 2.dp)
     Card(padding = 0.dp) {
         Box(Modifier.padding(start = CardInset, end = CardInset, top = DetailInsetV, bottom = 4.dp)) { CardLabel(stringResource(if (d == Detail.SUN) R.string.wx_d_sun_days else R.string.wx_d_next), Glyph.CALENDAR) }
+        // (Polish hunt, 16 December 2026) The Sun's rows with large text (1.6 and more): the day and its sky on one line,
+        // sunrise over sunset and the day's length on the next; beside one another they were cut ("6:52 AM…", "10 h").
+        val sunStacked = d == Detail.SUN && density.fontScale >= 1.6f
         rows.forEachIndexed { k, row ->
             val j = dl.indexOf(row.date)
             val on = row.date == day
-            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
+            val sunA: @Composable (Modifier) -> Unit = { m ->
+                // (The Sun's rows: sunrise over sunset, two short lines rather than one cut short.)
+                // (Polish hunt, 16 December 2026) Each time kept whole ("5:29 سہ پہر" broke in two in Urdu at 1.3 and the
+                // sunset was lost), set a little smaller where the two do not fit their two lines.
+                androidx.compose.foundation.text.BasicText(row.a.replace(' ', '\u00A0'), style = TextStyle(fontSize = 13.5.sp, lineHeight = 17.sp, color = Label).merge(Tabular),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = m,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.5.sp, stepSize = 0.5.sp))
+            }
+            val sunB: @Composable (Modifier) -> Unit = { m ->
+                // (Polish hunt) The day's length takes at most about half the room and wraps there ("10 گھنٹے / 36 منٹ"),
+                // so the sunrise and sunset beside it are never squeezed to "ح…" (Urdu at 1.3). Its end stays at the row's end.
+                Box(m, contentAlignment = Alignment.CenterEnd) { Column(horizontalAlignment = Alignment.End) {
+                    Text(row.b, style = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.End)
+                    if (row.c.isNotEmpty()) Text(row.c, style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp).merge(Tabular), color = Label, maxLines = 2, textAlign = TextAlign.End)
+                } }
+            }
+            if (sunStacked) Column(Modifier.fillMaxWidth().clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent)
+                .padding(horizontal = CardInset, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
+                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                }
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    sunA(Modifier.weight(1f)); Spacer(Modifier.width(10.dp)); sunB(Modifier.weight(1f))
+                }
+            } else Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(labelW))
                 WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
-                    // (The Sun's rows: sunrise over sunset, two short lines rather than one cut short.)
-                    Text(row.a, style = TextStyle(fontSize = 13.5.sp, lineHeight = 17.sp).merge(Tabular), color = Label, maxLines = 2, modifier = Modifier.weight(1f))
+                    sunA(Modifier.weight(1f))
                     Spacer(Modifier.width(10.dp))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(row.b, style = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
-                        if (row.c.isNotEmpty()) Text(row.c, style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp).merge(Tabular), color = Label, maxLines = 1)
-                    }
+                    sunB(Modifier.weight(0.9f))
                 } else {
                     if (row.a.isNotEmpty()) Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(aW))
                     Canvas(Modifier.weight(1f).height(6.dp).padding(horizontal = 8.dp).mirrorRtl()) {

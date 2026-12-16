@@ -505,9 +505,12 @@ internal fun DetailGrid(pairs: List<Pair<String, String>>, modifier: Modifier = 
         pairs.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { (k, v) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(k, style = TextStyle(fontSize = 12.sp), color = Label, maxLines = 1)
-                        Text(v, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
+                    // (Polish hunt, 16 December 2026) More lines where one is not enough ("Strongest gust, 3:00 PM" lost its
+                    // time at 1.3, "Strongest wind" its "wind" and "Fine particles (PM2.5)" its "(PM2.5)" at 2.0), and room
+                    // between the two columns.
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(k, style = TextStyle(fontSize = 12.sp), color = Label, maxLines = 3)
+                        Text(v, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 3)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -546,7 +549,16 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     val f = units.f; val zone = r.zone
     val cols = remember(r) { r.columns(30) }
     val temps = cols.map { r.temperatureAt(it.at) }
-    val colW = 58.dp
+    // (Polish hunt, 16 December 2026) Every column as wide as the widest prayer's name, 58 dp at least: with the phone's
+    // text at 1.3 "Maghrib" did not fit 58 dp and was lost. The hours scroll sideways, so wider columns only scroll further.
+    val nameMeasurer = androidx.compose.ui.text.rememberTextMeasurer(); val nameDensity = LocalDensity.current
+    val colW = remember(cols, f, nameDensity) {
+        with(nameDensity) {
+            maxOf(58.dp, cols.filter { it.prayer != null }.maxOfOrNull {
+                nameMeasurer.measure(f.prayerNameShort(it.prayer!!, it.at.atZone(zone).toLocalDate()), TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp() + 12.dp
+            } ?: 58.dp)
+        }
+    }
     var picked by remember(r) { mutableStateOf<Int?>(null) }
     val shownIdx = cols.indexOfLast { it.at <= at }.coerceAtLeast(0)
     val band = hoursBand(r, cols)   // (Plan 036 places) the forecast's confidence, ConfidenceUi.kt
@@ -850,7 +862,11 @@ private fun SunCard(r: WeatherReading, units: WxUnits, point: GeoPoint, onClick:
                     .semantics(mergeDescendants = true) { contentDescription = desc },
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     GlyphIcon(g, 16.dp)
-                    Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
+                    // (Polish hunt, 16 December 2026) Set a little smaller where it does not fit its 96 dp: Urdu's "5:29 سہ پہر"
+                    // at 1.3 broke in two and lost "سہ پہر". Where it fits, as before.
+                    androidx.compose.foundation.text.BasicText(units.time(Instant.ofEpochSecond(t), zone).replace(' ', '\u00A0'),
+                        style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = Value).merge(Tabular), maxLines = 1,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 17.sp, stepSize = 0.5.sp))
                 }
             }
         }
@@ -874,14 +890,16 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(phase, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Value, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // (Polish hunt, 16 December 2026) Moonrise and moonset side by side where they fit, the moonset under the
+                // moonrise where they do not: in Urdu at 1.3 the moonset lost its "سہ پہر". Each time is kept whole.
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(Triple(rise, Glyph.RISE, R.string.wx_moonrise), Triple(set, Glyph.SET, R.string.wx_moonset)).forEachIndexed { k, (t, g, name) ->
                         val desc = stringResource(name)
-                        if (k > 0) Spacer(Modifier.width(20.dp))
                         Row(Modifier.semantics(mergeDescendants = true) { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
                             GlyphIcon(g, 15.dp)
                             Spacer(Modifier.width(5.dp))
-                            Text(t?.let { units.time(it, zone) } ?: "–", style = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
+                            Text(t?.let { units.time(it, zone).replace(' ', '\u00A0') } ?: "–", style = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
                         }
                     }
                 }

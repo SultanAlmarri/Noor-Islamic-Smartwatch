@@ -253,6 +253,10 @@ internal fun DayChart(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val nowT = r.now.epochSecond
     val gutter = 36.dp
+    // (Polish hunt, 16 December 2026) The hours under the chart and the scale beside it stand in boxes of the chart's own
+    // size: their figures grow with the phone's text up to 1.3 (where they still fit), no further ("1010", "25%" and
+    // "12 دوپہر" were clipped at 2.0). Charts in other apps do the same.
+    val axis = com.noor.app.ui.components.limitedGrowth(1.3f)
     val lo = data.lo; val hi = data.hi
     val fahrenheit = units.fahrenheit
     val measurer = rememberTextMeasurer()
@@ -408,11 +412,11 @@ internal fun DayChart(
             // The hours under the chart; while a finger reads it, the moment's time in their place, under its line.
             if (sel == null) listOf(6, 12, 18).forEach { hr ->
                 val t = start + hr * 3600L
-                Text(hourLabel(units, Instant.ofEpochSecond(t), r), style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.Center,
+                Text(hourLabel(units, Instant.ofEpochSecond(t), r), style = TextStyle(fontSize = 11.sp * axis, lineHeight = 13.sp * axis).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(x = xDp(data.fx(t)) - 32.dp).width(64.dp))
             } else {
                 val t = start + (sel * (end - start)).toLong()
-                Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 11.5.sp, lineHeight = 13.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Ink, maxLines = 1, textAlign = TextAlign.Center,
+                Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 11.5.sp * axis, lineHeight = 13.sp * axis, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Ink, maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(x = (xDp(sel) - 36.dp).coerceIn(0.dp, wDp - 72.dp), y = 1.dp).width(72.dp)
                         .clip(CircleShape).background(Cream).padding(vertical = 3.dp))
             }
@@ -424,7 +428,7 @@ internal fun DayChart(
                 val y = topPad + plotDp * (1f - ((v - lo) / (hi - lo)).coerceIn(0f, 1f)) - 7.dp
                 // (0.36 emulator check) Held left to right (ltrFigure): in Arabic "-25°" read "25°-".
                 // (A share, as the cloud's or the air's, reads "75%": a bare 75 was read as degrees.)
-                Text(com.noor.app.util.ltrFigure(sp.num(v)) + (if (sp.unit == "%") sp.pctSign else ""), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
+                Text(com.noor.app.util.ltrFigure(sp.num(v)) + (if (sp.unit == "%") sp.pctSign else ""), style = TextStyle(fontSize = 10.5.sp * axis, lineHeight = 13.sp * axis).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.absoluteOffset(y = y).fillMaxWidth())
             }
         }

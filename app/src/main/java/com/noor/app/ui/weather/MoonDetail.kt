@@ -201,9 +201,12 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     NoorTheme(ThemeMode.DARK) { MoonPicture(info.phaseStates[i], small, false, Modifier.size(44.dp)) }
                     Spacer(Modifier.height(6.dp))
-                    Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp), color = Label, maxLines = 2, textAlign = TextAlign.Center)
-                    Text(f.number(t.atZone(zone).dayOfMonth) + " " + f.monthShort(t.atZone(zone).month), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
-                    Text(units.time(t, zone), style = TextStyle(fontSize = 11.5.sp).merge(Tabular), color = Label, maxLines = 1)
+                    // (Polish hunt) Three lines with large text: at 2.0 "First Quarter" lost "Quarter" in a quarter of the row.
+                    Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp), color = Label, maxLines = 3, textAlign = TextAlign.Center)
+                    // (Polish hunt, 16 December 2026) Two lines where one is not enough: with large text the dates and times
+                    // of the four phases lost their second half ("17", "10:59").
+                    Text(f.number(t.atZone(zone).dayOfMonth) + " " + f.monthShort(t.atZone(zone).month), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.Center)
+                    Text(units.time(t, zone), style = TextStyle(fontSize = 11.5.sp).merge(Tabular), color = Label, maxLines = 2, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -294,9 +297,10 @@ private fun MoonFacts(travel: MoonTravel, info: MoonDay, units: WxUnits, day: Lo
             Row(Modifier.fillMaxWidth()) {
                 pair.forEach { (k, v, sub) ->
                     Column(Modifier.weight(1f).padding(horizontal = CardInset, vertical = 12.dp)) {
-                        Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1)
-                        Text(v, style = TextStyle(fontFamily = Plex, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
-                        if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label, maxLines = 1)
+                        // (Polish hunt, 16 December 2026) Two lines where one is not enough ("Next full moon", "Thu · in 15 days").
+                        Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 2)
+                        Text(v, style = TextStyle(fontFamily = Plex, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2)
+                        if (sub.isNotEmpty()) Text(sub, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label, maxLines = 2)
                     }
                 }
             }
@@ -358,9 +362,12 @@ private fun MoonCalendar(day: LocalDate, r: WeatherReading, units: WxUnits, poin
             Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x1FFFFFFF)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.wx_d_next_month)) { month = month.plusMonths(1) }, contentAlignment = Alignment.Center) { Chevron() }
         }
         Spacer(Modifier.height(10.dp))
+        // (Polish hunt, 16 December 2026) The month's grid has seven fixed columns and rows of 58 dp: its weekdays and day
+        // numbers grow with the phone's text up to 1.3, no further ("Wed", "Mon" were clipped at 2.0).
+        val cal = com.noor.app.ui.components.limitedGrowth(1.3f)
         Row(Modifier.fillMaxWidth()) {
             (0 until 7).forEach { k ->
-                Text(f.weekdayShort(first.plus(k.toLong())), style = TextStyle(fontSize = if (f.arabic) 9.5.sp else 11.sp, fontWeight = FontWeight.Medium), color = Label, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                Text(f.weekdayShort(first.plus(k.toLong())), style = TextStyle(fontSize = (if (f.arabic) 9.5.sp else 11.sp) * cal, fontWeight = FontWeight.Medium), color = Label, maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -382,7 +389,7 @@ private fun MoonCalendar(day: LocalDate, r: WeatherReading, units: WxUnits, poin
                         phaseSign(center, size.minDimension / 2, lit, m.waxing[dnum - 1] != south, if (principal != null) Color(0xFFFFF4DA) else Color(0xFFE3E7F0))
                     } else Spacer(Modifier.size(20.dp))
                     Spacer(Modifier.height(3.dp))
-                    Text(f.number(dnum), style = TextStyle(fontSize = 11.5.sp, lineHeight = 13.sp, fontWeight = if (today || principal != null) FontWeight.SemiBold else FontWeight.Normal).merge(Tabular),
+                    Text(f.number(dnum), style = TextStyle(fontSize = 11.5.sp * cal, lineHeight = 13.sp * cal, fontWeight = if (today || principal != null) FontWeight.SemiBold else FontWeight.Normal).merge(Tabular),
                         color = if (principal != null) Gold else if (today) Cream else Value.copy(alpha = 0.85f), maxLines = 1)
                 }
             }
@@ -394,7 +401,7 @@ private fun MoonCalendar(day: LocalDate, r: WeatherReading, units: WxUnits, poin
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Canvas(Modifier.size(14.dp)) { phaseSign(center, size.minDimension / 2, lit, (k == Moon.FIRST_QUARTER) != south, Color(0xFFFFF4DA)) }
                         Spacer(Modifier.width(6.dp))
-                        Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = 12.sp), color = Gold.copy(alpha = 0.9f), maxLines = 1)
+                        Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = 12.sp), color = Gold.copy(alpha = 0.9f), maxLines = 2)
                     }
                 }
             }
@@ -426,14 +433,14 @@ private fun MoonDistance(info: MoonDay, r: WeatherReading, units: WxUnits) {
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.wx_moon_perigee), style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1)
-                Text(date(info.nextPerigee), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
-                Text(f.kilometres(info.nextPerigee.distanceKm), style = TextStyle(fontSize = 12.sp).merge(Tabular), color = Label, maxLines = 1)
+                Text(stringResource(R.string.wx_moon_perigee), style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 2)
+                Text(date(info.nextPerigee), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2)
+                Text(f.kilometres(info.nextPerigee.distanceKm), style = TextStyle(fontSize = 12.sp).merge(Tabular), color = Label, maxLines = 2)
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.wx_moon_apogee), style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 1)
-                Text(date(info.nextApogee), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
-                Text(f.kilometres(info.nextApogee.distanceKm), style = TextStyle(fontSize = 12.sp).merge(Tabular), color = Label, maxLines = 1)
+                Text(stringResource(R.string.wx_moon_apogee), style = TextStyle(fontSize = 12.5.sp), color = Label, maxLines = 2)
+                Text(date(info.nextApogee), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2)
+                Text(f.kilometres(info.nextApogee.distanceKm), style = TextStyle(fontSize = 12.sp).merge(Tabular), color = Label, maxLines = 2)
             }
         }
     }

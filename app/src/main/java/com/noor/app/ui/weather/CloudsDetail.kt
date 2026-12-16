@@ -183,11 +183,14 @@ internal fun CloudLayersCard(day: LocalDate, r: WeatherReading, units: WxUnits) 
         PrayerNames(r.sunDay(day).prayers, day, start, end, units.f)
         Spacer(Modifier.height(4.dp))
         CloudCrossSection(start, end, r, units, 132.dp, labels = true, prayers = true)
+        // (Polish hunt, 16 December 2026) As the day chart's hours: they grow with the phone's text up to 1.3, no further
+        // (their row is 18 dp; "12 دوپہر" was clipped at 2.0).
+        val axis = com.noor.app.ui.components.limitedGrowth(1.3f)
         BoxWithConstraints(Modifier.fillMaxWidth().height(18.dp)) {
             val w = maxWidth
             listOf(6, 12, 18).forEach { hr ->
                 val fr = hr / 24f
-                Text(hourLabel(units, Instant.ofEpochSecond(start + hr * 3600L), r), style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.Center,
+                Text(hourLabel(units, Instant.ofEpochSecond(start + hr * 3600L), r), style = TextStyle(fontSize = 11.sp * axis, lineHeight = 13.sp * axis).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.align(AbsoluteAlignment.BottomLeft).absoluteOffset(x = w * (if (rtl) 1f - fr else fr) - 32.dp).width(64.dp))
             }
         }
@@ -207,7 +210,10 @@ internal fun CloudsAtPrayers(day: LocalDate, r: WeatherReading, units: WxUnits) 
             ps.forEach { (p, t) ->
                 val c = r.coverAt(t.epochSecond)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(f.prayerNameShort(p, day), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Gold, maxLines = 1)
+                    // (Polish hunt, 16 December 2026) Shrunk a little before it is cut: "Maghrib" did not fit a fifth of the
+                    // row at 1.3 and was lost.
+                    androidx.compose.foundation.text.BasicText(f.prayerNameShort(p, day), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Gold), maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp))
                     Text(units.time(t, zone).substringBefore(' '), style = TextStyle(fontSize = 11.5.sp).merge(Tabular), color = Label, maxLines = 1)
                     Spacer(Modifier.height(6.dp))
                     WeatherSign(r.kindAt(t), r.isNight(t), 30.dp)
