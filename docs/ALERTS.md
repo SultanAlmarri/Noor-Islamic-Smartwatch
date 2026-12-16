@@ -336,6 +336,18 @@ Snooze and a volume key act on whichever is current. `PlayingReplacedPostsAnewTe
 case (an alarm's screen put away with Back, the phone asleep, Fajr replacing it) brought Fajr's screen up three times
 out of three.
 
+**The main thread on the alert path (alerts audit, 16 December 2026).** Two ANRs on an emulator starved by a busy PC
+were looked into: in both, Android itself was frozen (system_server's watchdog fired four times, 15 to 17 s, and
+SystemUI's input timed out), and Minhad's main thread was waiting in Android's own code. StrictMode on the bench build,
+a prayer alarm reaching a cold process with the phone asleep: the receivers hand their work to a coroutine
+(`goAsync`), the services' `onCreate` and `onStartCommand` read no settings and work out no times, the ring screen's
+pictures load on a thread of their own. What was left on the main thread was the alerts' preference files opened through
+a device-protected storage made afresh at every call, each opening looking for the folder on the disk again (some twenty
+`File.exists` in each Adhan, 1 to 80 ms each there): it is made once per process now (`DeviceStorageOnceTest`). Two
+writes stay on purpose: the phone's alarm volume written down before Minhad raises it (if the process died a moment
+later, the phone's own volume could not be put back otherwise), and the note cleared when it is put back (an `apply`
+there would be written on the main thread all the same, as Android finishes pending writes when the service stops).
+
 ### 0.37: the living scene, the motion, real buttons, and the du'a after the Adhan
 
 The owner, 11 December 2026: the screens "don't look that beautiful ... none of the animations that I wanted"; Hide and

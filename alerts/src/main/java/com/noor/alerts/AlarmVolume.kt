@@ -149,7 +149,7 @@ class AlarmVolume(context: Context) {
         }
 
         /** Where what the alarm volume was is written down: the device's own storage, readable before the first unlock (an Adhan may sound then). */
-        private fun store(app: Context) = app.createDeviceProtectedStorageContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        private fun store(app: Context) = AlertStore.deviceContext(app).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
         /** For tests: a phone whose volume is fixed (true), or one whose is not (false); null: as the phone says. */
         @JvmStatic var fixedForTests: Boolean? = null
