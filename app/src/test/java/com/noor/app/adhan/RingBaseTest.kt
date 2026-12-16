@@ -83,6 +83,15 @@ class RingBaseTest {
         assertTrue("Asr under a deck: flat (${low.desc()} against ${top.desc()})", abs(low.luminance() - top.luminance()) < 0.12f)
         assertTrue("Asr under a veil: whiter ${veil.skyAt(30.0).desc()} than clear ${clear.skyAt(30.0).desc()}",
             veil.skyAt(30.0).luminance() > clear.skyAt(30.0).luminance() + 0.15f && veil.skyAt(30.0).blue - veil.skyAt(30.0).red < clear.skyAt(30.0).blue - clear.skyAt(30.0).red)
+        // (16 December 2026) The land under the deck is greyer than in sunshine, as the scene's (not an orange slab); and
+        // where it meets the sky it is between the two, hazed, not the sky's colour laid straight onto the land's.
+        fun chroma(c: Color) = maxOf(c.red, c.green, c.blue) - minOf(c.red, c.green, c.blue)
+        assertTrue("Asr: the sand under a deck ${deck.land.desc()} greyer than in the Sun ${clear.land.desc()}", chroma(deck.land) < chroma(clear.land) * 0.75f)
+        for (b in listOf(clear, deck, veil)) {
+            val s = b.skyAt(0.5)
+            for ((x, y, z) in listOf(Triple(b.far.red, b.land.red, s.red), Triple(b.far.green, b.land.green, s.green), Triple(b.far.blue, b.land.blue, s.blue)))
+                assertTrue("the far land ${b.far.desc()} between the land ${b.land.desc()} and the sky ${s.desc()}", x in minOf(y, z) - 0.01f..maxOf(y, z) + 0.01f && abs(x - y) > 0.2f * abs(z - y) - 0.01f)
+        }
         // A covered sky changes with the Sun smoothly: by no more in a quarter of a degree than the scene's own deck does.
         // (Measured on the bench: as the Sun comes up to the horizon the closed deck lights by some 0.28 a degree at 15
         // degrees up, its steepest; the clear sky's limits below, 0.07 there, would hold it to a quarter of the scene's.)

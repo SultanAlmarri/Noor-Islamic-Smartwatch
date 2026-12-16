@@ -70,6 +70,16 @@ interface AlertHost {
      * make it an Ongoing Activity (an icon on the watch face and in Recents that leads back to the Stop button).
      */
     fun decoratePlaying(context: Context, notificationId: Int, builder: NotificationCompat.Builder, title: String) {}
+
+    /**
+     * (16 December 2026) The rings armed from now on ([RingAhead]: the prayers' alerts, the alarms, their snoozes), each
+     * time they are armed again ([more] false: these are all of them) or a snooze is added ([more] true). The phone
+     * draws its ringing screen's scene a few minutes before each, so that the screen opens on it whole.
+     */
+    fun onRingsArmed(context: Context, rings: List<RingAhead>, more: Boolean = false) {}
 }
+
+/** (16 December 2026) A ring armed for [atMs]: a prayer's alert ([prayer]) or one of the user's alarms ([alarm]). */
+data class RingAhead(val atMs: Long, val prayer: com.noor.prayer.Prayer?, val alarm: Boolean)
 
 internal val Context.alertHost: AlertHost? get() = applicationContext as? AlertHost

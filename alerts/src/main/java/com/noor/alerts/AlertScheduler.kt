@@ -121,6 +121,12 @@ object AlertScheduler {
             .onFailure { android.util.Log.e("NoorAlert", "alarm notices failed", it) }.getOrDefault(emptyList())
         // (0.36) Without exact alarms, a wake-up that sets them all again shortly before the next is due ([applyWake]).
         applyWake(context, if (canScheduleExact(context)) null else AlertPlanner.wakeAt(now, plan.map { it.at } + alarms.map { it.at } + reminders.map { it.remindAt } + notices))
+        // (16 December 2026) What will ring, for the phone to draw its ringing screen's scene ahead of it (AlertHost.onRingsArmed).
+        if (host != null) runCatching {
+            val snoozed = if (host.ringsAlarms) synchronized(snoozeNotes) { snoozes(context).all.keys.mapNotNull { k -> kept(snoozes(context).getString(k, null))?.at } } else emptyList()
+            host.onRingsArmed(context, plan.map { RingAhead(it.at.toEpochMilli(), it.prayer, false) } + alarms.map { RingAhead(it.at.toEpochMilli(), null, true) } +
+                snoozed.map { RingAhead(it, null, true) })
+        }
         return apply(context, config, plan, reminders).also { runCatching { AlertStore.setArmedReminders(context, reminders) } }
     }
 
@@ -257,6 +263,7 @@ object AlertScheduler {
             armSnooze(context, am, slot, alarmId, date, at, alarmText, count)
             publishSnoozed(context)
         }
+        runCatching { context.alertHost?.onRingsArmed(context, listOf(RingAhead(at, null, true)), more = true) }
         alertScope.launch {
             // (0.32 bug hunt: through configFor, as every other path, so a snooze before the first unlock after a
             // restart also gets its "Snoozed until … / Dismiss" note; the app's own settings cannot be read then.)

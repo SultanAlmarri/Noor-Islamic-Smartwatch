@@ -71,6 +71,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -563,6 +564,10 @@ internal fun RingScreen(
                     .padding(start = 24.dp, end = 24.dp, top = if (short) FOOT_TOP_SHORT else FOOT_TOP, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
                     .graphicsLayer {
                         // (0.37) The buttons settle in last, on the Earth that has come up under them.
+                        // (16 December 2026: their strength is set on each drawing, not on a picture of the group. A
+                        // layer drawn whole is cut to its own bounds, and while it came in the Stop's light, which
+                        // reaches past them, stood in a hard-edged box.)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                         val x = span(E_CONTROLS)
                         alpha = (1f - leave) * easeOut(x)
                         translationY = (1f - springOut(x)) * rise * 1.2f
@@ -824,7 +829,7 @@ private fun Controls(
             val live = phase == RingPhase.RINGING
             // (One after the other, never both half there: what goes is gone by the half-way point, what comes begins there,
             // rising the last few dp into its place.)
-            fun Modifier.goes(f: () -> Float, live: Boolean) = graphicsLayer { alpha = ((f() - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
+            fun Modifier.goes(f: () -> Float, live: Boolean) = graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = ((f() - 0.5f) * 2f).coerceIn(0f, 1f) }.then(if (live) Modifier else Modifier.clearAndSetSemantics { })
             val stopHeight = if (wide) STOP_HEIGHT_WIDE else if (short) STOP_HEIGHT_SHORT else STOP_HEIGHT
             val pair = style == RingControls.PAIR
             // (0.37, the owner's coordinator: "Stop primary and Snooze secondary"; and "why is one button on the top of the
