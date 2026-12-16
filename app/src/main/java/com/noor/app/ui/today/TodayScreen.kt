@@ -1491,7 +1491,7 @@ private fun LiveCountdown(st: com.noor.prayer.ScheduleState, clock: () -> java.t
 
 /** "2:10" large, ":39" quieter; the changing digits roll into place. Fitted to the width, so it never wraps. */
 @Composable
-private fun Countdown(text: String, maxSp: Float) {
+internal fun Countdown(text: String, maxSp: Float) {
     val cut = text.lastIndexOf(':').takeIf { it > 0 } ?: text.length
     val main = text.substring(0, cut)
     val secs = text.substring(cut)
@@ -1510,8 +1510,13 @@ private fun Countdown(text: String, maxSp: Float) {
                 // (0.30) Every digit in a slot of one width (the widest digit's), so the block never changes width as
                 // the digits change: the Arabic-Indic digits are not tabular in Plex (from 254 to 617 units wide), and
                 // the countdown slid sideways at every tick (the owner, 29 November 2026: "the timer shifts to the left").
+                // (Polish hunt, 16 December 2026) But only the seconds, which change every second, need that: in a slot
+                // made for ٣ (617 units) the narrow ١ and ٠ (254) stood apart, "− ١ ٦ : ٤ ٩". The minutes and hours change at
+                // most once a minute, so each takes its own width (Plex has no tabular Arabic-Indic digits, "tnum" does
+                // nothing there) and the block eases to its new width as the digit rolls (AnimatedContent's SizeTransform),
+                // never at a tick. Western digits are all 600 units: nothing changes for them.
                 val slot = digitSlot(style, text)
-                RollingText(main, style.copy(color = Sky.OnSky), slot)
+                RollingText(main, style.copy(color = Sky.OnSky), null)
                 RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)), slot)
             }
         }
@@ -1538,13 +1543,24 @@ private fun digitSlot(style: androidx.compose.ui.text.TextStyle, text: String): 
 private fun isDigitChar(ch: Char) = ch in '0'..'9' || ch in '\u0660'..'\u0669' || ch in '\u06F0'..'\u06F9'
 
 @Composable
-private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, slot: androidx.compose.ui.unit.Dp) {
+private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, slot: androidx.compose.ui.unit.Dp?) {
     Row {
         text.forEachIndexed { i, ch ->
             // (0.30) A digit stands in the middle of its slot, so the block's width depends only on how many characters
             // it has (and those change only at a whole hour), never on which digits they are.
-            Box(if (isDigitChar(ch)) Modifier.width(slot) else Modifier, contentAlignment = Alignment.BottomCenter) {
-                AnimatedContent(ch, contentAlignment = Alignment.BottomCenter, transitionSpec = {
+            // (Polish hunt, 16 December 2026) Two digits side by side in slots ("٢٠" of ":٢٠") lean together, the first to
+            // its slot's end and the second to its start, so they read as one number rather than "٢   ٠" in Arabic-Indic
+            // digits (٠ is 255 units in a slot made for ٣'s 617); the room left over is outside the pair. Each still
+            // moves only within its own slot. Western digits fill their slots: no change.
+            val pair = slot != null && isDigitChar(ch) && (text.getOrNull(i + 1)?.let(::isDigitChar) == true || text.getOrNull(i - 1)?.let(::isDigitChar) == true) &&
+                text.count(::isDigitChar) == 2
+            val lean = when {
+                !pair -> Alignment.BottomCenter
+                text.getOrNull(i + 1)?.let(::isDigitChar) == true -> Alignment.BottomEnd
+                else -> Alignment.BottomStart
+            }
+            Box(if (slot != null && isDigitChar(ch)) Modifier.width(slot) else Modifier, contentAlignment = lean) {
+                AnimatedContent(ch, contentAlignment = lean, transitionSpec = {
                     (slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -it / 3 } + fadeIn(tween(NoorMotion.Standard))) togetherWith
                         (slideOutVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 } + fadeOut(tween(NoorMotion.Quick))) using SizeTransform(clip = false)
                 }, label = "digit$i") { d -> Text(d.toString(), style = style, maxLines = 1, softWrap = false) }
