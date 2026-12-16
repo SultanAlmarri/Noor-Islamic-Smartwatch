@@ -176,6 +176,8 @@ class AlertReceiver : BroadcastReceiver() {
             // 0.22: a prayer of a day already dealt with is never called again (the clock put back, an alarm armed twice).
             // (0.33: at the time it has now; one much later at another place is another prayer time, AlertStore.SAME_PRAYER_MS.)
             val place = AlertStore.placeKey(config)
+            // (Alerts audit, 16 December 2026) Not a mark made by a clock that ran ahead ([AlertStore.forgetImpossible]).
+            AlertStore.forgetImpossible(context, config, firedAt)
             if (AlertStore.isHandled(context, prayer, date0, config.day(date0).instant(prayer), place)) return
             AlertPlanner.onFire(config, alerts, host.alertDevice, prayer, date0, Instant.ofEpochMilli(firedAt)).also { d ->
                 when (d) {

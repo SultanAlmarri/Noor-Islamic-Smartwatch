@@ -102,6 +102,34 @@ internal object AlertStore {
         }).apply()
     }
 
+    /**
+     * (Alerts audit, 16 December 2026) Forgets the marks that cannot be real: a prayer dealt with at a time more than
+     * [SAME_PRAYER_MS] after [nowMs] (its time as it was dealt with; for an older mark, the time [config] gives it) was
+     * dealt with by a clock that ran ahead, a wrong date or a bad network time since put right. Kept, such a mark
+     * silenced that prayer when its real time came, and the marks of days ahead filled the few days kept, so the prayer
+     * dealt with now was dropped as soon as it was marked: it was armed again at its own, past, time, Android delivered
+     * it five seconds later, and its Adhan began again every five seconds, without end. A clock put back by less than
+     * [SAME_PRAYER_MS] leaves the prayer dealt with, as before (it is not called twice). Run at every re-arming
+     * (a change of the clock or the time zone re-arms) and before a prayer alarm is looked at.
+     */
+    fun forgetImpossible(context: Context, config: WatchConfig?, nowMs: Long) = synchronized(this) {
+        val edit = prefs(context).edit()
+        var forgot = 0
+        for (p in Prayer.entries) {
+            val days = handledDays(context, p)
+            val kept = days.filter { (d, x) ->
+                val at = x.atMs ?: runCatching { config?.day(LocalDate.parse(d))?.instant(p)?.toEpochMilli() }.getOrNull()
+                at == null || at <= nowMs + SAME_PRAYER_MS
+            }
+            if (kept.size == days.size) continue
+            forgot += days.size - kept.size
+            edit.putString("h." + p.name, kept.entries.joinToString(",") { (d, x) ->
+                d + (x.atMs?.let { "@$it" + (x.place?.let { pl -> "@$pl" } ?: "") } ?: "")
+            })
+        }
+        if (forgot > 0) { edit.apply(); android.util.Log.i("NoorAlert", "forgot $forgot prayer(s) dealt with ahead of the clock") }
+    }
+
     /** As [isHandled], for planning: each prayer at the time and the place [config] gives it now. */
     fun handled(context: Context, config: WatchConfig? = null): (Prayer, LocalDate) -> Boolean {
         val all = Prayer.entries.associateWith { handledDays(context, it) }

@@ -323,6 +323,18 @@ note and the playing one, for example), Android put the playing one into the app
 silent, and SystemUI then refused its full-screen intent ("FSI suppressed: suppressive setSilent notification"): Dhuhr
 sounded on time with the screen off, but its screen, and so a volume key's Stop, never came. Android never groups a
 colorized foreground-service notification. `PlayingNotForceGroupedTest` holds it.
+Its gold measured in the shade (English and Arabic, light and dark theme): the text 5.3:1 on the gold, the Stop
+button 13:1.
+
+**One alert taking another's place (alerts audit, 16 December 2026).** Android 16's SystemUI decides on the
+full-screen screen only for a notification newly posted; an update of one already there gets only a heads-up decision,
+refused while the phone sleeps ("PEEK suppressed: device not in use"). So an alarm whose screen had been put away,
+replaced by Fajr's Adhan with the phone asleep, sounded with no screen. The playing notification now changes id when an
+alert takes another's place (4100 and 4101 in turn, `AlertNotifications.ID_PLAYING_2`): the service is put in the
+foreground with the new one first, then the old one is taken away, so there is never a moment without one. Stop,
+Snooze and a volume key act on whichever is current. `PlayingReplacedPostsAnewTest` holds it; on the emulator the
+case (an alarm's screen put away with Back, the phone asleep, Fajr replacing it) brought Fajr's screen up three times
+out of three.
 
 ### 0.37: the living scene, the motion, real buttons, and the du'a after the Adhan
 
@@ -545,6 +557,14 @@ that is Android's rule.
   25 km (`AlertStore.samePlace`), so a GPS fix a few hundred metres off is not a journey. A mark written before the
   place was kept, or a config without a place, counts as the same place. Two deliveries of one alarm at the same
   moment are looked at one after the other.
+  (Alerts audit, 16 December 2026) A mark for a time more than 30 minutes after now cannot be real: a clock that ran
+  ahead (a wrong date set by hand, a bad network time) made it, and has been put right. It is forgotten at every
+  re-arming (a change of the clock or the time zone re-arms) and before a prayer alarm is looked at
+  (`AlertStore.forgetImpossible`). Kept, the marks of days ahead silenced those days' prayers when they came, and they
+  filled the four days kept, so the prayer called now was dropped as soon as it was marked, armed again at its past time
+  and delivered again every five seconds: on an emulator its Adhan began again every five seconds without end. A clock
+  put back by less than 30 minutes still leaves the prayer dealt with. `AlarmAdversityTest.
+  theClockRunDaysAheadAndPutRightSilencesNoRealPrayer` holds it.
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own

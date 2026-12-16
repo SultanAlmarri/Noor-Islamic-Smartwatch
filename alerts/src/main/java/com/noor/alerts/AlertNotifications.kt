@@ -58,6 +58,12 @@ object AlertNotifications {
     const val CHANNEL_UPCOMING = "noor_upcoming"
 
     const val ID_PLAYING = 4100
+    /**
+     * (Alerts audit, 16 December 2026) The playing notification's other id: an alert taking the place of one still
+     * sounding is posted anew under the other of the two ([AdhanService]), since Android 16 decides on the full-screen
+     * screen only when a notification is posted, not when it is updated.
+     */
+    const val ID_PLAYING_2 = 4101
     /** Noor's gold, readable on light and dark notification shades. */
     internal const val GOLD = 0xFFB4883A.toInt()
     private const val ID_PRAYER_BASE = 4200
@@ -186,7 +192,7 @@ object AlertNotifications {
 
     /** The ongoing notification while a sound plays, with Stop. */
     internal fun playing(context: Context, title: String, body: String, at: Instant, detail: String?, stopLabel: String, snoozeLabel: String? = null,
-                         alertAgain: Boolean = false): Notification {
+                         alertAgain: Boolean = false, id: Int = ID_PLAYING): Notification {
         val stop = PendingIntent.getService(context, 1, Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return base(context, CHANNEL_ADHAN, title, body, at)
@@ -213,7 +219,7 @@ object AlertNotifications {
             .addAction(0, stopLabel, stop)
             .setDeleteIntent(stop)
             .apply { fullScreen(context)?.let { setFullScreenIntent(it, true) } }
-            .also { b -> runCatching { context.alertHost?.decoratePlaying(context, ID_PLAYING, b, title) } }
+            .also { b -> runCatching { context.alertHost?.decoratePlaying(context, id, b, title) } }
             .build()
     }
 

@@ -108,6 +108,45 @@ class AlarmAdversityTest {
         assertTrue(phone.adhans.drop(3).all { it.nowMs == it.request.atMs })
     }
 
+    /**
+     * (Alerts audit, 16 December 2026) The clock ran five days ahead (a wrong date set by hand, a bad network time), the
+     * prayers were called there, then it was put right: every prayer of the real days still rings, once, on its time.
+     * Until then the days called ahead stayed marked as dealt with: the prayer called now was dropped as soon as it was
+     * marked (only four days are kept), armed again at its own past time and delivered again and again (on an emulator,
+     * its Adhan began every five seconds without end), and the days the clock had been at were silent when they came.
+     */
+    @Test fun theClockRunDaysAheadAndPutRightSilencesNoRealPrayer() {
+        val phone = SimPhone(at(0, 4, 0))
+        phone.app.config = dubai(on)
+        phone.arm()
+        // Five days ahead; four days' prayers called there.
+        phone.nowMs = at(5, 4, 0); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(at(8, 23, 0))
+        assertEquals(20, phone.adhans.size)
+        // Put right.
+        phone.nowMs = at(0, 4, 0); phone.system(Intent.ACTION_TIME_CHANGED)
+        assertEquals(at(0, 5, 30), phone.armedFor(Prayer.FAJR))
+        phone.nowMs = at(0, 5, 30); phone.deliverDue()
+        val real = phone.adhans.size - 1
+        assertEquals(Prayer.FAJR, phone.adhans.last().prayer)
+        assertTrue("Fajr is not armed again at its past time", phone.armedFor(Prayer.FAJR)!! > phone.nowMs)
+        // Every prayer of the real days, those the clock had been at too.
+        phone.run(at(8, 23, 0))
+        val each = { d: Int -> listOf(at(d, 5, 30), at(d, 12, 10), at(d, 15, 30), at(d, 18, 20), at(d, 19, 40)) }
+        assertEquals((0..8).flatMap(each), phone.adhans.drop(real).map { it.request.atMs })
+        assertTrue(phone.adhans.drop(real).all { it.nowMs == it.request.atMs })
+
+        // Hours ahead on one day: at 12:00 the clock reads 15:35, and Asr is called five minutes "late"; put right, Asr
+        // still rings at 15:30. (Put back by less than half an hour, a prayer is not called twice:
+        // theClockSetForwardOrBackAcrossAPrayer.)
+        phone.run(at(9, 12, 0))
+        val ahead = phone.adhans.size
+        phone.nowMs = at(9, 15, 35); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(phone.nowMs)
+        assertEquals(listOf(Prayer.ASR), phone.adhans.drop(ahead).map { it.prayer })
+        phone.nowMs = at(9, 12, 0); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(at(9, 19, 45))
+        assertEquals(each(9).drop(1), phone.adhans.drop(ahead + 1).map { it.request.atMs })
+        assertTrue(phone.adhans.drop(ahead + 1).all { it.nowMs == it.request.atMs })
+    }
+
     @Test fun theClockSetForwardOrBackAcrossAPrayer() {
         val phone = SimPhone(at(0, 12, 0))
         phone.app.config = dubai(on)
