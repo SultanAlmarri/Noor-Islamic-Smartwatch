@@ -46,6 +46,10 @@ class RenderHarness(private val rule: AndroidComposeTestRule<ActivityScenarioRul
     var theme by mutableStateOf(ThemeMode.DARK)
     var arabic by mutableStateOf(false)
     var fontScale by mutableStateOf(1f)
+    /** (Polish hunt, 16 December 2026) Another language than English or Arabic ("ur"...); null: [arabic] decides. */
+    var language by mutableStateOf<String?>(null)
+    /** (Polish hunt) Text grown as Android 14+ grows it (large text less than small: nonlinear); false: in proportion. */
+    var realFontScaling = false
     var clock by mutableStateOf(DEFAULT_NOW)
     var tabRoute by mutableStateOf<String?>(null)
     /** Whether the page under the tab bar scrolls, so its foot fades out behind the bar (not the home screen). */
@@ -62,16 +66,16 @@ class RenderHarness(private val rule: AndroidComposeTestRule<ActivityScenarioRul
         com.noor.app.ui.today.SkyCompute.synchronous = true
         rule.setContent {
             val base = LocalContext.current
-            val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
+            val locale = language?.let { Locale.forLanguageTag(it) } ?: if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
             val config = Configuration(base.resources.configuration).apply { setLocale(locale); this.fontScale = this@RenderHarness.fontScale; setLayoutDirection(locale) }
             val ctx = base.createConfigurationContext(config)
             CompositionLocalProvider(
                 LocalAmbientMotion provides ambient,
                 LocalContext provides ctx,
                 LocalConfiguration provides config,
-                LocalLayoutDirection provides if (arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                LocalLayoutDirection provides if (arabic || config.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL) LayoutDirection.Rtl else LayoutDirection.Ltr,
                 LocalActivityResultRegistryOwner provides rule.activity,
-                LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                LocalDensity provides if (realFontScaling) Density(ctx) else Density(LocalDensity.current.density, fontScale),
                 com.noor.app.ui.opening.LocalOpening provides (opening ?: com.noor.app.ui.opening.OpeningState.None),
             ) {
                 NoorTheme(theme) {
