@@ -95,8 +95,8 @@ void main() {
         float r = uPanel.y;
         vec2 q = vec2(min(vp.x, uView.x - vp.x), vp.y - uPanel.x);
         float d = (q.x < r && q.y < r) ? r - length(vec2(r) - q) : min(q.y, 1e4);
-        // (16 December 2026) As much of it as the page has: it goes with the day's times as the weather opens.
-        inPanel = saturate(d + 0.5) * min(abs(uPanel.w), 1.0);
+        // (16 December 2026) How much of it is there (uPanel.w's size) is taken in below, with its colour.
+        inPanel = saturate(d + 0.5);
     }
 
     float ex = exposure();
@@ -145,6 +145,7 @@ void main() {
     if (inPanel > 0.0) {
         vec3 g = toneLinear(b * ex);
         vec3 tint = pow(uPanelTint, vec3(2.2));
+        float shown = min(abs(uPanel.w), 1.0);
         if (uPanel.w > 0.0) {
             // Light glass: dark ink must read on it, so it never falls below a bright haze. The scene behind it is
             // lifted whole (its light and shade keep their relations), not only its dark parts.
@@ -157,6 +158,15 @@ void main() {
             g = mix(g, tint, uPanel.z * 0.3);
             float l = luma(g);
             if (l < floorL) g = mix(g, vec3(1.0), (floorL - l) / max(1.0 - l, 1e-3));
+        }
+        // (16 December 2026) A light glass going away as the weather opens (the light theme's) clears to the scene
+        // behind it within the first half of the way, then is gone: made see-through evenly all the way, as it was,
+        // its pale frost lay over the night's dark sky and the weather's dark cards for two frames, a light grey wash.
+        // (Not by way of the dark page's colour: by day the weather's cards stand on the bright sand, and the glass
+        // went dark between the two, a dark flash on the bench.)
+        if (uPanel.w > 0.0) {
+            g = mix(g, d, smoothstep(1.0, 0.5, shown));
+            inPanel *= min(shown * 2.0, 1.0);
         } else {
             // Dark glass, clear: the land is seen through it as through sunglasses, its forms and its texture kept,
             // a little out of focus; white letters read on it because nothing behind it is left brighter than they
@@ -174,9 +184,10 @@ void main() {
             g = mix(g, luma(g) * vec3(0.86, 0.97, 1.15), 0.22);
             g = mix(g, tint, uPanel.z * 0.25);
             g = easeTo(g, 0.24);
+            inPanel *= shown;
         }
-        // A hairline of light along the upper edge of the glass.
-        float edge = smoothstep(2.5, 0.0, abs(vp.y - uPanel.x - 1.0)) * 0.10;
+        // A hairline of light along the upper edge of the glass (going with a light glass as it darkens).
+        float edge = smoothstep(2.5, 0.0, abs(vp.y - uPanel.x - 1.0)) * 0.10 * (uPanel.w > 0.0 ? smoothstep(0.5, 1.0, shown) : 1.0);
         d = mix(d, g + edge, inPanel);
     }
 

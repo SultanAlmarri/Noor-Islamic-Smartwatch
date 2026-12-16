@@ -496,7 +496,10 @@ blobs at the top corners of the small home screen (16 December 2026).
 **The glass.** (16 December 2026) As the weather opens, the page's glass goes with the day's times, where it stands,
 as they fade (`WxMotion.prayersGone`, by 30% of the way; `RealSkyFrame.panelShown`, the sign and size of `uPanel.w`),
 and comes back with them as it closes. It slid down the whole screen over the whole opening, so the light page stood
-behind the weather's cards, a pale beige band, for most of the way.
+behind the weather's cards, a pale beige band, for most of the way. The light theme's glass clears to the scene behind
+it within the first half of that (then is gone): made see-through evenly, its pale frost lay over the night's dark
+sky and the weather's dark cards for two frames, a light grey wash. (Going by way of the dark page's colour instead
+gave a dark flash by day, where the weather's cards stand on the bright sand.)
 Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
 its brightest part asks (never brighter than 0.24 where white text stands), so the land's forms and texture show
 through. Light glass (the light theme) is as in 0.10.
