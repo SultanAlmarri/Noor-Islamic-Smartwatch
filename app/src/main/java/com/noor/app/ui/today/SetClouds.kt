@@ -518,6 +518,10 @@ internal object SetClouds {
                         // Low cloud: heaps with gaps between, their edges lit, their bodies darker, thinning out overhead.
                         val th = 0.66 + (0.36 - 0.66) * cov
                         da = smooth(th - 0.05, th + 0.09, n) * (1 + (DECK_THIN - 1) * smooth(SKYWIN_GO, 54.0, e))
+                        // (16 December 2026, the coordinator: a cloud cut along a straight line down the sky) As little
+                        // cloud under the top gives as little deck: a heap stood whole over a trace of it and ended where
+                        // that trace did (under 0.003), a vertical edge from the deck's foot to the top of the screen.
+                        da *= smooth(0.003, 0.06, cov)
                         val k = 1.12 + (0.72 - 1.12) * smooth(th, th + 0.22, n)
                         for (q in 0..2) c[q] *= k * 0.92
                     } else {
