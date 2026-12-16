@@ -77,7 +77,7 @@ class QiblaFitDesignTest {
             h.arabic = false; h.shot("qibla_fit_aligned_${tag}_en", "Facing the Qibla"); fitsOneScreen("aligned $tag en")
             compass = reading(301.4, 34.0, 1, 71.0, 4.0)
             h.shot("qibla_fit_poor_${tag}_en", "figure 8"); fitsOneScreen("poor $tag en")
-            h.arabic = true; h.shot("qibla_fit_poor_${tag}_ar", "الرقم 8"); fitsOneScreen("poor $tag ar")
+            h.arabic = true; h.shot("qibla_fit_poor_${tag}_ar", "الرقم ثمانية"); fitsOneScreen("poor $tag ar")
         }
         h.theme = ThemeMode.DARK; h.arabic = false; h.fontScale = 1.3f
         compass = reading(174.82, 7.5, 3, 44.0, 3.0)

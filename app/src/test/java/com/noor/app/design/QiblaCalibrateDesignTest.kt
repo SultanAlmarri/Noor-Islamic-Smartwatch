@@ -73,7 +73,7 @@ class QiblaCalibrateDesignTest {
         for ((theme, tag) in listOf(ThemeMode.DARK to "night", ThemeMode.LIGHT to "day")) {
             h.theme = theme
             h.arabic = false; h.shot("qibla_calibrate_${tag}_en", "figure 8"); check("qibla_calibrate_${tag}_en", false)
-            h.arabic = true; h.shot("qibla_calibrate_${tag}_ar", "الرقم 8"); check("qibla_calibrate_${tag}_ar", true)
+            h.arabic = true; h.shot("qibla_calibrate_${tag}_ar", "الرقم ثمانية"); check("qibla_calibrate_${tag}_ar", true)
         }
         h.theme = ThemeMode.DARK; h.arabic = false; h.fontScale = 1.5f
         // (0.26) With large text the page's card says only what to do, so the compass keeps its size.
@@ -88,7 +88,7 @@ class QiblaCalibrateDesignTest {
         strip = true; h.tabRoute = null
         h.shot("qibla_calibrate_loop_night_en", "figure 8")
         h.theme = ThemeMode.LIGHT; h.shot("qibla_calibrate_loop_day_en", "figure 8")
-        h.theme = ThemeMode.DARK; h.arabic = true; h.shot("qibla_calibrate_loop_night_ar", "الرقم 8")
+        h.theme = ThemeMode.DARK; h.arabic = true; h.shot("qibla_calibrate_loop_night_ar", "الرقم ثمانية")
         assertTrue("Text in the wrong language:\n" + problems.joinToString("\n"), problems.isEmpty())
     }
 
