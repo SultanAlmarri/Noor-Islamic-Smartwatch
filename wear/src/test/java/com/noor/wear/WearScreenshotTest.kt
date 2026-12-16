@@ -147,7 +147,8 @@ class WearScreenshotTest {
         val b = ComplicationBuilder(ctx, cfg)
         val short = b.data(ComplicationType.SHORT_TEXT, iv[0], TestConfigs.afternoon) as ShortTextComplicationData
         assertEquals("Asr", short.title!!.getTextAt(ctx.resources, TestConfigs.afternoon).toString())
-        assertEquals("23m", short.text.getTextAt(ctx.resources, TestConfigs.afternoon).toString().replace(" ", ""))
+        // (16 December 2026) Minhad's own words, as on its tile (LiveCountdown), not Android's "23m" in the watch's language.
+        assertEquals("23 min", short.text.getTextAt(ctx.resources, TestConfigs.afternoon).toString())
         val long = b.data(ComplicationType.LONG_TEXT, iv[0], TestConfigs.afternoon) as LongTextComplicationData
         val longText = long.text.getTextAt(ctx.resources, TestConfigs.afternoon).toString()
         assertTrue(longText, longText.startsWith("Asr 3:14 PM · "))

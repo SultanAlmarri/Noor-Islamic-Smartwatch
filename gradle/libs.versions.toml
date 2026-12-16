@@ -68,6 +68,7 @@ wear-tiles = { group = "androidx.wear.tiles", name = "tiles", version.ref = "wea
 wear-protolayout = { group = "androidx.wear.protolayout", name = "protolayout", version.ref = "wearProtolayout" }
 wear-protolayout-material3 = { group = "androidx.wear.protolayout", name = "protolayout-material3", version.ref = "wearProtolayout" }
 wear-protolayout-expression = { group = "androidx.wear.protolayout", name = "protolayout-expression", version.ref = "wearProtolayout" }
+wear-protolayout-expression-pipeline = { group = "androidx.wear.protolayout", name = "protolayout-expression-pipeline", version.ref = "wearProtolayout" }
 wear-complications-source = { group = "androidx.wear.watchface", name = "watchface-complications-data-source-ktx", version.ref = "wearComplications" }
 wear-watchface = { group = "androidx.wear.watchface", name = "watchface", version.ref = "watchFace" }
 wear-watchfacepush = { group = "androidx.wear.watchfacepush", name = "watchfacepush", version.ref = "watchFacePush" }
