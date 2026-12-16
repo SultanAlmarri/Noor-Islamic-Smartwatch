@@ -281,6 +281,10 @@ vec4 deckAt(sampler2D t, float level, float az, float el, vec2 vp) {
         float n = deckNoise(q, dq, DECK_LOW, vec2(0.0));
         float th = mix(0.66, 0.36, cov);
         a = smoothstep(th - 0.05, th + 0.09, n) * mix(1.0, DECK_THIN, smoothstep(SKYWIN_GO, 54.0, el));
+        // (16 December 2026, the coordinator: a cloud cut along a straight line down the sky) As little cloud under the
+        // top gives as little deck: a heap stood whole over a trace of it and ended where that trace did (under 0.003),
+        // a vertical edge from the deck's foot to the top of the screen.
+        a *= smoothstep(0.003, 0.06, cov);
         // (The sky under the deck is read over a little patch, not one pixel: read along one row, the sky's own fine
         // grain ran up the whole deck as faint upright lines.)
         float sky = luma(skyAt(vp)), under = 0.0;
