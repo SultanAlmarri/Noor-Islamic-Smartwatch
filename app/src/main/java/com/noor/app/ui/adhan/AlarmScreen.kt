@@ -165,6 +165,11 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
         }
     }
 
+    // (Polish hunt, 16 December 2026) The page's place, held here above its Sound and Snooze pages: it was the page's
+    // own, so it went with the page while one of them was open, and Back came to the top of the page, not to the row
+    // the user had opened.
+    val pageScroll = androidx.compose.foundation.rememberScrollState()
+
     // 0.18: the sound is a page of its own (the phone's sounds, Noor's sounds full or short, the Adhan, the user's own).
     androidx.activity.compose.BackHandler(enabled = soundDialog) { vm.stopPreview(); soundDialog = false }
     if (soundDialog) { AlarmSoundPage(contentPadding, draft, custom, vm, ar, f, onBack = { vm.stopPreview(); soundDialog = false },
@@ -182,7 +187,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     val footBottom = (contentPadding.calculateBottomPadding() - com.noor.app.TabBarClear).coerceAtLeast(0.dp)
     val page = PaddingValues(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding() + FootBarHeight + 12.dp)
     // (The slim bar with the page's name and nothing to touch in it: the ways out are at the foot.)
-    NoorPage(stringResource(if (isNew) R.string.alarm_new else R.string.alarm_edit), page, spacing = 14.dp, barStart = { },
+    NoorPage(stringResource(if (isNew) R.string.alarm_new else R.string.alarm_edit), page, spacing = 14.dp, barStart = { }, scroll = pageScroll,
         floating = {
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
                 NoorSnackbarHost(snackbar, Modifier.align(Alignment.CenterHorizontally))
