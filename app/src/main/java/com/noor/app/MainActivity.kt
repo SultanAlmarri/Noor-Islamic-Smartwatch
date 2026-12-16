@@ -148,11 +148,30 @@ class MainActivity : AppCompatActivity() {
         intent.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN)?.let { widgetOpen = it }
     }
 
+    /**
+     * (Polish hunt, 16 December 2026) Upright on a phone; free to turn on a tablet or an opened foldable. On its side a
+     * phone left the home screen too little height: the countdown stood on the Sun's path, the tab bar covered Dhuhr's
+     * time and Isha's row, and the sky stopped short of both edges. Apple Weather and Muslim Pro stand upright on a phone
+     * too. From [PHONE_BELOW] dp (the smallest side) nothing is asked, as before: Android 16 ignores such a request
+     * on large screens anyway. Asked again at every change of size (this activity handles those itself, so a foldable
+     * opened or closed does not rebuild it).
+     */
+    private fun followScreen(smallestWidthDp: Int) {
+        val want = orientationFor(smallestWidthDp)
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        followScreen(newConfig.smallestScreenWidthDp)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         // The bars start as over the dusk of the launch screen (light icons); the app's frame sets them per page after.
         enableEdgeToEdge(SystemBarStyle.dark(AndroidColor.TRANSPARENT), SystemBarStyle.dark(AndroidColor.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        followScreen(resources.configuration.smallestScreenWidthDp)
         val container = (application as NoorApplication).container
         val settingsFlow = container.settings.settings
         // (0.35 bug hunt C8) Only a fresh start follows a widget's tap: the launch intent is kept when Android restores the
@@ -763,3 +782,11 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
         }
     }
 }
+
+/** Below this smallest width (dp) the screen is a phone's, and the app stands upright ([orientationFor]). */
+internal const val PHONE_BELOW = 600
+
+/** The orientation the app asks for on a screen whose smaller side is [smallestWidthDp]: upright on a phone, free above. */
+internal fun orientationFor(smallestWidthDp: Int): Int =
+    if (smallestWidthDp in 1 until PHONE_BELOW) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED

@@ -37,6 +37,9 @@ class WidgetConfigActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // (Polish hunt, 16 December 2026) Upright on a phone, as the app ([com.noor.app.orientationFor]); this page is rebuilt
+        // at a change of size, so a foldable opened or closed asks again here.
+        requestedOrientation = com.noor.app.orientationFor(resources.configuration.smallestScreenWidthDp)
         id = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         // The widget is placed whatever the page's end (its defaults are good): leaving it never takes the widget away.
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
