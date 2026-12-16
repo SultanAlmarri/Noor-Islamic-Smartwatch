@@ -833,6 +833,12 @@ internal class RealSkyFrame(
 ) {
     /** (10 December 2026) How far the whole scene is out of focus, 0..1: the weather's cards scrolled over it (Samsung's). */
     var sceneBlur: Float = 0f
+    /**
+     * (16 December 2026) How much of the page's glass is there, 0..1: it goes with the day's times as the weather opens
+     * (WxMotion.prayersGone), and comes back with them. It slid down the whole screen over the whole opening, so the
+     * light page stood behind the weather's cards, a pale band, for most of the way (the owner's "beige band").
+     */
+    var panelShown: Float = 1f
     val haze: Float get() = state.haze
 
     fun lightKey(): String = "${(sunEl * 40).toInt()} ${(sunDir[0] * 2000).toInt()} ${(sunDir[1] * 2000).toInt()} ${(moon[0] * 500).toInt()} ${(moon[1] * 500).toInt()} " +
@@ -929,7 +935,7 @@ internal class RealSkyFrame(
             -1.1f + 2.2f * CloudField.hash(seed.toInt(), mk, 64),
         ) else floatArrayOf(0f, 0f, 0f, 0f)
         u["uText"] = floatArrayOf(textBottom, words, if (words > 0f) 0.04f * h else 0f, 0f)
-        u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, if (lightGlass) 1f else 0f)
+        u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, (if (lightGlass) 1f else -1f) * panelShown.coerceIn(0f, 1f))
         u["uPanelTint"] = tint
         u["uFade"] = floatArrayOf(fade)
         u["uSceneBlur"] = floatArrayOf(sceneBlur)

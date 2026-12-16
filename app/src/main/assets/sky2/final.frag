@@ -8,7 +8,8 @@ uniform vec4 uSceneScale;
 uniform sampler2D tBlur;
 uniform vec4 uText;       // x: bottom of the text written on the sky (px from the top); y: the middle of words written
                           // lower on it (the ringing screen's Adhan, px), z: their half height (px); 0 = none
-uniform vec4 uPanel;      // top of the glass (px from the top; beyond the view = none), corner radius (px), tint 0..1, 1 = light glass
+uniform vec4 uPanel;      // top of the glass (px from the top; beyond the view = none), corner radius (px), tint 0..1,
+                          // how much of it is there (0..1): + light glass, - dark glass
 uniform vec3 uPanelTint;  // the glass's own colour (display)
 uniform float uSceneBlur; // (10 Dec 2026) the scene out of focus behind the weather's scrolled cards, 0..1
 uniform float uFade;      // 0 = not yet shown (the waiting sky and the page's colour) .. 1 = fully shown
@@ -94,7 +95,8 @@ void main() {
         float r = uPanel.y;
         vec2 q = vec2(min(vp.x, uView.x - vp.x), vp.y - uPanel.x);
         float d = (q.x < r && q.y < r) ? r - length(vec2(r) - q) : min(q.y, 1e4);
-        inPanel = saturate(d + 0.5);
+        // (16 December 2026) As much of it as the page has: it goes with the day's times as the weather opens.
+        inPanel = saturate(d + 0.5) * min(abs(uPanel.w), 1.0);
     }
 
     float ex = exposure();
@@ -143,7 +145,7 @@ void main() {
     if (inPanel > 0.0) {
         vec3 g = toneLinear(b * ex);
         vec3 tint = pow(uPanelTint, vec3(2.2));
-        if (uPanel.w > 0.5) {
+        if (uPanel.w > 0.0) {
             // Light glass: dark ink must read on it, so it never falls below a bright haze. The scene behind it is
             // lifted whole (its light and shade keep their relations), not only its dark parts.
             const float floorL = 0.60;

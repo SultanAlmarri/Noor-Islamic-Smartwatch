@@ -463,6 +463,23 @@ the view, over the land in that light; not the app's palette deepened for text (
 scene), on which Asr read as night. Dhuhr and Asr open on a daylight blue, Maghrib on the sunset, Isha and Fajr on
 the night, so the scene coming in is a sharpening, not another hour. It has no Moon and no stars: the scene brings its
 own where it shows them (a Moon drawn under it would stand elsewhere and move as the scene came in).
+Since the same day's second round it is the scene's own in three more ways (`RingSkyPlan.base`). The Sun is where the
+scene draws it (its direction as `RealSkyFrame` puts it in the view, the height it is drawn at under the horizon), so
+Fajr opens on the pre-dawn glow low on the side the Sun will rise, Isha on the last of the dusk on the other, and Asr
+with the light round the Sun's own place; turned square to the view, as at first, the glow was lost. The land is the
+scenery's own: its colour near the horizon and at the screen's foot, measured from the scene itself on the bench for
+each scenery at 23 heights of the Sun, clear and under a closed deck (`tools/sky3d/ringbase.js`, written into
+`RingBaseTables.kt` by `ringbase_kt.py`): the forest lake dark, the canyon's rock red, the snow pale. And the weather
+of the scene's day (the same director's choice the scene makes, `mediumSkyState`) closes it as the scene's clouds do:
+toward the closed deck's grey (by `overcast`) and the high veil's milky white (by the veil's weight), both measured on
+the bench the same way, so a grey day does not open blue and turn white as the scene comes in. The tables are read in
+linear light, smoothly in the Sun's height and the height in the sky (Catmull-Rom between the measured rows), so the
+base changes as smoothly as the sky does (`RingBaseTest`).
+On the ringing screen (16 December 2026) the medium graphics' painted land reaches the screen's foot: its picture
+ends 540 rows under its horizon, some 300 px above the foot of the ringing screen (its horizon at 65%), where it
+stopped in a hard straight line over an ochre bar. There the part under the horizon is drawn taller, down to the foot
+(`PaintedLandPainter.draw`'s `foot`); the horizon, the skyline and the Sun's place stay where they are. The home
+screen is unchanged.
 By day (not in the glow of sunrise and sunset) the veil decks over the window's top (`deckAt`, and the medium sky's
 port) thin with height as a sheet of cloud does (the path through it is shorter the higher it is seen): carried up
 unchanged from 22 or 30 degrees, they made the ringing screen's upper sky one milky white at Asr.
@@ -471,7 +488,11 @@ is before its tone map, its colour kept where a channel would pass white, and is
 only a little): lit on display values it clipped, and where its noise ran thick it stood as two nearly white pink
 blobs at the top corners of the small home screen (16 December 2026).
 
-**The glass.** Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
+**The glass.** (16 December 2026) As the weather opens, the page's glass goes with the day's times, where it stands,
+as they fade (`WxMotion.prayersGone`, by 30% of the way; `RealSkyFrame.panelShown`, the sign and size of `uPanel.w`),
+and comes back with them as it closes. It slid down the whole screen over the whole opening, so the light page stood
+behind the weather's cards, a pale beige band, for most of the way.
+Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
 its brightest part asks (never brighter than 0.24 where white text stands), so the land's forms and texture show
 through. Light glass (the light theme) is as in 0.10.
 

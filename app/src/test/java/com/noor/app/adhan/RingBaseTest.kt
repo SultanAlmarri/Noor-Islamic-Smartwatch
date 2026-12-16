@@ -12,7 +12,7 @@ import kotlin.math.abs
  * neighbouring heights of the Sun.
  */
 class RingBaseTest {
-    private fun Color.desc() = "(%.2f %.2f %.2f, L %.3f)".format(red, green, blue, luminance())
+    private fun Color.desc() = String.format(java.util.Locale.ROOT, "(%.2f %.2f %.2f, L %.3f)", red, green, blue, luminance())
 
     @Test fun eachPrayerOpensOnItsOwnHour() {
         // Dhuhr (the Sun high) and Asr (in Dubai's winter some 25 degrees): a daylight blue, light, the zenith bluer
@@ -53,6 +53,51 @@ class RingBaseTest {
                     val d = maxOf(abs(p.red - q.red), abs(p.green - q.green), abs(p.blue - q.blue))
                     assertTrue("Sun ${el - 0.25} to $el at $alt degrees: $d", d <= most)
                 }
+            }
+            last = b
+            el += 0.25
+        }
+    }
+
+    /**
+     * (16 December 2026, the coordinator's three "not perfect" points) The base is the scene's own in its light, its land
+     * and its weather.
+     */
+    @Test fun theBaseIsTheScenesOwnInLandGlowAndWeather() {
+        // Fajr in Dubai (the Sun 18 degrees down, drawn on the left of the view as the scene draws it): the pre-dawn glow
+        // low on that side, warmer than the same sky turned away from the Sun, and warmer than on the other side.
+        val fajr = RingBase.of(-18.1, RingBase.Sun(Math.toRadians(-13.6), Math.toRadians(-11.5)))
+        val away = RingBase.of(-18.1)
+        val left = fajr.skyAt(0.1, 2.0); val right = fajr.skyAt(0.9, 2.0)
+        assertTrue("Fajr: the glow low on the Sun's side ${left.desc()} against ${away.skyAt(0.1, 2.0).desc()}", left.red > away.skyAt(0.1, 2.0).red + 0.05f)
+        assertTrue("Fajr: warmer on the Sun's side ${left.desc()} than away from it ${right.desc()}", left.red > right.red + 0.03f)
+        assertTrue("Fajr: still night overhead ${fajr.skyAt(50.0).desc()}", fajr.skyAt(50.0).luminance() < 0.03f)
+        // The land is the scenery's own: the forest lake far darker than the sand, the red rock redder than it is blue.
+        val sand = RingBase.of(25.0, landId = "dunes"); val forest = RingBase.of(25.0, landId = "pnw"); val rock = RingBase.of(25.0, landId = "canyon")
+        assertTrue("Asr: the forest ${forest.land.desc()} darker than the sand ${sand.land.desc()}", forest.land.luminance() < sand.land.luminance() * 0.5f)
+        assertTrue("Asr: the red rock ${rock.land.desc()} red", rock.land.red > rock.land.blue * 1.3f && rock.land.red > rock.land.green)
+        // Under a closed deck at Asr: grey (not blue) and flat; under a high veil: whiter than the clear sky.
+        val clear = RingBase.of(25.0); val deck = RingBase.of(25.0, cover = RingBase.Cover(1f, 0f)); val veil = RingBase.of(25.0, cover = RingBase.Cover(0f, 1f))
+        val top = deck.skyAt(40.0); val low = deck.skyAt(8.0)
+        assertTrue("Asr under a deck: grey ${top.desc()}", top.blue - top.red < 0.12f)
+        assertTrue("Asr under a deck: flat (${low.desc()} against ${top.desc()})", abs(low.luminance() - top.luminance()) < 0.12f)
+        assertTrue("Asr under a veil: whiter ${veil.skyAt(30.0).desc()} than clear ${clear.skyAt(30.0).desc()}",
+            veil.skyAt(30.0).luminance() > clear.skyAt(30.0).luminance() + 0.15f && veil.skyAt(30.0).blue - veil.skyAt(30.0).red < clear.skyAt(30.0).blue - clear.skyAt(30.0).red)
+        // A covered sky changes with the Sun smoothly: by no more in a quarter of a degree than the scene's own deck does.
+        // (Measured on the bench: as the Sun comes up to the horizon the closed deck lights by some 0.28 a degree at 15
+        // degrees up, its steepest; the clear sky's limits below, 0.07 there, would hold it to a quarter of the scene's.)
+        var last: RingBase? = null
+        var el = -20.0
+        while (el <= 60.0) {
+            val b = RingBase.of(el, cover = RingBase.Cover(0.8f, 0.5f))
+            last?.let { a ->
+                for ((alt, most) in listOf(2.0 to 0.14f, 15.0 to 0.08f, 45.0 to 0.08f)) {
+                    val p = a.skyAt(alt); val q = b.skyAt(alt)
+                    val d = maxOf(abs(p.red - q.red), abs(p.green - q.green), abs(p.blue - q.blue))
+                    assertTrue("covered: Sun ${el - 0.25} to $el at $alt degrees: $d", d <= most)
+                }
+                val d = maxOf(abs(a.land.red - b.land.red), abs(a.land.green - b.land.green), abs(a.land.blue - b.land.blue))
+                assertTrue("covered: the land from Sun ${el - 0.25} to $el: $d", d <= 0.06f)
             }
             last = b
             el += 0.25

@@ -5,14 +5,19 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import com.noor.app.ui.today.Atmosphere
 import com.noor.app.ui.today.SunLift
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.max
-import kotlin.math.sin
+import kotlin.math.roundToInt
 
 /**
  * (16 December 2026, the coordinator: at Asr the screen opened on a dark dusk-blue sky with a pale band, which read as
@@ -24,77 +29,183 @@ import kotlin.math.sin
  * that light. So the scene coming in over it is a sharpening, never a change of the hour. No Moon and no stars: the scene
  * brings its own, where it shows them, and a Moon drawn here would stand somewhere else and move as the scene came in.
  *
- * [rows]: the sky's colour (ARGB) at the altitudes of [Atmosphere]'s table rows, averaged across the view; [land]: the
- * land's, as lit by this moment.
+ * (16 December 2026, the coordinator, after it: "not perfect" yet in three ways, each now the scene's own)
+ * - Its Sun stands where the scene draws it ([Sun]: across the view and over or under the horizon), not turned a
+ *   quarter away: the glow the sky model gives round a Sun under the horizon is there too, low on its side, as in the
+ *   scene. Fajr's pre-dawn glow, low on the side of the coming Sun, and Isha's last light on the other.
+ * - Its land is the user's scenery's own ([RingBaseTables.LAND]: what the scene itself shows of that land, near the
+ *   horizon and at the foot of the screen, by the Sun's height), not one sandy colour for every scenery.
+ * - Its sky has the day's weather of the moment ([Cover], the scene's own weather: SkyDirector): under a closed deck
+ *   the scene's grey (red at sunset) of [RingBaseTables.DECK], under a high veil its milky white of
+ *   [RingBaseTables.VEIL], as far as each covers the sky; so an overcast or a veiled day does not open blue and then
+ *   turn white as the scene comes in.
+ *
+ * [sky]: the sky's display colour (ARGB), [Atmosphere.NX] across the view and [Atmosphere.NY] rows at the altitudes of
+ * [Atmosphere]'s table (row 0 at the horizon); [land] and [foot]: the land near the horizon and at the screen's foot.
  */
 @Immutable
-internal class RingBase(private val rows: IntArray, val land: Color) {
-    /** The sky's colour at [altDeg] degrees over the horizon. */
+internal class RingBase(private val sky: IntArray, val land: Color, val foot: Color) {
+    /** The sky's colour at [altDeg] degrees over the horizon, across the whole view (averaged in light). */
     fun skyAt(altDeg: Double): Color {
+        val s = DoubleArray(3)
+        for (i in 0 until Atmosphere.NX) { val c = at(i, altDeg); for (k in 0..2) s[k] += Atmosphere.linear(c[k]) }
+        fun ch(k: Int) = Atmosphere.srgb(s[k] / Atmosphere.NX).toFloat().coerceIn(0f, 1f)
+        return Color(ch(0), ch(1), ch(2))
+    }
+
+    /** The sky's colour at [altDeg] degrees over the horizon, [u] of the way across the view (0 left .. 1 right). */
+    fun skyAt(u: Double, altDeg: Double): Color {
+        val x = u.coerceIn(0.0, 1.0) * (Atmosphere.NX - 1)
+        val i = x.toInt().coerceAtMost(Atmosphere.NX - 2); val t = x - i
+        val a = at(i, altDeg); val b = at(i + 1, altDeg)
+        return Color((a[0] + (b[0] - a[0]) * t).toFloat(), (a[1] + (b[1] - a[1]) * t).toFloat(), (a[2] + (b[2] - a[2]) * t).toFloat())
+    }
+
+    private fun at(i: Int, altDeg: Double): DoubleArray {
         val v = Atmosphere.rowOf(altDeg) * (Atmosphere.NY - 1)
         val j = v.toInt().coerceIn(0, Atmosphere.NY - 2)
-        val t = (v - j).toFloat().coerceIn(0f, 1f)
-        val a = Color(rows[j]); val b = Color(rows[j + 1])
-        return Color(a.red + (b.red - a.red) * t, a.green + (b.green - a.green) * t, a.blue + (b.blue - a.blue) * t)
+        val t = (v - j).coerceIn(0.0, 1.0)
+        val a = sky[j * Atmosphere.NX + i]; val b = sky[(j + 1) * Atmosphere.NX + i]
+        return DoubleArray(3) { k -> val sh = 16 - 8 * k; val p = ((a shr sh) and 0xFF) / 255.0; val q = ((b shr sh) and 0xFF) / 255.0; p + (q - p) * t }
     }
+
+    /** The sky laid out on a screen [w] wide with its horizon at [horizonY] (px), as a small picture; the last one kept. */
+    @Volatile private var laid: Pair<Long, ImageBitmap>? = null
+
+    internal fun picture(w: Float, horizonY: Float): ImageBitmap {
+        val key = (w.roundToInt().toLong() shl 32) or horizonY.roundToInt().toLong()
+        laid?.let { if (it.first == key) return it.second }
+        val focal = SunLift.FOCAL * w
+        val px = IntArray(Atmosphere.NX * ROWS)
+        for (r in 0 until ROWS) {
+            val alt = Math.toDegrees(atan(((1.0 - (r + 0.5) / ROWS) * horizonY / focal)))
+            for (i in 0 until Atmosphere.NX) {
+                val c = at(i, alt)
+                px[r * Atmosphere.NX + i] = (0xFF shl 24) or (ch(c[0]) shl 16) or (ch(c[1]) shl 8) or ch(c[2])
+            }
+        }
+        val img = android.graphics.Bitmap.createBitmap(px, Atmosphere.NX, ROWS, android.graphics.Bitmap.Config.ARGB_8888).asImageBitmap()
+        laid = key to img
+        return img
+    }
+
+    /**
+     * Where the scene draws its Sun: [azimuth] (radians) to the right of the middle of the view, [drawAltitude] (radians)
+     * over the horizon (where the glow round it is), as the real sky's frame stands it (RealSkyFrame.of: the ray through
+     * its disc, or its true height where that is higher under the horizon).
+     */
+    class Sun(val azimuth: Double, val drawAltitude: Double)
+
+    /**
+     * The day's weather over the scene at the moment (the scene's own SkyState): [overcast] how much of the sky a closed
+     * deck covers (0..1), [veil] how much of a high veil of ice is over it (its halo, 0..1).
+     */
+    class Cover(val overcast: Float, val veil: Float) { companion object { val CLEAR = Cover(0f, 0f) } }
 
     companion object {
         /** The scene's camera: the screen's width over this is its focal length (SunLift.FOCAL, the shaders' own). */
         private val FOCAL = SunLift.FOCAL.toDouble()
         /** The view across, in radians. */
         private val FOV = 2 * atan(0.5 / FOCAL)
-        /** The light the land gives back (linear): a sandy earth, between the sceneries' own. */
-        private val ALBEDO = doubleArrayOf(0.26, 0.21, 0.15)
+        /** The rows of the laid-out sky (smooth: it is stretched with filtering). */
+        private const val ROWS = 48
 
         /**
-         * The base for the Sun at [elevationDeg] (true elevation). The view faces the Sun when it is low (as the scene's
-         * does, RingSkyPlan.facing: within 12 degrees of the horizon), and is turned from it otherwise (turning smoothly
-         * between, so that no height of the Sun changes the sky at a stroke).
+         * Without the scene's own view (the screen's base before its scene is laid out): the Sun faced when it is low
+         * (as the scene does, RingSkyPlan.facing: within 12 degrees of the horizon) and turned a quarter from it otherwise,
+         * turning smoothly between, so that no height of the Sun changes the sky at a stroke.
          */
-        fun of(elevationDeg: Double): RingBase {
-            val lut = IntArray(Atmosphere.NX * Atmosphere.NY)
+        fun turned(elevationDeg: Double): Sun {
             val turn = ((abs(elevationDeg) - 8.0) / 8.0).coerceIn(0.0, 1.0)
-            val az = PI / 2 * turn * turn * (3 - 2 * turn)
-            val light = Atmosphere.frame(elevationDeg, az, Math.toRadians(max(elevationDeg, -2.0)), FOV, 90.0, lut)
-            val rows = IntArray(Atmosphere.NY) { j ->
-                // (Averaged in light, not in display values.)
-                val sum = DoubleArray(3)
-                for (i in 0 until Atmosphere.NX) {
-                    val c = lut[j * Atmosphere.NX + i]
-                    sum[0] += Atmosphere.linear(((c shr 16) and 0xFF) / 255.0)
-                    sum[1] += Atmosphere.linear(((c shr 8) and 0xFF) / 255.0)
-                    sum[2] += Atmosphere.linear((c and 0xFF) / 255.0)
-                }
-                fun ch(k: Int) = (Atmosphere.srgb(sum[k] / Atmosphere.NX).coerceIn(0.0, 1.0) * 255 + 0.5).toInt()
-                (0xFF shl 24) or (ch(0) shl 16) or (ch(1) shl 8) or ch(2)
-            }
-            // The land: lit by the Sun (by its height) and by the sky over the horizon, as the drawn land is.
-            val s = max(sin(Math.toRadians(elevationDeg)), 0.0)
-            val c = DoubleArray(3) { ALBEDO[it] * (light.sunGround[it] * s + light.ambLow[it]) }
-            val out = DoubleArray(3)
-            Atmosphere.tone(c, out)
-            return RingBase(rows, Color(out[0].toFloat().coerceIn(0f, 1f), out[1].toFloat().coerceIn(0f, 1f), out[2].toFloat().coerceIn(0f, 1f)))
+            return Sun(PI / 2 * turn * turn * (3 - 2 * turn), Math.toRadians(max(elevationDeg, -2.0)))
         }
 
-        /** How many even steps the sky is drawn in, top of the screen to the horizon. */
-        const val STEPS = 24
+        /**
+         * The base for the Sun at [elevationDeg] (true elevation), standing in the scene at [sun], over the land
+         * [landId] (assets/sky2/land/<id>: com.noor.app.sky.Biome.id), under the weather [cover].
+         */
+        fun of(elevationDeg: Double, sun: Sun = turned(elevationDeg), landId: String = "dunes", cover: Cover = Cover.CLEAR): RingBase {
+            val lut = IntArray(Atmosphere.NX * Atmosphere.NY)
+            Atmosphere.frame(elevationDeg, sun.azimuth, sun.drawAltitude, FOV, 90.0, lut)
+            val deck = cover.overcast.toDouble().coerceIn(0.0, 1.0)
+            val veil = cover.veil.toDouble().coerceIn(0.0, 1.0) * (1 - deck)
+            if (deck > 0.001 || veil > 0.001) {
+                val e = cell(elevationDeg)
+                for (j in 0 until Atmosphere.NY) {
+                    val alt = (j / (Atmosphere.NY - 1.0)).let { Math.pow(it, Atmosphere.LUT_POW) } * 90
+                    val d = table(RingBaseTables.DECK, e, alt); val v = table(RingBaseTables.VEIL, e, alt)
+                    for (i in 0 until Atmosphere.NX) {
+                        val o = j * Atmosphere.NX + i
+                        val c = lut[o]
+                        val m = DoubleArray(3) { k ->
+                            val clear = Atmosphere.linear(((c shr (16 - 8 * k)) and 0xFF) / 255.0)
+                            val veiled = clear + (v[k] - clear) * veil
+                            veiled + (d[k] - veiled) * deck
+                        }
+                        lut[o] = (0xFF shl 24) or (ch(Atmosphere.srgb(m[0])) shl 16) or (ch(Atmosphere.srgb(m[1])) shl 8) or ch(Atmosphere.srgb(m[2]))
+                    }
+                }
+            }
+            // The land: the scene's own, near the horizon and at the foot, clear and under the deck.
+            val t = RingBaseTables.LAND[landId] ?: RingBaseTables.LAND.getValue("dunes")
+            val e = cell(elevationDeg)
+            fun land(clear: IntArray, under: IntArray): Color {
+                val a = series(clear, e); val b = series(under, e)
+                val m = DoubleArray(3) { k -> a[k] + (b[k] - a[k]) * deck }
+                return Color(Atmosphere.srgb(m[0]).toFloat().coerceIn(0f, 1f), Atmosphere.srgb(m[1]).toFloat().coerceIn(0f, 1f), Atmosphere.srgb(m[2]).toFloat().coerceIn(0f, 1f))
+            }
+            return RingBase(lut, land(t[0], t[2]), land(t[1], t[3]))
+        }
+
+        /** Where [el] stands among [RingBaseTables.ELS]: the cell below it and how far up it, 0..1. */
+        private fun cell(el: Double): Pair<Int, Double> {
+            val els = RingBaseTables.ELS
+            if (el <= els[0]) return 0 to 0.0
+            for (i in 1 until els.size) if (el <= els[i]) return (i - 1) to (el - els[i - 1]) / (els[i] - els[i - 1])
+            return (els.size - 2) to 1.0
+        }
+
+        /** A colour of a series by the Sun's height (linear light), between its two neighbours. */
+        private fun series(s: IntArray, e: Pair<Int, Double>): DoubleArray {
+            val a = s[e.first]; val b = s[e.first + 1]
+            return DoubleArray(3) { k ->
+                val sh = 16 - 8 * k
+                val p = Atmosphere.linear(((a shr sh) and 0xFF) / 255.0); val q = Atmosphere.linear(((b shr sh) and 0xFF) / 255.0)
+                p + (q - p) * e.second
+            }
+        }
+
+        /**
+         * A sky table's colour (linear) at the Sun's height [e] and the altitude [alt] (degrees): along the altitudes a
+         * smooth curve through the measured heights (Catmull-Rom), not straight lines, whose bends showed as bands.
+         */
+        private fun table(rows: Array<IntArray>, e: Pair<Int, Double>, alt: Double): DoubleArray {
+            val alts = RingBaseTables.ALTS
+            var j = 0
+            while (j < alts.size - 2 && alt > alts[j + 1]) j++
+            val u = ((alt - alts[j]) / (alts[j + 1] - alts[j])).coerceIn(0.0, 1.0)
+            fun at(n: Int) = series(IntArray(rows.size) { rows[it][n.coerceIn(0, alts.size - 1)] }, e)
+            val p0 = at(j - 1); val p1 = at(j); val p2 = at(j + 1); val p3 = at(j + 2)
+            val u2 = u * u; val u3 = u2 * u
+            return DoubleArray(3) { k ->
+                val v = 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u2 + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * u3)
+                // (Never outside its two neighbours: the curve must not invent a band of its own.)
+                v.coerceIn(minOf(p1[k], p2[k]), maxOf(p1[k], p2[k]))
+            }
+        }
+
+        private fun ch(x: Double): Int = (x.coerceIn(0.0, 1.0) * 255 + 0.5).toInt()
     }
 }
 
 /** The base over the whole screen, its horizon at [horizonY] (the scene's), seen as the scene sees it. */
 internal fun DrawScope.drawRingBase(base: RingBase, horizonY: Float) {
     val w = size.width; val h = size.height
-    if (horizonY > 0f) {
-        val focal = SunLift.FOCAL * w
-        val stops = Array(RingBase.STEPS + 1) { i ->
-            val f = i / RingBase.STEPS.toFloat()
-            val alt = Math.toDegrees(atan(((1f - f) * horizonY / focal).toDouble()))
-            f to base.skyAt(alt)
-        }
-        drawRect(Brush.verticalGradient(*stops, startY = 0f, endY = horizonY), size = Size(w, horizonY))
+    if (horizonY > 0f && w > 0f) {
+        val img = base.picture(w, horizonY)
+        drawImage(img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset.Zero, IntSize(w.roundToInt(), horizonY.roundToInt()), filterQuality = FilterQuality.Low)
     }
     if (horizonY < h) {
-        val foot = Color(base.land.red * 0.55f, base.land.green * 0.55f, base.land.blue * 0.55f)
-        drawRect(Brush.verticalGradient(0f to base.land, 1f to foot, startY = horizonY, endY = h), topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY))
+        drawRect(Brush.verticalGradient(0f to base.land, 1f to base.foot, startY = horizonY, endY = h), topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY))
     }
 }

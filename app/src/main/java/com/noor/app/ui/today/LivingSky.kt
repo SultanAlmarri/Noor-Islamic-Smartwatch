@@ -489,6 +489,8 @@ internal fun LivingSky(
     cloudPrefer: ((Int, String) -> String)? = null,
     /** (15 December 2026) The ringing screen: called once, on the main thread, when the medium or low sky is drawn whole. */
     onWhole: (() -> Unit)? = null,
+    /** (16 December 2026) The ringing screen: the medium graphics' painted land reaches the screen's foot (PaintedLandPainter.draw). */
+    landToFoot: Boolean = false,
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -765,14 +767,17 @@ internal fun LivingSky(
             if (kotlin.math.abs(blur - blurSeen[0]) > 0.0005f) { blurSeen[0] = blur; blurSeen[1] = nowMs }
             if (panelMoved(panelSeen[0], open)) { panelSeen[0] = open; panelSeen[1] = nowMs }
             val blurring = nowMs - blurSeen[1] < 300f || nowMs - panelSeen[1] < 300f
+            // (16 December 2026) The page's glass goes with the day's times, as they fade (WxMotion.prayersGone), where
+            // it stands: it slid down the screen over the whole opening, a pale band behind the weather's cards.
+            val shown = 1f - WxMotion.prayersGone(open)
             if (v == null || l == null || real.w <= 0f) null else {
                 val o = opening()
                 com.noor.app.sky.RealSkyFrame.of(
                     scene, v, l, real.biome, wx, year, display, scene.instantAt(display), real.w, real.h,
-                    textBottom = v.cloudTopY - 8 * densityValue, panelTop = real.weatherOpen().let { w -> real.panelTop + (real.h + real.radius * 4f - real.panelTop) * w * w * (3f - 2f * w) }, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
+                    textBottom = v.cloudTopY - 8 * densityValue, panelTop = if (shown > 0f) real.panelTop else real.h + real.radius * 4f, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
                     fade = smoothstep(0f, 0.38f, o), busy = scrubbing || o < 1f || blurring, still = !ambient, lapse = OpeningSky.cloudLapse(o), trueStars = real.trueStars,
                     fogShown = if (tester.on) tester.fog else null, words = layout.words * v.h,
-                ).also { it.sceneBlur = blur }
+                ).also { it.sceneBlur = blur; it.panelShown = shown }
             }
         }
         androidx.compose.runtime.SideEffect { real.bridge.frame.value = frame }
@@ -918,7 +923,7 @@ internal fun LivingSky(
 
         // 4 · The land: far ridges pale with distance, near ones darker, the nearest one the page itself.
         if (real != null || simple) Unit
-        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue })
+        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue }, toFoot = landToFoot)
         else if (shaders != null && Build.VERSION.SDK_INT >= 33) GpuLandLayer(shaders as SkyShaders, gpuInputs, landLift, quality) { landSeconds.floatValue + OpeningSky.cloudLapse(opening()) }
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = landLift() }.drawWithCache {
             val w = size.width; val h = size.height
