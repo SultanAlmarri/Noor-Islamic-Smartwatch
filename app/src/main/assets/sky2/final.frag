@@ -6,7 +6,8 @@ uniform sampler2D tScene;
 // keep up: RealSkyEngine.busyScale); zw: half a texel of tScene, to keep its edge from bleeding in.
 uniform vec4 uSceneScale;
 uniform sampler2D tBlur;
-uniform vec4 uText;       // bottom of the text written on the sky (px from the top); 0 = none
+uniform vec4 uText;       // x: bottom of the text written on the sky (px from the top); y: the middle of words written
+                          // lower on it (the ringing screen's Adhan, px), z: their half height (px); 0 = none
 uniform vec4 uPanel;      // top of the glass (px from the top; beyond the view = none), corner radius (px), tint 0..1, 1 = light glass
 uniform vec3 uPanelTint;  // the glass's own colour (display)
 uniform float uSceneBlur; // (10 Dec 2026) the scene out of focus behind the weather's scrolled cards, 0..1
@@ -36,6 +37,17 @@ float exposure() {
     return mix(1.0, 0.70, smoothstep(6.0, 28.0, uSunEl)) * mix(1.0, 0.74, hourOfColour());
 }
 
+// (16 December 2026) The ringing screen's Adhan words, in the middle of the sky, where at Asr the Sun and the brightest
+// cloud stand behind them: how much of the same filter they ask for at a point (0..1). Light (0.85): the words carry their
+// own two-layer shade (RingAdhanWords); at 0.60 and 0.68 it showed on a white veil as a grey band. Wider than the words (the whole
+// width) and falling away over more than their own height again above and below, so that it reads as the light of the
+// sky and never as an oval.
+float wordsShade(vec2 vp) {
+    if (uText.y <= 0.0) return 0.0;
+    vec2 q = (vp - vec2(0.5 * uView.x, uText.y)) / vec2(1.10 * uView.x, max(uText.z, 0.04 * uView.y) + 0.10 * uView.y);
+    return smoothstep(1.70, 0.25, length(q));
+}
+
 // How bright the sky may be at a height of the view where text is written on it. The letters carry a soft dark
 // shadow of their own (TodayScreen, SkyText), so the sky behind them need not be as dark as bare white text would
 // ask: at most 0.26 behind the small text (3.4:1 before the shadow), 0.40 behind the large countdown. Below the
@@ -44,10 +56,12 @@ float exposure() {
 // whole upper sky turned every bright cloud in it grey, on the very part of the screen where the clouds are: the
 // owner found the clouds bland.)
 float textLimit(vec2 vp) {
-    float cap = uText.x;
-    if (cap <= 0.0) return 1.0;
-    vec2 q = (vp - vec2(0.5 * uView.x, cap - 0.085 * uView.y)) / vec2(0.44 * uView.x, 0.125 * uView.y);
-    return mix(1.0, 0.58, smoothstep(1.70, 0.25, length(q)));
+    float lim = 1.0, cap = uText.x;
+    if (cap > 0.0) {
+        vec2 q = (vp - vec2(0.5 * uView.x, cap - 0.085 * uView.y)) / vec2(0.44 * uView.x, 0.125 * uView.y);
+        lim = mix(1.0, 0.58, smoothstep(1.70, 0.25, length(q)));
+    }
+    return min(lim, mix(1.0, 0.85, wordsShade(vp)));
 }
 
 void main() {
@@ -97,7 +111,9 @@ void main() {
     float keep = 0.0;
     if (lim < 1.0 && uSunEl > -2.0) {
         vec3 sp = viewPoint(uSunDir);
-        vec2 ds = (vp - sp.xy) / (0.13 * uView.x);
+        // (Behind the ringing screen's words, where it stands at Asr, its disc and the glare close round it only: kept
+        // whole there, its glare was a white patch under the words.)
+        vec2 ds = (vp - sp.xy) / (mix(0.13, 0.05, wordsShade(sp.xy)) * uView.x);
         keep = exp(-dot(ds, ds)) * step(0.0, sp.z) * smoothstep(-2.0, 1.0, uSunEl);
     }
     if (lim < 1.0 && uMoonLit.w > 0.0 && uNight > 0.05) {

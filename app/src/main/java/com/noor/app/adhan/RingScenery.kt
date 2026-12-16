@@ -1,7 +1,6 @@
 package com.noor.app.adhan
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,9 +29,9 @@ import com.noor.app.sky.RealSkySetup
 import com.noor.app.sky.RingClouds
 import com.noor.app.sky.SkyLevel
 import com.noor.app.sky.SkyLevels
-import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.today.LivingSky
 import com.noor.app.ui.today.SceneLayout
+import com.noor.app.ui.today.SkyGeometry
 import com.noor.app.ui.today.SkyScene
 import com.noor.app.ui.today.SunPaths
 import com.noor.app.ui.today.terrainFor
@@ -50,6 +49,13 @@ import kotlin.math.abs
  * What the ringing screen's scene is drawn from: the user's place, scenery and graphics, as the home screen has them.
  * [landSeed]: the home screen's own seed for the place (`TodayScreen`), so that the day's weather is the same.
  */
+/**
+ * (16 December 2026) Where the Adhan's words stand over the scene: their middle, px from the top of the screen; 0 until
+ * they are first laid out (none on an alarm). RingScreen gives it, and the sky eases its light behind them
+ * (SceneLayout.words): at Asr the Sun and the brightest cloud stand right there.
+ */
+internal val LocalRingWords = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.FloatState?> { null }
+
 internal data class RingPlace(
     val point: GeoPoint, val zone: ZoneId, val scenery: Scenery, val graphics: SkyGraphics, val hijriAdjust: Int, val landSeed: Long,
     val seasons: Boolean = false, val trueStars: Boolean = false,
@@ -81,7 +87,6 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                          /** (15 December 2026) The screen is still out of sight ([AdhanAlertActivity.reveal]): the scene, once whole, is simply there. */
                          hidden: () -> Boolean = { false }) {
     val context = LocalContext.current
-    val motion = LocalAmbientMotion.current
     @Suppress("UNUSED_VARIABLE") val autoNow = SkyLevels.autoLevel.value   // (read: a step down recomposes, as on the home screen)
     val level = SkyLevels.resolve(context, place.graphics)
     val real = level == SkyLevel.HIGH && RealSky.usable(context, place.graphics) && RealSky.unusable.intValue == 0
@@ -111,6 +116,7 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
         val h = horizon.coerceIn(0.45f, 0.9f)
         SceneLayout(cloudTop = 0.10f, arcTop = RingSkyPlan.arcTop(wordsFoot, h), horizon = h, ground = (horizon + 0.22f).coerceAtMost(0.98f))
     }
+    val wordsAt = LocalRingWords.current?.floatValue ?: 0f
     val bridge = remember { RealSkyBridge() }
     val density = LocalDensity.current
     // (The scene comes in over the screen's own sky once it is there: at once for the drawn skies, which are ready on
@@ -129,6 +135,18 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
     Box(modifier.clearAndSetSemantics { }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+            // (16 December 2026, the coordinator: at Asr the Sun's disc stood right behind the Adhan's words) The arch is
+            // chosen once, when the words are first laid out (before the scene is shown), so that the Sun of that moment
+            // stands clear of them ([RingSkyPlan.clearOfWords]); it is then kept while the screen is up.
+            val laid = remember(layout, wordsAt, h, w) {
+                if (wordsAt <= 0f || h <= 0f) layout
+                else {
+                    val top = RingSkyPlan.clearOfWords(layout.arcTop, layout.horizon, wordsAt / h, wordsFoot) { t ->
+                        SkyGeometry(scene, w, h * layout.horizon, h * t, h * layout.ground).y(0.0, display) / h
+                    }
+                    layout.copy(words = wordsAt / h, arcTop = top)
+                }
+            }
             val radius = with(density) { 28.dp.toPx() }
             val setup = if (real) remember(bridge, place.scenery, place.seasons, place.trueStars, w, h) {
                 // (No glass under this sky: its foot is the screen's.)
@@ -139,22 +157,39 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // and the drawn skies' once their light, every set of cloud of the moment and the painted land are in
             // (LivingSky's onWhole). Until then the screen is out of sight; it then shows the scene whole, at once. (Only
             // when the screen had to be shown before that, the scene comes in over the screen's own sky, as until 0.37.)
+            var whole by remember { mutableStateOf(false) }
             var ready by remember { mutableStateOf(false) }
+            // (Debug builds only, RING_SKY --ei late N: the scene is whole N ms later, as on a slow phone.)
+            val late = remember { RingDebug.lateSkyMs }
+            LaunchedEffect(whole) { if (whole) { if (late > 0) delay(late); ready = true } }
             LaunchedEffect(ready) {
                 if (!ready) return@LaunchedEffect
-                if (hidden() || !motion) {
+                if (hidden()) {
                     reveal.snapTo(1f)
                     // (The screen is shown only once a picture with the scene in it has been drawn.)
                     withFrameNanos { }; withFrameNanos { }
+                    show()
+                    return@LaunchedEffect
                 }
+                // (16 December 2026, the coordinator: on a busy phone the screen was shown, HOLD_MS over, on its own sky,
+                // and the scene came in 2.5 s later at a stroke) Shown before the scene was whole, the scene fades in over
+                // the screen's own sky in about [REVEAL_MS], the words and buttons standing as they are: by the frame
+                // clock, but never more than [REVEAL_STEP] a frame, so that a slow phone's long frames (the very case:
+                // its renderer busy with the scene's first pictures) still give a fade, longer, never a cut. Also with
+                // the phone's animations off: a fade is not motion, and the cut is what the owner refused.
                 show()
-                reveal.animateTo(1f, tween(if (motion) 900 else 0))
+                var last = withFrameNanos { it }
+                while (reveal.value < 1f) {
+                    val now = withFrameNanos { it }
+                    reveal.snapTo((reveal.value + minOf((now - last) / 1e6f / REVEAL_MS, REVEAL_STEP)).coerceAtMost(1f))
+                    last = now
+                }
             }
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value }) {
-                if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { ready = true }) { bridge.frame.value?.invoke() }
-                LivingSky(scene, layout, display = display, scrubbing = false, page = PAGE, description = "",
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value.let { it * it * (3f - 2f * it) } }) {
+                if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { whole = true }) { bridge.frame.value?.invoke() }
+                LivingSky(scene, laid, display = display, scrubbing = false, page = PAGE, description = "",
                     modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,
-                    onWhole = if (setup == null) ({ ready = true }) else null)
+                    onWhole = if (setup == null) ({ whole = true }) else null)
             }
         }
     }
@@ -203,10 +238,50 @@ internal object RingSkyPlan {
     const val ARC_TOP = 0.16f
     const val SUN_UNDER_WORDS = 0.07f
     const val ARCH_LEAST = 0.22f
+
+    /**
+     * (16 December 2026) The arch's top for a screen whose Adhan words stand at [words] (their middle, a part of the
+     * screen's height), so that the Sun of the moment stands clear of them: [top] itself when it does already (most of the
+     * day; always at night, at sunrise and at sunset); otherwise the top that puts it just above them (in the open sky
+     * between them and the prayer's name and time, which end at [nameFoot]), or where that cannot be, just under them
+     * (where the reply's pane comes and goes), within [HIGHEST_TOP] (the ringing screen draws no path: only where the Sun
+     * stands counts) and the arch's least height over [horizon]; where neither can be, as far from them as those bounds
+     * allow. [sunAt]: where the Sun stands (a part of the height) on the arch with a given top.
+     */
+    fun clearOfWords(top: Float, horizon: Float, words: Float, nameFoot: Float, sunAt: (Float) -> Float): Float {
+        val y0 = sunAt(top)
+        val lo = words - CLEAR_ABOVE; val hi = words + CLEAR_BELOW
+        if (y0.isNaN() || y0 <= lo || y0 >= hi) return top
+        // (On the arch the Sun's height is a straight line in its top: base - (base - top) * sin(pi u).)
+        val probe = if (top + 0.05f <= horizon - ARCH_LEAST) top + 0.05f else top - 0.05f
+        val s = (sunAt(probe) - y0) / (probe - top)
+        if (!(s > 0.05f)) return top
+        val base = (y0 - s * top) / (1 - s)
+        val least = horizon - ARCH_LEAST
+        // (Where the arch cannot reach that far, within its bounds, it goes as far as it can, the way that leaves the Sun
+        // furthest from the words.)
+        val tops = listOf(lo - 0.005f, hi + 0.005f).filter { it > nameFoot + 0.03f && it < horizon }
+            .map { y -> (base - (base - y) / s).coerceIn(HIGHEST_TOP, least) }
+        val clear = tops.firstOrNull { t -> sunAt(t).let { !it.isNaN() && (it <= lo || it >= hi) } }
+        if (clear != null) return clear
+        val far = tops.maxByOrNull { t -> sunAt(t).let { if (it.isNaN()) -1f else abs(it - words) } } ?: return top
+        return if (abs(sunAt(far) - words) > abs(y0 - words)) far else top
+    }
+
+    /** The Sun's disc, with the brightest of its glare, kept this far above the middle of the Adhan's words, and below it. */
+    const val CLEAR_ABOVE = 0.085f
+    const val CLEAR_BELOW = 0.095f
+    /** The highest the arch's top goes to keep the Sun clear of the words. */
+    const val HIGHEST_TOP = 0.06f
     private const val HORIZON = -0.8333
     /** The Sun this near the horizon (degrees, over or under it): the screen faces it. */
     const val FACE_SUN = 12.0
 }
+
+/** (16 December 2026) How long the scene takes to come in over the screen's own sky when the screen was shown first. */
+private const val REVEAL_MS = 1000f
+/** The most it comes in by in one frame: at least 12 frames, however slow they are. */
+private const val REVEAL_STEP = 1f / 12f
 
 /** The page the scene comes in from: the night's own blue. */
 private val PAGE = Color(0xFF0B1426)

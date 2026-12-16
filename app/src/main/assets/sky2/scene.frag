@@ -294,6 +294,12 @@ vec4 deckAt(sampler2D t, float level, float az, float el, vec2 vp) {
         float n = deckNoise(q, dq, level > 0.5 ? DECK_MID : DECK_HIGH, vec2(0.53, 0.19) * level);
         // (Patchy, as such veils are, about as much as under the top: thicker and brighter where it is thick.)
         a = clamp(cov * (n - 0.2) * 3.3, 0.0, 1.0);
+        // (16 December 2026) By day a sheet of cloud is crossed by a shorter path the higher it is seen: its coverage
+        // was read at 22 or 30 degrees, and carried up unchanged it made the whole upper sky of the ringing screen one
+        // milky white at Asr. Thinner overhead, as such a veil is in every photograph, with the blue coming through.
+        // (Not in the glow of sunrise and sunset, below: there the veil overhead is the colour of the whole sky.)
+        float dayD = smoothstep(4.0, 14.0, uSunEl);
+        a = mix(a, 1.0 - pow(1.0 - min(a, 0.999), sin((level < 0.5 ? 22.0 : 30.0) * DEG) / max(sin(el * DEG), 0.1)), dayD);
         c = lit * (0.80 + 0.55 * n);
         // (0.37, the coordinator on the afternoon sheet: the white round the Sun covered the whole upper right.) The
         // light is read under the top, where by day a veil near the Sun is lit through and white; carried up as it was,

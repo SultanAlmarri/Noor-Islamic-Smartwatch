@@ -441,6 +441,35 @@ Sun's true elevation through the atmosphere model.
 
 **Text on the sky.** Behind the header text the sky is darkened like a photographer's graduated filter, as in 0.10
 (limits 0.34 and 0.50); neither the Sun nor the Moon is dimmed.
+(16 December 2026) The ringing screen's Adhan words stand in the middle of its sky, where at Asr the Sun and the
+brightest cloud are (`SceneLayout.words`, given by RingScreen through `LocalRingWords`). The same filter eases the sky
+behind them (`final.frag` `wordsShade`, limit 0.85; the medium sky's clouds `SetClouds.WORDS_CAP` 0.85, eased once
+the set and its deck are whole): across the whole width and fading over more than the words' own height above and
+below, so it reads as the light of the sky rather than an oval. The Sun's disc is kept, its glare only close round it.
+The words themselves carry most of it, as Apple Weather's do on a bright sky: a dark copy of them under a wide, very
+soft shadow, and over it the words with a close one (`RingAdhanWords`), about 3:1 against the sky right round the
+letters on the brightest skies of the bench; RingScreen's own shade round them is lighter (0.18 at its middle).
+Nor does the Sun stand behind them: the ringing screen draws no path, so when the screen opens with the Sun of the
+moment behind the words, the arch's top is chosen once so that it stands just above them, in the open sky under the
+prayer's name, or where the arch cannot rise that far, under them (`RingSkyPlan.clearOfWords`).
+(16 December 2026) The ringing screen waits for its scene up to `HOLD_MS` (5 s) out of sight; on a busy phone it is
+shown first, on its own sky of the moment, and the scene comes in over it when whole (`RingScenery`): a fade of about
+1 s by the frame clock, never more than 1/12 a frame. Until then it was a 900 ms animation, which on an emulator whose
+renderer was busy with the scene's first pictures (animations on, scale 1) went by in one frame: a cut. The words and
+the buttons stand as they are throughout.
+The sky it is shown on first, under the scene, is the scene's own sky of that moment (`RingBase`, 16 December
+2026): the drawn skies' model (`Atmosphere`) for the Sun's height, seen through the scene's camera and averaged across
+the view, over the land in that light; not the app's palette deepened for text (`RingSky`, for the screen without a
+scene), on which Asr read as night. Dhuhr and Asr open on a daylight blue, Maghrib on the sunset, Isha and Fajr on
+the night, so the scene coming in is a sharpening, not another hour. It has no Moon and no stars: the scene brings its
+own where it shows them (a Moon drawn under it would stand elsewhere and move as the scene came in).
+By day (not in the glow of sunrise and sunset) the veil decks over the window's top (`deckAt`, and the medium sky's
+port) thin with height as a sheet of cloud does (the path through it is shorter the higher it is seen): carried up
+unchanged from 22 or 30 degrees, they made the ringing screen's upper sky one milky white at Asr.
+In the glow of sunrise and sunset the medium sky's deck (`SetClouds.deck`) is lit in linear light, as the real sky's
+is before its tone map, its colour kept where a channel would pass white, and is an even sheet (its thickness varies
+only a little): lit on display values it clipped, and where its noise ran thick it stood as two nearly white pink
+blobs at the top corners of the small home screen (16 December 2026).
 
 **The glass.** Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
 its brightest part asks (never brighter than 0.24 where white text stands), so the land's forms and texture show

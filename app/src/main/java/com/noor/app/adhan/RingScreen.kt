@@ -269,6 +269,8 @@ internal object RingDebug {
     @Volatile var bare = false
     /** (0.37, debug builds' RING_SKY --ei seed N) Added to the scene's seed: another day's weather over the same place. */
     @Volatile var seedOffset = 0L
+    /** (16 December 2026, debug builds' RING_SKY --ei late N) The scene is whole N ms later than it is, as on a slow phone. */
+    @Volatile var lateSkyMs = 0L
 }
 
 /**
@@ -437,13 +439,15 @@ internal fun RingScreen(
             // (0.37, the owner approved the preview) The user's own scene of the moment, the whole screen (RingScenery).
             // Under it, on the very first frame, the screen's own sky of the moment, so it opens at once onto the hour's
             // colours, never onto the dark: the scene comes in over it as soon as it is on the screen, and if it never
-            // is, this stays.
+            // is, this stays. (16 December 2026) The scene's own sky of the moment ([RingBase]: Asr opened on the
+            // palette's deep dusk blue, which read as night), so the scene coming in is a sharpening, not another hour.
             Spacer(Modifier.fillMaxSize().drawWithCache {
-                val lit = sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) }
+                val base = sky.base
+                val lit = if (base == null) sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) } else null
                 val l = size.height * horizon.floatValue
-                onDrawBehind { drawRingSky(sky, l, lit, stars = true) }
+                onDrawBehind { if (base != null) drawRingBase(base, l) else drawRingSky(sky, l, lit, stars = true) }
             })
-            SceneryHost(scenery, horizon, wordsFoot)
+            SceneryHost(scenery, horizon, wordsFoot, liveMid)
             // (T.html, the approved preview) A soft shade where the words and the buttons are, so they read over the brightest
             // sky and the busiest land: at the top, round the Adhan's words while they show, and over the foot.
             if (!RingDebug.bare) Spacer(Modifier.fillMaxSize().drawWithCache {
@@ -452,9 +456,10 @@ internal fun RingScreen(
                 val foot = Brush.verticalGradient(0f to SCRIM_FOOT.copy(alpha = 0f), 0.4f to SCRIM_FOOT.copy(alpha = 0.55f), 1f to SCRIM_FOOT.copy(alpha = 0.82f),
                     startY = h * 0.708f, endY = h)
                 // (15 December 2026, the owner: a dark blotch in the middle of the sky) Lighter, and falling away so slowly it
-                // has no edge to see: the words keep their own shadow.
+                // has no edge to see: the words keep their own shadow. (16 December 2026: on a white veil it still showed as a
+                // grey oval; lighter again, the words' own two-layer shade doing most of it, RingAdhanWords.)
                 val rx = w * 0.72f; val ry = h * 0.24f
-                val words = Brush.radialGradient(0f to SCRIM_WORDS.copy(alpha = 0.30f), 0.35f to SCRIM_WORDS.copy(alpha = 0.24f), 0.7f to SCRIM_WORDS.copy(alpha = 0.08f), 1f to SCRIM_WORDS.copy(alpha = 0f),
+                val words = Brush.radialGradient(0f to SCRIM_WORDS.copy(alpha = 0.18f), 0.35f to SCRIM_WORDS.copy(alpha = 0.144f), 0.7f to SCRIM_WORDS.copy(alpha = 0.048f), 1f to SCRIM_WORDS.copy(alpha = 0f),
                     center = Offset(w / 2f, 0f), radius = rx)
                 onDrawBehind {
                     drawRect(top, size = Size(w, h * 0.233f))
@@ -1093,8 +1098,9 @@ private fun Modifier.earlyPress(e: EarlyPress, armed: () -> Boolean): Modifier =
 /** (0.37) The user's scene, composed again only when where its land's edge stands moves. */
 @Composable
 private fun SceneryHost(scenery: @Composable (Float, Float, () -> Unit) -> Unit, horizon: androidx.compose.runtime.MutableFloatState,
-                        wordsFoot: androidx.compose.runtime.MutableFloatState) {
-    scenery(horizon.floatValue, wordsFoot.floatValue) { }
+                        wordsFoot: androidx.compose.runtime.MutableFloatState, words: androidx.compose.runtime.MutableFloatState) {
+    // (16 December 2026) Where the Adhan's words stand, so the sky eases its light behind them (RingScenery, LocalRingWords).
+    androidx.compose.runtime.CompositionLocalProvider(LocalRingWords provides words) { scenery(horizon.floatValue, wordsFoot.floatValue) { } }
 }
 
 /**
