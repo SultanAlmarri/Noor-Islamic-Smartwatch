@@ -123,6 +123,26 @@ float swell(float x, float row) {
     return h * (0.45 + 0.55 * vnoise1(xd / (p * 2.7) + row * 2.3 + 11.0));
 }
 
+// (16 December 2026, the coordinator: the far rows read as continuous bands across the whole width) One row of far
+// dunes as a chain of distinct humps that begin and end, overlapping here and there, with gaps where the row behind
+// shows through: 0 in a gap, up to 1 at a crest; each a gentle windward rise and a steeper lee.
+float humpOf(float v, float key) {
+    float c = floor(v); float u = v - c;
+    float h = hash11(c * 1.73 + key);
+    float on = smoothstep(0.30, 0.42, h);
+    float a = 0.04 + 0.16 * hash11(c * 2.91 + key + 3.0); float b = 0.80 + 0.17 * hash11(c * 3.37 + key + 5.0);
+    float w = clamp((u - a) / (b - a), 0.0, 1.0);
+    float uc = 0.58 + 0.2 * hash11(c * 4.1 + key + 9.0);
+    float sh = w < uc ? sin(1.5708 * w / uc) : cos(1.5708 * (w - uc) / (1.0 - uc));
+    return on * sh * sh * (3.0 - 2.0 * sh) * (0.55 + 0.45 * hash11(c * 5.3 + key + 13.0));
+}
+float humps(float x, float row) {
+    float xd = x / uDp;
+    float p = 26.0 + 12.0 * row;
+    float v = xd / p + 0.6 * vnoise1(xd / (p * 3.1) + row * 5.0 + uSeed);
+    return max(humpOf(v + row * 3.7, row * 17.0 + uSeed), 0.8 * humpOf(v * 1.37 + 0.5 + row * 1.9, row * 23.0 + 7.0 + uSeed));
+}
+
 // Fine relief on the skyline the table is too coarse to hold: crags far away, trees, nothing on sand.
 float edgeDetail(float x, int layer) {
     float xd = x / uDp + uSeed * 37.0;
@@ -338,17 +358,25 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
         if (isDunes() && layer <= 1) {
             // The far swells (swell): each face turned by its own slope, so the side towards the light is lit and the
             // other in shade, softly; on the farthest layer, two nearer rows overlap in front of the skyline's.
-            float row = layer == 0 ? 0.0 : 3.0; float top = 0.0;
+            float row = layer == 0 ? 0.0 : 3.0; float top = 0.0; float rb = below;
             if (layer == 0) {
-                float r1 = 3.0 + (1.0 - swell(fc.x, 1.0)) * 6.5;
-                float r2 = 9.0 + (1.0 - swell(fc.x, 2.0)) * 8.0;
-                if (below >= r2) { row = 2.0; top = r2; } else if (below >= r1) { row = 1.0; top = r1; }
+                // (Each row's top is its humps' outline: in a gap it sinks out of sight under the row in front. Measured
+                // from the layer's mean skyline, not its own: the skyline is read from a table a few pixels a step, and
+                // a hump's steep side followed those steps as a staircase.)
+                rb = (fc.y - (pick4(uBaseA, uBaseB, 0) - 0.5 * pick4(uAmpA, uAmpB, 0))) / uDp;
+                float r1 = 3.0 + (1.0 - humps(fc.x, 1.0)) * 7.0;
+                float r2 = 8.0 + (1.0 - humps(fc.x, 2.0)) * 9.0;
+                if (rb >= r2) { row = 2.0; top = r2; } else if (rb >= r1) { row = 1.0; top = r1; }
                 // (The haze steps softly from row to row: a hard step drew stripes like terraces.)
-                farRow = smoothstep(r1 - 0.6, r1 + 2.6, below) + smoothstep(r2 - 0.6, r2 + 3.2, below);
+                farRow = smoothstep(r1 - 0.5, r1 + 2.0, rb) + smoothstep(r2 - 0.5, r2 + 2.5, rb);
             }
-            float sl = (swell(fc.x + 3.0 * uDp, row) - swell(fc.x - 3.0 * uDp, row)) * (layer == 0 ? 3.2 : 4.5) / 6.0;
+            float sl = row > 0.5 && row < 2.5 ? (humps(fc.x + 3.0 * uDp, row) - humps(fc.x - 3.0 * uDp, row)) * (row < 1.5 ? 7.0 : 9.0) / 6.0
+                : (swell(fc.x + 3.0 * uDp, row) - swell(fc.x - 3.0 * uDp, row)) * (layer == 0 ? 3.2 : 4.5) / 6.0;
             float3 fn = normalize(float3(-sl * 2.4, 1.0, -0.35));
-            n = normalize(mix(n, fn, (1.0 - smoothstep(0.0, layer == 0 ? 7.0 : 12.0, below - top)) * 0.85));
+            float dt = (row > 0.5 && row < 2.5 ? rb : below) - top;
+            // (A row's own light comes in over its first dp under its outline: switched at the outline, its steep sides
+            // were drawn in steps, pixel by pixel.)
+            n = normalize(mix(n, fn, (1.0 - smoothstep(0.0, layer == 0 ? 7.0 : 12.0, dt)) * 0.85 * (row > 0.5 && row < 2.5 ? smoothstep(0.0, 1.2, dt) : 1.0)));
         }
         float tint = vnoise(float2(xd * 0.012, below * 0.03 + float(layer) * 7.0));
         albedo = mix(float3(0.52, 0.32, 0.165), float3(0.62, 0.41, 0.23), tint);
@@ -506,6 +534,9 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
             lit *= mix(float3(1.0), mix(float3(0.72, 0.72, 1.12), hue * float3(1.02, 0.84, 1.0), sat(turned + 0.2)), glowT * far * 0.9);
             // (The shade is lit by the blue of the sky overhead only: a violet grey, not the sand's own brown.)
             lit = mix(lit, float3(luma(lit)) * float3(0.86, 0.82, 1.10) * 1.15, glowT * (1.0 - sat(turned + 0.2)) * 0.55);
+            // (16 December 2026, the coordinator against photographs of Gulf dunes after sunset: the lit sand there is a
+            // pale pinkish beige, not brown) The faces the glow reaches, paler and pinker, a moderate step.
+            lit = mix(lit, float3(luma(lit)) * float3(1.16, 0.98, 0.90) * 1.6, glowT * sat(turned + 0.3) * 0.6);
         }
     }
     // Rim of light along the crest when the Sun is low behind or beside it.
