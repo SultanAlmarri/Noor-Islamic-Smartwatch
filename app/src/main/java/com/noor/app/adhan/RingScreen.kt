@@ -439,11 +439,13 @@ internal fun RingScreen(
             // (0.37, the owner approved the preview) The user's own scene of the moment, the whole screen (RingScenery).
             // Under it, on the very first frame, the screen's own sky of the moment, so it opens at once onto the hour's
             // colours, never onto the dark: the scene comes in over it as soon as it is on the screen, and if it never
-            // is, this stays.
+            // is, this stays. (16 December 2026) The scene's own sky of the moment ([RingBase]: Asr opened on the
+            // palette's deep dusk blue, which read as night), so the scene coming in is a sharpening, not another hour.
             Spacer(Modifier.fillMaxSize().drawWithCache {
-                val lit = sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) }
+                val base = sky.base
+                val lit = if (base == null) sky.moon?.let { moonLitPath(it, RingMoon.RADIUS.toPx()) } else null
                 val l = size.height * horizon.floatValue
-                onDrawBehind { drawRingSky(sky, l, lit, stars = true) }
+                onDrawBehind { if (base != null) drawRingBase(base, l) else drawRingSky(sky, l, lit, stars = true) }
             })
             SceneryHost(scenery, horizon, wordsFoot, liveMid)
             // (T.html, the approved preview) A soft shade where the words and the buttons are, so they read over the brightest
