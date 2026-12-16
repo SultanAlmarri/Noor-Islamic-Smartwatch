@@ -18,6 +18,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * 0.34 step B (docs/LANGUAGES_PLAN.md 2.13): every text Minhad Studio's face shows, and every face it exports, is
@@ -69,18 +70,29 @@ class FaceGoldenTest {
         val md = MessageDigest.getInstance("SHA-256")
         var n = 0
         var chars = 0L
+        var wholeHours = 0
+        val wholeHourEn = Regex("in ([0-9٠-٩]+) h(?! [0-9٠-٩])")
+        val wholeHourAr = Regex("بعد ([0-9٠-٩]+) س(?! [0-9٠-٩])")
+        fun zero(n: String) = if (n[0] in '٠'..'٩') "٠" else "0"
         File("build/face-golden").mkdirs()
         File("build/face-golden/facedata.txt").bufferedWriter().use { out ->
             for (d in designs) for (c in configs) for (devAr in listOf(false, true)) for (dev24 in listOf(false, true)) for ((i, at) in moments.withIndex()) {
                 val battery = if (i % 3 == 0) null else (i % 7) / 6f
                 val data = FaceData.build(d, c, at, zone, battery, devAr, dev24, health[i % health.size])
                 val line = "${d.language}${d.digits}${d.clock}${c?.language}${c?.arabicDigits}${c?.use24h}$devAr$dev24$i: ${dump(data)}\n"
-                md.update(line.toByteArray()); out.write(line)
+                // (Polish hunt, 16 December 2026) A whole hour's countdown is "in 2 h" / "بعد ٢ س" now, 0.33's "in 2 h 0 min" /
+                // "بعد ٢ س ٠ د" before: written back in 0.33's form for the digest, so every other character is still 0.33's.
+                val as033 = wholeHourEn.replace(wholeHourAr.replace(line) { m -> "بعد ${m.groupValues[1]} س ${zero(m.groupValues[1])} د" }) { m ->
+                    "in ${m.groupValues[1]} h ${zero(m.groupValues[1])} min" }
+                if (as033 != line) wholeHours++
+                assertTrue(!Regex("(h|س) [0٠] (min|د)").containsMatchIn(line), line)
+                md.update(as033.toByteArray()); out.write(line)
                 n++; chars += line.length
             }
         }
+        assertTrue(wholeHours > 0, "the sweep has whole hours")
         val digest = md.digest().joinToString("") { "%02x".format(it) }
-        println("FaceGoldenTest: $n snapshots, $chars characters, sha256 $digest")
+        println("FaceGoldenTest: $wholeHours whole hours; $n snapshots, $chars characters, sha256 $digest")
         assertEquals(FACE_DATA_SHA, digest)
     }
 

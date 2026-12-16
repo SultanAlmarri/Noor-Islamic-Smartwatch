@@ -257,3 +257,13 @@ fun bidiJoined(parts: List<String>, sep: String, rtl: Boolean): String {
  * Arabic-Indic digits are numbers of their own kind and a minus beside them still went to the line's start ("°٣−").
  */
 fun ltrFigure(s: String): String = buildString(s.length * 2 + 1) { append('\u200E'); for (ch in s) { append(ch); append('\u200E') } }
+
+/**
+ * "1 h 20 min", "35 min", and (polish hunt, 16 December 2026) "2 h" on a whole hour, not "2 h 0 min": the hours alone in
+ * the alarms' own form (alarm_amount_h), in all 11 languages. In the user's numerals.
+ */
+fun spanText(res: android.content.res.Resources, f: Formatter, h: Long, m: Long): String = when {
+    h <= 0L -> res.getString(com.noor.app.R.string.minutes_only, f.number(m.toInt()))
+    m == 0L -> res.getString(com.noor.app.R.string.alarm_amount_h, f.number(h.toInt()))
+    else -> res.getString(com.noor.app.R.string.hours_minutes, f.number(h.toInt()), f.number(m.toInt()))
+}

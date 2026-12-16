@@ -87,9 +87,12 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
     fun remaining(d: Duration): String {
         val total = (maxOf(0L, d.seconds) + 59) / 60
         val h = total / 60; val m = total % 60
-        other?.let { w -> return if (h > 0) w.hoursMinutes(digits(h.toString()), digits(m.toString())) else w.minutes(digits(m.toString())) }
+        other?.let { w -> return if (h == 0L) w.minutes(digits(m.toString())) else if (m == 0L) w.hours(digits(h.toString())) else w.hoursMinutes(digits(h.toString()), digits(m.toString())) }
         return digits(
             when {
+                // (16 December 2026) A whole hour without "0 min".
+                arabic && h > 0 && m == 0L -> "$h س"
+                h > 0 && m == 0L -> "$h h"
                 arabic && h > 0 -> "$h س $m د"
                 arabic -> "$m د"
                 h > 0 -> "$h h $m min"
