@@ -765,14 +765,17 @@ internal fun LivingSky(
             if (kotlin.math.abs(blur - blurSeen[0]) > 0.0005f) { blurSeen[0] = blur; blurSeen[1] = nowMs }
             if (panelMoved(panelSeen[0], open)) { panelSeen[0] = open; panelSeen[1] = nowMs }
             val blurring = nowMs - blurSeen[1] < 300f || nowMs - panelSeen[1] < 300f
+            // (16 December 2026) The page's glass goes with the day's times, as they fade (WxMotion.prayersGone), where
+            // it stands: it slid down the screen over the whole opening, a pale band behind the weather's cards.
+            val shown = 1f - WxMotion.prayersGone(open)
             if (v == null || l == null || real.w <= 0f) null else {
                 val o = opening()
                 com.noor.app.sky.RealSkyFrame.of(
                     scene, v, l, real.biome, wx, year, display, scene.instantAt(display), real.w, real.h,
-                    textBottom = v.cloudTopY - 8 * densityValue, panelTop = real.weatherOpen().let { w -> real.panelTop + (real.h + real.radius * 4f - real.panelTop) * w * w * (3f - 2f * w) }, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
+                    textBottom = v.cloudTopY - 8 * densityValue, panelTop = if (shown > 0f) real.panelTop else real.h + real.radius * 4f, panelRadius = real.radius, lightGlass = real.lightGlass, tint = real.tint,
                     fade = smoothstep(0f, 0.38f, o), busy = scrubbing || o < 1f || blurring, still = !ambient, lapse = OpeningSky.cloudLapse(o), trueStars = real.trueStars,
                     fogShown = if (tester.on) tester.fog else null, words = layout.words * v.h,
-                ).also { it.sceneBlur = blur }
+                ).also { it.sceneBlur = blur; it.panelShown = shown }
             }
         }
         androidx.compose.runtime.SideEffect { real.bridge.frame.value = frame }
