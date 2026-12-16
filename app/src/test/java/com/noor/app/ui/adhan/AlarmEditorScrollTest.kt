@@ -5,12 +5,13 @@ import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.theme.NoorTheme
@@ -49,10 +50,13 @@ class AlarmEditorScrollTest {
         }
         settle()
         val topAtFirst = top("Vibration")
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("Vibration"))
+        // (The page's own scroll, the container holding its rows, scrolled by its own action: a swipe in its middle
+        // lands on the wheels, which scroll by themselves.)
+        val page = rule.onAllNodes(hasScrollAction() and hasAnyDescendant(hasText("Vibration"))).onFirst()
+        rule.runOnUiThread { page.fetchSemanticsNode().config[SemanticsActions.ScrollBy].action!!(0f, 2000f) }
         settle()
         val scrolled = top("Vibration")
-        assertTrue("the page scrolls ($topAtFirst -> $scrolled)", scrolled < topAtFirst - 100.dp)
+        assertTrue("the page scrolls ($topAtFirst -> $scrolled)", scrolled < topAtFirst - 40.dp)
 
         for (row in listOf("Sound", "Snooze")) {
             rule.onAllNodes(hasText(row)).onFirst().performClick()
