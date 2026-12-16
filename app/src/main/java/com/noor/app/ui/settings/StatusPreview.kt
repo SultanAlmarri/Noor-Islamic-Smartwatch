@@ -79,17 +79,34 @@ internal fun StatusPreview(s: AppSettings, on: Boolean, modifier: Modifier = Mod
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.app_name) + " · " + stringResource(R.string.now), style = MaterialTheme.typography.labelMedium, color = c.textSecondary)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.weight(1f)) {
-                Text(content.prayer + " · " + content.time, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(content.hijri, content.place).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textSecondary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Spacer(Modifier.width(12.dp))
+        // (Polish hunt, 16 December 2026) With very large text (the phone's font size from 1.6) the countdown stands under the
+        // two lines, at their end: beside them at 2.0 it left them a third of the card, and both were cut short.
+        // (The time in one piece, "12:17 PM": wrapped, the line breaks after the prayer's name, not inside the time.)
+        val oneTime = content.time.replace(' ', '\u00A0')
+        val countdownText: @Composable () -> Unit = {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(countdown, style = MaterialTheme.typography.headlineMedium.merge(Tabular).copy(fontWeight = FontWeight.Light, fontSize = 30.sp), color = if (on) c.textPrimary else c.textSecondary, maxLines = 1)
             }
+        }
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(content.prayer + " · " + oneTime, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(content.hijri, content.place).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textSecondary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { countdownText() }
+            }
+        } else Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            // (Polish hunt, 16 December 2026) Two lines each at most: with the phone's text at 1.3 the prayer's line was cut
+            // to "Dhuhr · 12:17 …" and the date's to "7 Rajab 1448 AH · …", the time itself hidden.
+            Column(Modifier.weight(1f)) {
+                Text(content.prayer + " · " + oneTime, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(content.hijri, content.place).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp), color = c.textSecondary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.width(12.dp))
+            countdownText()
         }
     }
 }
