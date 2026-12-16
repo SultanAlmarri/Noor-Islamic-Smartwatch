@@ -358,6 +358,10 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   stand apart round it: in a wide ring only their thin parts go (their thick hearts stay), and only close to the
   Sun does cloud give way altogether (`parted` in `scene.frag`). High cloud is never parted: through thin cirrus the
   Sun shines on, through an altostratus veil it is a dim disc, and a veil of ice draws the 22-degree halo.
+  (16 December 2026) Thick cloud gives way only right round the Sun's disc (under 2 degrees), thin cloud over some 4
+  as before: the near tower of `lo_congestus` beside the afternoon Sun went half see-through over those 4 degrees, the
+  bright sky round the Sun through it, a smooth white glow over half its body (photographs of Gulf cumulus beside the
+  Sun show the body solid and the rim bright). A heaped cloud passing the Sun now shows the Sun through a small gap.
 - **The land under the clouds (0.12).** The shadow of a low cloud falls on the land where that cloud stands in the
   picture. The cloud a sunbeam meets is often outside the picture (overhead, behind us): there the land gets what
   the sky as a whole takes from the Sun (`SkyState.shade`): under a full overcast no sunshine at all, under a

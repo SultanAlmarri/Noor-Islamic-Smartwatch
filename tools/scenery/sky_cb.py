@@ -310,39 +310,56 @@ def lo_cb_line():
     LO.set_out(foot + clouds, rng=rng, base=BASE)
 
 
+# (16 December 2026) lo_congestus set against photographs of Gulf afternoon cumulus (Wikimedia Commons: "Clouds in the
+# desert", Riyadh; "Clouds - Dammam"; "Desert Dunes U.A.E.", 15:14): their towers are lit and shaded hard, brilliant
+# where the Sun is on them, silver along the rims when it is behind them; ours were an even blue-grey with a soft, smoky
+# rim. Cloud droplets throw most of the light they scatter onward (the Mie peak; an asymmetry of about 0.85), and
+# here the towers and the cumulus round them scatter more forward than the other sets' 0.5. Not 0.85: tried on the near
+# tower (NOOR_BORDER close-ups, Sun before and behind it), 0.8 dimmed the sunlit tower to a dull grey at these sets'
+# 32 bounces (the light goes deeper and is cut off), and at 96 bounces made it soft cotton and its backlit body a
+# milky grey with no rim; 0.65 keeps the sunlit tower as bright and crisp as 0.5 and darkens it against the Sun with
+# a brighter rim. NOOR_ANISO overrides it (previews).
+CON_ANISO = float(os.environ.get('NOOR_ANISO', 0.65))
+
+
 def lo_congestus():
     """A field of swelling cumulus: three great towers near enough to show every fold of them (17 to 34 km off,
-    13 to 23 degrees high), one under a cap of smooth cloud, lesser towers farther off, flat-based cumulus of every
-    size between and blue sky over all of it. No anvils: nothing here has turned to ice."""
+    13 to 23 degrees high), lesser towers farther off, flat-based cumulus of every size between and blue sky over all
+    of it. No anvils: nothing here has turned to ice.
+    (16 December 2026) No cap: the smooth cap of cloud over the near tower (pileus) read on the phone as a flat pale
+    lid with a bright line round it, which none of the photographs of such skies shows; a pileus lasts minutes. And
+    nothing stands in the view under the near towers' bases (their flat dark bases against the open sky, as the
+    photographs show them): small cumulus beyond them crowded there."""
     rng = np.random.default_rng(1601)
     pat = L.Pattern(1602, [30000.0, 11000.0, 4000.0])
     taken = LO.Taken()
     a = Storm(-19.0, 17500.0, 20.0)
     a.stand([('congestus_02', 0.0, 0.0, 4800.0, 0.0, 1.0, 0.7, False), ('congestus_24', 200.0, 300.0, 4200.0, 800.0, 1.0, 3.9, False),
-             ('congestus_10', -2600.0, -900.0, 2600.0, 0.0, 1.0, 2.0, True)], sigma=0.075, taken=taken)
+             ('congestus_10', -2600.0, -900.0, 2600.0, 0.0, 1.0, 2.0, True)], sigma=0.075, anisotropy=CON_ANISO, taken=taken)
     b = Storm(14.0, 26000.0, -30.0)
     b.stand([('congestus_03', 0.0, 0.0, 7000.0, 0.0, 1.0, 5.2, True), ('congestus_26', -300.0, 500.0, 5200.0, 1600.0, 1.0, 1.4, False),
              ('congestus_11', 1300.0, -700.0, 5600.0, 600.0, 1.0, 2.9, False),          # a shoulder: the tower is no block on a plinth
-             ('congestus_18', 3200.0, -1400.0, 3200.0, 0.0, 1.0, 0.3, False)], sigma=0.07, taken=taken)
+             ('congestus_18', 3200.0, -1400.0, 3200.0, 0.0, 1.0, 0.3, False)], sigma=0.07, anisotropy=CON_ANISO, taken=taken)
     c = Storm(33.0, 34000.0, 60.0)
     c.stand([('congestus_14', 0.0, 0.0, 6500.0, 0.0, 1.0, 2.5, False), ('congestus_11', 300.0, -200.0, 4800.0, 1800.0, 1.0, 4.4, True)],
-            sigma=0.065, taken=taken)
+            sigma=0.065, anisotropy=CON_ANISO, taken=taken)
     d = Storm(-36.0, 41000.0, 100.0)
     d.stand([('congestus_07', 0.0, 0.0, 7600.0, 0.0, 1.0, 1.1, True), ('congestus_18', 400.0, 300.0, 4600.0, 2200.0, 1.0, 3.0, False)],
-            sigma=0.06, taken=taken)
+            sigma=0.06, anisotropy=CON_ANISO, taken=taken)
     e = Storm(-2.0, 52000.0, 0.0)
     e.stand([('congestus_13', 0.0, 0.0, 6800.0, 0.0, 1.0, 5.9, False), ('congestus_26', 0.0, 300.0, 4600.0, 2400.0, 1.0, 2.2, True),
-             ('congestus_04', -5200.0, 1500.0, 5200.0, 0.0, 1.0, 0.9, False)], sigma=0.06, taken=taken)
-    if not PLAN:
-        b.volume(own('con_cap', CB.cap, seed=1603, radius=1700.0, rise=520.0, thick=90.0, voxel=40.0, zvoxel=14.0),
-                 skybake.cloud_material('Cap', sigma=0.010, anisotropy=0.6), u=-300.0, v=500.0, lift=1600.0 + 0.89 * 5200.0 - 430.0)
+             ('congestus_04', -5200.0, 1500.0, 5200.0, 0.0, 1.0, 0.9, False)], sigma=0.06, anisotropy=CON_ANISO, taken=taken)
     TOWERS['lo_congestus'] = []
 
-    def near_tower(x, y):                      # nothing stands before the three near towers
+    def near_tower(x, y):
+        """Nothing stands before the three near towers, nor beyond them (seen lower, under their bases: out to 70 km
+        under the two nearest, whose bases stand highest in the view; 45 km under the third, the far line on the
+        horizon past that stays); nor just beyond the two far ones."""
         bb, r = bearing(x, y), np.hypot(x, y)
         k = 1.0
-        for st, half in ((a, 11.0), (b, 10.0), (c, 8.0)):
-            k = k * (1.0 - (np.abs(bb - st.b) < half) * (r < 1.15 * st.r))
+        for st, half, r0, r1 in ((a, 11.0, 0.0, 70000.0), (b, 13.0, 0.0, 70000.0), (c, 8.0, 0.0, 45000.0),
+                                 (d, 6.0, 1.05 * d.r, 1.5 * d.r), (e, 6.0, 1.05 * e.r, 1.5 * e.r)):
+            k = k * (1.0 - (np.abs(bb - st.b) < half) * (r > r0) * (r < max(r1, 1.15 * st.r)))
         return k
 
     def weight(x, y):
@@ -355,8 +372,8 @@ def lo_congestus():
                     near=2600.0, far=10000.0, thin=10000.0, fade=1.0, small=0.06, big=0.44, spacing=0.55)
     out = LO.place(rng, weight, [(0.25, FLAT, 450.0, 1400.0), (0.45, FLAT + HEAPED, 1400.0, 3200.0, 5000.0), (0.30, HEAPED, 3200.0, 5200.0, 10000.0)],
                    0.42, taken, near=9500.0, far=62000.0, thin=24000.0, fade=11000.0, small=0.03, big=0.27, spacing=0.52)
-    LO.set_out(far, rng=rng, base=BASE)
-    LO.set_out(near + out, rng=rng, base=BASE)
+    LO.set_out(far, rng=rng, base=BASE, anisotropy=CON_ANISO)
+    LO.set_out(near + out, rng=rng, base=BASE, anisotropy=CON_ANISO)
 
 
 SETS = {'lo_cb_far': lo_cb_far, 'lo_cb_line': lo_cb_line, 'lo_congestus': lo_congestus}
