@@ -489,6 +489,8 @@ internal fun LivingSky(
     cloudPrefer: ((Int, String) -> String)? = null,
     /** (15 December 2026) The ringing screen: called once, on the main thread, when the medium or low sky is drawn whole. */
     onWhole: (() -> Unit)? = null,
+    /** (16 December 2026) The ringing screen: the medium graphics' painted land reaches the screen's foot (PaintedLandPainter.draw). */
+    landToFoot: Boolean = false,
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -921,7 +923,7 @@ internal fun LivingSky(
 
         // 4 · The land: far ridges pale with distance, near ones darker, the nearest one the page itself.
         if (real != null || simple) Unit
-        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue })
+        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue }, toFoot = landToFoot)
         else if (shaders != null && Build.VERSION.SDK_INT >= 33) GpuLandLayer(shaders as SkyShaders, gpuInputs, landLift, quality) { landSeconds.floatValue + OpeningSky.cloudLapse(opening()) }
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = landLift() }.drawWithCache {
             val w = size.width; val h = size.height

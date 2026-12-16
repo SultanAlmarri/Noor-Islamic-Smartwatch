@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -22,6 +23,9 @@ import androidx.compose.ui.unit.dp
 import com.noor.app.data.Scenery
 import com.noor.app.data.SkyGraphics
 import com.noor.app.sky.Biome
+import com.noor.app.sky.Observed
+import com.noor.app.sky.RealSkyFrame
+import com.noor.app.sky.SkyDirector
 import com.noor.app.sky.RealSky
 import com.noor.app.sky.RealSkyBridge
 import com.noor.app.sky.RealSkyLayer
@@ -32,7 +36,12 @@ import com.noor.app.sky.SkyLevels
 import com.noor.app.ui.today.LivingSky
 import com.noor.app.ui.today.SceneLayout
 import com.noor.app.ui.today.SkyGeometry
+import com.noor.app.ui.today.SkyLook
 import com.noor.app.ui.today.SkyScene
+import com.noor.app.ui.today.SkyView
+import com.noor.app.ui.today.SunLift
+import com.noor.app.ui.today.mediumSkyState
+import com.noor.app.ui.today.skyBiomeOf
 import com.noor.app.ui.today.SunPaths
 import com.noor.app.ui.today.terrainFor
 import com.noor.prayer.GeoPoint
@@ -44,6 +53,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.sin
 
 /**
  * What the ringing screen's scene is drawn from: the user's place, scenery and graphics, as the home screen has them.
@@ -185,11 +197,19 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                     last = now
                 }
             }
+            // (16 December 2026, the coordinator: the screen's own sky was not yet the scene's in three ways) Under the scene,
+            // the screen's own sky of the moment from this very scene ([RingSkyPlan.base]): its Sun where it stands in it, its
+            // scenery's land, its weather. Worked out once a minute, as the scene is.
+            val horizonPx = h * laid.horizon
+            val base = remember(minute, w, h, laid.horizon, place.scenery, real, place.seasons, prefer, Observed.today.value?.key) {
+                if (w <= 0f || h <= 0f) null else runCatching { RingSkyPlan.base(scene, w, h, density.density, laid, display, place, real, prefer) }.getOrNull()
+            }
+            if (base != null) Box(Modifier.fillMaxSize().drawBehind { drawRingBase(base, horizonPx) })
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value.let { it * it * (3f - 2f * it) } }) {
                 if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { whole = true }) { bridge.frame.value?.invoke() }
                 LivingSky(scene, laid, display = display, scrubbing = false, page = PAGE, description = "",
                     modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,
-                    onWhole = if (setup == null) ({ whole = true }) else null)
+                    onWhole = if (setup == null) ({ whole = true }) else null, landToFoot = true)
             }
         }
     }
@@ -197,6 +217,32 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
 
 /** (0.37) The decisions behind the ringing screen's scene, apart from drawing so that they can be tested. */
 internal object RingSkyPlan {
+    /**
+     * (16 December 2026) The screen's own sky under [scene] at [display] (a [w] x [h] screen of [density] laid out as [layout]): the
+     * Sun where the scene stands it (as RealSkyFrame.of does: the ray through its disc, or its true height where that is
+     * higher under the horizon), the land of the user's scenery, and the day's weather over that scene at the moment,
+     * chosen as the scene chooses it (LivingSky: the director's weather for the scenery, with the real weather of the day
+     * where it is followed and the ringing screen's preferred sets [prefer]; [real]: the high level's real sky, whose
+     * scenery and year it uses, or the medium and low levels' own).
+     */
+    fun base(scene: SkyScene, w: Float, h: Float, density: Float, layout: SceneLayout, display: Double, place: RingPlace, real: Boolean,
+             prefer: ((Int, String) -> String)?): RingBase {
+        val view = SkyView(scene, w, h, density, layout, false)
+        val look = SkyLook.at(scene, view, display)
+        val focalPx = SunLift.FOCAL * w
+        val seen = RealSkyFrame.ray(look.sunDiscX(0.0135f * focalPx), look.sunDiscY(0.0135f * focalPx), w, h, focalPx, view.horizonY, false)
+        val el = look.elevation
+        val az = atan2(seen[0].toDouble(), seen[2].toDouble())
+        val drawAlt = if (el > 0 || look.sunHorizon != null || seen[1] > sin(Math.toRadians(el))) asin(seen[1].toDouble().coerceIn(-1.0, 1.0)) else Math.toRadians(el)
+        val landBiome = Biome.of(place.scenery)
+        val skyBiome = if (real) landBiome else skyBiomeOf(scene.terrain)
+        val year = if (real && place.seasons) SkyDirector.yearPhase(scene.now, scene.southernHemisphere) else skyBiome.signatureYear
+        val realDay = Observed.today.value?.takeIf { it.start == scene.path.start.epochSecond }
+        val weather = SkyDirector.weather(scene.seed, skyBiome, year).withReal(realDay).preferring(prefer)
+        val state = mediumSkyState(scene, display, look.mist, skyBiome, weather, year)
+        return RingBase.of(el, RingBase.Sun(az, drawAlt), landBiome.id, RingBase.Cover(state.overcast, state.halo))
+    }
+
     /**
      * The day's sunrise and sunset, where the Sun's upper edge meets the horizon (-0.8333°, refraction included) on the
      * very path the scene draws: the scene stands its Sun on them. (The prayer times' Shuruq and Maghrib are the same
