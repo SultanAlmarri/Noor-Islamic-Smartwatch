@@ -198,6 +198,12 @@ object AlertNotifications {
             // Adhan), and updates do not alert again. (0.35 bug hunt: except [alertAgain], when another alert takes the place
             // of the one sounding: until 0.34 its screen and heads-up never came if the one before had been put away.)
             .setOnlyAlertOnce(!alertAgain)
+            // Alerts audit, 16 December 2026: colorized, so Android 16's notification force grouping never takes it. It
+            // put it into Minhad's automatic group whenever two of Minhad's notifications were in the shade (the morning's
+            // "Fajr" note and this one), and marks what it groups that way silent, so SystemUI dropped the full-screen
+            // Adhan ("FSI suppressed: suppressive setSilent notification"): Dhuhr sounded but its screen, and so Volume
+            // down's Stop, never came. A colorized foreground-service notification is never force-grouped.
+            .setColorized(true)
             .apply { if (detail != null) setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$detail")) }
             .apply {
                 // 0.17: an alarm's Snooze, before its Stop (as the Clock app has them).
