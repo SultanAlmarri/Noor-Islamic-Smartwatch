@@ -5,6 +5,8 @@ import com.noor.app.data.SkyGraphics
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -38,5 +40,13 @@ class RingPictureTest {
         assertNotEquals(look, RingPicture.look(place.copy(scenery = Scenery.entries.first { it != place.scenery }), "HIGH", 42))
         assertNotEquals(look, RingPicture.look(place.copy(point = GeoPoint(21.4225, 39.8262, 277.0)), "HIGH", 42))
         assertNotEquals(look, RingPicture.look(place.copy(seasons = true), "HIGH", 42))
+
+        // A picture is the scene of now only if it was made in the last half hour: not one made while the clock stood
+        // later (set back since), which would otherwise never grow old.
+        val now = 1_800_000_000_000L
+        assertTrue(RingPicture.fresh(now - 3 * 60_000L, now))
+        assertTrue(RingPicture.fresh(now, now))
+        assertFalse(RingPicture.fresh(now - 31 * 60_000L, now))
+        assertFalse(RingPicture.fresh(now + 2 * 3_600_000L, now))
     }
 }

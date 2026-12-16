@@ -145,10 +145,19 @@ internal object RingPicture {
     /** The picture kept for the moment nearest [momentMs] (within [NEAR_MS]), read; null: none. */
     fun near(context: Context, momentMs: Long, w: Int, h: Int): Shown? {
         val metas = runCatching { metas(context) }.getOrDefault(emptyList())
-        val m = metas.filter { kotlin.math.abs(it.atMs - momentMs) <= NEAR_MS && it.frame.w == w && it.frame.h == h }.minByOrNull { kotlin.math.abs(it.atMs - momentMs) } ?: return null
+        val now = System.currentTimeMillis()
+        val m = metas.filter { fresh(it.madeAtMs, now) && kotlin.math.abs(it.atMs - momentMs) <= NEAR_MS && it.frame.w == w && it.frame.h == h }
+            .minWithOrNull(compareBy<Meta> { kotlin.math.abs(it.atMs - momentMs) }.thenByDescending { it.madeAtMs }) ?: return null
         val bmp = BitmapFactory.decodeFile(File(dir(context), "${m.atMs}.jpg").path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return null
         return Shown(bmp.asImageBitmap(), m)
     }
+
+    /**
+     * Whether a picture made at [madeAtMs] can still be the scene now: made in the last half hour. One "made" after now
+     * was made while the clock stood later (set back since, by hand or by the network): it says nothing of now, and it
+     * would never grow old (on the emulator such pictures were kept over every new one and one was shown for a ring).
+     */
+    internal fun fresh(madeAtMs: Long, nowMs: Long) = madeAtMs in (nowMs - 30 * 60_000L)..(nowMs + 60_000L)
 
     private fun metas(context: Context): List<Meta> = dir(context).listFiles { f -> f.name.endsWith(".json") }.orEmpty().mapNotNull { f ->
         runCatching {
@@ -165,10 +174,11 @@ internal object RingPicture {
         File(d, "${meta.atMs}.json").writeText(JSONObject().put("at", meta.atMs).put("key", meta.key).put("frame", meta.frame.encode())
             .put("look", meta.look).put("made", meta.madeAtMs).toString())
         // (Those of rings gone by are let go, by when they were made (a ring is at most [LEAD_MS] and a little after its
-        // picture); at most a few are kept.)
+        // picture), and any not [fresh]; at most a few are kept.)
         val now = System.currentTimeMillis()
-        metas(context).sortedByDescending { it.madeAtMs }.forEachIndexed { i, m ->
-            if (m.madeAtMs < now - 30 * 60_000L || i >= 6) { File(d, "${m.atMs}.jpg").delete(); File(d, "${m.atMs}.json").delete() }
+        val (kept, stale) = metas(context).partition { fresh(it.madeAtMs, now) }
+        (stale + kept.sortedByDescending { it.madeAtMs }.drop(6)).forEach { m ->
+            File(d, "${m.atMs}.jpg").delete(); File(d, "${m.atMs}.json").delete()
         }
     }
 
