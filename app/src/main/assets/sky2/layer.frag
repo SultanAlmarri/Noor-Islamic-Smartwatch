@@ -134,8 +134,19 @@ void main() {
     // the Sun's horizon: it is slate and blue-grey, and the Sun's colours burn against that. (Warm light and warm
     // shade together made every evening cloud khaki.)
     dome = mix(dome, luma(dome) * vec3(0.78, 0.95, 1.38), 0.65 * smoothstep(7.0, -2.0, uSunEl));
+    // (16 December 2026, the coordinator: the towers' shade blue-grey where photographs of Gulf cumulus show it a
+    // neutral grey; measured, mid tones +47 blue over red, shade +55, against +9 and -8 in the UAE photograph.) By day a
+    // heaped cloud's shade is lit mostly by its own sunlit body and by the sand under it, not by the blue dome: the
+    // skylight it takes is greyed, and sunlit sand sends up a warm light. (The evening keeps its slate shade, above.)
+    float day = uLay.y < 0.5 ? smoothstep(6.0, 16.0, uSunEl) * (1.0 - moonW) : 0.0;
+    dome = mix(dome, luma(dome) * vec3(1.02, 1.0, 0.96), 0.85 * day);
     // The ground under the clouds: a third of the light that falls on it comes back up.
-    vec3 ground = 0.30 * (mSunGround() * max(uSunTrue.y, 0.0) + dome);
+    vec3 ground = mix(0.30, 0.38, day) * (mSunGround() * max(uSunTrue.y, 0.0) * mix(vec3(1.0), vec3(1.10, 1.0, 0.84), day) + dome);
+    // (And their sunlit heads a little warm, as in the photographs: white with a breath of the afternoon's gold.)
+    // (Measured against the UAE and Riyadh photographs, their middle tones some 175 where ours were 150: a heaped cloud
+    // by day is the brightest thing in its picture, a tenth brighter than the other clouds are exposed.)
+    direct *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95) * 1.25, day);
+    dome *= 1.0 + 0.40 * day;
     // (Clouds are exposed a little up, as the land is held a little down: in a photograph they are the brightest things.)
     vec3 c = (sun * direct + glow * mGlow() * mix(1.0, 0.55, smoothstep(2.0, -3.0, uSunEl))) * 1.15 + fromSky * dome * 0.9 + fromGround * ground * 0.8;
     // (0.14) What makes an evening sky, and what the pictures alone do not hold (rendered under a low Sun a cloud
@@ -160,6 +171,18 @@ void main() {
     // (0.37) In the afterglow the light comes from under the cloud's horizon: it falls on what the picture lit from
     // below shows, the undersides and the sides towards the Sun, heaped cloud and sheet alike.
     c += edge * fromGround * 0.9 * afterW;
+    // (16 December 2026, the coordinator: "a crisper bright rim when backlit", as on the Dammam photograph.) A heaped
+    // cloud near the Sun is dark in its body and edged with a thin bright line where its edge is thin: the light that
+    // goes on through it, nearly the way it came. Only on the side of its outline that faces the Sun (where the
+    // picture, a quarter of a degree towards the Sun, is clearer than here): lit all round, the outline read as a
+    // cut-out's white edge, which the coordinator rejected in 0.37.
+    if (day > 0.0 && mu > 0.85) {
+        vec2 toSun = vec2((uCam.w > 0.5 ? -1.0 : 1.0) * sunAz / DEG - az, uSunEl - el);
+        toSun = toSun / max(length(toSun), 1e-3) * 0.25;
+        vec2 step = vec2(toSun.x * (rtl ? -1.0 : 1.0) * (turned ? -1.0 : 1.0) / (2.0 * uLayFrame.x), -toSun.y / (uLayFrame.z - uLayFrame.y));
+        float facing = smoothstep(0.05, 0.45, a0 - texture(tA, tuv + step).r);
+        c += direct * facing * day * smoothstep(0.85, 0.985, mu) * 1.2;
+    }
 
     // Far clouds fade into the air in front of them, which has the colour of the sky behind them. The haze lies low:
     // the foot of a far tower dissolves in it while its head, seen through thin air high up, stays crisp and white.
@@ -168,6 +191,9 @@ void main() {
     float row = min(uCam.y - te * sqrt(1.0 + ta * ta) * 1.15 * uView.x, uCam.y - 0.012 * uView.y);
     vec3 haze = texture(tSky, vec2(clamp(0.5 + vx, 0.02, 0.98), 1.0 - row / uView.y)).rgb;
     float up = km * max(te, 0.0) / sqrt(1.0 + te * te);
+    // (16 December 2026) By day the air between us and a heaped cloud over the desert is dusty: its light is a pale
+    // grey-white, not the blue of the clean sky behind the cloud, and the far towers fade to that (the photographs).
+    haze = mix(haze, vec3(luma(haze)) * vec3(1.0, 0.99, 0.96), 0.6 * day);
     float fog = 1.0 - exp(-(0.55 * uHaze + 0.25) * km / 30.0 * (0.25 * thinning(up / 8.0) + 0.75 * thinning(up / 1.6)));
     // (0.14: the middle and high clouds keep more of their own light to the horizon. Faded all the way into the sky
     // behind them, a veil of high cloud stopped short of the evening's horizon, and the bare sky under it showed as a

@@ -362,6 +362,16 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   as before: the near tower of `lo_congestus` beside the afternoon Sun went half see-through over those 4 degrees, the
   bright sky round the Sun through it, a smooth white glow over half its body (photographs of Gulf cumulus beside the
   Sun show the body solid and the rim bright). A heaped cloud passing the Sun now shows the Sun through a small gap.
+  (Only the low clouds: a middle sheet keeps the 4 degrees, where the Sun through a small round hole was a bright blob.)
+- **Heaped cloud by day (16 December 2026).** Measured against photographs of Gulf and desert cumulus (UAE, Riyadh,
+  Dammam; `tools/scenery/sources/clouds_low.md`), the low clouds' shade and middle tones were blue-grey (blue over red
+  by some 50 of 255, the photographs by -8 to +16) and darker. By day (the Sun over 6 to 16 degrees) a low cloud's
+  shade takes the sky's light greyed (its own sunlit body and the sand under it light it more than the blue dome
+  does), the sunlit sand sends up a warm light, the dusty air in front of a far cloud is a pale grey-white rather than
+  the clean sky's blue, its sunlit parts are a little warm, and the whole is exposed up (`layer.frag`). The evening
+  keeps its slate shade. Near the Sun (within some 30 degrees), the side of a heaped cloud's outline that faces the
+  Sun carries a thin bright rim, the light that goes on through its thin edge; only that side: lit all round, an
+  outline reads as a cut-out.
 - **The land under the clouds (0.12).** The shadow of a low cloud falls on the land where that cloud stands in the
   picture. The cloud a sunbeam meets is often outside the picture (overhead, behind us): there the land gets what
   the sky as a whole takes from the Sun (`SkyState.shade`): under a full overcast no sunshine at all, under a

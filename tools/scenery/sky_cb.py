@@ -386,6 +386,13 @@ QUALITY = {'lo_cb_far': 80, 'lo_cb_line': 80, 'lo_congestus': 76}
 # The share of the open ground's light the undersides are given (sky_lo.py, GROUND: the ground under a great cloud
 # lies in its shadow).
 GROUND = {'lo_cb_far': 0.50, 'lo_cb_line': 0.50, 'lo_congestus': 0.55}
+# (16 December 2026) Clouds taken out when the bake is packed, in the packed picture's own pixels: (y0, y1, x0, yk,
+# xk, soft) takes out everything right of a line over rows y0..y1 that stands at x0 down to row yk and then curves out
+# to xk at row y1 (a cloud's rounded shoulder), fading in over `soft` pixels. lo_congestus: at the right edge a flat
+# cumulus lay against the far tower's shoulder with a ruler-flat base, stacked over the small ones under it (the
+# coordinator: "broken up, or that one removed"). Where the two overlap, the line is the tower's own outline, rounded
+# from its top (x 1814) to its side (x 1852): cut straight down, a stub of the flat cloud stayed on its shoulder.
+ERASE = {'lo_congestus': [(550, 663, 1814, 604, 1852, 12)]}
 
 
 def resize(a, h, w):
@@ -414,7 +421,12 @@ def pack(out):
         return bake.read_exr(os.path.join(raw, name + '0001.exr'))
 
     a0 = np.clip(rd('alpha')[..., 0], 0, 1)
-    alpha = resize(a0, H, W)
+    keep = np.ones((H, W), np.float32)
+    for y0, y1, x0, yk, xk, soft in ERASE.get(SET, []):
+        ys = np.arange(y0, y1 + 1, dtype=np.float32)[:, None]
+        edge = np.where(ys <= yk, x0, xk - (xk - x0) * ((y1 - ys) / max(y1 - yk, 1)) ** 2)
+        keep[y0:y1 + 1] = np.minimum(keep[y0:y1 + 1], np.clip((edge + soft - np.arange(W)[None, :]) / soft, 0.0, 1.0) ** 2)
+    alpha = resize(a0, H, W) * keep
     bake.save8(os.path.join(sky, 'a.webp'), alpha, quality=q + 8)
     # (How far: averaged over a few pixels where the cloud is thin, a veil of rain or an anvil's rim, whose distance
     # is otherwise a dither of the few samples that met anything.)
@@ -424,7 +436,7 @@ def pack(out):
     bake.save8(os.path.join(sky, 'f.webp'), far * (alpha > 0.004), quality=q)
 
     def light(name, share=1.0):
-        return np.sqrt(np.clip(resize(bake.luma(rd(name)[..., :3]), H, W) * share, 0, skybake.R_MAX) / skybake.R_MAX)
+        return np.sqrt(np.clip(resize(bake.luma(rd(name)[..., :3]), H, W) * keep * share, 0, skybake.R_MAX) / skybake.R_MAX)
 
     ls = skybake.lights()
     bake.save8(os.path.join(sky, 'k.webp'), light('sky'), quality=q)
@@ -440,6 +452,9 @@ def pack(out):
                  'suns': [{'name': n.lower(), 'azimuth': az, 'elevation': el} for n, az, el, _ in ls],
                  'groundShade': GROUND[SET], 'towers': [round(float(t), 1) for t in TOWERS.get(SET, [])],
                  'bakedAt': [int(a0.shape[1]), int(a0.shape[0])]})
+    if ERASE.get(SET):
+        meta['erased'] = [{'rows': [y0, y1], 'right of': x0, 'curving from row': yk, 'out to': xk, 'soft': soft}
+                          for y0, y1, x0, yk, xk, soft in ERASE[SET]]
     json.dump(meta, open(os.path.join(sky, 'sky.json'), 'w'), indent=1)
     size = sum(os.path.getsize(os.path.join(sky, f)) for f in os.listdir(sky))
     print('%s: %d files, %d KB, baked at %d x %d, coverSeen %.3f, towers %s, quality %d' % (

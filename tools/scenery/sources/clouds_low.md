@@ -99,3 +99,6 @@ bases, and the towers and the cumulus round them scattering light forward more s
 photographs of Gulf afternoon cumulus on Wikimedia Commons, only looked at (thumbnails, on that machine; none is used,
 copied or shipped): "Clouds in the desert (2981191039).jpg" (near Riyadh, 23 October 2008, Peter Dowley, CC BY 2.0),
 "Clouds - Dammam (8609295437).jpg" and "Desert Dunes U.A.E.jpg".
+The same day, when it was packed again, one flat cumulus at the set's right edge (lying against the far tower's
+shoulder, with a ruler-flat base) was taken out of the pictures (`sky_cb.ERASE`, recorded in its `sky.json` as
+`erased`); nothing else in the bake changed.
