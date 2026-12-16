@@ -471,6 +471,22 @@ shown first, on its own sky of the moment, and the scene comes in over it when w
 1 s by the frame clock, never more than 1/12 a frame. Until then it was a 900 ms animation, which on an emulator whose
 renderer was busy with the scene's first pictures (animations on, scale 1) went by in one frame: a cut. The words and
 the buttons stand as they are throughout.
+**The scene drawn ahead (`RingPicture`, 16 December 2026).** The owner, of that fade: the clouds "don't appear at first
+and then suddenly appear out of thin air", "at the very first of the Adhan the scenery is not even visible". So the
+scene is drawn before the screen is needed. Whenever alerts are armed (`AlertScheduler.rescheduleNow`, and a snooze),
+`AlertHost.onRingsArmed` hands the rings to `RingPicture.planAhead`, which arms a quiet alarm (`RingPictureReceiver`)
+3 minutes before the next one. Then the ringing screen's own scenery (`RingScenery`, the same code, place, graphics
+tier, weather of the day and moment) is drawn off screen at the screen's size, into a private virtual display
+(`Presentation` + `ImageReader`), and kept as a picture with what it shows (`Meta.look`: place, scenery, tier, seed,
+weather, the moment) in `files/ring_picture`. The layout it needs (horizon, the words' foot, LTR or RTL) is the one
+the ringing screen last measured for that kind of ring, language and text size (`RingPicture.record`): the first
+ring of a kind has no picture. When the screen opens, it reads the picture drawn for the nearest moment within
+4 minutes and, if it shows the same scene (`RingPicture.sameScene`; the weather is checked again once it is read),
+the screen is shown on it at once, and the live scene, drawn behind out of sight, replaces it when whole, at the same
+moment and weather: only the clouds have glided on a little. No picture, or another scene's: the screen waits out of
+sight until the scene is whole, with `HOLD_MS` and the base sky only a last resort. Nothing is drawn while an Adhan
+plays (it would compete with the screen); that render waits a minute. Pictures older than 30 minutes go, and at most
+six are kept.
 The sky it is shown on first, under the scene, is the scene's own sky of that moment (`RingBase`, 16 December
 2026): the drawn skies' model (`Atmosphere`) for the Sun's height, seen through the scene's camera and averaged across
 the view, over the land in that light; not the app's palette deepened for text (`RingSky`, for the screen without a

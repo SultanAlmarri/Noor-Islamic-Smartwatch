@@ -65,6 +65,15 @@ class TestHookReceiver : BroadcastReceiver() {
                         com.noor.app.adhan.RingDebug.lateSkyMs = intent.getIntExtra("late", 0).toLong()
                         Log.i(TAG, "RING_SKY done at=$at bare=${com.noor.app.adhan.RingDebug.bare} seed=${com.noor.app.adhan.RingDebug.seedOffset} late=${com.noor.app.adhan.RingDebug.lateSkyMs}")
                     }
+                    "com.noor.smartwatch.debug.RING_PICTURE" -> {
+                        // (16 December 2026) The ringing screen's scene drawn now, as it is a few minutes before a ring, for
+                        // the moment --es at HH:mm (today, the phone's zone; or RING_SKY's moment), a ring of --es kind
+                        // (ALARM or a prayer's name, FAJR by default). Logs RING_PICTURE done <what was done>.
+                        val at = intent.getStringExtra("at")?.let { java.time.LocalDate.now().atTime(java.time.LocalTime.parse(it)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                            ?: com.noor.app.adhan.RingDebug.skyAtMs.takeIf { it > 0 } ?: (System.currentTimeMillis() + 60_000L)
+                        val r = runCatching { com.noor.app.adhan.RingPicture.render(app, at, intent.getStringExtra("kind") ?: "FAJR") }.getOrElse { "failed: $it" }
+                        Log.i(TAG, "RING_PICTURE done $r")
+                    }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()
                         app.container.settings.setManualCity(intent.getStringExtra("city") ?: "dxb")

@@ -97,7 +97,17 @@ internal data class RingPlace(
 @Composable
 internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = Modifier, wordsFoot: Float = 0f, onShown: () -> Unit = {},
                          /** (15 December 2026) The screen is still out of sight ([AdhanAlertActivity.reveal]): the scene, once whole, is simply there. */
-                         hidden: () -> Boolean = { false }) {
+                         hidden: () -> Boolean = { false },
+                         /** (16 December 2026) The moment to show at first (epoch ms; 0: now): the scene's picture is drawn ahead for its ring's. */
+                         atMs: Long = 0L,
+                         /** (16 December 2026) The scene's picture for this moment ([RingPicture]): the first frame, whole, under the live scene. */
+                         picture: RingPicture.Shown? = null,
+                         /** (16 December 2026) This ring's kind of layout ([RingPicture.key]): where the screen lays its scene out is kept under it. */
+                         frameKey: String? = null,
+                         /** (16 December 2026) The layout to draw with, in place of the screen's (the picture is drawn with the one kept). */
+                         fixed: RingPicture.Frame? = null,
+                         /** (16 December 2026) The live scene may be composed (the day's weather has been read); until then only the picture. */
+                         liveReady: Boolean = true) {
     val context = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val autoNow = SkyLevels.autoLevel.value   // (read: a step down recomposes, as on the home screen)
     val level = SkyLevels.resolve(context, place.graphics)
@@ -106,7 +116,25 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
     // The moment shown: now, by the clock, each second. (Debug builds only: RingDebug.skyAtMs shows another moment of the
     // day, moving on from when the screen opened as the clock does, for pictures of every prayer's scene.)
     val opened = remember { System.currentTimeMillis() }
-    val shift = remember { RingDebug.skyAtMs.takeIf { it > 0 }?.let { it - opened } ?: 0L }
+    val shift = remember { (atMs.takeIf { it > 0 } ?: RingDebug.skyAtMs.takeIf { it > 0 })?.let { it - opened } ?: 0L }
+    // (16 December 2026) The picture serves only a scene made from the same things: the place, scenery, level, weather.
+    // The live scene is then laid out as the picture was (the layout kept from this kind of ring, measured on this screen).
+    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    // (The day's weather may not be read yet: reading it took 3.4 s on a busy phone, and the screen waited for it. The
+    // picture is shown at once if all else is the same; the weather is checked once it has been read, below.)
+    val pic = remember {
+        picture?.takeIf { p ->
+            val look = RingPicture.look(place, level.name, Observed.today.value?.key)
+            val ok = RingPicture.sameScene(p.meta.look, look, weather = liveReady) && p.meta.frame.rtl == rtl && (frameKey == null || p.meta.key.substringAfter('|') == frameKey.substringAfter('|')) &&
+                (p.meta.key.startsWith("ALARM|") == frameKey?.startsWith("ALARM|"))
+            if (!ok) android.util.Log.i("NoorRing", "Picture not for this scene (${p.meta.key} / $frameKey; ${p.meta.look} / $look)")
+            ok
+        }
+    }
+    val kept = fixed ?: pic?.meta?.frame
+    val liveHorizon = horizon; val liveFoot = wordsFoot
+    @Suppress("NAME_SHADOWING") val horizon = kept?.horizon ?: horizon
+    @Suppress("NAME_SHADOWING") val wordsFoot = kept?.wordsFoot ?: wordsFoot
     val nowMs by produceState(System.currentTimeMillis() + shift) {
         while (true) { delay(1000 - System.currentTimeMillis() % 1000); value = System.currentTimeMillis() + shift }
     }
@@ -128,7 +156,8 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
         val h = horizon.coerceIn(0.45f, 0.9f)
         SceneLayout(cloudTop = 0.10f, arcTop = RingSkyPlan.arcTop(wordsFoot, h), horizon = h, ground = (horizon + 0.22f).coerceAtMost(0.98f))
     }
-    val wordsAt = LocalRingWords.current?.floatValue ?: 0f
+    val liveWords = LocalRingWords.current?.floatValue ?: 0f
+    val wordsAt = kept?.wordsAt ?: liveWords
     val bridge = remember { RealSkyBridge() }
     val density = LocalDensity.current
     // (The scene comes in over the screen's own sky once it is there: at once for the drawn skies, which are ready on
@@ -174,6 +203,10 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // (Debug builds only, RING_SKY --ei late N: the scene is whole N ms later, as on a slow phone.)
             val late = remember { RingDebug.lateSkyMs }
             LaunchedEffect(whole) { if (whole) { if (late > 0) delay(late); ready = true } }
+            // (16 December 2026) Where this screen laid its scene out, kept for this kind of ring ([RingPicture.record]).
+            if (frameKey != null && fixed == null) LaunchedEffect(ready) {
+                if (ready && w > 0f && h > 0f) RingPicture.record(context, frameKey, RingPicture.Frame(w.toInt(), h.toInt(), liveHorizon, liveFoot, liveWords, rtl))
+            }
             LaunchedEffect(ready) {
                 if (!ready) return@LaunchedEffect
                 if (hidden()) {
@@ -201,11 +234,24 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // the screen's own sky of the moment from this very scene ([RingSkyPlan.base]): its Sun where it stands in it, its
             // scenery's land, its weather. Worked out once a minute, as the scene is.
             val horizonPx = h * laid.horizon
-            val base = remember(minute, w, h, laid.horizon, place.scenery, real, place.seasons, prefer, Observed.today.value?.key) {
+            val base = if (pic != null) null else remember(minute, w, h, laid.horizon, place.scenery, real, place.seasons, prefer, Observed.today.value?.key) {
                 if (w <= 0f || h <= 0f) null else runCatching { RingSkyPlan.base(scene, w, h, density.density, laid, display, place, real, prefer) }.getOrNull()
             }
-            if (base != null) Box(Modifier.fillMaxSize().drawBehind { drawRingBase(base, horizonPx) })
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value.let { it * it * (3f - 2f * it) } }) {
+            // (16 December 2026) The scene's picture, when there is one: the screen is shown with it, at once, and the
+            // live scene takes over over it once whole (the same moment and weather: only the clouds' glide since).
+            if (pic != null) {
+                androidx.compose.foundation.Image(pic.bitmap, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                LaunchedEffect(Unit) {
+                    withFrameNanos { }; withFrameNanos { }
+                    if (shownAt[0] == 0L) android.util.Log.i("NoorRing", "Screen shown on the scene's picture (${pic.meta.key}, for ${Instant.ofEpochMilli(pic.meta.atMs)}, made ${(System.currentTimeMillis() - pic.meta.madeAtMs) / 1000} s ago)")
+                    show()
+                }
+            } else if (base != null) Box(Modifier.fillMaxSize().drawBehind { drawRingBase(base, horizonPx) })
+            if (pic != null && liveReady) LaunchedEffect(Unit) {
+                val look = RingPicture.look(place, level.name, Observed.today.value?.key)
+                if (look != pic.meta.look) android.util.Log.w("NoorRing", "The day's weather read is not the picture's (${pic.meta.look} / $look): the live scene takes over over it")
+            }
+            if (liveReady) Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value.let { it * it * (3f - 2f * it) } }) {
                 if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { whole = true }) { bridge.frame.value?.invoke() }
                 LivingSky(scene, laid, display = display, scrubbing = false, page = PAGE, description = "",
                     modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,

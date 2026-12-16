@@ -89,6 +89,9 @@ class AdhanAlertActivity : AppCompatActivity() {
      * [HOLD_MS] at most the screen is shown as it is, its own sky of the moment under the scene still coming.
      */
     private var revealed by mutableStateOf(Build.VERSION.SDK_INT < 30)
+    /** (16 December 2026) The scene's picture for this moment ([RingPicture]), once looked for ([pictureRead]). */
+    private var picture by mutableStateOf<RingPicture.Shown?>(null)
+    private var pictureRead by mutableStateOf(false)
     private val holdStarted = android.os.SystemClock.uptimeMillis()
 
     private fun reveal() {
@@ -120,6 +123,17 @@ class AdhanAlertActivity : AppCompatActivity() {
         // from the copy of the scenery the alarms keep: not only once the settings are read and the scene laid out.
         val app = applicationContext
         Thread({ runCatching { RingLook.read(app)?.let { (scenery, graphics) -> com.noor.app.sky.RealSky.prewarm(app, scenery, graphics) } } }, "NoorRingWarm").start()
+        // (16 December 2026) The scene's picture drawn a few minutes ago for this moment (RingPicture), read at once: it is
+        // the screen's first frame, whole, and the live scene takes over over it.
+        val size = if (Build.VERSION.SDK_INT >= 30) windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
+            else @Suppress("DEPRECATION") android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.let { it.widthPixels to it.heightPixels }
+        Thread({
+            val moment = RingDebug.skyAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
+            val p = runCatching { RingPicture.near(app, moment, size.first, size.second) }.getOrNull()
+            android.util.Log.i("NoorRing", "Picture of the scene: ${p?.meta?.let { "for ${Instant.ofEpochMilli(it.atMs)}, made ${(System.currentTimeMillis() - it.madeAtMs) / 1000} s ago" } ?: "none"}" +
+                " (read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+            runOnUiThread { picture = p; pictureRead = true }
+        }, "NoorRingPicture").start()
         // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -252,7 +266,9 @@ class AdhanAlertActivity : AppCompatActivity() {
                         numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
                         // (15 December 2026) The window is shown once the scene is whole ([reveal]).
-                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (weatherRead) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); shown() }, hidden = { !revealed }) } },
+                        // (16 December 2026) Over the scene's picture when there is one ([RingPicture]).
+                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); shown() }, hidden = { !revealed },
+                            picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity)) } },
                         live = phrases?.let { w -> { LiveAdhanWords(w, { ring.positionAt(System.currentTimeMillis()) }, lang) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
@@ -376,10 +392,10 @@ internal object RingLook {
  * (0.37) The day's real weather for the ringing screen's scene, from the forecast the phone keeps (never fetched here),
  * when nothing has set it yet in this process: com.noor.app.sky.Observed, as the home screen sets it.
  */
-private suspend fun ringWeather(activity: android.app.Activity, scene: RingPlace) {
+internal suspend fun ringWeather(context: Context, scene: RingPlace) {
     if (com.noor.app.sky.Observed.today.value != null) return
-    if (!androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) return
-    val repo = (activity.application as NoorApplication).container.weather
+    if (!androidx.core.os.UserManagerCompat.isUserUnlocked(context)) return
+    val repo = (context.applicationContext as NoorApplication).container.weather
     withContext(Dispatchers.IO) { repo.load() }
     val now = Instant.now()
     val fc = repo.forecast.value?.takeIf { it.isFor(scene.point, scene.zone) && it.covers(now) } ?: return

@@ -170,6 +170,8 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
         </activity>
         <!-- The widgets' own update times, restarts, app updates, clock, zone and language. -->
+        <!-- (16 December 2026) The ringing screen's scene, drawn a few minutes before each ring (adhan/RingPicture.kt). -->
+        <receiver android:name=".adhan.RingPictureReceiver" android:exported="false" />
         <receiver android:name=".widget.WidgetRefreshReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="com.noor.app.WIDGET_REFRESH" />
