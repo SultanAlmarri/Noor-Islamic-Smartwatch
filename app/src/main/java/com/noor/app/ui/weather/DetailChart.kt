@@ -217,6 +217,12 @@ internal fun momentOf(t: Long, now: Long, near: Long = 10 * 60L): Moment = when 
 
 /** The names' rows: one line of the small names. */
 private val NameRow = 13.dp
+
+/**
+ * (Polish hunt, 16 December 2026) A row of names as tall as the names: with the phone's text at 1.3 and more the rows
+ * stayed 13 dp while the names grew, and Asr ran over Maghrib, Dhuhr over Isha. At the usual size, 13 dp as before.
+ */
+private fun nameRowFor(d: androidx.compose.ui.unit.Density): Dp = maxOf(NameRow, with(d) { NameStyle.lineHeight.toDp() } + 1.dp)
 private val NameStyle = TextStyle(fontSize = 10.5.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold,
     platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false))
 /** Shuruq is not a prayer: named in the sunrise's pale cream, its line faint, the five prayers in gold. */
@@ -252,7 +258,9 @@ internal fun DayChart(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val labels = prayers.map { (p, _) -> f.prayerNameShort(p, day) }
-    BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
+    val nameRow = nameRowFor(density)
+    // (With large text the names' rows are taller: the chart grows by as much, its plot keeps its height.)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(height + (nameRow - NameRow) * 3)) {
         val plotW = maxWidth - gutter
         val marks = remember(labels, prayers, plotW, rtl, start, end, density) {
             with(density) {
@@ -264,7 +272,7 @@ internal fun DayChart(
             }
         }
         val rows = maxOf(1, (marks.maxOfOrNull { it.row } ?: 0) + 1)
-        val namesH = NameRow * rows + 3.dp; val signsH = if (signs) 28.dp else 0.dp; val topPad = namesH + signsH + 6.dp; val botPad = 22.dp
+        val namesH = nameRow * rows + 3.dp; val signsH = if (signs) 28.dp else 0.dp; val topPad = namesH + signsH + 6.dp; val botPad = 22.dp
     Row(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().pointerInput(start, rtl) {
             fun frac(x: Float) = (x / size.width).let { if (rtl) 1f - it else it }.coerceIn(0f, 1f)
@@ -395,7 +403,7 @@ internal fun DayChart(
             // The prayers' names (and Shuruq's) over their lines, always: a finger on the chart no longer hides them.
             marks.forEach { m ->
                 Text(m.text, style = NameStyle, color = if (m.prayer.isPrayer) Gold else ShuruqName, maxLines = 1, softWrap = false,
-                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = m.left, y = NameRow * m.row).width(m.width))
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = m.left, y = nameRow * m.row).width(m.width))
             }
             // The hours under the chart; while a finger reads it, the moment's time in their place, under its line.
             if (sel == null) listOf(6, 12, 18).forEach { hr ->
@@ -434,6 +442,7 @@ internal fun PrayerNames(prayers: List<Pair<com.noor.prayer.Prayer, Instant>>, d
     val shown = prayers.filter { it.second.epochSecond in from..to }
     if (shown.isEmpty()) return
     val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+    val nameRow = nameRowFor(density)
     val labels = shown.map { (p, _) -> f.prayerNameShort(p, day) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val w = maxWidth
@@ -447,10 +456,10 @@ internal fun PrayerNames(prayers: List<Pair<com.noor.prayer.Prayer, Instant>>, d
             }
         }
         val rows = maxOf(1, (marks.maxOfOrNull { it.row } ?: 0) + 1)
-        Box(Modifier.fillMaxWidth().height(NameRow * rows + 2.dp)) {
+        Box(Modifier.fillMaxWidth().height(nameRow * rows + 2.dp)) {
             marks.forEach { m ->
                 Text(m.text, style = NameStyle, color = if (m.prayer.isPrayer) Gold else ShuruqName, maxLines = 1, softWrap = false,
-                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = m.left, y = NameRow * m.row).width(m.width))
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(x = m.left, y = nameRow * m.row).width(m.width))
             }
         }
     }
