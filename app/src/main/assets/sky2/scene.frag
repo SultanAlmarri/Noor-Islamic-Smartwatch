@@ -357,11 +357,12 @@ vec4 parted(vec4 c, vec2 vp, float share) {
     if (uSunPart.x <= 0.0 || c.a <= 0.0) return c;
     float th = acos(clamp(dot(viewRay(vp), uSunDir), -1.0, 1.0));
     float thin = 0.85 * share * uSunPart.x * exp(-sq(th / 0.21));
-    // (16 December 2026) Where the cloud is thick (a tower's body), it gives way only right round the Sun's disc, so the
-    // Sun is still seen: given way over 4 degrees all round, as thin cloud does, the near tower of lo_congestus beside
-    // the afternoon Sun went half see-through, the bright sky round the Sun through it: a smooth white glow over half
-    // its body, where photographs of Gulf cumulus beside the Sun show it solid, dark, and rimmed with light.
-    float clear = mix(0.075, 0.03, smoothstep(0.6, 0.95, c.a));
+    // (16 December 2026) Where a low cloud is thick (a tower's body), it gives way only right round the Sun's disc, so
+    // the Sun is still seen: given way over 4 degrees all round, as thin cloud does, the near tower of lo_congestus
+    // beside the afternoon Sun went half see-through, the bright sky round the Sun through it: a smooth white glow over
+    // half its body, where photographs of Gulf cumulus beside the Sun show it solid, dark, and rimmed with light. (Not
+    // the middle sheets, share 0.6: there the Sun shone through a small round hole, a bright blob on the phone.)
+    float clear = share > 0.8 ? mix(0.075, 0.03, smoothstep(0.6, 0.95, c.a)) : 0.075;
     float a = clamp((c.a - thin) / (1.0 - thin), 0.0, 1.0) * (1.0 - share * uSunPart.x * exp(-sq(th / clear)));
     return c * (a / c.a);
 }
