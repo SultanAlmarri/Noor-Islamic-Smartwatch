@@ -206,8 +206,7 @@ object AlertNotifications {
 
     /**
      * (Wear alerts audit) Whether Android can be counted on to vibrate for the playing notification now. Not in Wear's
-     * theater mode: on the Wear OS 6 emulator the Adhan still sounds then (the alarm's usage) but no heads-up comes and
-     * nothing vibrates. Nor, to be safe, in Do Not Disturb (any filter but "all": the watch's Bedtime mode too): there,
+     * theater mode ([theaterMode]): on the Wear OS 6 emulator no heads-up comes then and nothing vibrates. Nor, to be safe, in Do Not Disturb (any filter but "all": the watch's Bedtime mode too): there,
      * with alarms allowed, Wear's system UI did vibrate for it, but a filter that holds alarms back would not. Then the
      * player vibrates, as an alarm, so a prayer set to vibrate never goes without; when both come at once Android keeps
      * the alarm's and leaves the notification's out ("ignored_for_higher_importance"), so the watch vibrates once.
@@ -215,8 +214,15 @@ object AlertNotifications {
     internal fun noticeVibrates(context: Context): Boolean {
         val filter = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_UNKNOWN
         if (filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN) return false
-        return runCatching { android.provider.Settings.Global.getInt(context.contentResolver, "theater_mode_on", 0) }.getOrDefault(0) == 0
+        return !theaterMode(context)
     }
+
+    /**
+     * (Wear alerts audit) Whether the watch is in theater mode. On the Wear OS 6 emulator Android then mutes Noor's sound
+     * (its "play audio" app op: the player runs and nothing is heard) and its vibration; a phone has no theater mode.
+     */
+    internal fun theaterMode(context: Context): Boolean =
+        runCatching { android.provider.Settings.Global.getInt(context.contentResolver, "theater_mode_on", 0) }.getOrDefault(0) != 0
 
     /** True when Noor may show notifications on [channel] (app-level permission and the channel itself). */
     fun canPost(context: Context, channel: String): Boolean {

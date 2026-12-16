@@ -103,9 +103,10 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
   the channel's pattern but as a notification's vibration, whatever the channel asks.) The player then does not
   vibrate (`AdhanService`: never twice), except when Android will not vibrate for the notification: in Do Not Disturb
   (any filter but "all", which is what the watch's Bedtime mode turns on) and in Wear's theater mode
-  (`AlertNotifications.noticeVibrates`): then the player vibrates too, as an alarm. On the emulator, in theater mode the
-  Adhan sounded but nothing vibrated for the notification and no heads-up came (Stop is in the notification list and
-  behind the icon); in Do Not Disturb (priority, alarms allowed) the Adhan sounded, the heads-up came on a raised wrist,
+  (`AlertNotifications.noticeVibrates`): then the player vibrates too, as an alarm. On the emulator, theater mode muted the
+  Adhan itself too (Android's "play audio" app op: the player ran, nothing was heard), nothing vibrated and no heads-up
+  came (Stop is in the notification list and behind the icon); the history then records the alert as `QUIET_BY_CHOICE`
+  with the detail "muted by theater mode" (`AdhanService.mutedByTheater`, `TheaterModeHistoryTest`), not as played; in Do Not Disturb (priority, alarms allowed) the Adhan sounded, the heads-up came on a raised wrist,
   and Wear's system UI did vibrate for it, but a filter that holds alarms back would not. When both vibrations come at
   once, Android keeps the alarm's and leaves the notification's out (listed "ignored_for_higher_importance" in
   `dumpsys vibrator_manager`): seen on the emulator, the watch vibrated once.

@@ -403,8 +403,8 @@ Not verifiable here (no emulator or device in this environment):
   never launched and the heads-up of the vibrating notification leads to it): whether Samsung's Wear OS opens it from the
   full-screen intent and wakes the screen, how its heads-up looks and whether it shows Stop, what its Bedtime and
   theater modes do (on the emulator theater mode silences the Adhan and its vibration for apps, through Android's own
-  app permissions, and shows no heads-up; Minhad does not get round that, and its history then says PLAYED with
-  vol=0; before the first unlock after a restart the Adhan sounds at its time and vibrates, but the PIN pad comes
+  app permissions, and shows no heads-up; Minhad does not get round that, and its history records the alert as
+  quiet, "muted by theater mode" (`AdhanService.mutedByTheater`; until 16 December it said PLAYED with vol=0); before the first unlock after a restart the Adhan sounds at its time and vibrates, but the PIN pad comes
   first on a raised wrist, not the heads-up), and which of a Galaxy watch's buttons reach it (the Back
   key is the system's: it puts the screen away; an extra button stops the Adhan).
 - "Sync with phone" round trip and "Noor for your phone" opening the browser on the phone.

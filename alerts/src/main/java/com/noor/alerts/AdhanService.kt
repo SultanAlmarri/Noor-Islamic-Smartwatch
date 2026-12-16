@@ -118,6 +118,8 @@ class AdhanService : Service() {
     private var currentFallback = false
     /** The notification of [current] vibrates itself ([AlertNotifications.CHANNEL_ADHAN_BUZZ]). */
     private var currentBuzz = false
+    /** The watch was in theater mode when [current] began: Android muted it ([AlertNotifications.theaterMode]). */
+    private var currentTheater = false
     /**
      * (11 December 2026) The request whose sound [player] was last asked to play. Since the sound starts in a message
      * after onStartCommand, the player may for a moment still hold the alert a new one is taking the place of.
@@ -212,6 +214,7 @@ class AdhanService : Service() {
                 stopVibration(this)
                 current = req
                 currentBuzz = buzz
+                currentTheater = AlertNotifications.theaterMode(this)
                 currentFallback = false
                 playing.value = Playing(req.title, req.body, req.atMs, req.alarmId, snooze(req),
                     // (0.33, for the ringing screen to read: nothing here changes what is played or when.)
@@ -369,7 +372,9 @@ class AdhanService : Service() {
      * written whole, and this runs on the main thread, in onStartCommand too (an alert cut short, a Stop).
      */
     private fun log(req: PlayRequest, change: (AlertRecord) -> AlertRecord) {
-        if (req.logId != 0L) AlertLog.updateSoon(this, req.logId, change)
+        if (req.logId == 0L) return
+        val muted = req === current && currentTheater
+        AlertLog.updateSoon(this, req.logId) { mutedByTheater(change(it), muted) }
     }
 
     private fun done(req: PlayRequest, note: String?) {
@@ -500,6 +505,19 @@ class AdhanService : Service() {
             if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
             else @Suppress("DEPRECATION") v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
+
+        /** What the history says of an alert begun while the watch was in theater mode. */
+        internal const val THEATER_MUTED = "muted by theater mode"
+
+        /**
+         * (Wear alerts audit) An alert that "played" while the watch was in theater mode ([muted]) was not heard: Android
+         * muted it (the history said "played", alarm volume 0). It is recorded as quiet by the user's choice, with the
+         * reason. (A record already closed otherwise, a backup sound or a call, stays as it is.)
+         */
+        internal fun mutedByTheater(r: AlertRecord, muted: Boolean): AlertRecord =
+            if (!muted || (r.outcome != AlertOutcome.PLAYED && r.outcome != AlertOutcome.PLAYED_FALLBACK)) r
+            else r.copy(outcome = AlertOutcome.QUIET_BY_CHOICE,
+                detail = listOfNotNull(THEATER_MUTED, r.detail).joinToString("; "))
 
         /** The playing id an alert taking another's place is posted under: the other of the two. */
         internal fun otherPlayingId(id: Int) = if (id == AlertNotifications.ID_PLAYING) AlertNotifications.ID_PLAYING_2 else AlertNotifications.ID_PLAYING

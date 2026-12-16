@@ -27,7 +27,10 @@ enum class AlertOutcome {
     NOTIFICATION,
     /** The user chose a silent notification for this prayer. */
     SILENT,
-    /** The user chose to stay quiet while the phone is silent, on vibrate or in Do Not Disturb, and it was. */
+    /**
+     * The user chose to stay quiet while the phone is silent, on vibrate or in Do Not Disturb, and it was. (Wear alerts
+     * audit) Also an alert that began while the watch was in theater mode, which Android mutes; its detail says so.
+     */
     QUIET_BY_CHOICE,
     /** Do Not Disturb is set to block alarms too. */
     DND_BLOCKS_ALARMS,
