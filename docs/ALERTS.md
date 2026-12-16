@@ -94,6 +94,33 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
   Stop; 0.33: redesigned, "The ringing screen (0.33)" below) where Android allows it (`USE_FULL_SCREEN_INTENT`; on Android 14+ the user can turn this off). The
   playing notification must not use `setSilent()`: that makes it a "silent" group child, for which Android suppresses
   heads-up and full-screen alerts (the Adhan channel has no sound of its own; `setOnlyAlertOnce` is used instead).
+- (Wear alerts audit, 16 December 2026) **The watch's vibrating Adhan channel** `noor_adhan_buzz` ("Adhan · Vibrate",
+  `AlertHost.buzzingNotice`, the watch only). Google's Wear OS 6 does not launch full-screen intents, and brings up as a
+  heads-up only a notification that vibrates; the quiet `noor_adhan` never came to the watch's screen. On the watch a
+  prayer set to vibrate (or any prayer on a device with no speaker) now posts its playing notification on
+  `noor_adhan_buzz`: importance high, no sound, the player's single pattern (0, 500, 250, 500, 250, 900 ms), the
+  alarm's usage asked for. (On the Wear OS 6 emulator it is Wear's own system UI that vibrates for a notification, with
+  the channel's pattern but as a notification's vibration, whatever the channel asks.) The player then does not
+  vibrate (`AdhanService`: never twice), except when Android will not vibrate for the notification: in Do Not Disturb
+  (any filter but "all", which is what the watch's Bedtime mode turns on) and in Wear's theater mode
+  (`AlertNotifications.noticeVibrates`): then the player vibrates too, as an alarm. On the emulator, theater mode muted the
+  Adhan itself too (Android's "play audio" app op: the player ran, nothing was heard), nothing vibrated and no heads-up
+  came (Stop is in the notification list and behind the icon); the history then records the alert as `QUIET_BY_CHOICE`
+  with the detail "muted by theater mode" (`AdhanService.mutedByTheater`, `TheaterModeHistoryTest`), not as played; in Do Not Disturb (priority, alarms allowed) the Adhan sounded, the heads-up came on a raised wrist,
+  and Wear's system UI did vibrate for it, but a filter that holds alarms back would not. When both vibrations come at
+  once, Android keeps the alarm's and leaves the notification's out (listed "ignored_for_higher_importance" in
+  `dumpsys vibrator_manager`): seen on the emulator, the watch vibrated once.
+  Updates do not vibrate again (`setOnlyAlertOnce`); an alert taking another's place
+  is posted anew and does. **Migration:** existing watches have only `noor_adhan`. It is neither deleted nor changed:
+  it stays, with whatever the user set on it, for prayers set not to vibrate. `noor_adhan_buzz` is a new ID, made the
+  first time at no higher an importance than the user left `noor_adhan` at (turned off stays off, turned down does not
+  pop up). Whenever `noor_adhan_buzz` cannot vibrate and pop up (the user turned it down or its vibration off, or
+  notifications are off; `AlertNotifications.canBuzz`), the quiet channel is used and the player vibrates, as before. The
+  phone has no such channel (`PhoneAdhanChannelUnchangedTest`). On the watch the notice's tap opens the watch's Adhan
+  screen (`NoorWearApp.decoratePlaying`), and its Stop action is on the heads-up itself. Wear OS never vibrates for or
+  brings up a notification that is an Ongoing Activity, so the watch's Ongoing Activity (its icon on the face) is now a
+  quiet notification of its own (id 4102, `noor_adhan`), put up with the playing notification and taken away when the
+  sound ends (`AlertHost.playingEnded`).
 - `AdhanService` starts the sound only once Android reports it in the foreground (it waits up to 1 s).
 - `AlertPlayer` no longer stops when audio focus is lost or refused: only a phone call stops the Adhan. If playback ends
   early or the player fails once sound has come out, it resumes where it was (at most three times). The history records

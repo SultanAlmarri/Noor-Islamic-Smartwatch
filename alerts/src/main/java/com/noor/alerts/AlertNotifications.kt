@@ -56,6 +56,16 @@ object AlertNotifications {
      * never taken for the alarm itself.
      */
     const val CHANNEL_UPCOMING = "noor_upcoming"
+    /**
+     * (Wear alerts audit, 16 December 2026) The watch's playing notification when the prayer is set to vibrate: no sound
+     * (the player plays the Adhan), and the player's own vibration pattern played by Android with the notification, once
+     * ([AlertHost.buzzingNotice]). Made only for a host that asks for it. A new channel beside [CHANNEL_ADHAN], which
+     * stays (with whatever the user set on it) for prayers set not to vibrate; made the first time at no higher an
+     * importance than the user left [CHANNEL_ADHAN] at, so a category the user had turned off or down is not undone.
+     */
+    const val CHANNEL_ADHAN_BUZZ = "noor_adhan_buzz"
+    /** The player's single vibration (one 2.4-second pattern), also [CHANNEL_ADHAN_BUZZ]'s. */
+    internal val BUZZ_PATTERN = longArrayOf(0, 500, 250, 500, 250, 900)
 
     const val ID_PLAYING = 4100
     /**
@@ -76,11 +86,12 @@ object AlertNotifications {
     internal fun ensureChannelsIfMissing(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         val have = runCatching { nm.notificationChannels.mapTo(HashSet()) { it.id } }.getOrNull()
-        if (have != null && have.containsAll(ALL_CHANNELS)) return
+        if (have != null && have.containsAll(allChannels(context))) return
         ensureChannels(context)
     }
 
-    private val ALL_CHANNELS get() = listOf(CHANNEL_ADHAN, CHANNEL_NOTIFY, CHANNEL_SILENT, CHANNEL_BACKUP, CHANNEL_ALARM_BACKUP, CHANNEL_REMIND, CHANNEL_UPCOMING)
+    private fun allChannels(context: Context) = listOf(CHANNEL_ADHAN, CHANNEL_NOTIFY, CHANNEL_SILENT, CHANNEL_BACKUP, CHANNEL_ALARM_BACKUP, CHANNEL_REMIND, CHANNEL_UPCOMING) +
+        (if (context.alertHost?.buzzingNotice == true) listOf(CHANNEL_ADHAN_BUZZ) else emptyList())
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
@@ -95,6 +106,22 @@ object AlertNotifications {
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             setBypassDnd(false)
         })
+        if (context.alertHost?.buzzingNotice == true) {
+            val first = nm.getNotificationChannel(CHANNEL_ADHAN_BUZZ) == null
+            // The user's own choice on the quiet one (turned off, or down so it never pops up) carries over, once.
+            val userLevel = nm.getNotificationChannel(CHANNEL_ADHAN)?.importance ?: NotificationManager.IMPORTANCE_HIGH
+            val level = if (first) minOf(NotificationManager.IMPORTANCE_HIGH, userLevel) else NotificationManager.IMPORTANCE_HIGH
+            nm.createNotificationChannel(NotificationChannel(CHANNEL_ADHAN_BUZZ,
+                t.getString(R.string.noor_channel_adhan_buzz), level).apply {
+                description = t.getString(R.string.noor_channel_adhan_desc)
+                // No sound, but the alarm's usage: the vibration is an alarm's (Do Not Disturb lets it through as it lets
+                // alarms through, as it did the player's own vibration).
+                setSound(null, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                enableVibration(true); vibrationPattern = BUZZ_PATTERN
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setBypassDnd(false)
+            })
+        }
         nm.createNotificationChannel(NotificationChannel(CHANNEL_NOTIFY, t.getString(R.string.noor_channel_notify), NotificationManager.IMPORTANCE_HIGH).apply {
             description = t.getString(R.string.noor_channel_notify_desc)
             setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
@@ -165,6 +192,38 @@ object AlertNotifications {
      */
     fun backupSound(context: Context): Uri = Uri.parse("android.resource://${context.packageName}/raw/noor_backup_adhan")
 
+    /**
+     * (Wear alerts audit) True when the playing notification can do the vibrating itself ([CHANNEL_ADHAN_BUZZ]): the host
+     * asks for it, notifications are allowed, and the user has left that category on, able to pop up, and vibrating.
+     * Otherwise the quiet channel is used and the player vibrates, as before.
+     */
+    internal fun canBuzz(context: Context): Boolean {
+        if (context.alertHost?.buzzingNotice != true) return false
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+        val ch = context.getSystemService(NotificationManager::class.java)?.getNotificationChannel(CHANNEL_ADHAN_BUZZ) ?: return false
+        return ch.importance >= NotificationManager.IMPORTANCE_HIGH && ch.shouldVibrate()
+    }
+
+    /**
+     * (Wear alerts audit) Whether Android can be counted on to vibrate for the playing notification now. Not in Wear's
+     * theater mode ([theaterMode]): on the Wear OS 6 emulator no heads-up comes then and nothing vibrates. Nor, to be safe, in Do Not Disturb (any filter but "all": the watch's Bedtime mode too): there,
+     * with alarms allowed, Wear's system UI did vibrate for it, but a filter that holds alarms back would not. Then the
+     * player vibrates, as an alarm, so a prayer set to vibrate never goes without; when both come at once Android keeps
+     * the alarm's and leaves the notification's out ("ignored_for_higher_importance"), so the watch vibrates once.
+     */
+    internal fun noticeVibrates(context: Context): Boolean {
+        val filter = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+        if (filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN) return false
+        return !theaterMode(context)
+    }
+
+    /**
+     * (Wear alerts audit) Whether the watch is in theater mode. On the Wear OS 6 emulator Android then mutes Noor's sound
+     * (its "play audio" app op: the player runs and nothing is heard) and its vibration; a phone has no theater mode.
+     */
+    internal fun theaterMode(context: Context): Boolean =
+        runCatching { android.provider.Settings.Global.getInt(context.contentResolver, "theater_mode_on", 0) }.getOrDefault(0) != 0
+
     /** True when Noor may show notifications on [channel] (app-level permission and the channel itself). */
     fun canPost(context: Context, channel: String): Boolean {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
@@ -192,10 +251,10 @@ object AlertNotifications {
 
     /** The ongoing notification while a sound plays, with Stop. */
     internal fun playing(context: Context, title: String, body: String, at: Instant, detail: String?, stopLabel: String, snoozeLabel: String? = null,
-                         alertAgain: Boolean = false, id: Int = ID_PLAYING): Notification {
+                         alertAgain: Boolean = false, id: Int = ID_PLAYING, buzz: Boolean = false): Notification {
         val stop = PendingIntent.getService(context, 1, Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return base(context, CHANNEL_ADHAN, title, body, at)
+        return base(context, if (buzz) CHANNEL_ADHAN_BUZZ else CHANNEL_ADHAN, title, body, at)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)

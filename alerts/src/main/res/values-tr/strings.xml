@@ -21,6 +21,8 @@
     <string name="noor_alert_sub_fajr">Sabah ezanı yalnızca sabah vakti için kullanılır, bu yüzden standart ezan çalındı.</string>
     <string name="noor_channel_adhan">Ezan</string>
     <string name="noor_channel_adhan_desc">Ezan veya bir uyarı sesi çalarken, Durdur düğmesiyle gösterilir.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Ezan · Titreşim</string>
     <string name="noor_channel_notify">Namaz vakti bildirimleri</string>
     <string name="noor_channel_notify_desc">“Bildirim” olarak ayarlanan vakitler. Bildirim sesinizi kullanır ve Rahatsız Etmeyin’e uyar.</string>
     <string name="noor_channel_silent">Sessiz namaz bildirimleri</string>

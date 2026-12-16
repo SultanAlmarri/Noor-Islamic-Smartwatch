@@ -19,6 +19,8 @@
     <string name="noor_alert_sub_fajr">The Fajr Adhan is only used for Fajr, so the standard Adhan played.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Shown while the Adhan or an alert sound plays, with a Stop button.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Adhan · Vibrate</string>
     <string name="noor_channel_notify">Prayer time notifications</string>
     <string name="noor_channel_notify_desc">Prayers set to “Notification”. Uses your notification sound and follows Do Not Disturb.</string>
     <string name="noor_channel_silent">Silent prayer notifications</string>

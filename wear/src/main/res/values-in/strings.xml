@@ -196,4 +196,6 @@
     <string name="wxg_cd_hl">Tertinggi %1$s, terendah %2$s</string>
     <string name="wxg_high">T:%1$s</string>
     <string name="wxg_low">R:%1$s</string>
+    <!-- (16 December 2026) The watch's Adhan screen: the phone's own words (app adhan_screen_close). -->
+    <string name="alert_screen_hide">Sembunyikan, tetap berbunyi</string>
 </resources>

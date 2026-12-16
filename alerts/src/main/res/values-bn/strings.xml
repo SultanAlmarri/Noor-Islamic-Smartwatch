@@ -22,6 +22,8 @@
     <string name="noor_alert_sub_fajr">ফজরের আজান শুধু ফজরের জন্য, তাই সাধারণ আজান বেজেছে।</string>
     <string name="noor_channel_adhan">আজান</string>
     <string name="noor_channel_adhan_desc">আজান বা অ্যালার্টের সাউন্ড বাজার সময় দেখানো হয়, “থামান” বোতামসহ।</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">আজান · ভাইব্রেট</string>
     <string name="noor_channel_notify">নামাজের সময়ের বিজ্ঞপ্তি</string>
     <string name="noor_channel_notify_desc">যে নামাজগুলো “বিজ্ঞপ্তি”-তে সেট করা। আপনার বিজ্ঞপ্তির সাউন্ড ব্যবহার করে এবং “বিরক্ত করবে না” মেনে চলে।</string>
     <string name="noor_channel_silent">নামাজের নীরব বিজ্ঞপ্তি</string>

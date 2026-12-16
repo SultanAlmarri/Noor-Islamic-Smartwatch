@@ -77,6 +77,17 @@ interface AlertHost {
      * draws its ringing screen's scene a few minutes before each, so that the screen opens on it whole.
      */
     fun onRingsArmed(context: Context, rings: List<RingAhead>, more: Boolean = false) {}
+
+    /**
+     * (Wear alerts audit, 16 December 2026) The playing notification itself vibrates, through its own channel
+     * ([AlertNotifications.CHANNEL_ADHAN_BUZZ]), in place of the player's vibration, when the prayer is set to vibrate.
+     * For the watch: Wear OS 6 does not open a full-screen intent, and brings up as a heads-up only a notification that
+     * vibrates, so a quiet one never came to the screen. False (the phone): unchanged.
+     */
+    val buzzingNotice: Boolean get() = false
+
+    /** (Wear alerts audit) The sound has ended and its notification gone: what [decoratePlaying] put up goes too. */
+    fun playingEnded(context: Context) {}
 }
 
 /** (16 December 2026) A ring armed for [atMs]: a prayer's alert ([prayer]) or one of the user's alarms ([alarm]). */

@@ -16,7 +16,8 @@ been verified. Written for maintainers; the user-facing install guide is [INSTAL
 | **Prayer times tile** | 0.25: the next prayer in gold, its time very large, under it a countdown the watch keeps current itself ("in 1 h 23 min", every minute, rounded up like the app; "Now" if the tile has not switched yet), the two prayers after it in one quiet line, "All times" on the bottom button; switches at each prayer from a two-day timeline (the countdown expression and the timeline are unchanged) |
 | **Noor tile** | The next prayer and its time on the top line, the Hijri date, three round shortcuts each in its colour (Qibla gold, Tasbih green, Calendar indigo; ordered right-to-left in Arabic), their names in one line under them with today's tasbih count ("Qibla · Tasbih 254 · Calendar"), "All times" on the bottom button. Its timeline has one entry for each stretch between prayers and midnights for two days (`ToolsTimeline`, tested) |
 | **Complications** | Next prayer (short, long, ranged; countdown drawn by the watch face), Hijri date (short: day + month; long: full date; switches at midnight), Qibla (short: bearing; monochrome image; opens the compass), Tasbih (short: today's count; opens the counter; resets at midnight) |
-| **Ongoing Activity** | While an Adhan plays on the watch, Noor's icon appears on the watch face and in Recents, one tap from the Stop button |
+| **Adhan screen** | (16 December 2026, the wear alerts audit) When a prayer's alert sounds on the watch, the playing notification asks for this screen over the watch face (its full-screen intent, as for the phone's ringing screen). **On Google's Wear OS 6 emulator a full-screen alert is not launched** (asleep or awake; the app's own start of the screen is refused as a launch from the background): what Wear OS shows is a heads-up, and only for a notification that vibrates, at once when the watch is awake and when the wrist is raised when it is asleep. So a prayer set to vibrate has its notification vibrate (channel `noor_adhan_buzz`, "Adhan · Vibrate", the player's single 2.4-second pattern; the player does not vibrate as well), the heads-up carries Stop, and a tap on it opens this screen; a prayer set not to vibrate stays quiet in the notification list, as before. Samsung's watch is untested: it may open the full-screen alert itself. The screen: the prayer's name in gold (Jumu'ah on a Friday), its own time, the place, "Hide and keep playing" (a quiet pill), and a large gold Stop filling the foot of the round screen. Stop, or a watch's extra button (or a volume key), ends the sound and the vibration and the screen goes; Hide, Back or a swipe only put the screen away while it plays on; the screen goes by itself when the sound ends. Until then the watch had no screen: the Adhan sounded with the screen dark, and Stop was only in the notification list (`alert/WatchAdhanActivity.kt`) |
+| **Ongoing Activity** | While an Adhan plays on the watch, Noor's icon appears on the watch face and in Recents; a tap on it opens the Adhan screen, with Stop (until 16 December 2026 it opened the app, which has no Stop). Since then it is a quiet notification of its own (id 4102): Wear OS never vibrates for or brings up a notification that is an Ongoing Activity, and the playing notification must do both |
 
 ## The look of the watch app (0.25)
 
@@ -341,7 +342,8 @@ is off on your phone". Weather never changes prayer times. Versions: phone 0.36.
 | `data/TasbihRepository.kt`, `data/WatchLocation.kt`, `data/PhoneLink.kt` | Counter storage, own location, phone link |
 | `tile/PrayerTileService.kt`, `tile/ToolsTileService.kt` | Tiles |
 | `complication/*` | Next prayer, Hijri date, Qibla, Tasbih complications |
-| `NoorWearApp.kt` | App container; Ongoing Activity for the Adhan (`AlertHost.decoratePlaying`) |
+| `NoorWearApp.kt` | App container; the Adhan screen (`AlertHost.adhanScreen`) and the Ongoing Activity for the Adhan (`AlertHost.decoratePlaying`) |
+| `alert/WatchAdhanActivity.kt` | (16 December 2026) The watch's Adhan screen: opened by the playing notification's full-screen intent and by the Ongoing Activity's icon |
 | `facepush/FacePush.kt`, `facepush/FaceUpdateReceiver.kt`, `ui/FaceSetup.kt` | The Noor watch face: install, switch in place, activate once, update after an app update; the face screen and on-watch picker |
 | `studio/StudioFaceService.kt`, `studio/StudioStore.kt`, `ui/StudioScreen.kt` | Minhad Studio (0.18): the face the app draws (shared renderer in the `face` module), the design from the phone, whether the watch can run it; the watch face page |
 | `ui/SettingsScreens.kt` | 0.18: Settings page and its detail pages (times, alerts, language and numbers) |
@@ -359,6 +361,13 @@ Core additions: `dhikr/Tasbih.kt` (counter state machine), `calendar/IslamicCale
   count stored), `ShortcutLaunchTest` (tile/complication deep link opens the Qibla), `WearScreensTest` (every screen
   rendered at 225 dp, counting/undo/round completion through the UI, Qibla wording and alignment hysteresis, tile and
   complication content), `WearSmallScreenTest` (key screens at 192 dp).
+- (16 December 2026) `WatchAdhanFullScreenTest` (the playing notification's full-screen intent and the Ongoing
+  Activity's icon open the Adhan screen; an extra button stops it; it goes when the sound ends), and
+  `WatchAdhanScreen192Test`, `208Test`, `225Test` (the screen in English, Arabic and Urdu, each text whole and inside
+  the round screen, Stop at least 48 dp tall and apart from Hide; `adhan_<size>_<lang>.png`), `WatchAdhanHeadsUpTest`
+  (a prayer set to vibrate: the notification on `noor_adhan_buzz` vibrates and the player does not; its tap opens the
+  screen and it carries Stop; set not to vibrate, or the category's vibration turned off by the user: the quiet channel;
+  the first time, the user's level on the quiet category carries over).
 - Renders are in `wear/build/screenshots` (CI artifact). They are software renders: the test renderer for tiles drops
   ProtoLayout's large "display" and "label large" text styles (the prayer name and the edge-button label), so the tests
   check those texts in the layout itself instead.
@@ -388,7 +397,16 @@ Not verifiable here (no emulator or device in this environment):
 - Location on the watch: GPS fix time, phone-provided location while connected, permission dialog wording.
 - The tile countdown rendering in the real tile renderer, and both tiles' look (the test renderer drops some styles).
 - Complications on real watch faces (Samsung and Pixel faces), including midnight switching.
-- Ongoing Activity icon on the watch face during an Adhan.
+- Ongoing Activity icon on the watch face during an Adhan. (16 December 2026: seen on a Wear OS 6 emulator, the crescent at
+  the foot of the face; a tap opens the Adhan screen.)
+- The Adhan screen on a real watch (checked on a Wear OS 6 emulator only, 16 December 2026, where the full-screen intent is
+  never launched and the heads-up of the vibrating notification leads to it): whether Samsung's Wear OS opens it from the
+  full-screen intent and wakes the screen, how its heads-up looks and whether it shows Stop, what its Bedtime and
+  theater modes do (on the emulator theater mode silences the Adhan and its vibration for apps, through Android's own
+  app permissions, and shows no heads-up; Minhad does not get round that, and its history records the alert as
+  quiet, "muted by theater mode" (`AdhanService.mutedByTheater`; until 16 December it said PLAYED with vol=0); before the first unlock after a restart the Adhan sounds at its time and vibrates, but the PIN pad comes
+  first on a raised wrist, not the heads-up), and which of a Galaxy watch's buttons reach it (the Back
+  key is the system's: it puts the screen away; an extra button stops the Adhan).
 - "Sync with phone" round trip and "Noor for your phone" opening the browser on the phone.
 - Battery: sensors only on the Qibla screen, keep-screen-on capped at 3 minutes, no periodic wakeups added.
 - 0.35, installed from the phone: whether Samsung's Wear OS shows the "Install unknown apps" page for Minhad (if not,

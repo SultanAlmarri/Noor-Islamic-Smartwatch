@@ -19,6 +19,8 @@
     <string name="noor_alert_sub_fajr">أذان الفجر خاص بصلاة الفجر، فشُغّل الأذان المعتاد.</string>
     <string name="noor_channel_adhan">الأذان</string>
     <string name="noor_channel_adhan_desc">يظهر أثناء تشغيل الأذان أو صوت التنبيه، مع زر إيقاف.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">الأذان · اهتزاز</string>
     <string name="noor_channel_notify">إشعارات أوقات الصلاة</string>
     <string name="noor_channel_notify_desc">الصلوات المضبوطة على «إشعار». يستخدم صوت الإشعارات ويتبع وضع «عدم الإزعاج».</string>
     <string name="noor_channel_silent">إشعارات الصلاة الصامتة</string>

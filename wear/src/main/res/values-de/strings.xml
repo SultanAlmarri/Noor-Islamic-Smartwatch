@@ -209,4 +209,6 @@
     <string name="wxg_cd_hl">Höchstwert %1$s, Tiefstwert %2$s</string>
     <string name="wxg_high">H:%1$s</string>
     <string name="wxg_low">T:%1$s</string>
+    <!-- (16 December 2026) The watch's Adhan screen: the phone's own words (app adhan_screen_close). -->
+    <string name="alert_screen_hide">Ausblenden, weiter abspielen</string>
 </resources>
