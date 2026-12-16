@@ -142,7 +142,16 @@ The scene (0.9.6), far to near:
    greyer, the arctic overcast more often, the canyon clearer. The land shader shades only the layers a pixel shows
    (at most three, front to back), which made room for them; the four older sceneries draw exactly as before. The
    Canvas renderer (below Android 13) draws the same sceneries more simply (treelines, lakes, snowy ranges, mesas;
-   `TodayMediumSceneriesDesignTest` renders them).
+   `TodayMediumSceneriesDesignTest` renders them). **16 December 2026, the dunes at sunset** (the owner: at Maghrib the
+   far dunes "look flat", the lines on them "not visible"): the farthest layers carry low swells of their own, varying in
+   length and height (`swell`), and two further rows of them run out to the horizon, each paler with distance, softly
+   edged, towards the sky's colour a few degrees up (a pale mauve at dusk, a pale blue by day: not the horizon's orange
+   band, which made them olive). The ripples vary in length and slant and fade with distance. With the Sun low or just
+   set the light comes from its side: the faces turned to it keep their light, the faces turned away fall into a violet
+   grey shade, and in the afterglow the near dunes' west faces and their ripples stay readable (the bright sky lights the
+   sand) instead of a flat dark band. Measured on emulator-5562 (Medium, the ringing screen, the land under the
+   horizon): its spread of brightness (standard deviation) at Maghrib went from 20 to 27 grey levels, against 33 twenty
+   minutes before sunset.
 6. **Over the land**: the sun path (behind the land, gold where the day has passed) and the prayers: on the path while
    the Sun is up, on the skyline at Fajr, Shuruq, Maghrib and Isha. The next prayer's ring breathes; a mark fills as
    the Sun passes it, over a few minutes rather than at once. Birds at dawn and dusk.

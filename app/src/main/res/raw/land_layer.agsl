@@ -110,10 +110,25 @@ float crowns(float x, int layer) {
     return max(dome, canopy * grove) * sz * 0.8 * grove;
 }
 
+// (16 December 2026, the owner: the dunes at the horizon "look flat, they don't even look like sand dunes") The far
+// dunes, finer than the table holds: low, rounded swells overlapping in rows, of widths varying two to five times and of
+// unequal heights, as dunes ten kilometres off are (the first try, teeth of one height with steep slip faces, read as a
+// fence). [row] 0 is the farthest, on the skyline; 1 and 2 nearer rows in front of it, on the farthest layer; 3 the
+// crests of the next layer. 0..1 of its height.
+float swell(float x, float row) {
+    float xd = x / uDp;
+    float p = 24.0 + 16.0 * row;
+    float w = xd / p + 1.8 * vnoise1(xd / (p * 4.3) + row * 7.1 + uSeed) + row * 3.3;
+    float h = vnoise1(w) * 0.8 + vnoise1(w * 2.3 + 5.0) * 0.2;
+    return h * (0.45 + 0.55 * vnoise1(xd / (p * 2.7) + row * 2.3 + 11.0));
+}
+
 // Fine relief on the skyline the table is too coarse to hold: crags far away, trees, nothing on sand.
 float edgeDetail(float x, int layer) {
     float xd = x / uDp + uSeed * 37.0;
-    if (isDunes() || isLake(layer)) return 0.0;
+    // (Only ever down from the skyline: the dunes never rise over the true horizon, LandProfile.neverOverHorizon.)
+    if (isDunes()) return layer <= 1 ? -(1.0 - swell(x, layer == 0 ? 0.0 : 3.0)) * (layer == 0 ? 3.2 : 4.5) * uDp : 0.0;
+    if (isLake(layer)) return 0.0;
     // (0.21: where a near shore lies under the water nothing stands on it: no strip of land along the waterline.)
     if (layer == 3 && !isSea() && ridgeAt(x, 3) < 0.10) return 0.0;
     if (isSea() && layer <= 2) return ridgeAt(x, layer) > 0.02 ? (vnoise1(xd * 0.4) * 0.8) * uDp : 0.0;
@@ -298,6 +313,8 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
         float distW = min(dist, 60.0 / (max(fc.y - uHorizon, 0.0) / uDp + 2.0));
         return mix(airW, cw, exp(-0.02 * distW));
     }
+    // (16 December 2026) The sand's ripples (-1..1) on the windward faces, and how much of a face is the slip face.
+    float sandRip = 0.0; float sandSlip = 0.0; float farRow = -1.0;
     if (isDunes() || (isSea() && layer >= 3)) {
         // Sand: from each summit a sharp crest runs down across the dune to its lee side; on one side of it the
         // windward face, on the other the steeper slip face, so a low Sun lights one and leaves the other in shade.
@@ -310,8 +327,29 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
         n = normalize(mix(n, mix(windward, slip, side), smoothstep(0.0, 2.5, below)));
         // Ripples on the windward faces of the nearer dunes (0.19.1: as the real sky's sand shows them, finer with
         // distance, crossing the slope).
-        float rip = sin(xd * (0.55 + 0.25 * float(layer)) + below * 2.2 + vnoise(float2(xd * 0.03, below * 0.06 + float(layer))) * 6.0);
-        n = normalize(n + float3(rip * 0.05, rip * 0.06, rip * 0.05) * (1.0 - side) * sat(float(layer) - 1.5));
+        // (16 December 2026: their spacing and direction wander with a slow warp, as wind ripples do, rather than an even
+        // hatching; and they fade with distance.)
+        float warpA = vnoise(float2(xd * 0.006, below * 0.012 + float(layer) * 3.0));
+        float warpB = vnoise(float2(xd * 0.011 + 7.0, below * 0.02));
+        float rip = sin(xd * (0.55 + 0.25 * float(layer)) * mix(0.7, 1.35, warpA) + below * mix(1.3, 3.1, warpB) + vnoise(float2(xd * 0.03, below * 0.06 + float(layer))) * 6.0);
+        float ripW = layer == 2 ? 0.2 : (layer == 3 ? 0.65 : (layer == 4 ? 1.0 : 0.0));
+        n = normalize(n + float3(rip * 0.05, rip * 0.06, rip * 0.05) * (1.0 - side) * ripW);
+        sandRip = rip * (1.0 - side) * ripW; sandSlip = side;
+        if (isDunes() && layer <= 1) {
+            // The far swells (swell): each face turned by its own slope, so the side towards the light is lit and the
+            // other in shade, softly; on the farthest layer, two nearer rows overlap in front of the skyline's.
+            float row = layer == 0 ? 0.0 : 3.0; float top = 0.0;
+            if (layer == 0) {
+                float r1 = 3.0 + (1.0 - swell(fc.x, 1.0)) * 6.5;
+                float r2 = 9.0 + (1.0 - swell(fc.x, 2.0)) * 8.0;
+                if (below >= r2) { row = 2.0; top = r2; } else if (below >= r1) { row = 1.0; top = r1; }
+                // (The haze steps softly from row to row: a hard step drew stripes like terraces.)
+                farRow = smoothstep(r1 - 0.6, r1 + 2.6, below) + smoothstep(r2 - 0.6, r2 + 3.2, below);
+            }
+            float sl = (swell(fc.x + 3.0 * uDp, row) - swell(fc.x - 3.0 * uDp, row)) * (layer == 0 ? 3.2 : 4.5) / 6.0;
+            float3 fn = normalize(float3(-sl * 2.4, 1.0, -0.35));
+            n = normalize(mix(n, fn, (1.0 - smoothstep(0.0, layer == 0 ? 7.0 : 12.0, below - top)) * 0.85));
+        }
         float tint = vnoise(float2(xd * 0.012, below * 0.03 + float(layer) * 7.0));
         albedo = mix(float3(0.52, 0.32, 0.165), float3(0.62, 0.41, 0.23), tint);
         // Sand throws warm light into its own shadows (0.19.1: less, so a low Sun leaves the slip faces in shade).
@@ -443,6 +481,33 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
     float3 sky = mix(uAmbLow, uAmbTop, max(n.y * 0.5 + 0.5, skyUp));
     sky = mix(sky, float3(luma(sky)), 0.8 * uWx.x);
     float3 lit = albedo * (uSunGround * (diffuse * 1.15 * shadow + bounce * sat(uSunEl / 20.0) * shadow) + sky * (0.95 + 0.5 * uWx.x));
+    if (isDunes()) {
+        // (16 December 2026, the owner: at Maghrib the far dunes "look flat, they don't even look like sand dunes", and
+        // "the lines on the dunes which make them look realistic are not visible") With the Sun low or just under the
+        // horizon the light comes along the ground from its side, from the Sun or the bright sky round where it set: the
+        // faces turned towards that side keep their light and the faces turned away fall into shade, on the far dunes
+        // too, and the ripples stand out in the raking light, as they do in photographs of Gulf dunes at sunset.
+        float low = (1.0 - smoothstep(8.0, 22.0, uSunEl)) * smoothstep(-9.0, -2.0, uSunEl) * (1.0 - 0.8 * uWx.x);
+        float3 Lside = normalize(float3(L.x, 0.32, L.z));
+        float turned = dot(n, Lside);
+        lit *= mix(1.0, 0.50 + 0.95 * sat(turned + 0.15), low * (0.75 + 0.25 * sat(2.0 - float(layer))));
+        // (16 December 2026) In the afterglow the far land takes the sky's own light round where the Sun set: the faces
+        // turned to the west pink and mauve, those turned away a bluish violet.
+        float glowT = smoothstep(5.0, -0.5, uSunEl) * smoothstep(-10.0, -3.5, uSunEl) * (1.0 - 0.7 * uWx.x);
+        // (The ripples on the near dunes stay readable in it, as gentle changes of value, on the faces the glow reaches.)
+        lit *= 1.0 + sandRip * (0.04 + 0.15 * low + 0.22 * glowT * sat(turned + 0.2));
+        if (glowT > 0.0) {
+            float3 g = pow(sat3(skyAt(uSunPos.x, 9.0)), float3(2.2));
+            float3 hue = g / max(luma(g), 1e-3);
+            float far = layer <= 1 ? 1.0 : (layer == 2 ? 0.7 : 0.4);
+            // (The near dunes' faces turned to the west keep the afterglow's light: their crests and slopes read, never a
+            // flat dark band; the faces turned away stay in shade. The whole bright sky after sunset lights the sand too.)
+            lit *= 1.0 + glowT * ((1.0 - far) * 0.6 * sat(turned + 0.1) + 0.35);
+            lit *= mix(float3(1.0), mix(float3(0.72, 0.72, 1.12), hue * float3(1.02, 0.84, 1.0), sat(turned + 0.2)), glowT * far * 0.9);
+            // (The shade is lit by the blue of the sky overhead only: a violet grey, not the sand's own brown.)
+            lit = mix(lit, float3(luma(lit)) * float3(0.86, 0.82, 1.10) * 1.15, glowT * (1.0 - sat(turned + 0.2)) * 0.55);
+        }
+    }
     // Rim of light along the crest when the Sun is low behind or beside it.
     float rimBand = exp(-max(below, 0.0) / (isDunes() ? 1.6 : 1.0));
     float back = smoothstep(-1.0, 3.0, uSunEl) * (1.0 - smoothstep(8.0, 24.0, uSunEl));
@@ -469,6 +534,13 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
     float3 k = float3(0.020, 0.026, 0.036) * (1.0 + 3.0 * uWx.z + 0.3 * uWx.x);
     float3 tr = exp(-k * dist);
     c = mix(air, c, tr);
+    // (16 December 2026) The farthest rows of swells each paler and softer with distance, towards the horizon's air.
+    // (Towards the air a few degrees up, not the horizon's own band: at dusk mauve, by day a pale blue.)
+    if (farRow >= 0.0) {
+        float3 veil = skyAt(fc.x, 12.0 - 3.0 * farRow);
+        veil = mix(veil, float3(luma(veil)) * float3(0.97, 0.90, 1.06), 0.5);
+        c = mix(c, mix(air, veil, 0.85), 0.40 - 0.06 * farRow);
+    }
     // Mist in the valley at the foot of this layer.
     if (uMist > 0.001 && layer < 4) {
         float drift = vnoise(float2(xd * 0.010 + uTime * 0.004, float(layer) * 4.0)) * 0.7 + 0.3 * vnoise(float2(xd * 0.035 - uTime * 0.006, float(layer)));
