@@ -234,7 +234,11 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // the screen's own sky of the moment from this very scene ([RingSkyPlan.base]): its Sun where it stands in it, its
             // scenery's land, its weather. Worked out once a minute, as the scene is.
             val horizonPx = h * laid.horizon
-            val base = if (pic != null) null else remember(minute, w, h, laid.horizon, place.scenery, real, place.seasons, prefer, Observed.today.value?.key) {
+            // (16 December 2026) A picture not of this scene (a setting or the weather changed since it was drawn) that the
+            // screen already opened on stays under it all the same, and the live scene fades in over it: it was replaced by
+            // this screen's own sky at a stroke (the dunes, seen at once, gone, then back 3 s later: seen on emulator-5562).
+            val stand = if (pic == null) picture?.takeIf { it.meta.frame.rtl == rtl && (frameKey == null || it.meta.key.substringAfter('|') == frameKey.substringAfter('|')) } else null
+            val base = if (pic != null || stand != null) null else remember(minute, w, h, laid.horizon, place.scenery, real, place.seasons, prefer, Observed.today.value?.key) {
                 if (w <= 0f || h <= 0f) null else runCatching { RingSkyPlan.base(scene, w, h, density.density, laid, display, place, real, prefer) }.getOrNull()
             }
             // (16 December 2026) The scene's picture, when there is one: the screen is shown with it, at once, and the
@@ -246,7 +250,8 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                     if (shownAt[0] == 0L) android.util.Log.i("NoorRing", "Screen shown on the scene's picture (${pic.meta.key}, for ${Instant.ofEpochMilli(pic.meta.atMs)}, made ${(System.currentTimeMillis() - pic.meta.madeAtMs) / 1000} s ago)")
                     show()
                 }
-            } else if (base != null) Box(Modifier.fillMaxSize().drawBehind { drawRingBase(base, horizonPx) })
+            } else if (stand != null) androidx.compose.foundation.Image(stand.bitmap, null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+            else if (base != null) Box(Modifier.fillMaxSize().drawBehind { drawRingBase(base, horizonPx) })
             if (pic != null && liveReady) LaunchedEffect(Unit) {
                 val look = RingPicture.look(place, level.name, Observed.today.value?.key)
                 if (look != pic.meta.look) android.util.Log.w("NoorRing", "The day's weather read is not the picture's (${pic.meta.look} / $look): the live scene takes over over it")
