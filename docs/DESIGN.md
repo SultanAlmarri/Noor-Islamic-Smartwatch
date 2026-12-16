@@ -481,9 +481,13 @@ tier, weather of the day and moment) is drawn off screen at the screen's size, i
 weather, the moment) in `files/ring_picture`. The layout it needs (horizon, the words' foot, LTR or RTL) is the one
 the ringing screen last measured for that kind of ring, language and text size (`RingPicture.record`): the first
 ring of a kind has no picture. When the screen opens, it reads the picture drawn for the nearest moment within
-4 minutes and, if it shows the same scene (`RingPicture.sameScene`; the weather is checked again once it is read),
-the screen is shown on it at once, and the live scene, drawn behind out of sight, replaces it when whole, at the same
-moment and weather: only the clouds have glided on a little. No picture, or another scene's: the screen waits out of
+4 minutes (made in the last half hour: `RingPicture.fresh`) and the window's very first frame is that picture
+(waited for up to `PICTURE_WAIT_MS`, 400 ms; it is read in about a tenth of a second): the window is shown as soon as
+the picture has been drawn into it, before the settings, what sounds, the weather or the sky of the moment are known
+(on a busy emulator those took 2-4 s, with the Adhan already heard over the lock screen). The words and buttons then
+come in over it, and the screen's own scene starts on the same picture if it shows the same scene
+(`RingPicture.sameScene`; the weather is checked again once it is read); the live scene, drawn behind out of sight,
+replaces it when whole, at the same moment and weather: only the clouds have glided on a little. No picture, or another scene's: the screen waits out of
 sight until the scene is whole, with `HOLD_MS` and the base sky only a last resort. Nothing is drawn while an Adhan
 plays (it would compete with the screen); that render waits a minute. Pictures older than 30 minutes go, and at most
 six are kept.

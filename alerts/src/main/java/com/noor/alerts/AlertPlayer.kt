@@ -169,6 +169,8 @@ class AlertPlayer(
                 if (seekMs > 0) runCatching { it.seekTo(seekMs) }
                 it.start()
                 if (!begun) {
+                    // (16 December 2026) When the sound is first heard, in the log: the ringing screen is measured from it.
+                    android.util.Log.i("NoorAlert", "Sound started")
                     startedAt = SystemClock.elapsedRealtime()
                     begun = true
                     listenFrom = startedAt

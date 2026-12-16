@@ -9,6 +9,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -127,12 +129,15 @@ class AdhanAlertActivity : AppCompatActivity() {
         // the screen's first frame, whole, and the live scene takes over over it.
         val size = if (Build.VERSION.SDK_INT >= 30) windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
             else @Suppress("DEPRECATION") android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.let { it.widthPixels to it.heightPixels }
+        val found = java.util.concurrent.atomic.AtomicReference<RingPicture.Shown?>(null)
+        val looked = java.util.concurrent.CountDownLatch(1)
         Thread({
             val moment = RingDebug.skyAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
             val p = runCatching { RingPicture.near(app, moment, size.first, size.second) }.getOrNull()
             android.util.Log.i("NoorRing", "Picture of the scene: ${p?.meta?.let { "for ${Instant.ofEpochMilli(it.atMs)}, made ${(System.currentTimeMillis() - it.madeAtMs) / 1000} s ago" } ?: "none"}" +
                 " (read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
-            runOnUiThread { picture = p; pictureRead = true }
+            found.set(p); looked.countDown()
+            runOnUiThread { if (!pictureRead) { picture = p; pictureRead = true } }
         }, "NoorRingPicture").start()
         // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
@@ -143,6 +148,10 @@ class AdhanAlertActivity : AppCompatActivity() {
             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
+        // (16 December 2026) The picture is read in a tenth of a second or so, while the rest of the screen gets ready: it
+        // is waited for here, a little at most, so that it is in the window's very first frame (read later, it came in one
+        // pass of the main thread after the first frame, up to a second later on a busy phone).
+        if (runCatching { looked.await(PICTURE_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)) { picture = found.get(); pictureRead = true }
         setContent {
             val now by AdhanService.nowPlaying.collectAsState()
             val context = LocalContext.current
@@ -253,7 +262,38 @@ class AdhanAlertActivity : AppCompatActivity() {
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
-                    val composed = ui != null && ((s != null && (moment != null || place == null)) || waited)
+                    // (16 December 2026, the owner: "at the very first of the Adhan the scenery is not even visible") The scene's
+                    // picture ([RingPicture]) is the window's first frame as soon as it is read: nothing waits for the settings,
+                    // what sounds, the weather or the sky of the moment (on a busy phone, seconds, with the Adhan already heard
+                    // over the lock screen). The words and the buttons come in over it once known; the screen's own scene
+                    // starts on the same picture (RingScenery), so nothing changes where it takes over.
+                    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                    val first = picture?.takeIf { it.meta.frame.rtl == rtl && it.meta.key.substringAfter('|') == RingPicture.key("", this@AdhanAlertActivity).substringAfter('|') }
+                    var late by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { delay(HOLD_MS); late = true }
+                    // (With the picture up there is no hurry to lay out a screen without its scene: that waits for the settings.)
+                    val composed = ui != null && ((s != null && (moment != null || place == null)) || (waited && first == null) || late)
+                    if (picture != null && first == null) LaunchedEffect(Unit) { android.util.Log.i("NoorRing", "Picture not for this window (${picture?.meta?.key}, ${picture?.meta?.frame?.rtl} / $rtl)") }
+                    if (first != null && !(composed && scene != null)) {
+                        // (Shown once it has been drawn into the window: on the next turn of the main thread after that draw.)
+                        val drawn = remember { booleanArrayOf(false) }
+                        LaunchedEffect(first) { android.util.Log.i("NoorRing", "Picture laid out after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                        androidx.compose.foundation.Image(first.bitmap, null, androidx.compose.ui.Modifier.fillMaxSize().drawWithContent {
+                            drawContent()
+                            if (!drawn[0]) {
+                                drawn[0] = true
+                                window.decorView.post {
+                                    if (!revealed) android.util.Log.i("NoorRing", "Screen shown on the scene's picture at once (${first.meta.key})")
+                                    reveal()
+                                }
+                            }
+                        }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                    }
+                    // (16 December 2026) What the screen waited for, in the log: on a busy phone it was shown seconds after its
+                    // scene's picture was read.
+                    LaunchedEffect(s != null) { if (s != null) android.util.Log.i("NoorRing", "Settings read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                    LaunchedEffect(ui != null) { if (ui != null) android.util.Log.i("NoorRing", "What sounds known after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                    LaunchedEffect(moment != null) { if (moment != null) android.util.Log.i("NoorRing", "Sky of the moment after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
                     // (15 December 2026) Without a scene of the user's (no place known), the screen is whole at its first frame.
                     if (composed && scene == null) LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; reveal() }
                     if (composed) RingScreen(
@@ -333,6 +373,8 @@ class AdhanAlertActivity : AppCompatActivity() {
         const val SNOOZED_STAYS_MS = 2_500L
         /** (15 December 2026) The longest the screen waits, out of sight, for its scene to be whole. */
         const val HOLD_MS = 5_000L
+        /** (16 December 2026) How long the screen's first frame waits for the scene's picture to be read, at most. */
+        const val PICTURE_WAIT_MS = 400L
         /** (15 December 2026) The longest the scene waits for the day's weather to be read. */
         const val WEATHER_WAIT_MS = 600L
     }
