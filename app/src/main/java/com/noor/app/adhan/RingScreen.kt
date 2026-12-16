@@ -310,8 +310,11 @@ internal fun RingScreen(
     controls: RingControls = RingControls.Chosen,
     /** (0.37) The digits the du'a's references are written in. */
     numerals: Numerals = Numerals.WESTERN,
-    /** (0.37) The Adhan is ending (its last seconds): the du'a unfolds now rather than when it has ended. */
-    duaNow: Boolean = false,
+    /**
+     * (16 December 2026) The Adhan has ended, but the reply to its last words is still being read ([AdhanSay]): its words
+     * stay, and the du'a waits for it.
+     */
+    wordsHold: Boolean = false,
     /**
      * (0.37) The user's own scene behind everything (RingScenery), given where the land's edge stands (a part of the
      * screen's height) and what to call when it is on the screen. Null (no place known): the screen's own drawn sky.
@@ -401,20 +404,24 @@ internal fun RingScreen(
     fun span(i: Int): Float = ENTRANCE[i].let { (a, b) -> ((enter.value - a) / (b - a)).coerceIn(0f, 1f) }
     fun entered(i: Int): Float = easeOut(span(i))
 
-    // (0.37) The du'a after the Adhan: it unfolds as the Adhan ends ([duaNow]) or has ended, and then stays.
+    // (0.37) The du'a after the Adhan: it unfolds once the Adhan has ended, and then stays. (16 December 2026, the owner:
+    // "When the adhan is finished is when you show this dua.") Never while it sounds: only once it has stopped by itself
+    // or at its "Stop after" (RingPhase.ENDED), and the reply to its last words has had its time ([wordsHold]).
     // (A new sound that rings afresh closes it; so does one that is not a prayer's Adhan.)
     var duaOn by remember(ui.dua) { mutableStateOf(false) }
-    LaunchedEffect(ui.dua, phase, duaNow) {
-        if (ui.dua && (phase == RingPhase.ENDED || (phase == RingPhase.RINGING && duaNow))) duaOn = true
-        else if (phase == RingPhase.RINGING && !duaNow) duaOn = false
+    LaunchedEffect(ui.dua, phase, wordsHold) {
+        if (ui.dua && phase == RingPhase.ENDED && !wordsHold) duaOn = true
+        else if (phase == RingPhase.RINGING) duaOn = false
     }
     val duaIn = remember { Animatable(0f) }
     LaunchedEffect(duaOn) { if (duaOn) duaIn.animateTo(1f, if (motion) spring(dampingRatio = 0.78f, stiffness = 55f) else snap()) else duaIn.snapTo(0f) }
     // (Where the card has no room under the words, a small phone, it takes their place: the words give way to it.)
     val duaCovers = remember { mutableFloatStateOf(0f) }
     // (0.37) The Adhan's words show while it rings, until the du'a comes; the shade round them comes and goes with them.
-    val liveOn = live != null && !duaOn && phase == RingPhase.RINGING
+    // (16 December 2026) Ended, they stay while the reply to its last words is read ([wordsHold]), and then fade.
+    val liveOn = live != null && !duaOn && (phase == RingPhase.RINGING || (phase == RingPhase.ENDED && wordsHold))
     val liveShade = animateFloatAsState(if (liveOn) 1f else 0f, tween(if (motion) 600 else 0), label = "liveShade")
+    val liveAlpha = animateFloatAsState(if (liveOn) 1f else 0f, tween(if (motion) AdhanSay.FADE_MS.toInt() else 0), label = "liveAlpha")
 
     BoxWithConstraints(modifier.fillMaxSize().background(RingInk.Night).semantics { paneTitle = ui.spoken }) {
         val wide = maxWidth > maxHeight && maxHeight < 520.dp
@@ -546,8 +553,8 @@ internal fun RingScreen(
                 else Words(ui, clock, snoozedAt.takeIf { phase == RingPhase.SNOOZED }, { snoozeOpen.value }, wide, short, type, wordsMod,
                     light, { if (motion) time.floatValue else -1f }) { arrives(it) }
                 // (0.37) The Adhan's words as the muezzin says them, in the sky between the prayer's name and the buttons.
-                if (live != null && liveOn) Box(Modifier.layoutId("live").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
-                    .graphicsLayer { alpha = (1f - leave) * entered(E_LINE) }) { live() }
+                if (live != null && (liveOn || liveAlpha.value > 0f)) Box(Modifier.layoutId("live").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
+                    .graphicsLayer { alpha = (1f - leave) * entered(E_LINE) * liveAlpha.value }) { live() }
                 // (0.37) The du'a after the Adhan, unfolding over the sky.
                 if (duaOn) Box(Modifier.layoutId("dua").windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal)).graphicsLayer {
                     val v = duaIn.value

@@ -2,12 +2,9 @@ package com.noor.app.adhan
 
 import android.content.Context
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -96,6 +94,81 @@ internal class AdhanPhrases(val breaths: List<Breath>) {
         fun load(context: Context, asset: String?): AdhanPhrases? {
             if (asset == null || !asset.startsWith("sounds/adhan_")) return null
             return runCatching { context.assets.open(assetFor(asset)).bufferedReader().use { parse(it.readText()) } }.getOrNull()
+        }
+    }
+}
+
+/**
+ * (16 December 2026, the owner: "when the muezzin says Allahu Akbar, after he finished saying Allahu Akbar, then you say
+ * Allahu Akbar, not as he's saying it ... why is the section that says 'say this' appeared for only a short period of
+ * time that is not even enough to read it?") When each thing shows, as a plan over the sound's own time (ms):
+ * - the phrase he is saying: from its start ([AdhanPhrases.LEAD_MS] early, so its fade is done as his voice begins)
+ *   until the next phrase starts;
+ * - "Say" (the listener's reply, Sahih Muslim 385): from the moment he has FINISHED the phrase (its end: the end of his
+ *   voice, measured in the recording, docs/SOUNDS.md) until he starts the next one, and never for less than the time
+ *   it takes to read ([holdMs]). If he starts the next phrase sooner, the reply stays over his next words until that
+ *   time, and the next reply takes its place in a cross-fade.
+ * After the sound has stopped ([Plan]'s `soundEnd`: where it stopped, by itself or by "Stop after"), no phrase that had
+ * not begun shows; a phrase cut short has no reply (he did not finish it); the reply on screen keeps its time; and only
+ * then the du'a after the Adhan ([Plan.duaFrom]).
+ */
+internal object AdhanSay {
+    /** The fades of the reply and of the phrase: soft, never a flash. */
+    const val FADE_MS = 250L
+    /** The least a reply stays, however short: time to see it, read it and say it. */
+    const val LEAST_MS = 2_500L
+    /** The most the reading time asks for (the reply also stays until the next phrase, whatever this is). */
+    const val MOST_MS = 6_000L
+    /** (A design choice: about three words a second, the pace subtitles are usually timed to, after a moment to find it.) */
+    const val PER_WORD_MS = 330L
+    const val FIND_MS = 600L
+
+    /** How long a reply of [words] words needs on the screen. */
+    fun holdMs(words: Int): Long = (FIND_MS + PER_WORD_MS * words).coerceIn(LEAST_MS, MOST_MS)
+
+    /** The words the reply's pane shows for [b] in [lang] (as [SayBox] draws them): its reply, and its meaning where shown. */
+    fun shownWords(b: AdhanPhrases.Breath, lang: String): Int {
+        val s = AdhanWords.said(b, lang)
+        fun count(t: String?) = t?.split(' ', ' ')?.count { w -> w.any { it.isLetter() } } ?: 0
+        return when (lang) {
+            "ar" -> count(s.replyAr)
+            "ur" -> count(s.replyAr) + count(s.replyMeaning)
+            else -> count(s.replyLatin) + count(s.replyMeaning)
+        }
+    }
+
+    fun plan(phrases: AdhanPhrases, lang: String): Plan = Plan(phrases, phrases.breaths.map { holdMs(shownWords(it, lang)) })
+
+    /** [hold]: each breath's reply's least time on screen (ms). */
+    class Plan(val phrases: AdhanPhrases, val hold: List<Long>) {
+        private val b get() = phrases.breaths
+
+        /** Until when breath [k]'s reply stays: the next phrase's start, or its reading time if that is later. */
+        fun until(k: Int, soundEnd: Long = Long.MAX_VALUE): Long {
+            val next = b.getOrNull(k + 1)?.startMs?.takeIf { it < soundEnd }
+            return maxOf(next ?: 0L, b[k].endMs + hold[k])
+        }
+
+        /** The phrase on screen at [t] (the sound's time; past its end the clock runs on), -1 before the first. */
+        fun phraseAt(t: Long, soundEnd: Long = Long.MAX_VALUE): Int {
+            if (t < 0) return -1
+            var i = -1
+            for ((k, x) in b.withIndex()) if (t >= x.startMs - AdhanPhrases.LEAD_MS && x.startMs < soundEnd) i = k else break
+            return i
+        }
+
+        /** The breath whose reply shows at [t], -1: none. Only a phrase he finished; the latest of them. */
+        fun replyAt(t: Long, soundEnd: Long = Long.MAX_VALUE): Int {
+            if (t < 0) return -1
+            var k = -1
+            for ((i, x) in b.withIndex()) if (x.endMs <= t && x.endMs <= soundEnd) k = i else if (x.startMs > t) break
+            return if (k >= 0 && t < until(k, soundEnd)) k else -1
+        }
+
+        /** When (the sound's time) the du'a may come, the sound having stopped at [soundEnd]: then, or once the reply on screen has had its time. */
+        fun duaFrom(soundEnd: Long): Long {
+            val k = b.indexOfLast { it.endMs <= soundEnd }
+            return if (k < 0) soundEnd else maxOf(soundEnd, until(k, soundEnd))
         }
     }
 }
@@ -231,77 +304,90 @@ internal object AdhanWords {
 /**
  * (0.37, the owner approved the preview: "this level of quality") The phrase being said, over the sky: its Arabic,
  * large, in the light of the sky (on one line, smaller only if it must be); under it its meaning (in Arabic nothing: it is
- * the Arabic; where no published meaning is known, its Latin spelling, but never in Urdu, which reads the Arabic); and once the muezzin has said it, a pane of glass
- * with "Say" and the reply: its Latin spelling, bold, and its meaning (in Arabic, the Arabic reply). Each line keeps to
- * one line, drawn smaller only when it must be: a single word never goes onto a line of its own.
- * [position]: where the player is in the sound, ms (below 0: not known). [lang]: the screen's language.
+ * the Arabic; where no published meaning is known, its Latin spelling, but never in Urdu, which reads the Arabic); and,
+ * once the muezzin has finished it, a pane of glass with "Say" and the reply: its Latin spelling, bold, and its meaning
+ * (in Arabic, the Arabic reply). Each line keeps to one line, drawn smaller only when it must be: a single word never
+ * goes onto a line of its own.
+ * (16 December 2026) The phrase and the reply each follow [AdhanSay]'s plan, each with its own soft fade: the reply comes
+ * when he has finished the phrase and stays until he begins the next (never less than its reading time), so it may
+ * still stand under his next words for a moment. The phrase and the reply each keep the same place whatever they say.
+ * [position]: where the sound is, ms (below 0: not known); after it has stopped, its clock running on from where it
+ * stopped ([soundEnd]: there; [Long.MAX_VALUE] while it plays). [lang]: the screen's language.
  */
 @Composable
-internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: String, modifier: Modifier = Modifier) {
+internal fun LiveAdhanWords(phrases: AdhanPhrases, position: () -> Long, lang: String, modifier: Modifier = Modifier,
+                            soundEnd: () -> Long = { Long.MAX_VALUE }) {
     val motion = LocalAmbientMotion.current
     val arabic = lang == "ar"
     // (15 December 2026, the coordinator: Urdu readers read the Arabic script) Urdu as Arabic: no Latin spelling ever;
     // under the Arabic, the Urdu meaning where one is published; the reply in Arabic, with its Urdu meaning if any.
     val urdu = lang == "ur"
-    // (A few times a second: only which phrase, and whether it has been said, change what is drawn.)
-    val now by produceState(-1 to false, phrases) {
+    val plan = remember(phrases, lang) { AdhanSay.plan(phrases, lang) }
+    // (A dozen times a second: only which phrase and which reply change what is drawn. The clock only goes forward: a
+    // reading of the player a little behind the last guess must not take a reply away and bring it back, a flicker.)
+    val now by produceState(-1 to -1, plan) {
+        var last = -1L
         while (true) {
             val ms = position()
-            val i = phrases.indexAt(ms)
-            value = i to (i >= 0 && ms >= phrases.breaths[i].endMs)
+            val t = if (ms < 0) -1L else if (last >= 0 && ms in last - 2_000 until last) last else ms
+            last = t
+            val end = soundEnd()
+            value = plan.phraseAt(t, end) to plan.replyAt(t, end)
             delay(80)
         }
     }
-    val (index, done) = now
-    AnimatedContent(targetState = index, modifier = modifier.testTag("ring_live_words"), label = "phrase", contentAlignment = Alignment.TopCenter,
-        transitionSpec = {
-            val inMs = if (motion) 900 else 0
-            (fadeIn(tween(inMs, delayMillis = if (motion) 200 else 0)) + slideInVertically(tween(inMs + 200)) { it / 8 }) togetherWith
-                (fadeOut(tween(if (motion) 550 else 0)) + slideOutVertically(tween(if (motion) 750 else 0)) { -it / 10 })
-        }) { i ->
-        if (i < 0) { Spacer(Modifier.fillMaxWidth().height(1.dp)); return@AnimatedContent }
-        val s = AdhanWords.said(phrases.breaths[i], lang)
-        val under = if (arabic) null else if (urdu) s.meaning else s.meaning ?: s.latin
-        Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = listOfNotNull(s.ar, under).joinToString(". ") },
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            // The Arabic: in a box of its own height, standing on its foot, so the lines under it keep their places.
-            Box(Modifier.fillMaxWidth().height(PHRASE_BOX).padding(horizontal = 26.dp), contentAlignment = Alignment.BottomCenter) {
-                val most = if (s.ar.length > 26) 38f else 45f
-                val d = LocalDensity.current.density
-                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    // (16 December 2026, the coordinator: the words on near-white cloud at Asr, and the owner refused a dark
-                    // blotch behind them) The words carry their own shade, as Apple Weather's do on a bright sky: a wide, very
-                    // soft one under a close one (a dark copy of the words with the wide shadow, the words themselves with the
-                    // close one), so the sky behind them is barely touched. About 3:1 against the sky right round the
-                    // letters on the brightest skies (the real sky's bench); until now a warm glow, which on a white sky
-                    // only made the white round the letters whiter.
-                    fun style(color: Color, shadow: Shadow) = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = most.sp,
-                        lineHeight = (most * 1.5f).sp, color = color, textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = shadow)
-                    val size = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = most.sp, stepSize = 1.sp)
-                    BasicText(s.ar, Modifier.fillMaxWidth().clearAndSetSemantics { }, maxLines = 1, softWrap = false,
-                        style = style(NIGHT, Shadow(Color(0x8C14081E), Offset(0f, 1f * d), 16f * d)), autoSize = size)
-                    BasicText(s.ar, Modifier.fillMaxWidth().testTag("ring_live_ar"), maxLines = 1, softWrap = false,
-                        style = style(Color.White, Shadow(Color(0xBF14081E), Offset.Zero, 3f * d)), autoSize = size)
+    val (index, reply) = now
+    val fade = if (motion) AdhanSay.FADE_MS.toInt() else 0
+    Column(modifier.testTag("ring_live_words").fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // (Fades only: no size animation, which would clip the words open from their middle, late.)
+        AnimatedContent(targetState = index, label = "phrase", contentAlignment = Alignment.TopCenter,
+            transitionSpec = { (fadeIn(tween(fade)) togetherWith fadeOut(tween(fade))) using null }) { i ->
+            if (i < 0) { Spacer(Modifier.fillMaxWidth().height(PHRASE_BOX + if (arabic) 0.dp else UNDER_ROOM)); return@AnimatedContent }
+            val s = AdhanWords.said(phrases.breaths[i], lang)
+            val under = if (arabic) null else if (urdu) s.meaning else s.meaning ?: s.latin
+            Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite; contentDescription = listOfNotNull(s.ar, under).joinToString(". ") },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                // The Arabic: in a box of its own height, standing on its foot, so the lines under it keep their places.
+                Box(Modifier.fillMaxWidth().height(PHRASE_BOX).padding(horizontal = 26.dp), contentAlignment = Alignment.BottomCenter) {
+                    val most = if (s.ar.length > 26) 38f else 45f
+                    val d = LocalDensity.current.density
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        // (16 December 2026, the coordinator: the words on near-white cloud at Asr, and the owner refused a dark
+                        // blotch behind them) The words carry their own shade, as Apple Weather's do on a bright sky: a wide, very
+                        // soft one under a close one (a dark copy of the words with the wide shadow, the words themselves with the
+                        // close one), so the sky behind them is barely touched. About 3:1 against the sky right round the
+                        // letters on the brightest skies (the real sky's bench); until now a warm glow, which on a white sky
+                        // only made the white round the letters whiter.
+                        fun style(color: Color, shadow: Shadow) = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = most.sp,
+                            lineHeight = (most * 1.5f).sp, color = color, textAlign = TextAlign.Center, textDirection = TextDirection.Rtl, shadow = shadow)
+                        val size = TextAutoSize.StepBased(minFontSize = 22.sp, maxFontSize = most.sp, stepSize = 1.sp)
+                        BasicText(s.ar, Modifier.fillMaxWidth().clearAndSetSemantics { }, maxLines = 1, softWrap = false,
+                            style = style(NIGHT, Shadow(Color(0x8C14081E), Offset(0f, 1f * d), 16f * d)), autoSize = size)
+                        BasicText(s.ar, Modifier.fillMaxWidth().testTag("ring_live_ar"), maxLines = 1, softWrap = false,
+                            style = style(Color.White, Shadow(Color(0xBF14081E), Offset.Zero, 3f * d)), autoSize = size)
+                    }
+                }
+                // (The line under it keeps its room even where a phrase has none, so the reply's pane never moves.)
+                if (!arabic) Box(Modifier.fillMaxWidth().height(UNDER_ROOM), contentAlignment = Alignment.BottomCenter) {
+                    if (under != null) {
+                        val d = LocalDensity.current.density
+                        OneLine(under, 19f, FontWeight.Medium, Color.White.copy(alpha = 0.97f), Shadow(Color(0xCC14081E), Offset.Zero, 2.5f * d),
+                            Modifier.testTag("ring_live_meaning"), back = Shadow(Color(0x8014081E), Offset(0f, 1f * d), 12f * d), outer = Modifier.padding(horizontal = 12.dp))
+                    }
                 }
             }
-            if (under != null) {
-                Spacer(Modifier.height(8.dp))
-                val d = LocalDensity.current.density
-                OneLine(under, 19f, FontWeight.Medium, Color.White.copy(alpha = 0.97f), Shadow(Color(0xCC14081E), Offset.Zero, 2.5f * d),
-                    Modifier.testTag("ring_live_meaning"), back = Shadow(Color(0x8014081E), Offset(0f, 1f * d), 12f * d), outer = Modifier.padding(horizontal = 12.dp))
+        }
+        Spacer(Modifier.height(if (arabic) 22.dp else 30.dp))
+        // What the listener says, once he has finished the phrase (Muslim 385).
+        // (16 December 2026: seen on the emulator) A fade, in its place, and nothing else: with AnimatedContent's own size
+        // animation the pane grew out of nothing, clipped, and was whole only a few tenths of a second after he finished.
+        Box(Modifier.fillMaxWidth().heightIn(min = 96.dp), contentAlignment = Alignment.TopCenter) {
+            AnimatedContent(targetState = reply, modifier = Modifier.fillMaxWidth(), label = "say", contentAlignment = Alignment.TopCenter,
+                transitionSpec = { (fadeIn(tween(fade)) togetherWith fadeOut(tween(fade))) using null }) { k ->
+                if (k < 0) Spacer(Modifier.fillMaxWidth().height(1.dp)) else SayBox(AdhanWords.said(phrases.breaths[k], lang), arabic, urdu)
             }
-            Spacer(Modifier.height(if (under != null) 30.dp else 22.dp))
-            // Once he has said it: what the listener says (Muslim 385).
-            Box(Modifier.heightIn(min = 96.dp), contentAlignment = Alignment.TopCenter) { SayReveal(done, motion, s, arabic, urdu) }
         }
     }
-}
-
-/** The reply's pane, coming in once the muezzin has said the words. */
-@Composable
-private fun SayReveal(done: Boolean, motion: Boolean, s: AdhanWords.Said, arabic: Boolean, urdu: Boolean) {
-    AnimatedVisibility(visible = done, enter = fadeIn(tween(if (motion) 650 else 0)) + slideInVertically(tween(if (motion) 750 else 0)) { it / 6 },
-        exit = fadeOut(tween(if (motion) 250 else 0))) { SayBox(s, arabic, urdu) }
 }
 
 /** The pane of glass with "Say" and the reply ([urdu]: its Arabic, as in Arabic, then its Urdu meaning if one is published). */
@@ -357,6 +443,8 @@ private fun OneLine(text: String, size: Float, weight: FontWeight, color: Color,
 }
 
 private val PHRASE_BOX = 126.dp
+/** The room of the line under the phrase (its meaning or its Latin spelling: 19 dp, one line). */
+private val UNDER_ROOM = 32.dp
 private const val LEAST_SP = 11.4f
 /** The dark of the words' shade (their copy under them). */
 private val NIGHT = Color(0xFF14081E)

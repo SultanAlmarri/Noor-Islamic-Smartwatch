@@ -44,6 +44,13 @@ use in an app that may become commercial (public domain, CC0, CC BY, CC BY-SA; n
    (about 45 KB for all twenty files): the ringing screen's light swells with the muezzin's phrases from it.
    `EnvelopeAssetsTest` checks that every Adhan has one of its own length.
 
+5. **Phrases** (0.37; 16 December 2026) — `phrase_bounds.py [repo_root] --write` (not run by `build_library.py`):
+   where each phrase of each Adhan starts and where the muezzin's voice ends, in `app/src/main/assets/voice/<name>.phr`,
+   for the ringing screen's words and "Say". It starts from the breaths the files already have (`phrases.py` found
+   them first; do not run that again) and says its method in its own notes; the results, the checks and a table per
+   recording are in docs/SOUNDS.md, "Where each phrase is". A sound replaced is a new recording: read its breaths
+   again, by measurement and by ear, before it gets words.
+
 `synthesize.py` (Noor's own generated alert sounds up to 0.16) is no longer used: the owner wants no generated sounds.
 
 ## Replacing a sound

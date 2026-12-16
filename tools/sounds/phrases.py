@@ -35,6 +35,12 @@ same tune: the opening and closing takbirs, the two halves of each pair, the las
 reading shifted by one phrase would not. Their .phr files are kept as they are ([HAND_CHECKED]); this script does not
 remove them. adhan_dubai_fajr fitted two readings (its own non-Fajr recording disagreed with the likelier one): it has
 no words.
+
+(16 December 2026) Do not run this to remake the .phr files: it would undo what follows. Its ends were read 24 dB
+down, in the echo, and the screen's "Say" now comes when the muezzin's voice ends, so tools/sounds/phrase_bounds.py
+read every start and end again from these breaths (with --anchors=ca846114) and wrote the .phr files the app uses;
+adhan_dubai_fajr got its words then, from a speech recogniser run on each breath (docs/SOUNDS.md, "Where each phrase
+is"). This script stays as the record of how the breaths were first found.
 """
 import json
 import math

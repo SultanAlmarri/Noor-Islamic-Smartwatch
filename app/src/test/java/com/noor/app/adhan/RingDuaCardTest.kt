@@ -63,29 +63,26 @@ class RingDuaCardTest {
         assertTrue("nor a sound not known to be an Adhan", !ringUi(Playing("Time for Maghrib", "5:41 PM · Dubai", 0L, prayer = Prayer.MAGHRIB), false, dubai, RingSky.of(-2.0, true)).dua)
 
         var phase by mutableStateOf(RingPhase.RINGING)
-        var ending by mutableStateOf(false)
+        var wordsHeld by mutableStateOf(false)
         var ui by mutableStateOf(maghrib)
         var textScale by mutableFloatStateOf(1f)
         rule.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalAmbientMotion provides false, LocalDensity provides Density(d.density, textScale)) {
                 NoorTheme(ThemeMode.DARK) {
-                    RingScreen(ui, phase, { "5:44" to "PM" }, {}, {}, {}, {}, progress = { 0.5f }, remaining = { "1:40" }, numerals = Numerals.WESTERN, duaNow = ending)
+                    RingScreen(ui, phase, { "5:44" to "PM" }, {}, {}, {}, {}, progress = { 0.5f }, remaining = { "1:40" }, numerals = Numerals.WESTERN, wordsHold = wordsHeld)
                 }
             }
         }
         rule.waitForIdle()
         assertTrue("not while the Adhan plays", rule.onAllNodesWithTag("ring_dua").fetchSemanticsNodes().isEmpty())
-        // Its last seconds: it unfolds.
-        ending = true; rule.waitForIdle()
+        // (16 December 2026, the owner: "When the adhan is finished is when you show this dua.") Ended, while the reply
+        // to its last words is still being read: not yet.
+        wordsHeld = true; phase = RingPhase.ENDED; rule.waitForIdle()
+        assertTrue("not while the reply to the last words is read", rule.onAllNodesWithTag("ring_dua").fetchSemanticsNodes().isEmpty())
+        // Then it unfolds, and stays, with Done.
+        wordsHeld = false; rule.waitForIdle()
         rule.onNodeWithTag("ring_dua").assertIsDisplayed()
-        // (While it plays, the group of buttons at the foot stays, clear of the card: the card stands above it.)
-        val hideB = rule.onNodeWithTag("ring_hide").fetchSemanticsNode().boundsInRoot
-        val stopB = rule.onNodeWithTag("ring_stop").fetchSemanticsNode().boundsInRoot
-        val cardB = rule.onNodeWithTag("ring_dua").fetchSemanticsNode().boundsInRoot
-        assertTrue("the card ($cardB) stands above the buttons (Hide $hideB, Stop $stopB)", cardB.bottom <= hideB.top && cardB.bottom <= stopB.top)
-        // Ended: it stays, with Done.
-        phase = RingPhase.ENDED; rule.waitForIdle()
         // (The owner's design: its heading in small capitals.)
         rule.onNodeWithText("DU’A AFTER THE ADHAN", useUnmergedTree = true).assertIsDisplayed()
         // (0.37, the owner's design) The one hadith in the published translation's own words, in four parts: what the
