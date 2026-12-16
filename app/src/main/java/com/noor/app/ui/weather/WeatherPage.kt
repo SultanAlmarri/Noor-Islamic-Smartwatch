@@ -1010,7 +1010,8 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             // UV: how strong now, in words; the number; Samsung's rainbow bar with a knob at it.
             val uv = r.uv
             Tile(stringResource(R.string.wx_uv), Glyph.SUN, stringResource(R.string.wx_word_now, stringResource(UV_WORDS[uvBand(uv)])),
-                if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, m, { onOpen(Detail.UV) },
+                if (uv.isNaN()) "–" else if (uvHidesItsZero(uv, now, today.atTime(6, 0).atZone(zone).toEpochSecond(), today.atTime(19, 0).atZone(zone).toEpochSecond())) null
+                else f.number(uv.roundToInt()), null, m, { onOpen(Detail.UV) },
                 accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = {
                     // (10 December 2026, the owner: "more informative, not only more text") Today's UV through the day, where it is now.
                     val from = today.atTime(6, 0).atZone(zone).toEpochSecond(); val to = today.atTime(19, 0).atZone(zone).toEpochSecond()
@@ -1307,6 +1308,14 @@ private fun smoothPath(ys: List<Float>, w: Float, p: Path = Path(), start: Boole
     for (i in 1 until n) { val mx = (i - 0.5f) * dx; p.quadraticTo((i - 1) * dx, ys[i - 1], mx, (ys[i - 1] + ys[i]) / 2) }
     p.lineTo(w, ys[n - 1]); return p
 }
+
+/**
+ * (Polish hunt, 16 December 2026, seen on the emulator) At night, outside the day's curve (6 to 19 hours), a UV of 0 has
+ * no number: alone under the curve, Arabic's zero "٠" read as a stray white dot. "Low now", the day's curve and when
+ * it will be strong still say it all; by day the zero stands with the curve's marker beside it.
+ */
+internal fun uvHidesItsZero(uv: Float, now: Long, dayFrom: Long, dayTo: Long): Boolean =
+    !uv.isNaN() && uv.roundToInt() == 0 && (now < dayFrom || now > dayTo)
 
 /** (10 December 2026) Today's UV from 6 to 19 hours as a hill coloured green to violet by its height; a dot where it is now. */
 @Composable
