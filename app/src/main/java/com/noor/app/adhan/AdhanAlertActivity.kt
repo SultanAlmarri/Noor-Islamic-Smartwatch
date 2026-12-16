@@ -112,8 +112,20 @@ class AdhanAlertActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(inLockedLanguage(newBase))
 
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val want = com.noor.app.orientationFor(newConfig.smallestScreenWidthDp)
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // (Polish hunt, 16 December 2026) Upright on a phone, as the rest of the app ([com.noor.app.orientationFor]: below
+        // 600 dp, the screen's smaller side); free on a tablet or an opened foldable. The window handles turning and
+        // changes of size itself (the manifest's configChanges), so asking for upright on a phone held sideways never
+        // rebuilds it: it opens on its pre-drawn first frame without a flash. A foldable opened or closed while it rings
+        // asks again in [onConfigurationChanged].
+        requestedOrientation = com.noor.app.orientationFor(resources.configuration.smallestScreenWidthDp)
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
