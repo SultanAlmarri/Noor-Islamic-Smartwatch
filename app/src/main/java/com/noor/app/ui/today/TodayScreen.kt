@@ -1909,9 +1909,26 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
     val list = Prayer.entries
     // (0.35) The word a touched bell says in its row.
     val bellWord = com.noor.app.ui.adhan.rememberBellWord()
+    // (Polish hunt, 16 December 2026) With large text a row's name and time no longer fit side by side beside the bell
+    // (at 2.0 "Dh…", "Mag…", Urdu's "طلوعِ آ…"): there each row puts its time under its name, all rows alike (decided
+    // for the day, from the widest name and time). At the usual size (up to 1.15) the rows are as before.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    val typo = MaterialTheme.typography
+    val widestPair = remember(day, date, f, density, typo) {
+        list.maxOf { p ->
+            val minor = p == Prayer.SHURUQ
+            val n = measurer.measure(f.prayerName(p, date), (if (minor) typo.bodyLarge else typo.titleMedium).copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width
+            val t = day.minutes[p]?.let { f.time(it) }
+            val tw = if (t == null) 0 else measurer.measure(t.first, rowTimeStyle(typo, minor, bold = true), maxLines = 1).size.width +
+                (t.second?.let { measurer.measure(" " + it, typo.labelMedium, maxLines = 1).size.width } ?: 0)
+            n + tw
+        }
+    }
+    val bells = u.settings.alerts.enabled
     // (0.25) [first], [last]: whether the row is the first or the last of its column (the line joins a column's rows).
     @Composable
-    fun row(i: Int, first: Boolean, last: Boolean) {
+    fun row(i: Int, first: Boolean, last: Boolean, stacked: Boolean) {
         val p = list[i]
         val at = day.instant(p)
         // (0.18: Isha stays the current prayer until midnight, when the next is tomorrow's Fajr.)
@@ -1961,19 +1978,30 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                 BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))
             },
             modifier = Modifier.arrives(i + 1, Opening.PANEL_AT),
+            stacked = stacked,
         )
     }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // The room for a row's words: the column, less the row's padding, its disc and gap, and its bell (or end space).
+    val column = if (home.columns == 2) (maxWidth - 40.dp) / 2 else maxWidth
+    val words = column - 16.dp - 44.dp - 12.dp - (if (bells) 48.dp else 8.dp) - 4.dp
+    val stacked = density.fontScale > 1.15f && with(density) { widestPair.toDp() } > words
     if (home.columns == 2) {
         // (0.25) A wide screen: the morning's three and the afternoon's three, side by side.
         val half = (list.size + 1) / 2
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            Column(Modifier.weight(1f)) { for (i in 0 until half) row(i, first = i == 0, last = i == half - 1) }
-            Column(Modifier.weight(1f)) { for (i in half until list.size) row(i, first = i == half, last = i == list.size - 1) }
+            Column(Modifier.weight(1f)) { for (i in 0 until half) row(i, first = i == 0, last = i == half - 1, stacked = stacked) }
+            Column(Modifier.weight(1f)) { for (i in half until list.size) row(i, first = i == half, last = i == list.size - 1, stacked = stacked) }
         }
     } else Column(Modifier.fillMaxWidth()) {
-        for (i in list.indices) row(i, first = i == 0, last = i == list.size - 1)
+        for (i in list.indices) row(i, first = i == 0, last = i == list.size - 1, stacked = stacked)
+    }
     }
 }
+
+/** A row's time ("5:40", without its AM/PM): the next and current prayers' a little heavier. */
+private fun rowTimeStyle(typo: androidx.compose.material3.Typography, minor: Boolean, bold: Boolean) =
+    typo.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Light)
 
 @Composable
 private fun durationText(d: Duration, f: Formatter): String {
@@ -1994,6 +2022,7 @@ private fun TimelineRow(
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
     bellTone: com.noor.app.ui.adhan.BellTone = if (bellOn) com.noor.app.ui.adhan.BellTone.GOLD else com.noor.app.ui.adhan.BellTone.GREY,
     onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, modifier: Modifier = Modifier,
+    stacked: Boolean = false,
 ) {
     val c = NoorTheme.colors
     // (0.35) The bell's answer, while it is shown: read only by the status line ([RowStatus]) and the bell's spring.
@@ -2037,17 +2066,23 @@ private fun TimelineRow(
         }
         Spacer(Modifier.width(12.dp))
         // (0.25: with larger text a row grows before its words touch its edge: "Now" sat on the lit row's lower edge.)
-        RowWords(Modifier.weight(1f).padding(vertical = 3.dp), name = {
+        val timeText: @Composable () -> Unit = {
+            if (time == null) Text("—", color = c.textMuted)
+            else Row(verticalAlignment = Alignment.Bottom) {
+                Text(time.first, style = rowTimeStyle(MaterialTheme.typography, minor, bold = isNext || isCurrent),
+                    color = if (isNext) c.goldText else fg)
+                if (time.second != null) Text(" " + time.second, style = MaterialTheme.typography.labelMedium, color = if (passed) c.textMuted else c.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
+            }
+        }
+        val nameText: @Composable () -> Unit = {
             Text(name, style = (if (minor) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium).copy(fontWeight = if (isCurrent || isNext) FontWeight.SemiBold else FontWeight.Medium),
                 color = if (minor && !isNext && !isCurrent) c.textSecondary else fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }, status = status, color = if (isCurrent) c.textSecondary else c.goldText, answer = answer)
-        if (time == null) Text("—", color = c.textMuted)
-        else Row(verticalAlignment = Alignment.Bottom) {
-            Text(time.first, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp,
-                fontWeight = if (isNext || isCurrent) FontWeight.Medium else FontWeight.Light),
-                color = if (isNext) c.goldText else fg)
-            if (time.second != null) Text(" " + time.second, style = MaterialTheme.typography.labelMedium, color = if (passed) c.textMuted else c.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
         }
+        RowWords(Modifier.weight(1f).padding(vertical = 3.dp), name = {
+            // (Large text where name and time do not fit side by side: the time under the name.)
+            if (stacked) Column { nameText(); timeText() } else nameText()
+        }, status = status, color = if (isCurrent) c.textSecondary else c.goldText, answer = answer)
+        if (!stacked) timeText()
         // 0.15: the bell is a control of its own, as in other prayer apps (its sound stays as chosen; the row opens it).
         // 0.27: one touch moves it round Sound, Notification and Silent. Gold when it will alert: it can be acted on.
         if (bell != null) {
@@ -2125,7 +2160,13 @@ private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @
     androidx.compose.ui.layout.Layout(
         content = {
             name()
-            Box { status()?.let { Text(it, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            // (Polish hunt, 16 December 2026) Where "in 2 h 11 min" does not fit (large text; Urdu's longer words at 1.3), it
+            // steps down to three quarters of its size before anything is cut. Where it fits, its size as before.
+            Box { status()?.let {
+                val st = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp, color = color)
+                androidx.compose.foundation.text.BasicText(it, style = st, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = st.fontSize * 0.75f, maxFontSize = st.fontSize, stepSize = 0.5.sp))
+            } }
             Box {
                 // One answer to the next: the word changes in place.
                 shown.value?.let { s -> androidx.compose.animation.Crossfade(s, label = "bellAnswer") { BellAnswerLine(it) } }

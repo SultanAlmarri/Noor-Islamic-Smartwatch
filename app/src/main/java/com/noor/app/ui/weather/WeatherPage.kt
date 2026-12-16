@@ -307,7 +307,9 @@ internal fun Card(modifier: Modifier = Modifier, padding: Dp = CardInset, onClic
 internal fun CardLabel(text: String, glyph: Glyph? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (glyph != null) { GlyphIcon(glyph); Spacer(Modifier.width(6.dp)) }
-        Text(text, style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Label, maxLines = 1)
+        // (Polish hunt, 16 December 2026) Two lines where one is not enough: with large text "Compared with the day before"
+        // lost "before" without a sign.
+        Text(text, style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Label, maxLines = 2)
     }
 }
 
@@ -732,32 +734,52 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
     val days = remember(r) { r.days() }
     var all by rememberSaveable { mutableStateOf(false) }
     val shown = if (all) days else days.take(8)
+    // (Polish hunt, 16 December 2026) With large text the figures kept their 46 and 38 dp: "10%" lost its "%", "29°" its
+    // degree sign, and the days' names were cut ("Satur…"). The columns are now as wide as their widest figure (as
+    // before at the usual size), and where a name does not fit beside them it stands on a line of its own above them.
+    val yesterday = stringResource(R.string.wx_yesterday); val todayWord = stringResource(R.string.wx_today)
+    val names = days.map { d -> when { d.yesterday -> yesterday; d.today -> todayWord; else -> d.date.dayOfWeek.getDisplayName(DayStyle.FULL, f.locale) } }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
+    val shareStyle = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular)
+    val tempStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular)
+    val nameStyle = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    fun widest(texts: List<String>, style: TextStyle) = with(density) { texts.maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width.toDp() } ?: 0.dp }
+    val rainW = maxOf(46.dp, 14.dp + widest(days.map { share(f, it.rainChance) }, shareStyle) + 2.dp)
+    val tempW = maxOf(38.dp, widest(days.flatMap { listOf(units.temp(it.high), units.temp(it.low)) }, tempStyle) + 2.dp)
     Card(Modifier.animateContentSize(), padding = 0.dp) {
         Spacer(Modifier.height(6.dp))
-        shown.forEach { d ->
-            val name = when {
-                d.yesterday -> stringResource(R.string.wx_yesterday)
-                d.today -> stringResource(R.string.wx_today)
-                else -> d.date.dayOfWeek.getDisplayName(DayStyle.FULL, f.locale)
-            }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val nameRoom = maxWidth - CardInset * 2 - rainW - 26.dp - 8.dp - 26.dp - 10.dp - tempW * 2
+        val ownLine = widest(names, nameStyle) > nameRoom
+        Column {
+        shown.forEachIndexed { k, d ->
+            val name = names[k]
             val dim = if (d.yesterday) 0.55f else 1f
             val wet = !d.rainChance.isNaN() && d.rainChance >= 20f
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = CardInset), verticalAlignment = Alignment.CenterVertically) {
+            val nameText: @Composable (Modifier) -> Unit = { m ->
                 Text(name, style = TextStyle(fontSize = 16.sp, fontWeight = if (d.today) FontWeight.SemiBold else FontWeight.Medium), color = Value.copy(alpha = dim), maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Row(Modifier.width(46.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
+                    overflow = TextOverflow.Ellipsis, modifier = m)
+            }
+            Column(Modifier.fillMaxWidth().clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = CardInset).then(if (ownLine) Modifier.padding(top = 8.dp) else Modifier)) {
+            if (ownLine) nameText(Modifier)
+            Row(Modifier.fillMaxWidth().heightIn(min = if (ownLine) 40.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (ownLine) Spacer(Modifier.weight(1f)) else nameText(Modifier.weight(1f))
+                Row(Modifier.width(rainW).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
                     GlyphIcon(Glyph.UMBRELLA, 11.dp, if (wet) RainBlue else Label)
                     Spacer(Modifier.width(3.dp))
-                    Text(share(f, d.rainChance), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
+                    Text(share(f, d.rainChance), style = shareStyle, color = if (wet) RainBlue else Label, maxLines = 1)
                 }
                 Box(Modifier.graphicsLayer { alpha = dim }) { WeatherSign(d.dayKind, false, 26.dp) }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.graphicsLayer { alpha = dim }) { WeatherSign(d.nightKind, true, 26.dp) }
                 Spacer(Modifier.width(10.dp))
-                Text(units.temp(d.high), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value.copy(alpha = dim), modifier = Modifier.width(38.dp), textAlign = TextAlign.End, maxLines = 1)
-                Text(units.temp(d.low), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label.copy(alpha = Label.alpha * dim), modifier = Modifier.width(38.dp), textAlign = TextAlign.End, maxLines = 1)
+                Text(units.temp(d.high), style = tempStyle, color = Value.copy(alpha = dim), modifier = Modifier.width(tempW), textAlign = TextAlign.End, maxLines = 1)
+                Text(units.temp(d.low), style = tempStyle.copy(fontWeight = FontWeight.Medium), color = Label.copy(alpha = Label.alpha * dim), modifier = Modifier.width(tempW), textAlign = TextAlign.End, maxLines = 1)
+            }
             }
             ConfidenceLine(r, units, d.date, Modifier.padding(horizontal = CardInset))
+        }
+        }
         }
         if (days.size > 8) FooterLink(if (all) stringResource(R.string.wx_fewer) else stringResource(R.string.wx_15d, f.number(days.count { !it.yesterday }))) { all = !all }
         else Spacer(Modifier.height(6.dp))
@@ -906,11 +928,14 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlyphIcon(glyph, 14.dp, color = accent?.let { androidx.compose.ui.graphics.lerp(Label, it, 0.75f) } ?: Label)
             Spacer(Modifier.width(6.dp))
-            Text(label, style = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium), color = Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // (Polish hunt, 16 December 2026) Two lines where one is not enough: "الأشعة فوق البنفسجية" was cut already at 1.3.
+            Text(label, style = TextStyle(fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium), color = Label, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         // (0.36, the nine languages) A verdict longer than the tile takes a second line; longer still, it is set smaller (to 13 sp) before it is cut.
+        // (Polish hunt, 16 December 2026) With large text a third line before it is cut ("About the same as the day b…" at 1.3).
+        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
         androidx.compose.foundation.text.BasicText(verdict, style = TextStyle(fontSize = 16.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = Value),
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 16.5.sp, stepSize = 0.5.sp))
         Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (visual != null) 56.dp else 36.dp).padding(vertical = 10.dp), contentAlignment = Alignment.Center) { visual?.invoke(this) }
         if (value != null) Row {
@@ -919,8 +944,11 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 30.sp, stepSize = 1.sp))
             if (unit != null) Text(if (unit == "%" || unit == "٪") unit else " $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
         }
-        if (!note.isNullOrEmpty()) Text(note, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular),
-            color = Label, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
+        // (Polish hunt, 16 December 2026) A note that does not fit its two lines is set a little smaller before it is cut
+        // ("Little change for 24 ho…" with large text). Where it fits, as before.
+        if (!note.isNullOrEmpty()) androidx.compose.foundation.text.BasicText(note, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = Label).merge(Tabular),
+            maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.5.sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp))
         if (under != null) { Spacer(Modifier.height(10.dp)); under() }
     }
 }

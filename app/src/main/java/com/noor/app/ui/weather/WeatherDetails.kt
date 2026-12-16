@@ -245,16 +245,24 @@ private fun DayStrip(days: List<LocalDate>, sel: LocalDate, r: WeatherReading, u
     val f = units.f
     // (The chosen day kept in sight: a day opened from the Moon's calendar may lie past the strip's first week.)
     val scroll = rememberScrollState()
-    val cell = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.roundToPx() }
+    // (Polish hunt, 16 December 2026) Every day as wide as the widest day's name, 46 dp at least: with large text the
+    // names were cut at 46 dp (Urdu's Thursday read "جمعر") and ran into each other. At the usual size, 46 dp as before.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val nameStyle = TextStyle(fontSize = if (f.arabic) 10.sp else 11.5.sp, fontWeight = FontWeight.Medium)
+    val cellW = remember(f, density, days) {
+        with(density) { maxOf(46.dp, days.maxOfOrNull { measurer.measure(f.weekdayShort(it.dayOfWeek), nameStyle, maxLines = 1).size.width.toDp() + 8.dp } ?: 46.dp) }
+    }
+    val cell = with(density) { (cellW + 2.dp).roundToPx() }
     androidx.compose.runtime.LaunchedEffect(sel, days) {
         val i = days.indexOf(sel); if (i >= 0) scroll.scrollTo(((i - 2) * cell).coerceAtLeast(0))
     }
     Row(Modifier.fillMaxWidth().horizontalScroll(scroll).padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         days.forEach { dd ->
             val on = dd == sel; val today = dd == r.today
-            Column(Modifier.width(46.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Tab, onClick = { onDay(dd) }).padding(vertical = 4.dp),
+            Column(Modifier.width(cellW).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Tab, onClick = { onDay(dd) }).padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(f.weekdayShort(dd.dayOfWeek), style = TextStyle(fontSize = if (f.arabic) 10.sp else 11.5.sp, fontWeight = FontWeight.Medium), color = if (on || today) Value else Label, maxLines = 1)
+                Text(f.weekdayShort(dd.dayOfWeek), style = nameStyle, color = if (on || today) Value else Label, maxLines = 1)
                 Spacer(Modifier.height(5.dp))
                 Box(Modifier.size(34.dp).clip(CircleShape).background(if (on) Cream else Color.Transparent)
                     .then(if (today && !on) Modifier.border(1.dp, Gold, CircleShape) else Modifier), contentAlignment = Alignment.Center) {
@@ -609,24 +617,49 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     })
     val gLo = minOf(a.lo, b.lo); val gHi = maxOf(a.hi, b.hi)
     val col = when (d) { Detail.UV -> Color(0xFFF2D64B); Detail.RAIN -> RainBlue; Detail.SUN, Detail.SUNSHINE -> Color(0xFFFFCC57); Detail.HUMIDITY -> Color(0xFF7FD3E8); else -> Color.White }
+    val rows = listOf(prev to a, day to b)
+    val names = rows.map { dayLabel(it.first, r, units) }
+    val nameStyle = TextStyle(fontSize = 14.sp); val figStyle = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Medium).merge(Tabular)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
+    // (Polish hunt, 16 December 2026) The day's name and its figures as wide as they need, 76 and 92 dp at least: with
+    // large text "Yesterday" was cut to "Yesterda" and "23° – 29°" lost its 29°. Where they leave the bar too little
+    // room, each day's bar goes under its name and figures. At the usual size, as before.
+    val nameW = with(density) { maxOf(76.dp, names.maxOf { measurer.measure(it, nameStyle.copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp() + 10.dp }) }
+    val figW = with(density) { maxOf(92.dp, rows.maxOf { measurer.measure(it.second.text, figStyle, maxLines = 1).size.width.toDp() + 2.dp }) }
     DetailCard {
         CardLabel(stringResource(R.string.wx_d_compare))
         Text(headline, style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold), color = Value, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
-        listOf(prev to a, day to b).forEach { (dd, bar) ->
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val stacked = nameW + figW + 10.dp + 64.dp > maxWidth
+        Column {
+        rows.forEachIndexed { k, (dd, bar) ->
             val current = dd == day
-            Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(dayLabel(dd, r, units), style = TextStyle(fontSize = 14.sp, fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal), color = if (current) Value else Label, maxLines = 1, modifier = Modifier.width(76.dp))
-                Canvas(Modifier.weight(1f).height(8.dp).mirrorRtl()) {
+            val name: @Composable (Modifier) -> Unit = { m ->
+                Text(names[k], style = nameStyle.copy(fontWeight = if (current) FontWeight.SemiBold else FontWeight.Normal), color = if (current) Value else Label, maxLines = 1, modifier = m)
+            }
+            val figures: @Composable (Modifier) -> Unit = { m ->
+                Text(bar.text, style = figStyle, color = if (current) Value else Label, maxLines = 1, textAlign = TextAlign.End, modifier = m)
+            }
+            val drawn: @Composable (Modifier) -> Unit = { m -> Canvas(m.height(8.dp).mirrorRtl()) {
                     val w = size.width; val y = size.height / 2; val sp0 = (gHi - gLo).coerceAtLeast(1e-3f)
                     drawLine(Color(0x1FFFFFFF), Offset(0f, y), Offset(w, y), size.height, StrokeCap.Round)
                     val x0 = if (d == Detail.TEMP) w * ((bar.lo - gLo) / sp0) else 0f
                     val x1 = maxOf(x0 + 1f, w * ((bar.hi - (if (d == Detail.TEMP) gLo else 0f)) / (if (d == Detail.TEMP) sp0 else gHi.coerceAtLeast(1e-3f))).coerceIn(0f, 1f))
                     val c = if (d == Detail.TEMP) heat(if (units.fahrenheit) bar.hi else bar.hi) else col
                     drawLine(if (current) c else c.copy(alpha = 0.45f), Offset(x0, y), Offset(x1, y), size.height, StrokeCap.Round)
+                } }
+            if (stacked) Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    name(Modifier); Spacer(Modifier.weight(1f)); figures(Modifier.padding(start = 10.dp))
                 }
-                Text(bar.text, style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (current) Value else Label, maxLines = 1, textAlign = TextAlign.End,
-                    modifier = Modifier.padding(start = 10.dp).width(92.dp))
+                drawn(Modifier.fillMaxWidth().padding(top = 6.dp))
+            } else Row(Modifier.fillMaxWidth().heightIn(min = 34.dp), verticalAlignment = Alignment.CenterVertically) {
+                name(Modifier.width(nameW))
+                drawn(Modifier.weight(1f))
+                figures(Modifier.padding(start = 10.dp).width(figW))
             }
+        }
+        }
         }
     }
 }
@@ -698,7 +731,35 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
         }
     }
     if (pairs.isEmpty()) return
-    Card(padding = 0.dp) {
+    // (Polish hunt, 16 December 2026) Where a name or a figure does not fit its column on one line (large text: "Avera…",
+    // Urdu's "زیادہ س…" already at 1.3), the figures stand one under another, each name beside its figure.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
+    fun valueSize(v: String) = if (v.length > 10) 15.sp else if (pairs.size > 2 && v.length >= 8) 17.sp else 20.sp
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val pad = if (pairs.size > 2) 14.dp else CardInset
+    // (Less 4 dp: a word that only just fits is not left at the column's very edge.)
+    val colW = (maxWidth - 1.dp * (pairs.size - 1)) / pairs.size - pad * 2 - 4.dp
+    val listed = with(density) {
+        pairs.any { (k, v, _) ->
+            measurer.measure(k, TextStyle(fontSize = 12.5.sp), maxLines = 1).size.width.toDp() > colW ||
+                measurer.measure(v, TextStyle(fontFamily = Plex, fontSize = valueSize(v), fontWeight = FontWeight.Medium).merge(Tabular), maxLines = 1).size.width.toDp() > colW
+        }
+    }
+    if (listed) Card(padding = 0.dp) {
+        Column(Modifier.fillMaxWidth()) {
+            pairs.forEachIndexed { i, (k, v, s) ->
+                if (i > 0) Box(Modifier.padding(horizontal = CardInset).fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
+                Row(Modifier.fillMaxWidth().padding(horizontal = CardInset, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label)
+                        if (s.isNotEmpty()) Text(s, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label)
+                    }
+                    Text(v, style = TextStyle(fontFamily = Plex, fontSize = valueSize(v), lineHeight = 24.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value,
+                        textAlign = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
+                }
+            }
+        }
+    } else Card(padding = 0.dp) {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
             pairs.forEachIndexed { i, (k, v, s) ->
                 if (i > 0) Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 14.dp).background(Color(0x1FFFFFFF)))
@@ -709,6 +770,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
                 }
             }
         }
+    }
     }
 }
 
@@ -784,14 +846,22 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
     val gLo = when (d) { Detail.UV, Detail.RAIN, Detail.SUNSHINE, Detail.HUMIDITY, Detail.AIR, Detail.WIND, Detail.CLOUDS -> 0f; else -> rows.mapNotNull { it.lo.takeIf { v -> !v.isNaN() } }.minOrNull() ?: 0f }
     val top = rows.mapNotNull { it.hi.takeIf { v -> !v.isNaN() } }.maxOrNull() ?: 1f
     val gHi = when (d) { Detail.UV -> maxOf(11f, top); Detail.RAIN, Detail.HUMIDITY, Detail.CLOUDS -> 100f; Detail.SUNSHINE -> maxOf(13f, top); Detail.AIR -> maxOf(150f, top); else -> top }
+    // (Polish hunt, 16 December 2026) The day's name and the figures as wide as they need, at least their widths of before
+    // (78, 44, 48 dp): with large text "Tomorrow" was cut to "Tomorro" already at 1.3, and the figures lost digits.
+    val labels = rows.map { dayLabel(it.date, r, units) }
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(); val density = androidx.compose.ui.platform.LocalDensity.current
+    fun widest(texts: List<String>, style: TextStyle) = with(density) { texts.maxOfOrNull { measurer.measure(it, style, maxLines = 1).size.width.toDp() } ?: 0.dp }
+    val labelW = maxOf(78.dp, widest(labels, TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)) + 6.dp)
+    val aW = maxOf(44.dp, widest(rows.map { it.a }.filter { '\n' !in it }, TextStyle(fontSize = 14.sp).merge(Tabular)) + 2.dp)
+    val bW = maxOf(48.dp, widest(rows.map { it.b }, TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular)) + 2.dp)
     Card(padding = 0.dp) {
         Box(Modifier.padding(start = CardInset, end = CardInset, top = DetailInsetV, bottom = 4.dp)) { CardLabel(stringResource(if (d == Detail.SUN) R.string.wx_d_sun_days else R.string.wx_d_next), Glyph.CALENDAR) }
-        rows.forEach { row ->
+        rows.forEachIndexed { k, row ->
             val j = dl.indexOf(row.date)
             val on = row.date == day
-            Row(Modifier.fillMaxWidth().height(50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
+            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(dayLabel(row.date, r, units), style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(78.dp))
+                Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(labelW))
                 WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
@@ -803,7 +873,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                         if (row.c.isNotEmpty()) Text(row.c, style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp).merge(Tabular), color = Label, maxLines = 1)
                     }
                 } else {
-                    if (row.a.isNotEmpty()) Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(44.dp))
+                    if (row.a.isNotEmpty()) Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(aW))
                     Canvas(Modifier.weight(1f).height(6.dp).padding(horizontal = 8.dp).mirrorRtl()) {
                         val w = size.width; val span = (gHi - gLo).coerceAtLeast(1e-3f); val y = size.height / 2
                         drawLine(Color(0x22FFFFFF), Offset(0f, y), Offset(w, y), size.height, StrokeCap.Round)
@@ -822,7 +892,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                         }
                     }
                     Text(row.b, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1,
-                        modifier = if (row.a.isNotEmpty() && d != Detail.RAIN) Modifier.width(48.dp) else Modifier)
+                        modifier = if (row.a.isNotEmpty() && d != Detail.RAIN) Modifier.width(bW) else Modifier)
                 }
             }
         }
