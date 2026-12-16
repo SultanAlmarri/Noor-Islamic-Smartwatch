@@ -458,8 +458,8 @@ itself (1479, 1503, 1797, 3337).
 
 The owner, 11 December 2026: "Maybe put the dua for the end of the adhan. Just put the hadith, put the 2 hadith,
 authentic hadiths of course." `DuaItem.AFTER_ADHAN` (core/prayer `DuaEvidence.kt`), shown by `RingDuaCard`
-(app `adhan/RingDua.kt`). The card unfolds over the sky in the Adhan's last 8 seconds (`AdhanAlertActivity.DUA_LEAD_S`).
-It stays with Done once the Adhan has ended, and keeps the screen on a minute more for reading (each touch: again).
+(app `adhan/RingDua.kt`). The card unfolds over the sky once the Adhan has ended (until 16 December 2026: in its last 8 seconds; the owner:
+"When the adhan is finished is when you show this dua"; docs/ALERTS.md, "The Adhan's words and Say"). It stays with Done, and keeps the screen on a minute more for reading (each touch: again).
 It is shown for a prayer's Adhan from the library only: not Shuruq, not an alarm, not a sound of the user's.
 
 **Sahih al-Bukhari 614**, Jabir ibn 'Abdullah. https://sunnah.com/bukhari:614 (read 11 December 2026). The du'a itself

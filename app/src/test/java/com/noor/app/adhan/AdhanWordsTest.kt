@@ -93,8 +93,8 @@ class AdhanWordsTest {
         val sounds = File(assets, "sounds").list()!!.filter { it.startsWith("adhan_") && it.endsWith(".ogg") }.map { it.removeSuffix(".ogg") }
         assertEquals(20, sounds.size)
         val with = sounds.filter { File(assets, "voice/$it.phr").isFile }
-        // (adhan_dubai_fajr's phrases could not be told apart in the recording: it shows the scene alone.)
-        assertEquals(sounds.toSet() - "adhan_dubai_fajr", with.toSet())
+        // (16 December 2026: adhan_dubai_fajr's too, read with a speech recogniser breath by breath, docs/SOUNDS.md.)
+        assertEquals(sounds.toSet(), with.toSet())
         for (name in with) {
             val p = AdhanPhrases.parse(File(assets, "voice/$name.phr").readText())
             assertNotNull("$name parses", p)

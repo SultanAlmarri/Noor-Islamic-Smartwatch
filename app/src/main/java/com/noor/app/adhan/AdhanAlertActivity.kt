@@ -258,17 +258,23 @@ class AdhanAlertActivity : AppCompatActivity() {
                     RingPhase.LEAVING -> close()
                 }
             }
-            // (0.37) The Adhan's last seconds: the du'a unfolds as the muezzin finishes.
-            // (With the Adhan's words, when its last words have been said.)
-            val duaNow by produceState(false, phrases) {
-                while (true) {
-                    val w = phrases
-                    val pos = ring.positionAt(System.currentTimeMillis())
-                    value = if (w != null) (pos >= 0 && pos >= w.endMs) || ring.remainingSeconds in 0..1 else ring.remainingSeconds in 0..DUA_LEAD_S
-                    delay(200)
-                }
-            }
             val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+            // (16 December 2026, the owner: "How are you showing the dua after the adhan even if the adhan did not finish
+            // yet? When the adhan is finished is when you show this dua.") The du'a comes only once the sound has
+            // stopped, played to its end or to its "Stop after" (RingPhase.ENDED: never while it still sounds), and,
+            // with the Adhan's words, once the reply then on the screen has had its time ([AdhanSay.Plan.duaFrom]):
+            // until then the words stay. Stopped (Stop, a volume key, the notification, a call), the screen goes, as ever.
+            val plan = remember(phrases, lang) { phrases?.let { AdhanSay.plan(it, lang) } }
+            // (Worked out as the screen is composed, so the first frame of the end already knows: then looked at again
+            // ten times a second while it holds.)
+            var holdTick by remember { mutableLongStateOf(0L) }
+            val wordsHold = holdTick.let { _ ->
+                val p = plan
+                val end = ring.soundEnd()
+                p != null && ring.phase == RingPhase.ENDED && end != Long.MAX_VALUE &&
+                    ring.soundClockAt(System.currentTimeMillis()).let { t -> t >= 0 && t < p.duaFrom(end) }
+            }
+            LaunchedEffect(wordsHold) { while (wordsHold) { delay(100); holdTick = System.currentTimeMillis() } }
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
                 (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
@@ -315,13 +321,13 @@ class AdhanAlertActivity : AppCompatActivity() {
                         onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
-                        numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
+                        numerals = s?.numerals ?: Numerals.WESTERN, wordsHold = wordsHold,
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
                         // (15 December 2026) The window is shown once the scene is whole ([reveal]).
                         // (16 December 2026) Over the scene's picture when there is one ([RingPicture]).
                         scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); shown() }, hidden = { !revealed },
                             picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity)) } },
-                        live = phrases?.let { w -> { LiveAdhanWords(w, { ring.positionAt(System.currentTimeMillis()) }, lang) } },
+                        live = phrases?.let { w -> { LiveAdhanWords(w, { ring.soundClockAt(System.currentTimeMillis()) }, lang, soundEnd = ring::soundEnd) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
                             val at = ring.positionAt(System.currentTimeMillis())
@@ -379,8 +385,6 @@ class AdhanAlertActivity : AppCompatActivity() {
         const val ENDED_STAYS_MS = 30_000L
         /** (0.37) How long an ended Adhan holds the screen on for its du'a to be read (each touch: again). */
         const val DUA_READ_MS = 60_000L
-        /** (0.37) How many seconds before the Adhan's end its du'a unfolds. */
-        const val DUA_LEAD_S = 8
         /** (0.35 review) How long "Snoozed until …" is said before the screen goes. */
         const val SNOOZED_STAYS_MS = 2_500L
         /** (15 December 2026) The longest the screen waits, out of sight, for its scene to be whole. */
@@ -538,7 +542,7 @@ internal class RingState {
             // them) rings afresh. The same sound told again (0.33 review: the effect that tells it runs again when the
             // sound's name has been read) changes nothing: a screen that is leaving after Stop or Hide keeps leaving.
             if (playing != now || phase == RingPhase.ENDED || phase == RingPhase.SNOOZED) {
-                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0; anchorPositionMs = -1L
+                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0; anchorPositionMs = -1L; endedAtPositionMs = -1L
                 progress.floatValue = -1f; remainingSeconds = -1; soundIsTheChosen = true; snoozedUntilMs = 0L; snoozeAskedMs = 0L
                 level.floatValue = if (now.gradualSeconds > 0) RISE_FROM else 1f
                 phase = RingPhase.RINGING
@@ -557,6 +561,14 @@ internal class RingState {
             } else if (endedByItself(was, lastPositionMs, lastDurationMs, knownMs, if (heardAtMs > 0) nowMs - heardAtMs else 0L, nowMs - seenAtMs)) {
                 progress.floatValue = if (was.loop) -1f else 1f
                 remainingSeconds = -1
+                // (16 December 2026) Where it stopped: the player's last place, moved on by the time since (a second
+                // at most), never past the recording's end.
+                if (anchorPositionMs >= 0) {
+                    val p = anchorPositionMs + (nowMs - anchorAtMs).coerceIn(0L, 1000L)
+                    endedAtPositionMs = if (lastDurationMs > 0) minOf(p, lastDurationMs.toLong()) else p
+                    endedAtMs = nowMs
+                }
+                android.util.Log.i("NoorSay", "ended at=$endedAtPositionMs")
                 phase = RingPhase.ENDED
             } else phase = RingPhase.LEAVING
         }
@@ -607,6 +619,25 @@ internal class RingState {
      */
     fun positionAt(nowMs: Long): Long =
         if (anchorPositionMs < 0 || phase != RingPhase.RINGING) -1L else anchorPositionMs + (nowMs - anchorAtMs).coerceIn(0L, 1000L)
+
+    /** (16 December 2026) Where the sound stopped by itself (or at its "Stop after"), ms into it; -1 while it plays, or if not known. */
+    var endedAtPositionMs = -1L
+        private set
+    private var endedAtMs = 0L
+
+    /**
+     * (16 December 2026) The sound's own clock for the Adhan's words ([AdhanSay]): while it rings, where the player is
+     * ([positionAt]); once it has ended by itself, where it stopped and on from there with the time since, so that the
+     * reply then on the screen keeps its time before the du'a comes. -1: not known, or the screen is leaving.
+     */
+    fun soundClockAt(nowMs: Long): Long = when {
+        phase == RingPhase.RINGING -> positionAt(nowMs)
+        phase == RingPhase.ENDED && endedAtPositionMs >= 0 -> endedAtPositionMs + (nowMs - endedAtMs).coerceAtLeast(0L)
+        else -> -1L
+    }
+
+    /** (16 December 2026) Where the sound stopped ([endedAtPositionMs]), or [Long.MAX_VALUE] while it plays. */
+    fun soundEnd(): Long = if (phase == RingPhase.ENDED && endedAtPositionMs >= 0) endedAtPositionMs else Long.MAX_VALUE
 
     /** Whether the volume key now held down was taken by the screen (its repeats and its release are taken too). */
     private var keyTaken = false

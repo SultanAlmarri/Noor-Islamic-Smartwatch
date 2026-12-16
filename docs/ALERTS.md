@@ -375,8 +375,9 @@ the notification, the window's flags and the screen before the first unlock are 
   Stop stood. Nothing stands at the top.
 - **Time left in Arabic and Urdu**: the words say it («بقي ٠:١٩»), the figures isolated left to right. A minus there stood
   after the figures as the eye reads.
-- **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
-  last 8 seconds and stays with Done.
+- **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds once the Adhan
+  has ended and stays with Done (until 16 December 2026 it unfolded in the Adhan's last 8 seconds, or as its last
+  words ended, while the sound still played: the owner rejected that; see "The Adhan's words and Say" below).
   - One hadith only, Sahih al-Bukhari 614 (the owner: "it should just be one hadith"). Its chain line is small (in other
     languages under Muhsin Khan's own opening, "Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"). The
     hadith's exact Arabic follows in three parts on their own lines: «مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ» small and
@@ -394,6 +395,50 @@ the notification, the window's flags and the screen before the first unlock are 
     behaves as before.
 - Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the sky at another hour of
   today, for pictures).
+
+### The Adhan's words and Say (16 December 2026)
+
+The owner, after watching videos of 0.37: "How are you showing the dua after the adhan even if the adhan did not finish
+yet? When the adhan is finished is when you show this dua ... why is the section that says 'say this' appeared for
+only a short period of time that is not even enough to read it? ... when the muezzin says Allahu Akbar, after he
+finished saying Allahu Akbar, then you say Allahu Akbar, not as he's saying it. And each phrase, it's like that ... it's
+not exactly for Hayya ala Salah." What the ringing screen does now (`AdhanSay` and `LiveAdhanWords` in
+`RingAdhanWords.kt`, `RingState.soundClockAt`, `RingScreen`'s `wordsHold`):
+- **The phrase** he is saying shows from his start (0.25 s before, so its fade is done as his voice begins) until he
+  starts the next. The bounds are measured in each recording (docs/SOUNDS.md, "Where each phrase is": the end of his
+  voice, not of the echo); all twenty bundled Adhans have them since Dubai's Fajr got its words that day.
+- **"Say"** comes only when he has finished the phrase (its measured end), and stays until he starts the next phrase,
+  and never for less than its reading time: 0.6 s plus 0.33 s a word shown (the reply and, where shown, its meaning:
+  about three words a second, the pace subtitles are usually timed to), at least 2.5 s, the reading time itself at most
+  6 s. Where he starts the next phrase sooner, the reply stays over his next words until its time is up, and the next
+  reply takes its place in a cross-fade. Both the phrase and the reply fade in and out over 250 ms (none with
+  "Remove animations"); neither moves; the reply's pane keeps its place whatever the phrase. A late reading of the
+  player never takes a reply away and brings it back: the words' clock only goes forward.
+- **What it says** (Sahih al-Bukhari 611, Sahih Muslim 385): the same words as his; at both «حي على» «لا حول ولا قوة إلا
+  بالله»; at Fajr's «الصلاة خير من النوم» the same words. In Arabic and Urdu the reply in Arabic (Urdu: and its Urdu
+  meaning where published); in the other languages its Latin spelling and the published meaning the app already has
+  for that language (DUA_TIMES.md section 8), or the spelling alone where none is published.
+- **The du'a** comes only once the sound has stopped: played to its end, or to its "Stop after" (the player's 1.5 s
+  fade included), never while anything still sounds; and, with the Adhan's words, once the reply on the screen has had
+  its time (the Makkah recording ends 0.4 s after "Lā ilāha illā-llāh": its reply stays its 3.6 s in English, over the
+  ended screen with Done, then the du'a). Until then the words stay; then they fade (250 ms) as the du'a unfolds.
+  - "Stop after" cutting a phrase in the middle: no reply to it (he did not finish it), no phrase after it, and the du'a
+    as the sound stops (or once the reply still on the screen has had its time).
+  - Stopped (Stop, a volume key, the notification's Stop, a call): the screen goes at once, as before, with no du'a.
+  - An opening alone (the short Adhan: the first two takbirs): the same; the du'a after it ends. (The du'a is said
+    after the Adhan is heard; with the opening alone the screen still offers it as the prayer comes in, as it did. It
+    never comes while the opening sounds.)
+  - (The du'a is for a prayer's Adhan from the library only: DUA_TIMES.md section 8. Every one of them has its phrases
+    now; one without would show the du'a as it ends.)
+- **The clock** is the player's own position (`MediaPlayer.currentPosition`, read four times a second, carried on
+  between readings at most one reading's time, `AdhanSay.forward`): never the time since the Adhan began, which on a
+  slow or stalled player would drift (the emulators played 4-15 % slow on a loaded PC, 16 December 2026). Each change
+  is logged with the position it was decided at (logcat tag `NoorSay`: `phrase=<n> say=<n> at=<ms>`, `ended at=<ms>`,
+  `dua`), so a device test compares them with the phrase table whatever the screen's frame rate.
+- Tests: `AdhanSayTest` (every bundled Adhan in all eleven languages, walked 10 ms at a time: each reply from its
+  phrase's end, never before; to the next phrase or its reading time; in one piece; the replies' words; the du'a after
+  the end; the sound's clock after it; a player 8 % slow and frozen 3 s followed within 250 ms), `RingDuaCardTest` (not while it rings, not while the last reply is read, then
+  there), `RingAdhanWordsUrduTest`, `AdhanWordsTest`.
 
 ### 0.35: why the slide could not be done, and the button that replaced it
 

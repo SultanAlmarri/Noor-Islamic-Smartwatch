@@ -61,8 +61,9 @@ class RingAdhanWordsUrduTest {
                     LocalLayoutDirection provides if (lang == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr,
                 ) {
                     NoorTheme(ThemeMode.DARK) {
-                        // One breath, 1-2 s into the sound; the player at 5 s: said, and the reply shown.
-                        LiveAdhanWords(AdhanPhrases.parse("1000 2000 $unit")!!, { 5000L }, lang)
+                        // One breath, 1-2 s into the sound; the player at 3 s: said, and the reply shown (16 December 2026: a reply
+                        // stays its reading time, at least 2.5 s, after the phrase; at 5 s, with no next phrase, it had gone).
+                        LiveAdhanWords(AdhanPhrases.parse("1000 2000 $unit")!!, { 3000L }, lang)
                     }
                 }
             }
