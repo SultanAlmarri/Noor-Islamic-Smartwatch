@@ -677,6 +677,7 @@
     <string name="alarm_snooze_interval">Intervall</string>
     <string name="alarm_snooze_repeat">Wiederholen</string>
     <string name="alarm_snooze_custom">Benutzerdefiniert</string>
+    <string name="alarm_snooze_custom_title">Schlummerintervall</string>
     <string name="alarm_snooze_forever">Unbegrenzt</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">
@@ -1598,6 +1599,8 @@
     <string name="wx_cf_unsure_rain">Unsicher: %1$s der Vorhersagen bringen Regen</string>
     <string name="wx_cf_unsure_high">Unsicher: Höchstwert zwischen %1$s und %2$s</string>
     <string name="wx_cf_rain_of">%1$s von %2$s Vorhersagen bringen mindestens einen Millimeter Regen</string>
+    <string name="wx_cf_rain_none">Keine der %1$s Vorhersagen bringt auch nur einen Millimeter Regen</string>
+    <string name="wx_cf_rain_all">Alle %1$s Vorhersagen bringen mindestens einen Millimeter Regen</string>
     <string name="wx_cf_high_between">Die meisten Vorhersagen sehen den Höchstwert zwischen %1$s und %2$s</string>
     <string name="wx_cf_high_same">Die meisten Vorhersagen sind sich einig: Höchstwert %1$s</string>
     <string name="wx_cf_about">Minhad liest außerdem %1$s Läufe der ECMWF-Vorhersage, jeder etwas anders gestartet: Wo sie übereinstimmen, ist die Vorhersage sicher, und das blasse Band hinter den Temperaturen zeigt, wie weit die meisten auseinanderliegen.</string>

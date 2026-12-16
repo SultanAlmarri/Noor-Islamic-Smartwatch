@@ -113,11 +113,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     /** The kind that rules the hours from [a] to [b]: rain wins; otherwise the middle of the hours' kinds. */
     fun ruling(a: Instant, b: Instant): SkyKind {
         val i0 = h.hourOf(a.epochSecond); val i1 = maxOf(i0, h.hourOf(b.epochSecond))
-        val ks = (i0..i1).map { kindOfHour(it) }
-        for (wet in listOf(SkyKind.THUNDER, SkyKind.SNOW, SkyKind.RAIN, SkyKind.SHOWERS, SkyKind.DRIZZLE, SkyKind.FOG)) if (ks.count { it == wet } * 4 >= ks.size) return wet
-        val order = listOf(SkyKind.CLEAR, SkyKind.HAZE, SkyKind.PARTLY, SkyKind.MOSTLY, SkyKind.CLOUDY)
-        val dry = ks.filter { it in order }.ifEmpty { return ks.first() }
-        return order[(dry.sumOf { order.indexOf(it) }.toFloat() / dry.size).roundToInt()]
+        return rule((i0..i1).map { kindOfHour(it) })
     }
 
     // ---- now ----
@@ -220,10 +216,13 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
                 if (c >= 40f) { out += Insight.Rain(Instant.ofEpochSecond(t), (c / 10f).roundToInt() * 10); return@run } }
         }
         // dust in the next 14 hours
+        // (Polish hunt, 15 December 2026) Followed to its end, as far as the forecast goes: dust first seen at the last
+        // hour looked at was said to last "1 h" (at 10:39 PM: "12:00 PM – 1:00 PM", the end of the look-ahead).
         fc.air?.let { air ->
             var from: Long? = null; var until: Long? = null
             var t = now.epochSecond / 3600 * 3600
-            for (k in 0..14) {
+            for (k in 0..14 + DUST_FOLLOW_H) {
+                if (from == null && k > 14) break
                 val dusty = air.at(air.dust, t) >= DUSTY
                 if (dusty) { if (from == null) from = t; until = t + 3600 } else if (from != null) break
                 t += 3600
@@ -320,6 +319,20 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         const val DAYS_AHEAD = 15
         /** Dust near the ground (µg/m³) above which the air is dusty to the eye (CAMS's dust; a fresh breeze in the desert reaches it). */
         const val DUSTY = 60f
+        /** (Polish hunt, 15 December 2026) How far past the 14-hour look-ahead dust already found is followed to its end. */
+        const val DUST_FOLLOW_H = 48
+
+        /** The kind that rules hours of the kinds [ks] ([ruling]). */
+        fun rule(ks: List<SkyKind>): SkyKind {
+            for (wet in listOf(SkyKind.THUNDER, SkyKind.SNOW, SkyKind.RAIN, SkyKind.SHOWERS, SkyKind.DRIZZLE, SkyKind.FOG)) if (ks.count { it == wet } * 4 >= ks.size) return wet
+            // (Polish hunt, 15 December 2026) Dust only where it is: half the dry hours or more. It stood in the middle of the
+            // cloud's order, so hours partly cloudy, then clear, were "Dusty tonight" with no dust in the forecast (seen at
+            // 10:39 PM in Dubai). A dusty hour counts as a clear one for the cloud.
+            val order = listOf(SkyKind.CLEAR, SkyKind.PARTLY, SkyKind.MOSTLY, SkyKind.CLOUDY)
+            val dry = ks.filter { it in order || it == SkyKind.HAZE }.ifEmpty { return ks.first() }
+            if (dry.count { it == SkyKind.HAZE } * 2 >= dry.size) return SkyKind.HAZE
+            return order[(dry.sumOf { order.indexOf(if (it == SkyKind.HAZE) SkyKind.CLEAR else it) }.toFloat() / dry.size).roundToInt()]
+        }
         /** The sky covered as seen, from the low, middle and high cloud (each 0–100). */
         fun seen(low: Float, mid: Float, high: Float): Float = max(low, max(mid * 0.9f, high * 0.4f))
         private val DRY = setOf(SkyKind.CLEAR, SkyKind.PARTLY, SkyKind.MOSTLY, SkyKind.CLOUDY, SkyKind.HAZE)

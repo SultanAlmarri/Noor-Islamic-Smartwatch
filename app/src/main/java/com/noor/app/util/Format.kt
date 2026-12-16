@@ -59,7 +59,7 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
         return if (timeFormat == TimeFormat.H24) digits("%02d:%02d".format(h, mm)) to null
         else {
             val h12 = if (h % 12 == 0) 12 else h % 12
-            val suffix = other?.ampm(h >= 12) ?: if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
+            val suffix = other?.dayPeriod(h) ?: if (arabic) (if (h < 12) "ص" else "م") else (if (h < 12) "AM" else "PM")
             digits("%d:%02d".format(h12, mm)) to suffix
         }
     }
@@ -181,9 +181,23 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
      */
     val bidiJoin: String get() = if (numerals == Numerals.ARABIC_INDIC) LRM else ""
 
+    /**
+     * (Polish hunt, 15 December 2026) [number] (already in the app's digits) and a degree sign on its right in every
+     * line. [bidiJoin] alone is not enough where the line is laid out right to left whatever it holds (Compose's text in
+     * an Arabic page): the weather read "°٢٢" for 22° everywhere with Arabic-Indic digits. Held in left-to-right marks
+     * as [degrees] is; Western digits need nothing.
+     */
+    fun withDegree(number: String): String = if (numerals == Numerals.ARABIC_INDIC) LRM + number + LRM + "°" + LRM else number + "°"
+
     /** (Bug hunt, 10 December 2026) [n] percent in the language's own form: "٪" in Arabic, "50 %" with a fixed space in
      *  German, French and Russian (core_percent); before, a bare "%" was added at about two dozen places. */
-    fun percent(n: Int): String = other?.percent(number(n)) ?: (number(n) + (if (arabic) "٪" else "%"))
+    fun percent(n: Int): String = percentText(number(n))
+    /** [number] (already written in the app's digits, perhaps with a decimal) as a percent, as [percent]. */
+    fun percentText(number: String): String = other?.percent(number) ?: (number + percentSign)
+    /** (Polish hunt, 16 December 2026) The sign alone, where a large figure and a smaller sign are set apart: Arabic's
+     *  own "٪" (the weather wrote "%٠" for 0 % in Arabic). It follows the figure, so on a right-to-left line it stands
+     *  on the figure's left, as Arabic writes "٥٠٪". */
+    val percentSign: String get() = if (arabic) "٪" else "%"
 
     /** Signed degrees: "+83.49°" / "−43.09°". */
     fun signedDegrees(d: Double): String = LRM + (if (d > 0) "+" else if (d < 0) "−" else "") + degrees(kotlin.math.abs(d))
@@ -213,6 +227,28 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun monthYear(ym: YearMonth): String = other?.monthYear(monthName(ym.month), number(ym.year)) ?: "${monthName(ym.month)} ${digits(ym.year.toString())}"
 
     private companion object { const val LRM = "\u200E" }
+}
+
+/** Whether [text]'s first letter is written right to left (Arabic, Urdu); false with no letter. */
+fun startsRightToLeft(text: String): Boolean = text.firstNotNullOfOrNull { ch ->
+    when (Character.getDirectionality(ch)) {
+        Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> true
+        Character.DIRECTIONALITY_LEFT_TO_RIGHT -> false
+        else -> null
+    }
+} ?: false
+
+/**
+ * (Polish hunt, 15 December 2026) [parts] joined with [sep] in a line read right to left ([rtl]) or left to right, each
+ * part kept whole: a mark of the line's direction opens the line and stands on both sides of every part, so a number
+ * at a part's start belongs to its own words, never to a neighbour in the other script. On an Arabic line a Latin place
+ * name tore "1,633" from "كم إلى الكعبة" and turned "6 رجب 1448" round. (Unicode's isolates, FSI/RLI … PDI, were tried
+ * first: Android 14 on the emulator laid them out as if they were not there.)
+ */
+fun bidiJoined(parts: List<String>, sep: String, rtl: Boolean): String {
+    if (parts.size < 2) return parts.joinToString(sep)
+    val m = if (rtl) "\u200F" else "\u200E"
+    return m + parts.joinToString(sep) { m + it + m }
 }
 
 /**

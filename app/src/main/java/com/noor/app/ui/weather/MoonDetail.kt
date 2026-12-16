@@ -493,8 +493,8 @@ internal fun SeaBody(r: WeatherReading, units: WxUnits) {
             CardLabel(stringResource(R.string.wx_d_summary))
             Text(when {
                 abs(diff) < 1 -> res.getString(R.string.wx_sum_sea_same)
-                diff > 0 -> res.getString(R.string.wx_sum_sea_warmer, f.number(abs(diff)) + "°")
-                else -> res.getString(R.string.wx_sum_sea_cooler, f.number(abs(diff)) + "°")
+                diff > 0 -> res.getString(R.string.wx_sum_sea_warmer, f.withDegree(f.number(abs(diff))))
+                else -> res.getString(R.string.wx_sum_sea_cooler, f.withDegree(f.number(abs(diff))))
             }, style = TextStyle(fontSize = 16.sp, lineHeight = 23.sp).merge(Tabular), color = Value, modifier = Modifier.padding(top = 6.dp, bottom = 10.dp))
             val lo = minOf(sea.temperature, air) - 4f; val hi = maxOf(sea.temperature, air) + 2f
             listOf(stringResource(R.string.wx_d_water) to sea.temperature, stringResource(R.string.wx_d_air_now) to air).forEach { (k, v) ->

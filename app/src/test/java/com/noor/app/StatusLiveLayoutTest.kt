@@ -355,7 +355,7 @@ class StatusLiveLayoutTest {
                     assertEquals("then the place, then the date: $big", 2, big.size)
                     assertEquals(c.place, big[0])
                     assertTrue("the date: $big", big[1].contains("1448"))
-                    n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().let { assertTrue("collapsed: the place first: $it", it.startsWith(c.place!!.substringBefore('،').substringBefore(','))) }
+                    n.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().let { assertTrue("collapsed: the place first: $it", it.trimStart('\u200E', '\u200F').startsWith(c.place!!.trimStart('\u200E', '\u200F').substringBefore('،').substringBefore(','))) }
                 } else assertTrue("locked: the countdown on its own line: $big", big.first() == cd)
                 val w = ((411 - StatusNotification.ONE_UI_LIVE_DP) * d.density).toInt()
                 for (expanded in listOf(false, true)) {

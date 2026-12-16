@@ -635,7 +635,7 @@
     <string name="alarm_full">%1$s alarm: batas maksimal Minhad</string>
     <string name="alarms_empty_footer">Misalnya, %1$s menit sebelum Subuh.</string>
     <string name="alarm_new">Alarm baru</string>
-    <string name="alarm_edit">Edit alarm</string>
+    <string name="alarm_edit">Ubah alarm</string>
     <string name="alarm_before">%1$s sebelum %2$s</string>
     <string name="alarm_after">%1$s setelah %2$s</string>
     <string name="alarm_before_word">sebelum</string>
@@ -654,6 +654,7 @@
     <string name="alarm_snooze_interval">Interval</string>
     <string name="alarm_snooze_repeat">Ulangi</string>
     <string name="alarm_snooze_custom">Kustom</string>
+    <string name="alarm_snooze_custom_title">Interval tunda</string>
     <string name="alarm_snooze_forever">Selamanya</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">
@@ -1584,6 +1585,8 @@
     <string name="wx_cf_unsure_rain">Belum pasti: %1$s prakiraan membawa hujan</string>
     <string name="wx_cf_unsure_high">Belum pasti: suhu tertinggi antara %1$s dan %2$s</string>
     <string name="wx_cf_rain_of">%1$s dari %2$s prakiraan membawa setidaknya satu milimeter hujan</string>
+    <string name="wx_cf_rain_none">Tidak satu pun dari %1$s prakiraan membawa satu milimeter hujan</string>
+    <string name="wx_cf_rain_all">Semua %1$s prakiraan membawa setidaknya satu milimeter hujan</string>
     <string name="wx_cf_high_between">Sebagian besar prakiraan menempatkan suhu tertinggi antara %1$s dan %2$s</string>
     <string name="wx_cf_high_same">Sebagian besar prakiraan sepakat suhu tertinggi %1$s</string>
     <string name="wx_cf_about">Minhad juga membaca %1$s putaran prakiraan ECMWF, masing-masing dimulai sedikit berbeda: bila semuanya sepakat, prakiraan itu meyakinkan, dan pita samar di belakang suhu menunjukkan seberapa jauh sebagian besar putaran itu menyebar.</string>

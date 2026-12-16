@@ -44,6 +44,13 @@ interface Words {
 
     fun ampm(pm: Boolean): String
 
+    /**
+     * (Polish hunt, 15 December 2026) What a 12-hour time is followed by at hour [h] (0..23): the language's AM or PM,
+     * or, where it says the time of day instead (Urdu: CLDR gives Urdu no AM/PM of its own, only the Latin "AM"/"PM",
+     * and these periods), the period's word. Every 12-hour time of every app asks this.
+     */
+    fun dayPeriod(h: Int): String = ampm(h >= 12)
+
     /** A span of time: "1 h 23 min" ([hours] and [minutes] already in the chosen digits). */
     fun hoursMinutes(hours: String, minutes: String): String
 

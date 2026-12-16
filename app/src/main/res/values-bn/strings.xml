@@ -477,7 +477,7 @@
     <string name="w_as_app">অ্যাপের মতো</string>
     <string name="w_12h">%1$s ঘণ্টা</string>
     <string name="w_24h">%1$s ঘণ্টা</string>
-    <string name="w_ampm">AM/PM</string>
+    <string name="w_ampm">পূর্বাহ্ণ/অপরাহ্ণ</string>
     <string name="w_digits_western">পশ্চিমা (123)</string>
     <string name="w_digits_indic">আরবি-ভারতীয় (١٢٣)</string>
     <string name="w_language">ভাষা</string>
@@ -615,6 +615,7 @@
     <string name="alarm_snooze_interval">বিরতি</string>
     <string name="alarm_snooze_repeat">পুনরাবৃত্তি</string>
     <string name="alarm_snooze_custom">কাস্টম</string>
+    <string name="alarm_snooze_custom_title">স্নুজের বিরতি</string>
     <string name="alarm_snooze_forever">সবসময়</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">
@@ -1519,6 +1520,8 @@
     <string name="wx_cf_unsure_rain">অনিশ্চিত: %1$s পূর্বাভাসে বৃষ্টি</string>
     <string name="wx_cf_unsure_high">অনিশ্চিত: সর্বোচ্চ %1$s থেকে %2$s</string>
     <string name="wx_cf_rain_of">%2$sটি পূর্বাভাসের %1$sটিতে অন্তত এক মিলিমিটার বৃষ্টি</string>
+    <string name="wx_cf_rain_none">%1$sটি পূর্বাভাসের কোনোটিতেই এক মিলিমিটার বৃষ্টিও নেই</string>
+    <string name="wx_cf_rain_all">%1$sটি পূর্বাভাসের সবগুলোতেই অন্তত এক মিলিমিটার বৃষ্টি</string>
     <string name="wx_cf_high_between">বেশিরভাগ পূর্বাভাসে সর্বোচ্চ তাপমাত্রা %1$s থেকে %2$s</string>
     <string name="wx_cf_high_same">বেশিরভাগ পূর্বাভাসে সর্বোচ্চ %1$s</string>
     <string name="wx_cf_about">Minhad ECMWF-এর পূর্বাভাসের %1$sটি রানও পড়ে, প্রতিটি একটু ভিন্নভাবে শুরু করা: যেখানে সেগুলো একমত সেখানে পূর্বাভাস নিশ্চিত, আর তাপমাত্রার পেছনের হালকা পট্টিটি দেখায় বেশিরভাগ কতটা ছড়িয়ে আছে।</string>

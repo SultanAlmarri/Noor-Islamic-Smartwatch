@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -572,14 +574,39 @@ fun TodayContent(
     // GlassTop), and they go on up under the controls to the status bar as Samsung's do ("this is what I meant"); only
     // the screen's very top edge, under the status bar's icons, melts them away.
     val wxFadeSpan = with(LocalDensity.current) { (top * 0.5f).toPx() }
+    // (Polish hunt, 16 December 2026) Scrolled, the cards' words ran on up between the pills ("2 A… AM" between the way
+    // back and the place) and under the status bar's icons ("Clear tonight, 20° by Fajr." against the clock). Still no
+    // band and nothing darkened (the owner's rule above): the cards themselves fade out as they pass under the line of
+    // pills, clear down to the pills' foot, whole again 24 dp under them. It comes with the scroll's first 24 dp, so the
+    // page at rest is as before, and never at a stroke.
+    val wxClearTo = with(LocalDensity.current) { (lineTop + 44.dp).toPx() }
+    val wxSolidAt = with(LocalDensity.current) { (lineTop + 48.dp + 24.dp).toPx() }
+    val wxFadeIn = with(LocalDensity.current) { 24.dp.toPx() }
+    // (Polish hunt, 16 December 2026) And at the foot: the tab bar stays while the weather is open, and the weather
+    // scrolls, but the bar was given no fade on the home screen (whose day does not scroll), so "Unhealthy for sensitive
+    // groups (113)" was read through the glass, across "Today". The cards fade out behind the bar as every scrolling
+    // page's foot does (TabBarFade: from ABOVE over the bar to its middle), into the scene rather than a colour.
+    val wxBarTop = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this) + (10.dp + 64.dp).toPx() }
+    val wxBarFade = with(LocalDensity.current) { com.noor.app.TabBarFade.ABOVE.toPx() to 32.dp.toPx() }
     Column(Modifier.fillMaxSize()
         .graphicsLayer { compositingStrategy = if (wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
         .drawWithContent {
             drawContent()
             val o = wxOpenState.value
-            if (o > 0f) drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
-                0f to Color.Black.copy(alpha = 1f - o), 1f to Color.Black, startY = 0f, endY = wxFadeSpan),
-                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            if (o > 0f) {
+                val k = (scroll.value / wxFadeIn).coerceIn(0f, 1f) * o
+                val solid = wxFadeSpan + (wxSolidAt - wxFadeSpan) * k
+                val clear = (wxClearTo * k / solid).coerceIn(0f, 0.999f)
+                val gone = Color.Black.copy(alpha = 1f - o)
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0f to gone, clear to gone, 1f to Color.Black, startY = 0f, endY = solid),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+                val barTop = size.height - wxBarTop
+                val steps = 8
+                val stops = Array(steps + 1) { i -> (i / steps.toFloat()) to Color.Black.copy(alpha = 1f - o * com.noor.app.TabBarFade.alpha(i / steps.toFloat())) }
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops, startY = barTop - wxBarFade.first, endY = barTop + wxBarFade.second),
+                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            }
         }
         .verticalScroll(scroll)) {
         val todayDay = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(today)?.day }

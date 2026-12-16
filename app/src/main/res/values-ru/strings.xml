@@ -682,6 +682,7 @@
     <string name="alarm_snooze_interval">Интервал</string>
     <string name="alarm_snooze_repeat">Повтор</string>
     <string name="alarm_snooze_custom">Свой вариант</string>
+    <string name="alarm_snooze_custom_title">Интервал повтора</string>
     <string name="alarm_snooze_forever">Без ограничений</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">
@@ -1615,6 +1616,8 @@
     <string name="wx_cf_unsure_rain">Неуверенно: дождь в %1$s прогнозов</string>
     <string name="wx_cf_unsure_high">Неуверенно: максимум от %1$s до %2$s</string>
     <string name="wx_cf_rain_of">Хотя бы миллиметр дождя дают прогнозы: %1$s из %2$s</string>
+    <string name="wx_cf_rain_none">Ни один из прогнозов (всего %1$s) не даёт и миллиметра дождя</string>
+    <string name="wx_cf_rain_all">Хотя бы миллиметр дождя дают все прогнозы (всего %1$s)</string>
     <string name="wx_cf_high_between">Большинство прогнозов дают максимум от %1$s до %2$s</string>
     <string name="wx_cf_high_same">Большинство прогнозов сходятся на максимуме %1$s</string>
     <string name="wx_cf_about">Minhad также читает ансамбль ECMWF (вариантов прогноза: %1$s), каждый из которых начат чуть иначе: где они сходятся, прогноз надёжен, а бледная полоса за температурами показывает, насколько расходится большинство из них.</string>

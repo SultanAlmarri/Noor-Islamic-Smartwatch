@@ -66,8 +66,12 @@ internal class Ser(val v: (Long) -> Float, val look: Look, val dashed: Boolean =
 internal class Spec(
     val series: List<Ser>, val num: (Float) -> String, val unit: String?, val covered: (Long) -> Boolean,
     val lo: Float? = null, val hi: ((Float) -> Float)? = null, val minSpan: Float = 1f, val step: Long = 3600L,
+    /** The sign written for a [unit] of "%" (a share): Arabic's "٪" ([com.noor.app.util.Formatter.percentSign]). */
+    val pctSign: String = "%",
 ) {
-    fun fmt(v: Float): String = if (v.isNaN()) "–" else com.noor.app.util.ltrFigure(num(v)) + (unit?.let { if (it == "%") it else " $it" } ?: "")
+    fun fmt(v: Float): String = if (v.isNaN()) "–" else com.noor.app.util.ltrFigure(num(v)) + (unit?.let { if (it == "%") pctSign else " $it" } ?: "")
+    /** The unit as written beside a figure: the share's sign in the language's own form. */
+    val shownUnit: String? get() = if (unit == "%") pctSign else unit
     val bars: Boolean get() = series[0].look == Look.RAIN_BARS || series[0].look == Look.AQI_BARS
 }
 
@@ -116,7 +120,7 @@ internal val MoonSilver = Color(0xFFE4EAF8)
  */
 internal fun litPercent(f: com.noor.app.util.Formatter, lit: Double): String {
     val p = lit * 100
-    return (if (p < 9.95) f.decimal(String.format(java.util.Locale.ROOT, "%.1f", p).removeSuffix(".0")) else f.number(kotlin.math.round(p).toInt())) + "%"
+    return f.percentText(if (p < 9.95) f.decimal(String.format(java.util.Locale.ROOT, "%.1f", p).removeSuffix(".0")) else f.number(kotlin.math.round(p).toInt()))
 }
 
 internal fun uvColor(v: Float): Color {
@@ -412,7 +416,7 @@ internal fun DayChart(
                 val y = topPad + plotDp * (1f - ((v - lo) / (hi - lo)).coerceIn(0f, 1f)) - 7.dp
                 // (0.36 emulator check) Held left to right (ltrFigure): in Arabic "-25°" read "25°-".
                 // (A share, as the cloud's or the air's, reads "75%": a bare 75 was read as degrees.)
-                Text(com.noor.app.util.ltrFigure(sp.num(v) + (if (sp.unit == "%") "%" else "")), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
+                Text(com.noor.app.util.ltrFigure(sp.num(v)) + (if (sp.unit == "%") sp.pctSign else ""), style = TextStyle(fontSize = 10.5.sp, lineHeight = 13.sp).merge(Tabular), color = Label.copy(alpha = 0.75f), maxLines = 1, textAlign = TextAlign.Center,
                     modifier = Modifier.absoluteOffset(y = y).fillMaxWidth())
             }
         }

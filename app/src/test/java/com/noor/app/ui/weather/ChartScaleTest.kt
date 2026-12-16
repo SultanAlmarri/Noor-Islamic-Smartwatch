@@ -36,6 +36,7 @@ class ChartScaleTest {
         org.junit.Assert.assertEquals("10%", litPercent(f, 0.0996))
         org.junit.Assert.assertEquals("97%", litPercent(f, 0.968))
         val ar = com.noor.app.util.Formatter(true, com.noor.app.data.Numerals.ARABIC_INDIC, com.noor.app.data.TimeFormat.H12)
-        org.junit.Assert.assertEquals("٠٫٩%", litPercent(ar, 0.0091))
+        // (16 December 2026) In Arabic with its own percent sign, as Arabic writes it (WeatherShareTest).
+        org.junit.Assert.assertEquals("٠٫٩٪", litPercent(ar, 0.0091))
     }
 }

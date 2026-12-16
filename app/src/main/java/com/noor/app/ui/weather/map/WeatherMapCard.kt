@@ -123,7 +123,8 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
                     val dir = java.io.File(context.cacheDir, "wx-card").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
                     java.io.File(dir, "${g.fetchedAt}_${layer.name}.png").also { out -> out.outputStream().use { field.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 }
-                val style = Style.Builder().fromJson(MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, MapLayer.northOf(g), g.east, MapLayer.southOf(g))))
+                val style = Style.Builder().fromJson(MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, MapLayer.northOf(g), g.east, MapLayer.southOf(g)),
+                    clearAt = point.longitude to point.latitude))
                 val opts = MapSnapshotter.Options(wDp.toInt().coerceAtLeast(64), hDp.toInt().coerceAtLeast(64))
                     .withPixelRatio(density).withLogo(false)
                     .withCameraPosition(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(CARD_ZOOM).build())

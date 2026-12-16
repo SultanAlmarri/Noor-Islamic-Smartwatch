@@ -123,8 +123,29 @@
     <string name="core_event_days_of_tashreeq">আইয়ামে তাশরিক</string>
     <string name="core_event_white_days">আইয়ামে বীজ</string>
 
-    <string name="core_am">AM</string>
-    <string name="core_pm">PM</string>
+    <!-- (16 December 2026) No Latin letters in Bengali: CLDR's bn AM/PM are the root's Latin "AM"/"PM", so AM/PM as
+         Bengali writes them in words, and the times themselves say the period of the day (core_day_periods). -->
+    <string name="core_am">পূর্বাহ্ণ</string>
+    <string name="core_pm">অপরাহ্ণ</string>
+    <!-- CLDR's Bengali day periods (common/main/bn.xml, abbreviated): night, dawn, morning, midday, afternoon, evening;
+         their first hours from dayPeriods.xml for bn: night1 20:00, morning1 04:00, morning2 06:00, afternoon1 12:00,
+         afternoon2 16:00, evening1 18:00. -->
+    <string-array name="core_day_periods">
+        <item>রাত্রি</item>
+        <item>ভোর</item>
+        <item>সকাল</item>
+        <item>দুপুর</item>
+        <item>বিকাল</item>
+        <item>সন্ধ্যা</item>
+    </string-array>
+    <integer-array name="core_day_period_starts">
+        <item>20</item>
+        <item>4</item>
+        <item>6</item>
+        <item>12</item>
+        <item>16</item>
+        <item>18</item>
+    </integer-array>
 
     <string name="core_hours_minutes">%1$s ঘণ্টা %2$s মিনিট</string>
     <string name="core_minutes">%1$s মিনিট</string>

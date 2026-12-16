@@ -45,8 +45,10 @@ data class ResolvedPlace(
     fun context(lang: com.noor.prayer.text.Lang): String? = label(lang).context
 
     private fun label(lang: com.noor.prayer.text.Lang): com.noor.prayer.geo.PlaceLabel {
-        val own = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]?.name
-        val ownContext = if (lang == com.noor.prayer.text.Langs.AR) contextAr else names[lang.tag]?.context
+        // (Polish hunt) Urdu without a name of its own: the Arabic one, never the English ([PlaceNaming.arabicStandsIn]).
+        val ar = lang == com.noor.prayer.text.Langs.AR || (names[lang.tag] == null && com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang))
+        val own = if (ar) nameAr else names[lang.tag]?.name
+        val ownContext = if (ar) contextAr else names[lang.tag]?.context
         return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, nameEn, contextEn)
     }
 

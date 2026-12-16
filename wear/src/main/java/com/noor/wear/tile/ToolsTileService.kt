@@ -118,6 +118,9 @@ class ToolsTileService : TileService() {
             return if (text.length <= 15) full else full * (15.5f / text.length).coerceAtLeast(0.72f)
         }
 
+        /** A tool's round button's height: 50 dp, 40 on the smallest watches, less in Arabic script (see [layout]). */
+        internal fun toolHeight(small: Boolean, tallScript: Boolean): Float = (if (small) 40f else 50f) - (if (tallScript) 6f else 0f)
+
         private fun hijriLine(text: String, small: Boolean): LayoutElement =
             PrayerTileService.label(text, hijriSize(text, small), PrayerTileService.INK, LayoutElementBuilders.FONT_WEIGHT_BOLD)
 
@@ -126,13 +129,17 @@ class ToolsTileService : TileService() {
             val t = WearText(config)
             val h = HijriDate.of(date, config?.hijriAdjust ?: 0)
             val small = device.screenWidthDp < 210
+            // (Polish hunt, 16 December 2026) Arabic and Urdu letters reach further below the line than Latin ones, and the
+            // tools' names under the buttons lost their dots and tails at the foot of the tile's middle (seen on a 450 px
+            // round Wear OS emulator in both languages): in those scripts the buttons and the gaps give up the room.
+            val tall = t.lang.script == com.noor.prayer.text.Script.ARABIC
             return materialScope(context, device, allowDynamicTheme = false, defaultColorScheme = PrayerTileService.Scheme) {
                 // 0.25: each tool on a round button of its own colour (the colours of the app's home screen); their three
                 // names in one line under them in both languages, the Tasbih's with today's count.
                 fun tool(x: Tool): LayoutElement = iconButton(
                     onClick = open(context, x.dest),
                     iconContent = { icon(x.icon) },
-                    width = expand(), height = dp(if (small) 40f else 50f),
+                    width = expand(), height = dp(toolHeight(small, tall)),
                     shape = shapes.full,
                     colors = ButtonColors(containerColor = x.tint.argb, iconColor = x.onTint.argb),
                     modifier = LayoutModifier.contentDescription(x.name),
@@ -158,12 +165,12 @@ class ToolsTileService : TileService() {
                     mainSlot = {
                         column(
                             hijriLine(t.digits(h.day.toString()) + " " + t.hijriMonth(h.month), small),
-                            spacer(height = dp(if (small) 5f else 8f)),
+                            spacer(height = dp(if (small) 5f else if (tall) 4f else 8f)),
                             buttonGroup {
                                 // Read in the language's direction: Qibla first, on the right in Arabic.
                                 for (x in if (t.lang.rtl) tools.reversed() else tools) buttonGroupItem { tool(x) }
                             },
-                            spacer(height = dp(4f)),
+                            spacer(height = dp(if (tall) 2f else 4f)),
                             // (Written in reading order: in Arabic the line itself runs from the right, like the buttons.)
                             PrayerTileService.label(tools.joinToString("  ·  ") { it.name }, if (small) 11f else 12f, PrayerTileService.QUIET),
                         )

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minhad Studio, the watch-face editor. Urdu (ur), 0.34 beta. -->
+<!-- منہاد اسٹوڈیو, the watch-face editor. Urdu (ur), 0.34 beta. -->
 <resources>
-    <string name="studio_title">Minhad Studio</string>
+    <string name="studio_title">منہاد اسٹوڈیو</string>
     <string name="studio_card_open">اپنا واچ فیس ڈیزائن کریں</string>
     <!-- long -->
     <string name="studio_card_edit">اپنے ڈیزائن میں ترمیم کریں</string>
@@ -25,7 +25,7 @@
     <string name="studio_tap_tasbih">تسبیح</string>
     <string name="studio_tap_calendar">کیلنڈر</string>
     <string name="studio_label_text">الفاظ</string>
-    <string name="studio_label_hint">Minhad</string>
+    <string name="studio_label_hint">منہاد</string>
 
     <string name="studio_el_time">وقت</string>
     <string name="studio_el_date">تاریخ</string>

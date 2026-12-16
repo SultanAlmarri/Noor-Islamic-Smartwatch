@@ -114,7 +114,9 @@ class WeatherWidgetRenderTest {
                 }
                 val base = sets["base"]!!
                 for ((n, set) in sets) if (set != base) problems += "${layout.name} $lang $bg: at $n other texts (${set - base} / ${base - set})"
-                if (base.none { it.startsWith("wx_temp|") && it.endsWith("°") }) problems += "${layout.name} $lang: no temperature"
+                // (16 December 2026) With Arabic-Indic digits the figure and its sign are held in left-to-right marks ("٢٢°"
+                // on screen, f682a78d): the temperature still ends with its degree sign once those marks are set aside.
+                if (base.none { it.startsWith("wx_temp|") && it.trimEnd('\u200E', '\u200F').endsWith("°") && it.any(Char::isDigit) }) problems += "${layout.name} $lang: no temperature"
                 if (base.none { it.startsWith("wx_condition|") }) problems += "${layout.name} $lang: no condition"
             }
         }

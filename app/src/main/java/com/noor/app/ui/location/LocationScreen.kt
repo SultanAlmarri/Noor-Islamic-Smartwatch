@@ -305,8 +305,11 @@ private fun HomePane(
                 }
             }
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
+                // (Polish hunt, 16 December 2026, seen on the emulator) Ticked only when the phone's location has given
+                // a place: at the first setup, just after "Choose a city instead", automatic is only the default and no
+                // place has come from it, yet the row stood ticked as if chosen.
                 OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), null,
-                    selected = s?.locationMode == LocationMode.AUTO) {
+                    selected = s?.locationMode == LocationMode.AUTO && current != null) {
                     if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic) else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
                 }
                 // (0.25: the dividers of every grouped list: from under the text to the card's edge.)
@@ -582,7 +585,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Noor.Gap)) {
             // The point on the satellite picture.
             Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(Noor.CardRadius))) {
-                val state = remember(p.point) { MapState(p.point, 15.5) }
+                val state = remember(p.point, preview.zoom) { MapState(p.point, preview.zoom) }
                 TileMap(state, MapLayer.SATELLITE, rememberTileCache(), Modifier.fillMaxSize())
                 Pin(Modifier.align(Alignment.Center), lifted = false)
             }

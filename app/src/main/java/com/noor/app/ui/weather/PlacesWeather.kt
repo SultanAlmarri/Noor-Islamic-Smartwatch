@@ -414,10 +414,24 @@ internal fun PlaceWords(name: String, pinned: () -> Float = { 0f }, busy: Boolea
         // early, even though there's obviously some space available".) A long name first gets smaller, down to 15 sp, to
         // fit the room it has, and is cut only when even that is not enough.
         val most = 21f - 4f * p
-        androidx.compose.foundation.text.BasicText(name, style = TextStyle(color = Color.White, fontSize = most.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
-            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f * (1f - p)), blurRadius = 8f)),
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minOf(15f, most).sp, maxFontSize = most.sp, stepSize = 0.5.sp))
+        val style = TextStyle(color = Color.White, fontSize = most.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.sp,
+            shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.28f * (1f - p)), blurRadius = 8f))
+        // (Polish hunt, 15 December 2026) A name too long for one line even at its smallest ("Dubai International
+        // Financial Centre": "Dubai International Finan…", cut inside a word) goes onto two lines at that size, which
+        // the line's 48 dp hold, and is cut with dots only past them.
+        val least = minOf(15f, most)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f, fill = false)) {
+            val room = constraints.maxWidth
+            val two = remember(name, least, room) {
+                room != androidx.compose.ui.unit.Constraints.Infinity &&
+                    measurer.measure(name, style.copy(fontSize = least.sp), maxLines = 1, softWrap = false).size.width > room
+            }
+            if (two) androidx.compose.foundation.text.BasicText(name, style = style.copy(fontSize = least.sp, lineHeight = (least + 3f).sp),
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            else androidx.compose.foundation.text.BasicText(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = least.sp, maxFontSize = most.sp, stepSize = 0.5.sp))
+        }
     }
 }
 

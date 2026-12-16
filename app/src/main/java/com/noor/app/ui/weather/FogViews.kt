@@ -257,7 +257,7 @@ private fun Observation(m: Metar, s: Station, km: Double, r: WeatherReading, uni
             m.windKt.isNaN() -> "–"
             m.windKt < 1f -> stringResource(R.string.wx_obs_calm)
             else -> units.speed(m.windKt * 1.852f) + " " + kmh + " · " + (if (m.windFrom == -1) stringResource(R.string.wx_obs_variable) else if (m.windFrom >= 0) stringResource(R.string.wx_wind_from, compassWord(m.windFrom.toFloat())) else "") +
-                (if (!m.gustKt.isNaN() && m.gustKt > m.windKt) ", " + stringResource(R.string.wx_obs_gusts, units.speed(m.gustKt * 1.852f) + " " + kmh) else "")
+                (if (!m.gustKt.isNaN() && m.gustKt > m.windKt) f.listComma + stringResource(R.string.wx_obs_gusts, units.speed(m.gustKt * 1.852f) + " " + kmh) else "")
         }
         DetailGrid(listOf(
             stringResource(R.string.wx_obs_temp) to units.temp(m.temperature),

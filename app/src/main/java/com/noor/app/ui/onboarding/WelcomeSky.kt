@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -387,29 +388,39 @@ internal fun WelcomeSky(
                 val sun = at(f)
                 // (What the Sun has travelled is forgotten through the night: at midnight the path is plain again.)
                 val gold = (1f - ((f - isha - 0.02) / (0.97 - isha - 0.02)).toFloat().coerceIn(0f, 1f)).let { it * it * (3 - 2 * it) }
-                drawPoints(dots, PointMode.Points, PathLine.copy(alpha = 0.36f * shown), 2.dp.toPx(), StrokeCap.Round)
-                drawPoints(tails, PointMode.Points, PathLine.copy(alpha = 0.16f * shown), 2.dp.toPx(), StrokeCap.Round)
-                drawPath(arch, PathLine.copy(alpha = 0.40f * shown), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                if (gold > 0.01f) clipRect(right = sun.x) {
-                    drawPoints(dots, PointMode.Points, PathGold.copy(alpha = 0.80f * shown * gold), 2.dp.toPx(), StrokeCap.Round)
-                    drawPath(arch, PathGold.copy(alpha = 0.20f * shown * gold), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-                    drawPath(arch, PathGold.copy(alpha = shown * gold), style = Stroke(2.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                val discR = 7.5.dp.toPx()
+                val disc = Offset(g.discX(f, discR), g.discY(f, discR))
+                // (Polish hunt, 15 December 2026) The path passes behind the risen Sun, never across it: the gold of the
+                // way travelled, cut where the Sun is, lay over half its disc (white on one side, gold on the other).
+                val hole = Path().apply { if (up > 0.01f) addOval(androidx.compose.ui.geometry.Rect(disc, discR * up + 1.dp.toPx())) }
+                clipPath(hole, androidx.compose.ui.graphics.ClipOp.Difference) {
+                    drawPoints(dots, PointMode.Points, PathLine.copy(alpha = 0.36f * shown), 2.dp.toPx(), StrokeCap.Round)
+                    drawPoints(tails, PointMode.Points, PathLine.copy(alpha = 0.16f * shown), 2.dp.toPx(), StrokeCap.Round)
+                    drawPath(arch, PathLine.copy(alpha = 0.40f * shown), style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    if (gold > 0.01f) clipRect(right = sun.x) {
+                        drawPoints(dots, PointMode.Points, PathGold.copy(alpha = 0.80f * shown * gold), 2.dp.toPx(), StrokeCap.Round)
+                        drawPath(arch, PathGold.copy(alpha = 0.20f * shown * gold), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                        drawPath(arch, PathGold.copy(alpha = shown * gold), style = Stroke(2.25.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    }
                 }
                 for ((_, mf, at) in marks) {
                     val since = (f - mf).toFloat()
                     val passed = if (since >= 0f) gold else 0f
+                    // (Polish hunt, 15 December 2026) A mark the risen Sun stands on gives way to it: the cover without
+                    // motion showed the Shuruq mark's rim and dot half under the Sun and its ring, two suns at a glance.
+                    val clear = 1f - up * (1f - (((at - disc).getDistance() - discR - 9.dp.toPx()) / 12.dp.toPx()).coerceIn(0f, 1f))
+                    val seen = shown * clear
                     // The ring of light: out from the mark over the first half hour after the Sun has reached it.
                     val ring = since / 0.024f
-                    if (ring in 0f..1f) drawCircle(PathGold.copy(alpha = 0.75f * (1f - ring) * (1f - ring) * shown), (4f + 16f * ring).dp.toPx(), at, style = Stroke(1.5.dp.toPx()))
+                    if (ring in 0f..1f) drawCircle(PathGold.copy(alpha = 0.75f * (1f - ring) * (1f - ring) * seen), (4f + 16f * ring).dp.toPx(), at, style = Stroke(1.5.dp.toPx()))
                     val swell = if (ring in 0f..1f) 1f + 0.5f * sin(ring * PI.toFloat()) else 1f
-                    drawCircle(MarkRim.copy(alpha = 0.28f * shown), 4.75.dp.toPx() * swell, at)
-                    drawCircle(Sky.mix(Color.White, PathGold, passed).copy(alpha = shown), 3.25.dp.toPx() * swell, at)
+                    drawCircle(MarkRim.copy(alpha = 0.28f * seen), 4.75.dp.toPx() * swell, at)
+                    drawCircle(Sky.mix(Color.White, PathGold, passed).copy(alpha = seen), 3.25.dp.toPx() * swell, at)
                 }
                 // The Sun's ring: round the disc while it is up (it breathes: it can be taken), and alone where the
                 // Sun is under the horizon, so the path always shows where the Sun is.
                 val b = breath().let { if (it < 0f) 0.5f else 0.5f - 0.5f * kotlin.math.cos(it * 2f * PI.toFloat()) }
-                val discR = 7.5.dp.toPx()
-                if (up > 0f && interactive) drawCircle(Color.White.copy(alpha = (0.50f - 0.26f * b) * up * shown), (12.5f + 3.5f * b).dp.toPx(), Offset(g.discX(f, discR), g.discY(f, discR)), style = Stroke(1.5.dp.toPx()))
+                if (up > 0f && interactive) drawCircle(Color.White.copy(alpha = (0.50f - 0.26f * b) * up * shown), (12.5f + 3.5f * b).dp.toPx(), disc, style = Stroke(1.5.dp.toPx()))
                 // (Deep in the night, where the path runs off the screen's side, it fades out before it reaches the
                 // edge: never a ring cut in half by the frame, as the first renders had it at one in the morning.)
                 val inside = ((minOf(sun.x, w - sun.x) - 10.dp.toPx()) / 22.dp.toPx()).coerceIn(0f, 1f)

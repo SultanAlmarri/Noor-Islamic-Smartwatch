@@ -97,7 +97,7 @@ import kotlin.math.sin
 class WxUnits(val f: Formatter, val fahrenheit: Boolean) {
     fun t(c: Float): Int = if (c.isNaN()) 0 else (if (fahrenheit) c * 9f / 5f + 32f else c).roundToInt()   // (NaN: callers show "–"; never throws)
     // (0.36 emulator check) Below zero, held left to right (ltrFigure): in Arabic "-3°" read "3°-".
-    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.number(v) + f.bidiJoin + "°" }  // (Bug hunt, 10 December 2026: bidiJoin, or Arabic-Indic digits read "°٢٤")
+    fun temp(c: Float): String = if (c.isNaN()) "–" else t(c).let { v -> if (v < 0) com.noor.app.util.ltrFigure(f.number(v) + "°") else f.withDegree(f.number(v)) }  // (Bug hunt, 10 December 2026: bidiJoin, or Arabic-Indic digits read "°٢٤")
     fun speed(kmh: Float): String = if (kmh.isNaN()) "–" else f.number((if (fahrenheit) kmh * 0.621371f else kmh).roundToInt())
     fun dist(km: Float): String = if (km.isNaN()) "–" else f.decimal(String.format(java.util.Locale.ROOT, if (km < 10) "%.1f" else "%.0f", if (fahrenheit) km * 0.621371f else km))
     fun time(t: Instant, zone: ZoneId): String = f.timeAt(t, zone)
@@ -268,7 +268,10 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         val shownAway by androidx.compose.animation.core.animateFloatAsState(if (away) 1f else 0f, androidx.compose.animation.core.tween(220), label = "away")
         Box {
             Column(Modifier.graphicsLayer { alpha = 1f - shownAway }) {
-                Text("↑" + units.temp(hi) + " / ↓" + units.temp(lo), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
+                // (Polish hunt, 15 December 2026) Each figure whole in the page's direction: with Arabic-Indic digits held left to
+                // right (Formatter.withDegree), the slash between them joined the two, and the arrows swapped figures.
+                Text(com.noor.app.util.bidiJoined(listOf("↑" + units.temp(hi), "↓" + units.temp(lo)), " / ",
+                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
                 Text(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
                     style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
             }
@@ -520,12 +523,12 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
     val air = r.fc.air
     return buildList {
         add(stringResource(R.string.wx_feels_title) to units.temp(h.at(h.feelsLike, s)))
-        add(stringResource(R.string.wx_rain_chance) to pct(f, h.rainChance.getOrElse(idx) { 0f }, "%"))
+        add(stringResource(R.string.wx_rain_chance) to share(f, h.rainChance.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_gusts) to units.speed(h.at(h.gusts, s)) + " " + stringResource(speedUnit(units)))
-        add(stringResource(R.string.wx_humidity) to pct(f, h.at(h.humidity, s), "%"))
+        add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
         add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_clouds) to pct(f, h.cloud.getOrElse(idx) { 0f }, "%"))
+        add(stringResource(R.string.wx_clouds) to share(f, h.cloud.getOrElse(idx) { 0f }))
         if (air != null) add(stringResource(R.string.wx_air) to air.at(air.usAqi, s).let { if (it.isNaN()) "–" else f.number(it.roundToInt()) })
     }
 }
@@ -584,7 +587,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             GlyphIcon(Glyph.UMBRELLA, 10.dp, if (wet) RainBlue else Label)
                             Spacer(Modifier.width(2.dp))
-                            Text(pct(f, rc, "%"), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
+                            Text(share(f, rc), style = TextStyle(fontSize = 11.sp).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
                         }
                         Spacer(Modifier.height(tempArea))
                     }
@@ -672,19 +675,35 @@ private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) 
     }
 }
 
+/**
+ * (Polish hunt, 15 December 2026) [time] (the clock time of [t]) with "tomorrow" ([tomorrow]) when [t] falls on the day
+ * after [after]'s, in [zone]. Later days do not come up here: the page's notes look a day ahead at most.
+ */
+internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String): String =
+    if (t.atZone(zone).toLocalDate().isAfter(after.atZone(zone).toLocalDate())) tomorrow(time) else time
+
+/** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
+internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
+    Math.ceil(java.time.Duration.between(if (item.now) now else item.from, item.until).toMinutes() / 60.0).toInt().coerceAtLeast(1)
+
 private val Amber = Color(0xFFF1C878)
 private class HL(val glyph: Glyph, val head: String, val line: String, val figure: String)
 
 @Composable
 private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
     val f = units.f; val zone = r.zone
+    // (Polish hunt, 15 December 2026) A time on another day than the one before it says so ("12:00 PM tomorrow"): at
+    // 10:39 PM the card said "In the air 12:00 PM – 1:00 PM", as if at noon today, long past.
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    fun at(t: Instant, after: Instant) = dayTime(units.time(t, zone), t, after, zone) { res.getString(R.string.wxa_tomorrow, it) }
     val hl = when (item) {
-        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, units.time(item.from, zone)), f.percent(item.chance))
+        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, at(item.from, r.now)), f.percent(item.chance))
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
-            if (item.now) stringResource(R.string.wx_ins_dust_now, units.time(item.until, zone)) else stringResource(R.string.wx_ins_dust_v, units.time(item.from, zone), units.time(item.until, zone)),
+            if (item.now) stringResource(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
             // (Self-review, 10 December 2026: the big figure repeated the time already in the line.) How long the dust
-            // lasts, in hours, as the line says from when to when.
-            f.number(Math.ceil(java.time.Duration.between(if (item.now) r.now else item.from, item.until).toMinutes() / 60.0).toInt().coerceAtLeast(1)) + " " + stringResource(R.string.wx_h_unit))
+            // lasts, as the line says from when to when. (Polish hunt, 15 December 2026) In the language's own words for
+            // hours, as the Moon's age: "ساعتان", "٣ ساعات" in Arabic (it was "١ س"), "2 h" in English.
+            dustHours(r.now, item).let { n -> androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_hours, n, f.number(n)) })
         else -> return
     }
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(if (item is WeatherReading.Insight.Rain) Detail.RAIN else Detail.AIR) }
@@ -729,7 +748,7 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 Row(Modifier.width(46.dp).graphicsLayer { alpha = dim }, verticalAlignment = Alignment.CenterVertically) {
                     GlyphIcon(Glyph.UMBRELLA, 11.dp, if (wet) RainBlue else Label)
                     Spacer(Modifier.width(3.dp))
-                    Text(pct(f, d.rainChance, "%"), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
+                    Text(share(f, d.rainChance), style = TextStyle(fontSize = 12.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = if (wet) RainBlue else Label, maxLines = 1)
                 }
                 Box(Modifier.graphicsLayer { alpha = dim }) { WeatherSign(d.dayKind, false, 26.dp) }
                 Spacer(Modifier.width(8.dp))
@@ -898,7 +917,7 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
             androidx.compose.foundation.text.BasicText(value, style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Value).merge(Tabular),
                 maxLines = 1, modifier = Modifier.alignByBaseline(),
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 30.sp, stepSize = 1.sp))
-            if (unit != null) Text(" $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
+            if (unit != null) Text(if (unit == "%" || unit == "٪") unit else " $unit", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.85f), maxLines = 1, modifier = Modifier.alignByBaseline())
         }
         if (!note.isNullOrEmpty()) Text(note, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular),
             color = Label, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
@@ -1003,7 +1022,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val hum = r.humidity; val before = h.at(h.humidity, now - 86_400L)
             val cmp = if (hum.isNaN() || before.isNaN()) null else (hum - before).let { d -> when { abs(d) < 5f -> R.string.wx_cmp_same; d > 0 -> R.string.wx_cmp_higher; else -> R.string.wx_cmp_lower } }
             Tile(stringResource(R.string.wx_humidity), Glyph.DROP, if (cmp != null) stringResource(cmp) else stringResource(listOf(R.string.wx_hum_0, R.string.wx_hum_1, R.string.wx_hum_2, R.string.wx_hum_3)[humBand(r.dewPoint)]),
-                pct(f, hum), "%", m, { onOpen(Detail.HUMIDITY) },
+                pct(f, hum), f.percentSign, m, { onOpen(Detail.HUMIDITY) },
                 accent = Color(0xFF5FD4F5), note = dayRange(h.humidity)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, f.percent(lo.roundToInt()), f.percent(hi.roundToInt())) },
                 fill = if (hum.isNaN()) null else {
                     // The water's surface is the next day's humidity, hour by hour, from now at the start.
@@ -1089,7 +1108,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 visual = if (frac.isNaN()) null else ({ SunRing(frac, Modifier.size(84.dp)) }))
             // (Round 13) Clouds: the sky covered as it is seen, in a word and a bar (the owner: "clouds don't get enough credit").
             val c = r.coverAt(now)
-            Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), "%", m, { onOpen(Detail.CLOUDS) },
+            Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), f.percentSign, m, { onOpen(Detail.CLOUDS) },
                 accent = Color(0xFFDCE4F0),
                 note = cloudTurn(r, c)?.let { (clearer, at) -> stringResource(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
                     ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),

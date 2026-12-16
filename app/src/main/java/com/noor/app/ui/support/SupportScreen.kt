@@ -203,7 +203,9 @@ fun SupportPage(
 
         Column(Modifier.arrives(2), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (ui.pending) Notice(Icons.Rounded.Schedule, stringResource(R.string.support_pending))
-            when (ui.phase) {
+            // (Polish hunt, 15 December 2026) A copy not installed by Google Play says so at once: it showed six grey
+            // placeholders for up to 15 s (the store's wait) before saying that it cannot take a payment.
+            when (if (!playBuild && ui.phase == SupportUi.Phase.LOADING) SupportUi.Phase.UNAVAILABLE else ui.phase) {
                 SupportUi.Phase.UNAVAILABLE -> Unavailable(onRetry, playBuild)
                 else -> {
                     if (thanked && ui.phase == SupportUi.Phase.READY) Text(stringResource(R.string.support_again), style = FootnoteStyle, color = SupportInk.quiet(NoorTheme.colors),

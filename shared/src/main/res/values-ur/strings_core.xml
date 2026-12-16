@@ -124,8 +124,27 @@
     <string name="core_event_days_of_tashreeq">ایامِ تشریق</string>
     <string name="core_event_white_days">ایامِ بیض</string>
 
-    <string name="core_am">AM</string>
-    <string name="core_pm">PM</string>
+    <!-- (15 December 2026) No Latin letters in Urdu: AM/PM as Urdu writes them in full. The times themselves say the
+         period of the day instead (core_day_periods). -->
+    <string name="core_am">قبل دوپہر</string>
+    <string name="core_pm">بعد دوپہر</string>
+    <!-- CLDR's Urdu day periods (common/main/ur.xml, abbreviated): night, morning, midday, afternoon, evening. The
+         space in "سہ پہر" is a no-break one, so the word is never broken. -->
+    <string-array name="core_day_periods">
+        <item>رات</item>
+        <item>صبح</item>
+        <item>دوپہر</item>
+        <item>سہ پہر</item>
+        <item>شام</item>
+    </string-array>
+    <!-- CLDR dayPeriods.xml for ur: night1 from 20:00, morning1 04:00, afternoon1 12:00, afternoon2 16:00, evening1 18:00. -->
+    <integer-array name="core_day_period_starts">
+        <item>20</item>
+        <item>4</item>
+        <item>12</item>
+        <item>16</item>
+        <item>18</item>
+    </integer-array>
 
     <string name="core_hours_minutes">%1$s گھنٹے %2$s منٹ</string>
     <string name="core_minutes">%1$s منٹ</string>
@@ -162,9 +181,9 @@
         <item>مغ</item>
     </string-array>
 
-    <string name="core_app_name">Minhad</string>
-    <string name="core_open_app">Minhad کھولیں</string>
-    <string name="core_heart_unit">bpm</string>
+    <string name="core_app_name">منہاد</string>
+    <string name="core_open_app">منہاد کھولیں</string>
+    <string name="core_heart_unit">د/م</string>
     <string name="core_steps_unit">قدم</string>
 
     <string name="core_palestine">فلسطین</string>

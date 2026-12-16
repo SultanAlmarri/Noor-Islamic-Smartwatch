@@ -661,6 +661,7 @@
     <string name="alarm_snooze_interval">Selang masa</string>
     <string name="alarm_snooze_repeat">Ulang</string>
     <string name="alarm_snooze_custom">Tersuai</string>
+    <string name="alarm_snooze_custom_title">Selang masa tunda</string>
     <string name="alarm_snooze_forever">Selamanya</string>
     <string name="alarm_snooze_summary">%1$s, %2$s</string>
     <plurals name="alarm_snooze_times">
@@ -1590,6 +1591,8 @@
     <string name="wx_cf_unsure_rain">Tidak pasti: %1$s ramalan membawa hujan</string>
     <string name="wx_cf_unsure_high">Tidak pasti: suhu tertinggi antara %1$s dan %2$s</string>
     <string name="wx_cf_rain_of">%1$s daripada %2$s ramalan membawa sekurang-kurangnya satu milimeter hujan</string>
+    <string name="wx_cf_rain_none">Tiada satu pun daripada %1$s ramalan membawa satu milimeter hujan</string>
+    <string name="wx_cf_rain_all">Kesemua %1$s ramalan membawa sekurang-kurangnya satu milimeter hujan</string>
     <string name="wx_cf_high_between">Kebanyakan ramalan meletakkan suhu tertinggi antara %1$s dan %2$s</string>
     <string name="wx_cf_high_same">Kebanyakan ramalan bersetuju suhu tertinggi %1$s</string>
     <string name="wx_cf_about">Minhad juga membaca %1$s larian ramalan ECMWF, setiap satu dimulakan dengan sedikit perbezaan: apabila semuanya sepakat, ramalan itu meyakinkan, dan jalur samar di belakang suhu menunjukkan sejauh mana kebanyakannya berselerak.</string>

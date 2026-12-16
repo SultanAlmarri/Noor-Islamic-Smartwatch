@@ -229,7 +229,7 @@ internal fun CloudsCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) 
         CardLabel(stringResource(R.string.wx_clouds_title), Glyph.CLOUD)
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.Bottom) {
             Text(if (c.isNaN()) "–" else f.number(c.roundToInt()), style = TextStyle(fontFamily = Plex, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.alignByBaseline())
-            Text("%", style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.8f), modifier = Modifier.alignByBaseline())
+            Text(f.percentSign, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value.copy(alpha = 0.8f), modifier = Modifier.alignByBaseline())
             Spacer(Modifier.width(12.dp))
             Text(stringResource(cloudWord(c)), style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = Value, maxLines = 1, modifier = Modifier.alignByBaseline())
         }

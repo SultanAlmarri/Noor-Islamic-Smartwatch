@@ -158,7 +158,12 @@ fun PrayerAlertScreen(
         // for this prayer alone, as on the Adhan tab.)
         val on = alerts.enabled && a.enabled
         PrayerHead(prayer, stringResource(R.string.adhan_alert_for, f.prayerName(prayer)),
-            rings.today[prayer]?.let { stringResource(R.string.a026_today_at, f.timeAt(it, rings.zone).together()) }, on) { v ->
+            // (Polish hunt, 15 Dec 2026) The prayer's next time: "Tomorrow at" once today's has passed (it said "Today at
+            // 5:34 AM" in the evening, when the next Fajr was tomorrow's, as the Adhan tab's own line said).
+            (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
+                val tomorrow = at.atZone(rings.zone).toLocalDate() != java.time.LocalDate.now(rings.zone)
+                stringResource(if (tomorrow) R.string.alarm_rings_tomorrow else R.string.a026_today_at, f.timeAt(at, rings.zone).together())
+            }, on) { v ->
             if (v && !alerts.enabled) {
                 vm.enableOnly(prayer)
                 if (ready.canRequestNotifications && alerts.device.includes(AlertDevice.PHONE)) notifPermission()

@@ -236,11 +236,23 @@ const val RAIN_FROM = 0.1f
  */
 object MapStyle {
     const val BELOW = "roads_major"
+    const val CLEAR_ID = "wx-place-clear"
 
     /** A picture of the weather to lay into the style itself (a file on the phone and its corners: west, north, east, south). */
     class Overlay(val fileUrl: String, val west: Double, val north: Double, val east: Double, val south: Double)
 
-    fun json(arabic: Boolean, overlay: Overlay? = null): String {
+    /**
+     * [clearAt] (longitude, latitude): (Polish hunt, 16 December 2026) the weather card's still picture kept the place's
+     * own name under its dot ("D●ai"; in Arabic "دبي" hidden under it). The full map keeps a square clear of names over
+     * the dot with an empty picture ([keepPlaceClear]), which the snapshotter cannot take from code; here the same square
+     * is an unseen word laid over the place, on top of every name, so the names under it make way as for any other.
+     */
+    fun json(arabic: Boolean, overlay: Overlay? = null, clearAt: Pair<Double, Double>? = null): String {
+        val clearSource = clearAt?.let { (lon, lat) ->
+            String.format(java.util.Locale.ROOT, ""","$CLEAR_ID":{"type":"geojson","data":{"type":"Point","coordinates":[%.5f,%.5f]}}""", lon, lat)
+        } ?: ""
+        val clearLayer = if (clearAt != null) """,
+  {"id":"$CLEAR_ID","type":"symbol","source":"$CLEAR_ID","layout":{"text-field":"WW","text-font":["Noto Sans Regular"],"text-size":24,"text-padding":6,"text-allow-overlap":true,"text-ignore-placement":false},"paint":{"text-opacity":0}}""" else ""
         val wxSource = overlay?.let { o ->
             String.format(java.util.Locale.ROOT, ""","wx":{"type":"image","url":"%s","coordinates":[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]}""",
                 o.fileUrl, o.west, o.north, o.east, o.north, o.east, o.south, o.west, o.south)
@@ -256,7 +268,7 @@ object MapStyle {
  "glyphs":"https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
  "sources":{
   "ne":{"type":"raster","tiles":["https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png"],"tileSize":256,"maxzoom":6,"attribution":"Natural Earth"},
-  "omt":{"type":"vector","url":"https://tiles.openfreemap.org/planet","attribution":"<a href=\"https://openfreemap.org\">OpenFreeMap</a> <a href=\"https://www.openmaptiles.org/\">© OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>"}$wxSource
+  "omt":{"type":"vector","url":"https://tiles.openfreemap.org/planet","attribution":"<a href=\"https://openfreemap.org\">OpenFreeMap</a> <a href=\"https://www.openmaptiles.org/\">© OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\">OpenStreetMap</a>"}$wxSource$clearSource
  },
  "layers":[
   {"id":"bg","type":"background","paint":{"background-color":"#141E30"}},
@@ -272,7 +284,7 @@ object MapStyle {
   {"id":"villages","type":"symbol","source":"omt","source-layer":"place","minzoom":10,"filter":["in",["get","class"],["literal",["village","suburb"]]],"layout":{"text-field":$name,"text-font":["Noto Sans Regular"],"text-size":11},"paint":{"text-color":"rgba(255,255,255,0.6)","text-halo-color":"$halo","text-halo-width":1.2}},
   {"id":"towns","type":"symbol","source":"omt","source-layer":"place","minzoom":7,"filter":["==",["get","class"],"town"],"layout":{"text-field":$name,"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],7,10.5,12,13]},"paint":{"text-color":"rgba(255,255,255,0.72)","text-halo-color":"$halo","text-halo-width":1.2}},
   {"id":"cities","type":"symbol","source":"omt","source-layer":"place","minzoom":3.5,"filter":["==",["get","class"],"city"],"layout":{"text-field":$name,"text-font":["Noto Sans Regular"],"text-size":["interpolate",["linear"],["zoom"],4,11,10,16],"symbol-sort-key":["get","rank"]},"paint":{"text-color":"rgba(255,255,255,0.88)","text-halo-color":"$halo","text-halo-width":1.4}},
-  {"id":"countries","type":"symbol","source":"omt","source-layer":"place","maxzoom":7,"filter":["all",["==",["get","class"],"country"],["!=",["get","iso_a2"],"PS"]],"layout":{"text-field":$country,"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],2,10,6,14],"text-max-width":7},"paint":{"text-color":"rgba(255,255,255,0.62)","text-halo-color":"$halo","text-halo-width":1.4}}
+  {"id":"countries","type":"symbol","source":"omt","source-layer":"place","maxzoom":7,"filter":["all",["==",["get","class"],"country"],["!=",["get","iso_a2"],"PS"]],"layout":{"text-field":$country,"text-font":["Noto Sans Bold"],"text-size":["interpolate",["linear"],["zoom"],2,10,6,14],"text-max-width":7},"paint":{"text-color":"rgba(255,255,255,0.62)","text-halo-color":"$halo","text-halo-width":1.4}}$clearLayer
  ]}
 """.trimIndent()
     }

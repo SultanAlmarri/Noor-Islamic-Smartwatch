@@ -64,7 +64,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
         // (0.18: two-digit hours, as on the phone: "05:09".)
         if (h24) return digits("%02d:%02d".format(Locale.ROOT, t.hour, t.minute))
         val h = (t.hour + 11) % 12 + 1
-        val suffix = other?.ampm(t.hour >= 12) ?: if (arabic) (if (t.hour < 12) "ص" else "م") else (if (t.hour < 12) "AM" else "PM")
+        val suffix = other?.dayPeriod(t.hour) ?: if (arabic) (if (t.hour < 12) "ص" else "م") else (if (t.hour < 12) "AM" else "PM")
         return digits("%d:%02d".format(Locale.ROOT, h, t.minute)) + " " + suffix
     }
 

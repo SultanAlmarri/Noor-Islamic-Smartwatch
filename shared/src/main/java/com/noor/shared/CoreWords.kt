@@ -115,6 +115,17 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     }
     private val am = res.getString(R.string.core_am)
     private val pm = res.getString(R.string.core_pm)
+    /**
+     * (Polish hunt, 15 December 2026) The periods of the day a language says after a 12-hour time instead of AM/PM:
+     * night, morning, midday, afternoon, evening; none (an empty array) where AM/PM is said. Urdu and Bengali have
+     * them: CLDR (common/main/ur.xml, bn.xml) leaves their AM/PM to the root's Latin "AM"/"PM" and gives these words
+     * (abbreviated) for their periods, which are what a reader says ("رات 11 بجے", "সকাল ৭টা"). Each word's first hour
+     * is in core_day_period_starts, from CLDR's dayPeriods.xml rules for the language. (16 December: Bengali, and the
+     * hours in the resources, as Bengali has six periods where Urdu has five.)
+     */
+    private val periods = res.getStringArray(R.array.core_day_periods).toList()
+        .zip(res.getIntArray(R.array.core_day_period_starts).toList())
+        .takeIf { it.isNotEmpty() && it.size == res.getStringArray(R.array.core_day_periods).size }
     private val tHoursMinutes = res.getString(R.string.core_hours_minutes)
     private val tMinutes = res.getString(R.string.core_minutes)
     private val tIn = res.getString(R.string.core_in_time)
@@ -175,6 +186,7 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
         (if (short) monthsShort else if (inDate) monthsInDate else months)[m.value - 1]
     override fun event(e: IslamicEvent): String = events.getValue(e)
     override fun ampm(pm: Boolean): String = if (pm) this.pm else am
+    override fun dayPeriod(h: Int): String = periods?.let { dayPeriodOf(it, h) } ?: ampm(h >= 12)
     override fun hoursMinutes(hours: String, minutes: String): String = fill(tHoursMinutes, hours, minutes)
     override fun minutes(minutes: String): String = fill(tMinutes, minutes)
     override fun inTime(span: String): String = fill(tIn, span)
@@ -207,3 +219,10 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     override fun stepsUnit(count: Int): String =
         res.getQuantityString(R.plurals.core_steps_unit_count, count).takeIf { it != "steps" || steps == "steps" } ?: steps
 }
+
+/**
+ * The period of the day hour [h] falls in: the one whose first hour (CLDR's dayPeriods.xml rules, e.g. for ur night1
+ * from 20:00, morning1 from 04:00, afternoon1 from 12:00, afternoon2 from 16:00, evening1 from 18:00) came last before
+ * it, round the clock. (CLDR's "midnight", for 00:00 exactly, is left out: a clock at midnight says "12:00" and night.)
+ */
+internal fun <T> dayPeriodOf(periods: List<Pair<T, Int>>, h: Int): T = periods.minBy { (((h - it.second) % 24) + 24) % 24 }.first

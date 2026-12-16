@@ -75,7 +75,16 @@ data class WatchAlertState(val node: WatchNode, val report: WatchReport?)
  * that is on and has a ring skipped still to come ("Off for today"), by id: that ring, which will not ring.
  */
 data class Rings(val next: Map<Int, PlannedAlarm> = emptyMap(), val today: Map<Prayer, Instant> = emptyMap(), val zone: ZoneId = ZoneId.systemDefault(),
-                 val skipped: Map<Int, PlannedAlarm> = emptyMap())
+                 val skipped: Map<Int, PlannedAlarm> = emptyMap(),
+                 /** (Polish hunt, 15 Dec 2026) Each prayer's next time from now: today's, or tomorrow's once today's has passed. */
+                 val upcoming: Map<Prayer, Instant> = emptyMap())
+
+/**
+ * (Polish hunt, 15 December 2026) Each prayer's next time after [now]: [today]'s where it is still to come, else
+ * [tomorrow]'s. A prayer's page said "Today at 5:34 AM" at nine in the evening, when the next Fajr was tomorrow's.
+ */
+internal fun upcomingTimes(today: Map<Prayer, Instant>, tomorrow: Map<Prayer, Instant>, now: Instant): Map<Prayer, Instant> =
+    (today.keys + tomorrow.keys).mapNotNull { p -> (today[p]?.takeIf { it > now } ?: tomorrow[p])?.let { p to it } }.toMap()
 
 /** The next alert this phone will give. */
 data class NextAlert(val planned: PlannedAlert, val zone: ZoneId)
@@ -127,14 +136,19 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         while (true) {
             val c = DailyConfig.get(s, container.timetables)
             val now = Instant.now()
-            val r = if (c == null) Rings() else Rings(
-                AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now),
-                c.day(java.time.LocalDate.now(c.zone)).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } }.toMap() },
-                c.zone,
-                skippedRings(c, c.alerts?.alarms.orEmpty(), now))
+            fun timesOn(date: java.time.LocalDate) = c!!.day(date).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } }.toMap() }
+            val r = if (c == null) Rings() else {
+                val todayTimes = timesOn(java.time.LocalDate.now(c.zone))
+                Rings(
+                    AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now),
+                    todayTimes,
+                    c.zone,
+                    skippedRings(c, c.alerts?.alarms.orEmpty(), now),
+                    upcomingTimes(todayTimes, timesOn(java.time.LocalDate.now(c.zone).plusDays(1)), now))
+            }
             emit(r)
             // (Worked out again when a skipped ring's time has passed too: the card is then as before.)
-            val soonest = (r.next.values.map { it.at } + r.skipped.values.map { it.at } + listOfNotNull(java.time.LocalDate.now(r.zone).plusDays(1).atStartOfDay(r.zone).toInstant())).minOrNull() ?: break
+            val soonest = (r.next.values.map { it.at } + r.skipped.values.map { it.at } + r.today.values.filter { it > now } + listOfNotNull(java.time.LocalDate.now(r.zone).plusDays(1).atStartOfDay(r.zone).toInstant())).minOrNull() ?: break
             kotlinx.coroutines.delay((java.time.Duration.between(Instant.now(), soonest).toMillis() + 1_000).coerceIn(1_000, 3_600_000))
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, Rings())

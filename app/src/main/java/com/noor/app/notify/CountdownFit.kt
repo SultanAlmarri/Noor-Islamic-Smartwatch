@@ -293,11 +293,13 @@ internal object CountdownFit {
         fun fits(t: String, px: Float) = width(t, paint, px) <= room
         val name = short ?: place
         val day = withoutYear(hijri)
+        val rtl = rightToLeft(hijri)
+        fun two(a: String, b: String) = joined(listOf(a, b), " · ", rtl)
         val text = when {
             place == null || name == null -> hijri
-            fits("$place · $hijri", size) -> "$place · $hijri"
-            fits("$name · $hijri", small) -> "$name · $hijri"
-            day != hijri && fits("$name · $day", small) -> "$name · $day"
+            fits(two(place, hijri), size) -> two(place, hijri)
+            fits(two(name, hijri), small) -> two(name, hijri)
+            day != hijri && fits(two(name, day), small) -> two(name, day)
             fits(name, small) -> name
             else -> hijri
         }
@@ -306,6 +308,18 @@ internal object CountdownFit {
         val need = maxOf(width(text, paint, size), width(text, paint, LINE_FLOOR_SP * sd) / 0.8f)
         return Line(text, (need / roomPx * 1.01f).coerceAtMost(1f))
     }
+
+    /**
+     * (Polish hunt, 15 December 2026) The parts of a second line joined with [sep]. In a right-to-left language ([rtl]:
+     * the Hijri date is in Arabic or Urdu) the line is marked right to left and each part kept in its own direction (an
+     * isolate), so a place named only in Latin letters beside "٦ رجب ١٤٤٨" no longer turns the date round ("6 1448 رجب",
+     * seen in the shade; util.bidiJoined). Left-to-right lines are as before.
+     */
+    fun joined(parts: List<String>, sep: String, rtl: Boolean): String =
+        if (!rtl || parts.size < 2) parts.joinToString(sep) else com.noor.app.util.bidiJoined(parts, sep, rtl = true)
+
+    /** Whether [text]'s first letter is written right to left (Arabic, Urdu). */
+    fun rightToLeft(text: String): Boolean = com.noor.app.util.startsRightToLeft(text)
 
     /** (0.33) A Hijri date without its year ("19 Jumada al-Akhirah" of "19 Jumada al-Akhirah 1448"), in either digits. */
     internal fun withoutYear(hijri: String): String {

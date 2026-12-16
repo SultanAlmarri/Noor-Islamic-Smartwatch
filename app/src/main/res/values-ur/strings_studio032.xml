@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Minhad Studio 0.32. Urdu (ur), 0.34 beta. -->
+<!-- منہاد اسٹوڈیو 0.32. Urdu (ur), 0.34 beta. -->
 <resources>
     <string name="studio_sec_lang">زبان اور ہندسے</string>
     <!-- long -->
@@ -13,7 +13,7 @@
     <string name="studio_tpl_sport">اسپورٹ</string>
     <string name="studio_tpl_classic">کلاسیکی</string>
 
-    <string name="studio_tpl_horizon_desc">Minhad کا اپنا: رات کے ٹیلوں پر وقت اور اگلی نماز</string>
+    <string name="studio_tpl_horizon_desc">منہاد کا اپنا: رات کے ٹیلوں پر وقت اور اگلی نماز</string>
     <string name="studio_tpl_minimal_desc">صاف اور جدید: تاریخ، وقت، اگلی نماز</string>
     <string name="studio_tpl_classic_desc">سنہری رنگ میں نفیس سوئیاں اور ہندسے، ہجری تاریخ</string>
     <string name="studio_tpl_sport_desc">دل کی دھڑکن، قدم، بڑی الٹی گنتی، تیز کنٹراسٹ</string>
