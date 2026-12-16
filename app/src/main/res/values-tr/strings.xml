@@ -1659,4 +1659,10 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Sizin tarafınızdan atlandı: bu sefer çalmaz. Bir sonraki gününde yeniden çalar.</string>
     <string name="history_o_alarm_skip_undone">Atlandı, sonra vaktinden önce geri alındı: ayarlandığı gibi çalar.</string>
+    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
+    <string name="sound_t_sparrow">Serçe</string>
+    <string name="sound_t_wren">Çit kuşu</string>
+    <string name="sound_t_handbell">El çanı</string>
+    <string name="sound_t_chime">Çan sesi</string>
+    <string name="sound_t_digital_alarm">Dijital alarm</string>
 </resources>

@@ -1659,4 +1659,10 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">تخطّيتَه، فلا يرنّ هذه المرة، ويرنّ مجددًا في يومه التالي.</string>
     <string name="history_o_alarm_skip_undone">تخطّيتَه ثم تراجعت قبل موعده، فيرنّ كما ضُبط.</string>
+    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
+    <string name="sound_t_sparrow">عصفور الدوري</string>
+    <string name="sound_t_wren">صعو المنازل</string>
+    <string name="sound_t_handbell">جرس يدوي</string>
+    <string name="sound_t_chime">رنّة جرس</string>
+    <string name="sound_t_digital_alarm">منبّه رقمي</string>
 </resources>

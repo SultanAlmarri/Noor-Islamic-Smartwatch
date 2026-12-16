@@ -1701,4 +1701,10 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Von Ihnen übersprungen: Dieses Mal klingelt er nicht. Am nächsten Tag klingelt er wieder.</string>
     <string name="history_o_alarm_skip_undone">Übersprungen, dann vor seiner Zeit rückgängig gemacht: Er klingelt wie eingestellt.</string>
+    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
+    <string name="sound_t_sparrow">Spatz</string>
+    <string name="sound_t_wren">Zaunkönig</string>
+    <string name="sound_t_handbell">Handglocke</string>
+    <string name="sound_t_chime">Klangspiel</string>
+    <string name="sound_t_digital_alarm">Digitaler Wecker</string>
 </resources>

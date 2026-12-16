@@ -1630,4 +1630,10 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">آپ نے چھوڑ دیا: اس بار نہیں بجے گا۔ اگلے دن پھر بجے گا۔</string>
     <string name="history_o_alarm_skip_undone">چھوڑا گیا، پھر وقت سے پہلے واپس لیا گیا: ترتیب کے مطابق بجے گا۔</string>
+    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
+    <string name="sound_t_sparrow">چڑیا</string>
+    <string name="sound_t_wren">رین چڑیا</string>
+    <string name="sound_t_handbell">ہاتھ کی گھنٹی</string>
+    <string name="sound_t_chime">جھنکار</string>
+    <string name="sound_t_digital_alarm">ڈیجیٹل الارم</string>
 </resources>
