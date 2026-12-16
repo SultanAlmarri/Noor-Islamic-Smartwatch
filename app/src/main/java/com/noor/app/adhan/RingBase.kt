@@ -45,6 +45,17 @@ import kotlin.math.roundToInt
  */
 @Immutable
 internal class RingBase(private val sky: IntArray, val land: Color, val foot: Color) {
+    /**
+     * (16 December 2026) The land where it meets the sky: half way to the sky's own colour just over the horizon, as the
+     * farthest land is seen through the air. The land is drawn from it down to [land] (drawRingBase): a hard line at the
+     * horizon, the sky's colour straight onto the land's, read as a slab laid under the sky.
+     */
+    val far: Color by lazy {
+        val s = skyAt(0.5)
+        fun mid(a: Float, b: Float) = Atmosphere.srgb((Atmosphere.linear(a.toDouble()) + Atmosphere.linear(b.toDouble())) * 0.5).toFloat().coerceIn(0f, 1f)
+        Color(mid(land.red, s.red), mid(land.green, s.green), mid(land.blue, s.blue))
+    }
+
     /** The sky's colour at [altDeg] degrees over the horizon, across the whole view (averaged in light). */
     fun skyAt(altDeg: Double): Color {
         val s = DoubleArray(3)
@@ -152,6 +163,11 @@ internal class RingBase(private val sky: IntArray, val land: Color, val foot: Co
             fun land(clear: IntArray, under: IntArray): Color {
                 val a = series(clear, e); val b = series(under, e)
                 val m = DoubleArray(3) { k -> a[k] + (b[k] - a[k]) * deck }
+                // (16 December 2026) Under a deck the scene's land is greyer than the bench's measure of it: on the
+                // emulator, Asr under 0.83 of a deck, the dunes near the horizon were (147, 116, 87) where the table gave
+                // (158, 114, 63), an orange slab. Two fifths of the way to its own grey, at a closed deck.
+                val y = 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]
+                for (k in 0..2) m[k] += (y - m[k]) * 0.4 * deck
                 return Color(Atmosphere.srgb(m[0]).toFloat().coerceIn(0f, 1f), Atmosphere.srgb(m[1]).toFloat().coerceIn(0f, 1f), Atmosphere.srgb(m[2]).toFloat().coerceIn(0f, 1f))
             }
             return RingBase(lut, land(t[0], t[2]), land(t[1], t[3]))
@@ -206,6 +222,8 @@ internal fun DrawScope.drawRingBase(base: RingBase, horizonY: Float) {
         drawImage(img, IntOffset.Zero, IntSize(img.width, img.height), IntOffset.Zero, IntSize(w.roundToInt(), horizonY.roundToInt()), filterQuality = FilterQuality.Low)
     }
     if (horizonY < h) {
-        drawRect(Brush.verticalGradient(0f to base.land, 1f to base.foot, startY = horizonY, endY = h), topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY))
+        // (16 December 2026) From the far land's hazed colour at the horizon to the land's own within 6% of the height.
+        val near = (0.06f * h / (h - horizonY)).coerceIn(0.01f, 0.5f)
+        drawRect(Brush.verticalGradient(0f to base.far, near to base.land, 1f to base.foot, startY = horizonY, endY = h), topLeft = Offset(0f, horizonY), size = Size(w, h - horizonY))
     }
 }

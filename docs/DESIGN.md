@@ -475,6 +475,11 @@ toward the closed deck's grey (by `overcast`) and the high veil's milky white (b
 the bench the same way, so a grey day does not open blue and turn white as the scene comes in. The tables are read in
 linear light, smoothly in the Sun's height and the height in the sky (Catmull-Rom between the measured rows), so the
 base changes as smoothly as the sky does (`RingBaseTest`).
+Its land (the same day's third round) meets the sky as the scene's does: from the far land's hazed colour at the
+horizon (half way to the sky's just over it, `RingBase.far`) down to its own within 6% of the screen's height, not
+the sky's colour laid straight onto the land's, which read as a slab under a hard line. Under a deck it is greyer
+than the bench's measure of it (two fifths of the way to its own grey at a closed deck): on the emulator at Asr under
+0.83 of a deck the scene's dunes near the horizon were (147, 116, 87) where the table gave (158, 114, 63), orange.
 On the ringing screen (16 December 2026) the medium graphics' painted land reaches the screen's foot: its picture
 ends 540 rows under its horizon, some 300 px above the foot of the ringing screen (its horizon at 65%), where it
 stopped in a hard straight line over an ochre bar. There the part under the horizon is drawn taller, down to the foot
