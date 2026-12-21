@@ -244,7 +244,7 @@ private fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUni
                 if (w.areaDesc.isNotBlank()) Section(stringResource(R.string.wxw_area), w.areaDesc)
                 w.description?.let { Section(stringResource(R.string.wxw_details), it) }
                 w.instruction?.let { Section(stringResource(R.string.wxw_instruction), it) }
-                if (units.f.arabic && !w.arabic) Text(stringResource(R.string.wxw_english_only), style = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp), color = Label)
+                if (com.noor.app.ui.components.uiLang() != com.noor.prayer.text.Langs.EN && !w.arabic) Text(stringResource(R.string.wxw_english_only), style = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp), color = Label)
                 Spacer(Modifier.height(4.dp))
                 val credit = stringResource(source.credit)
                 Text(listOfNotNull(w.sender?.takeIf { it.isNotBlank() && !it.contains('@') }, credit).distinct().joinToString("\n") + "\n" + stringResource(R.string.wxw_unaltered) +
@@ -289,11 +289,17 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
     }
     val o = fc ?: return
     val f = units.f
+    // (21 December 2026) WWIS publishes in English and Arabic only. In the other languages the city is named in the
+    // language where Minhad has its name (Urdu «دبئی»: Places.namesFor), and the service's own words, which stay as
+    // published, are labelled with their language under the days (Urdu showed an English card, unexplained).
+    val lang = com.noor.app.ui.components.uiLang()
+    val english = !o.arabic && lang != com.noor.prayer.text.Langs.EN
+    val cityName = (if (english) com.noor.prayer.Places.namesFor(o.city.name, place.countryCode)[lang.tag] else null) ?: o.cityName
     Card(padding = 0.dp) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             CardLabel(stringResource(R.string.wxo_title), Glyph.CALENDAR)
             Spacer(Modifier.weight(1f))
-            Text(o.cityName, style = TextStyle(fontSize = 13.sp), color = Label, maxLines = 1)
+            Text(cityName, style = TextStyle(fontSize = 13.sp), color = Label, maxLines = 1)
         }
         val today = LocalDate.now(zone)
         // (10 December 2026, seen on the emulator) A bulletin the service has not renewed for more than a day still
@@ -316,8 +322,9 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
             }
         }
         val issued = o.issued?.let { stringResource(R.string.wxo_issued, f.number(it.dayOfMonth) + " " + f.monthShort(it.month) + f.listComma + f.timeText(it.hour * 60 + it.minute)) }
-        val near = if (o.distanceKm >= 5) stringResource(R.string.wxo_near, o.cityName, f.number(o.distanceKm.toInt())) else null
-        Text(listOfNotNull(stringResource(R.string.wxo_credit, o.org), issued, near).joinToString("\n"),
+        val near = if (o.distanceKm >= 5) stringResource(R.string.wxo_near, cityName, f.number(o.distanceKm.toInt())) else null
+        val inEnglish = if (english) stringResource(R.string.wxo_english_only) else null
+        Text(listOfNotNull(inEnglish, stringResource(R.string.wxo_credit, o.org), issued, near).joinToString("\n"),
             style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp).merge(Tabular), color = Label,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp))
     }

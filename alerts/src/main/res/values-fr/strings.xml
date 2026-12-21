@@ -77,4 +77,14 @@
     <string name="noor_upcoming_skipped_title">Passée</string>
     <string name="noor_upcoming_skipped">Votre alarme de %1$s ne sonnera pas aujourd’hui</string>
     <string name="noor_upcoming_undo">Annuler</string>
+    <string name="noor_sound_makkah">La Mecque</string>
+    <string name="noor_sound_madinah">Médine</string>
+    <string name="noor_sound_alquds">Al-Qods</string>
+    <string name="noor_sound_egypt">Égypte</string>
+    <string name="noor_sound_dubai">Dubaï</string>
+    <string name="noor_sound_sparrow">Moineau</string>
+    <string name="noor_sound_wren">Troglodyte</string>
+    <string name="noor_sound_handbell">Clochette</string>
+    <string name="noor_sound_chime">Carillon</string>
+    <string name="noor_sound_digital_alarm">Alarme numérique</string>
 </resources>

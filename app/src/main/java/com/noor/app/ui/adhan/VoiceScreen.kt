@@ -110,7 +110,7 @@ internal fun voiceOf(id: String?, vm: AdhanViewModel, custom: List<CustomSound>)
 internal fun voiceName(id: String?, vm: AdhanViewModel, custom: List<CustomSound>, ar: Boolean): String? = when {
     id == null -> null
     id == SoundIds.RANDOM -> stringResource(R.string.voice_random)
-    else -> voiceOf(id, vm, custom)?.let { stringResource(it.label) } ?: vm.library.byId(id)?.title(ar) ?: custom.firstOrNull { it.id == id }?.name
+    else -> voiceOf(id, vm, custom)?.let { stringResource(it.label) } ?: vm.library.byId(id)?.let { soundTitle(it, ar) } ?: custom.firstOrNull { it.id == id }?.name
 }
 
 /** The voice every prayer that calls the Adhan shares (Fajr's own recording counted as its voice), or null if they differ. */

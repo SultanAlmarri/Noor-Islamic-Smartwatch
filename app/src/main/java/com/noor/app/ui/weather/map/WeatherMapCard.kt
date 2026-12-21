@@ -86,11 +86,16 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
     Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x14FFFFFF))))
         .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape)
         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.wx_map_open), onClick = onOpen)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            com.noor.app.ui.weather.GlyphIcon(com.noor.app.ui.weather.Glyph.MAP)
-            Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.wx_map_card) + " · " + stringResource(shown.label), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xB8FFFFFF), maxLines = 1)
-            Spacer(Modifier.weight(1f))
+        // (Polish hunt, emulator, 21 December 2026) The link goes under the card's name where the two do not fit one line:
+        // with large text they ran into each other ("Map · Temperatureweather map ›", Urdu likewise at 2.0).
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                com.noor.app.ui.weather.GlyphIcon(com.noor.app.ui.weather.Glyph.MAP)
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.wx_map_card) + " · " + stringResource(shown.label), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Color(0xB8FFFFFF), maxLines = 1)
+            }
             Text(stringResource(R.string.wx_map_open) + " ›", style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1E1B8))
         }
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.6f).padding(start = 10.dp, end = 10.dp, bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF141E30))) {

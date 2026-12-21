@@ -1438,6 +1438,7 @@
     <string name="wxo_issued">Yayımlanma: %1$s (yerel saat)</string>
     <string name="wxo_near">%1$s için, %2$s km uzakta</string>
     <string name="wxo_credit">WMO Dünya Hava Durumu Bilgi Servisi (WWIS) / %1$s</string>
+    <string name="wxo_english_only">Servis bu tahmini İngilizce yayımlıyor; yayımlandığı gibi gösteriliyor.</string>
     <string name="wx_fog_likely">Sis bekleniyor</string>
     <string name="wx_fog_possible">Sis olabilir</string>
     <string name="wx_fog_chance_at">%2$s civarında %1$s olasılık</string>

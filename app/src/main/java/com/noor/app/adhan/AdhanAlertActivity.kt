@@ -696,8 +696,9 @@ internal fun ringSound(context: Context, asset: String?, file: String?, arabic: 
     when {
         asset != null -> SoundLibrary.get(context).entries.firstNotNullOfOrNull { e ->
             when (asset) {
-                e.file -> RingSound(e.title(arabic), e.seconds, e.kind == SoundKind.ADHAN)
-                e.shortFile -> RingSound(e.title(arabic), e.shortSeconds ?: 0.0, e.kind == SoundKind.ADHAN)
+                // (Polish hunt, 16 December 2026) In the app's language: in Urdu the screen said "Dubai کی اذان".
+                e.file -> RingSound(com.noor.app.ui.adhan.SoundTitles.of(context, e, arabic), e.seconds, e.kind == SoundKind.ADHAN)
+                e.shortFile -> RingSound(com.noor.app.ui.adhan.SoundTitles.of(context, e, arabic), e.shortSeconds ?: 0.0, e.kind == SoundKind.ADHAN)
                 else -> null
             }
         }

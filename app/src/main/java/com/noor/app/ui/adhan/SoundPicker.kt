@@ -217,7 +217,7 @@ internal fun SoundPicker(
             val choice = Plays.Effect(e.id, short && e.shortFile != null)
             val chosen = (current as? Plays.Effect)?.id == e.id
             val len = if (choice.short) e.shortSeconds ?: e.seconds else e.seconds
-            PickRow(e.title(ar), len.takeIf { it > 0 }?.let { f.duration(it.coerceAtLeast(1.0)) }, chosen, loaded(choice, false), f,
+            PickRow(soundTitle(e, ar), len.takeIf { it > 0 }?.let { f.duration(it.coerceAtLeast(1.0)) }, chosen, loaded(choice, false), f,
                 onTap = { tap(choice, chosen, false) }, onButton = { vm.listen(choice, false, volume) }, onSeek = vm::seekPreview)
         }
         SettingsDivider()

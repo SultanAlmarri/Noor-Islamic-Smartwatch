@@ -1341,8 +1341,12 @@ private fun SkyHeader(
             Spacer(Modifier.width(8.dp))
             // (0.21) Up to 15% larger with the phone's text size, no further: at 1.5 the hint lost its last word ("Sun").
             val grow = com.noor.app.ui.components.limitedGrowth()
-            Text(stringResource(R.string.sky_scrub_hint_short), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp, lineHeight = 16.sp * grow, lineBreak = androidx.compose.ui.text.style.LineBreak.Heading),
-                color = Sky.OnSky, maxLines = 2, textAlign = TextAlign.Center)
+            // (Polish hunt, 16 December 2026) Where its two lines are not enough (Urdu's longer hint at 1.3 lost its last
+            // words, "انگلی پھیریں"), set a little smaller before anything is cut. Where it fits, its size as before.
+            val hintStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp, lineHeight = 16.sp * grow,
+                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading, color = Sky.OnSky, textAlign = TextAlign.Center)
+            androidx.compose.foundation.text.BasicText(stringResource(R.string.sky_scrub_hint_short), style = hintStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = hintStyle.fontSize * 0.75f, maxFontSize = hintStyle.fontSize, stepSize = 0.5.sp))
         } }
     }
 }

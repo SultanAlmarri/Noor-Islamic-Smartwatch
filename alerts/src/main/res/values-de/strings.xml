@@ -73,4 +73,14 @@
     <string name="noor_upcoming_skipped_title">Übersprungen</string>
     <string name="noor_upcoming_skipped">Ihr Wecker um %1$s klingelt heute nicht</string>
     <string name="noor_upcoming_undo">Rückgängig</string>
+    <string name="noor_sound_makkah">Mekka</string>
+    <string name="noor_sound_madinah">Medina</string>
+    <string name="noor_sound_alquds">Al-Quds</string>
+    <string name="noor_sound_egypt">Ägypten</string>
+    <string name="noor_sound_dubai">Dubai</string>
+    <string name="noor_sound_sparrow">Spatz</string>
+    <string name="noor_sound_wren">Zaunkönig</string>
+    <string name="noor_sound_handbell">Handglocke</string>
+    <string name="noor_sound_chime">Klangspiel</string>
+    <string name="noor_sound_digital_alarm">Digitaler Wecker</string>
 </resources>

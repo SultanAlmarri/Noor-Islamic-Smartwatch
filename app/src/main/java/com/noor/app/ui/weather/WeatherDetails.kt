@@ -195,7 +195,8 @@ internal fun DetailPage(
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(34.dp).clip(CircleShape).background(Color(0x1FFFFFFF)), contentAlignment = Alignment.Center) { GlyphIcon(d.glyph, 18.dp, Value) }
             Spacer(Modifier.width(12.dp))
-            Text(stringResource(d.title), style = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.SemiBold), color = Value, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // (Polish hunt, 16 December 2026) A second line where one is not enough: "الأشعة فوق البنفسجية" was cut at 2.0.
+            Text(stringResource(d.title), style = TextStyle(fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold), color = Value, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
             Box(Modifier.size(36.dp).clip(CircleShape).background(Color(0x26FFFFFF)).clickable(role = Role.Button, onClickLabel = stringResource(R.string.wx_d_close), onClick = onClose), contentAlignment = Alignment.Center) {
                 Canvas(Modifier.size(12.dp)) {
                     drawLine(Color.White, Offset.Zero, Offset(size.width, size.height), 2.dp.toPx(), StrokeCap.Round)
@@ -745,17 +746,29 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
                 measurer.measure(v, TextStyle(fontFamily = Plex, fontSize = valueSize(v), fontWeight = FontWeight.Medium).merge(Tabular), maxLines = 1).size.width.toDp() > colW
         }
     }
+    val listW = maxWidth - CardInset * 2
     if (listed) Card(padding = 0.dp) {
         Column(Modifier.fillMaxWidth()) {
             pairs.forEachIndexed { i, (k, v, s) ->
                 if (i > 0) Box(Modifier.padding(horizontal = CardInset).fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
-                Row(Modifier.fillMaxWidth().padding(horizontal = CardInset, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                val vStyle = TextStyle(fontFamily = Plex, fontSize = valueSize(v), lineHeight = 24.sp, fontWeight = FontWeight.Medium).merge(Tabular)
+                // (Polish hunt, 16 December 2026) A figure as wide as the row ("10:30 AM – 3:30 PM" at 2.0) left its name a
+                // letter or two a line ("Str/on/g/su/n"): where the two do not fit side by side, the figure goes under its name.
+                val side = with(density) {
+                    val nameW = maxOf(measurer.measure(k, TextStyle(fontSize = 12.5.sp), maxLines = 1).size.width,
+                        if (s.isEmpty()) 0 else measurer.measure(s, TextStyle(fontSize = 12.sp).merge(Tabular), maxLines = 1).size.width).toDp()
+                    nameW + 12.dp + measurer.measure(v, vStyle, maxLines = 1).size.width.toDp() <= listW
+                }
+                if (side) Row(Modifier.fillMaxWidth().padding(horizontal = CardInset, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label)
                         if (s.isNotEmpty()) Text(s, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label)
                     }
-                    Text(v, style = TextStyle(fontFamily = Plex, fontSize = valueSize(v), lineHeight = 24.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value,
-                        textAlign = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
+                    Text(v, style = vStyle, color = Value, textAlign = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
+                } else Column(Modifier.fillMaxWidth().padding(horizontal = CardInset, vertical = 12.dp)) {
+                    Text(k, style = TextStyle(fontSize = 12.5.sp), color = Label)
+                    if (s.isNotEmpty()) Text(s, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp).merge(Tabular), color = Label)
+                    Text(v, style = vStyle, color = Value, modifier = Modifier.padding(top = 2.dp))
                 }
             }
         }
@@ -854,49 +867,87 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
     val labelW = maxOf(78.dp, widest(labels, TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)) + 6.dp)
     val aW = maxOf(44.dp, widest(rows.map { it.a }.filter { '\n' !in it }, TextStyle(fontSize = 14.sp).merge(Tabular)) + 2.dp)
     val bW = maxOf(48.dp, widest(rows.map { it.b }, TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular)) + 2.dp)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    // (Polish hunt, 16 December 2026) Where the day's name, its sign, the figures and a bar of some length do not fit one
+    // line (2.0: the UV's "5 · Moderate" lost its word), the name and the sign go on a line of their own.
+    val stacked = labelW + 36.dp + (if (rows.any { it.a.isNotEmpty() }) aW else 0.dp) + 56.dp + bW > maxWidth - CardInset * 2
     Card(padding = 0.dp) {
         Box(Modifier.padding(start = CardInset, end = CardInset, top = DetailInsetV, bottom = 4.dp)) { CardLabel(stringResource(if (d == Detail.SUN) R.string.wx_d_sun_days else R.string.wx_d_next), Glyph.CALENDAR) }
+        // (Polish hunt, 16 December 2026) The Sun's rows with large text (1.6 and more): the day and its sky on one line,
+        // sunrise over sunset and the day's length on the next; beside one another they were cut ("6:52 AM…", "10 h").
+        val sunStacked = d == Detail.SUN && density.fontScale >= 1.6f
         rows.forEachIndexed { k, row ->
             val j = dl.indexOf(row.date)
             val on = row.date == day
-            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
+            val sunA: @Composable (Modifier) -> Unit = { m ->
+                // (The Sun's rows: sunrise over sunset, two short lines rather than one cut short.)
+                // (Polish hunt, 16 December 2026) Each time kept whole ("5:29 سہ پہر" broke in two in Urdu at 1.3 and the
+                // sunset was lost), set a little smaller where the two do not fit their two lines.
+                androidx.compose.foundation.text.BasicText(row.a.replace(' ', '\u00A0'), style = TextStyle(fontSize = 13.5.sp, lineHeight = 17.sp, color = Label).merge(Tabular),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = m,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 13.5.sp, stepSize = 0.5.sp))
+            }
+            val sunB: @Composable (Modifier) -> Unit = { m ->
+                // (Polish hunt) The day's length takes at most about half the room and wraps there ("10 گھنٹے / 36 منٹ"),
+                // so the sunrise and sunset beside it are never squeezed to "ح…" (Urdu at 1.3). Its end stays at the row's end.
+                Box(m, contentAlignment = Alignment.CenterEnd) { Column(horizontalAlignment = Alignment.End) {
+                    Text(row.b, style = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.End)
+                    if (row.c.isNotEmpty()) Text(row.c, style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp).merge(Tabular), color = Label, maxLines = 2, textAlign = TextAlign.End)
+                } }
+            }
+            // The measure's figures and its bar across the days' range.
+            val figures: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
+                if (row.a.isNotEmpty()) Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(aW))
+                Canvas(Modifier.weight(1f).height(6.dp).padding(horizontal = 8.dp).mirrorRtl()) {
+                    val w = size.width; val span = (gHi - gLo).coerceAtLeast(1e-3f); val y = size.height / 2
+                    drawLine(Color(0x22FFFFFF), Offset(0f, y), Offset(w, y), size.height, StrokeCap.Round)
+                    if (!row.hi.isNaN() && !(d == Detail.RAIN && row.hi < 1f)) {
+                        val a = w * ((row.lo - gLo) / span).coerceIn(0f, 1f); val b = maxOf(a + 1f, w * ((row.hi - gLo) / span).coerceIn(0f, 1f))
+                        val brush = when (d) {
+                            Detail.TEMP -> Brush.horizontalGradient(listOf(heatOf(row.lo, units), heatOf(row.hi, units)), a, b)
+                            Detail.UV -> Brush.horizontalGradient(UV_COLORS, 0f, w * 11f / gHi)
+                            Detail.RAIN -> Brush.horizontalGradient(listOf(RainBlue.copy(alpha = 0.6f), RainBlue))
+                            Detail.AIR -> Brush.horizontalGradient(listOf(aqiColor(row.lo), aqiColor(row.hi)), a, b)
+                            Detail.SUNSHINE -> Brush.horizontalGradient(listOf(Color(0xFFFFB23F), Color(0xFFFFE28A)))
+                            Detail.HUMIDITY -> Brush.horizontalGradient(listOf(Color(0x997FD3E8), Color(0xFF7FD3E8)))
+                            else -> Brush.horizontalGradient(listOf(Color(0x99FFFFFF), Color.White))
+                        }
+                        drawLine(brush, Offset(a, y), Offset(b, y), size.height, StrokeCap.Round)
+                    }
+                }
+                Text(row.b, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1,
+                    modifier = if (row.a.isNotEmpty() && d != Detail.RAIN) Modifier.width(bW) else Modifier)
+            }
+            if (sunStacked) Column(Modifier.fillMaxWidth().clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent)
+                .padding(horizontal = CardInset, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
+                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                }
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    sunA(Modifier.weight(1f)); Spacer(Modifier.width(10.dp)); sunB(Modifier.weight(1f))
+                }
+            } else if (stacked && !row.lo.isNaN()) Column(Modifier.fillMaxWidth().clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent)
+                .padding(horizontal = CardInset, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
+                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { figures() }
+            } else Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(labelW))
                 WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
-                    // (The Sun's rows: sunrise over sunset, two short lines rather than one cut short.)
-                    Text(row.a, style = TextStyle(fontSize = 13.5.sp, lineHeight = 17.sp).merge(Tabular), color = Label, maxLines = 2, modifier = Modifier.weight(1f))
+                    sunA(Modifier.weight(1f))
                     Spacer(Modifier.width(10.dp))
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(row.b, style = TextStyle(fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
-                        if (row.c.isNotEmpty()) Text(row.c, style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp).merge(Tabular), color = Label, maxLines = 1)
-                    }
-                } else {
-                    if (row.a.isNotEmpty()) Text(row.a, style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Label, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.width(aW))
-                    Canvas(Modifier.weight(1f).height(6.dp).padding(horizontal = 8.dp).mirrorRtl()) {
-                        val w = size.width; val span = (gHi - gLo).coerceAtLeast(1e-3f); val y = size.height / 2
-                        drawLine(Color(0x22FFFFFF), Offset(0f, y), Offset(w, y), size.height, StrokeCap.Round)
-                        if (!row.hi.isNaN() && !(d == Detail.RAIN && row.hi < 1f)) {
-                            val a = w * ((row.lo - gLo) / span).coerceIn(0f, 1f); val b = maxOf(a + 1f, w * ((row.hi - gLo) / span).coerceIn(0f, 1f))
-                            val brush = when (d) {
-                                Detail.TEMP -> Brush.horizontalGradient(listOf(heatOf(row.lo, units), heatOf(row.hi, units)), a, b)
-                                Detail.UV -> Brush.horizontalGradient(UV_COLORS, 0f, w * 11f / gHi)
-                                Detail.RAIN -> Brush.horizontalGradient(listOf(RainBlue.copy(alpha = 0.6f), RainBlue))
-                                Detail.AIR -> Brush.horizontalGradient(listOf(aqiColor(row.lo), aqiColor(row.hi)), a, b)
-                                Detail.SUNSHINE -> Brush.horizontalGradient(listOf(Color(0xFFFFB23F), Color(0xFFFFE28A)))
-                                Detail.HUMIDITY -> Brush.horizontalGradient(listOf(Color(0x997FD3E8), Color(0xFF7FD3E8)))
-                                else -> Brush.horizontalGradient(listOf(Color(0x99FFFFFF), Color.White))
-                            }
-                            drawLine(brush, Offset(a, y), Offset(b, y), size.height, StrokeCap.Round)
-                        }
-                    }
-                    Text(row.b, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1,
-                        modifier = if (row.a.isNotEmpty() && d != Detail.RAIN) Modifier.width(bW) else Modifier)
-                }
+                    sunB(Modifier.weight(0.9f))
+                } else figures()
             }
         }
         Spacer(Modifier.height(6.dp))
+    }
     }
 }
 

@@ -1393,6 +1393,7 @@
     <string name="wxo_issued">Issued %1$s (local time)</string>
     <string name="wxo_near">For %1$s, %2$s km away</string>
     <string name="wxo_credit">WMO World Weather Information Service / %1$s</string>
+    <string name="wxo_english_only">The service publishes this forecast in English; it is shown as published.</string>
     <!-- (0.36) Fog and visibility: DWD MOSMIX and the airports' METARs (ui/weather/FogViews.kt) -->
     <string name="wx_fog_likely">Fog likely</string>
     <string name="wx_fog_possible">Fog possible</string>

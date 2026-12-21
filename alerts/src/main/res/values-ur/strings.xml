@@ -71,4 +71,14 @@
     <string name="noor_upcoming_skipped_title">چھوڑ دیا گیا</string>
     <string name="noor_upcoming_skipped">آپ کا %1$s کا الارم آج نہیں بجے گا</string>
     <string name="noor_upcoming_undo">واپس لیں</string>
+    <string name="noor_sound_makkah">مکہ</string>
+    <string name="noor_sound_madinah">مدینہ</string>
+    <string name="noor_sound_alquds">القدس</string>
+    <string name="noor_sound_egypt">مصر</string>
+    <string name="noor_sound_dubai">دبئی</string>
+    <string name="noor_sound_sparrow">چڑیا</string>
+    <string name="noor_sound_wren">رین چڑیا</string>
+    <string name="noor_sound_handbell">ہاتھ کی گھنٹی</string>
+    <string name="noor_sound_chime">جھنکار</string>
+    <string name="noor_sound_digital_alarm">ڈیجیٹل الارم</string>
 </resources>

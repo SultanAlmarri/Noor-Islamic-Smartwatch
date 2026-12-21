@@ -173,6 +173,7 @@ fun TimetableContent(
 ) {
     val c = NoorTheme.colors
     val ar = isArabicUi()
+    val authorityName = com.noor.app.ui.components.authorityNames()
     val uiw = uiWords()
     val f = remember(ar, uiw, settings.numerals, settings.timeFormat) { Formatter(ar, settings.numerals, settings.timeFormat, uiw) }
     val adjust = settings.hijriAdjust
@@ -197,8 +198,8 @@ fun TimetableContent(
 
     val placeName = place.name(com.noor.app.ui.components.uiLang())
     // What the times follow, by name: the method chosen, or the authority of the place (as Settings names it).
-    val method = settings.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn }
-        ?: authority?.let { if (ar) it.nameAr else it.nameEn } ?: if (ar) profile.nameAr else profile.nameEn
+    val method = settings.profileId?.let { Profiles.byId(it) }?.let { authorityName(it.nameEn, it.nameAr) }
+        ?: authority?.let { authorityName(it.nameEn, it.nameAr) } ?: authorityName(profile.nameEn, profile.nameAr)
     val words = TimetableText.Words(stringResource(R.string.timetable_share_title), stringResource(R.string.timetable_day), stringResource(R.string.app_name))
     val pageName = stringResource(R.string.timetable_title)
 

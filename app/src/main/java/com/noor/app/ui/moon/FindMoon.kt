@@ -134,7 +134,10 @@ internal fun FindMoonSection(
     var calibrate by remember { mutableStateOf(false) }
 
     val up = moon.up
-    val words = DIRECTIONS.map { stringResource(it).replace(' ', '\u00A0') }
+    // (Polish hunt, 16 December 2026) Each compass point kept on one line, except with very large text, where it cannot
+    // be: at 2.0 Arabic's "جهة الجنوب الغربي" broke inside a word; between its words is better.
+    val oneLine = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.3f
+    val words = DIRECTIONS.map { stringResource(it).let { w -> if (oneLine) w.replace(' ', '\u00A0') else w } }
     val dir = { az: Double -> words[MoonPointing.compassPoint(az)] }
     val target = if (up) moon.azimuth else events?.riseAzimuth
     val shown = remember(target, up, testReading) { androidx.compose.runtime.derivedStateOf { fine()?.let { MoonShown.of(it, target, up) } } }.value
@@ -434,7 +437,8 @@ private fun AltitudeGauge(altitude: Double, up: Boolean, f: Formatter, modifier:
         }
         Text(value, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 22.sp, fontWeight = FontWeight.Medium),
             color = if (up) c.textPrimary else c.textMuted, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 2, textAlign = TextAlign.Center)
+        // (Polish hunt, 16 December 2026) Three lines with large text: at 2.0 "Above the horizon" lost "horizon".
+        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 3, textAlign = TextAlign.Center)
     }
 }
 

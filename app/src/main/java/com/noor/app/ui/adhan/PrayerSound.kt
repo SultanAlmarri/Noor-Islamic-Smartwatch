@@ -183,7 +183,7 @@ internal fun sharedPlays(a: AlertSettings, lib: SoundLibrary, custom: List<Custo
 internal fun voiceLabel(voice: String, lib: SoundLibrary, custom: List<CustomSound>, ar: Boolean): String = when {
     voice == SoundIds.RANDOM -> stringResource(R.string.voice_random)
     else -> ClockVoice.entries.firstOrNull { v -> v.libraryId == voice && lib.byId(voice) != null || v.ownSound(lib, custom)?.id == voice }?.let { stringResource(it.label) }
-        ?: lib.byId(voice)?.title(ar) ?: custom.firstOrNull { it.id == voice }?.name ?: voice
+        ?: lib.byId(voice)?.let { soundTitle(it, ar) } ?: custom.firstOrNull { it.id == voice }?.name ?: voice
 }
 
 /**
@@ -194,7 +194,7 @@ internal fun voiceLabel(voice: String, lib: SoundLibrary, custom: List<CustomSou
 internal fun playsFacts(plays: Plays, lib: SoundLibrary, custom: List<CustomSound>, ar: Boolean): List<String> = when (plays) {
     is Plays.Adhan -> listOf(stringResource(if (plays.opening) R.string.adhan_mode_short else R.string.adhan_mode_adhan), voiceLabel(plays.voice, lib, custom, ar))
     is Plays.Effect -> listOfNotNull(
-        if (plays.id == SoundIds.RANDOM_SOUND) stringResource(R.string.a027_random_sound) else lib.byId(plays.id)?.title(ar) ?: stringResource(R.string.adhan_cat_sounds),
+        if (plays.id == SoundIds.RANDOM_SOUND) stringResource(R.string.a027_random_sound) else lib.byId(plays.id)?.let { soundTitle(it, ar) } ?: stringResource(R.string.adhan_cat_sounds),
         stringResource(R.string.alarm_length_short).takeIf { plays.short })
     is Plays.Own -> listOf(custom.firstOrNull { it.id == plays.id }?.name ?: stringResource(R.string.adhan_mode_custom))
     Plays.Notification -> listOf(stringResource(R.string.adhan_mode_notification))

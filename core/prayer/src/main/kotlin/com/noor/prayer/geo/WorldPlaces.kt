@@ -34,8 +34,12 @@ class WorldPlaces private constructor(
         /** (0.35) Its region's names in the languages other than English and Arabic, by tag. */
         val regionNames: Map<String, String> = emptyMap(),
     ) {
-        /** (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. */
-        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag] ?: nameAr?.takeIf { PlaceNaming.arabicStandsIn(lang) }
+        /**
+         * (0.35) Its name in [lang] (Arabic or one of the nine), or null when the list has none. (21 December 2026) A
+         * bundled city's name in [lang] before the Arabic stands in (Urdu «دبئی» for Dubai, not «دبي»).
+         */
+        fun nameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) nameAr else names[lang.tag]
+            ?: com.noor.prayer.Places.namesFor(name, countryCode)[lang.tag] ?: nameAr?.takeIf { PlaceNaming.arabicStandsIn(lang) }
 
         /** (0.35) Its region's name in [lang] (Arabic or one of the nine), or null when the list has none. */
         fun regionNameIn(lang: com.noor.prayer.text.Lang): String? = if (lang == com.noor.prayer.text.Langs.AR) regionNameAr else regionNames[lang.tag] ?: regionNameAr?.takeIf { PlaceNaming.arabicStandsIn(lang) }

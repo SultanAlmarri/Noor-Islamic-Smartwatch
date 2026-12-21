@@ -134,7 +134,7 @@ private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolea
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.title(ar), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1,
+                Text(soundTitle(e, ar), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (e.fajr) {
                     Spacer(Modifier.width(6.dp))
@@ -158,7 +158,7 @@ private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: Preview
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(e.title(ar), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
+                Text(soundTitle(e, ar), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
                 e.place(ar)?.let { Text(f.digits(it), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
             }
         }

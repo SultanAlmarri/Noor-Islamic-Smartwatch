@@ -11,6 +11,24 @@ import com.noor.prayer.text.Words
 @Composable
 fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].language == "ar"
 
+/**
+ * (21 December 2026) An authority's or a method's name in the screen's language: Arabic in Arabic; in Urdu (an
+ * Arabic-script language with no name of its own for it, as places: [com.noor.prayer.geo.PlaceNaming.arabicStandsIn])
+ * the authority's own Arabic name with the places in it in Urdu ([com.noor.prayer.Places.placeWordsIn]: «دبئی», not
+ * «دبي»), never the English ("IACAD — Dubai" on an Urdu page); English in the others.
+ */
+@Composable
+fun authorityNames(): (en: String, ar: String) -> String {
+    val l = uiLang()
+    return { en, ar ->
+        when {
+            l == Langs.AR -> ar
+            com.noor.prayer.geo.PlaceNaming.arabicStandsIn(l) -> com.noor.prayer.Places.placeWordsIn(ar, l)
+            else -> en
+        }
+    }
+}
+
 /** 0.34: the screen's language among those Minhad ships (English when the phone's is none of them, as before). */
 @Composable
 fun uiLang(): Lang = Langs.of(LocalConfiguration.current.locales[0].language, java.util.Locale.ENGLISH)

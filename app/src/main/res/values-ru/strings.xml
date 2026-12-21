@@ -1497,6 +1497,7 @@
     <string name="wxo_issued">Выпущен %1$s (местное время)</string>
     <string name="wxo_near">Для пункта %1$s, в %2$s км</string>
     <string name="wxo_credit">Всемирная служба метеорологической информации ВМО (WWIS) / %1$s</string>
+    <string name="wxo_english_only">Служба публикует этот прогноз на английском; он показан в исходном виде.</string>
     <string name="wx_fog_likely">Вероятен туман</string>
     <string name="wx_fog_possible">Возможен туман</string>
     <string name="wx_fog_chance_at">Вероятность %1$s около %2$s</string>

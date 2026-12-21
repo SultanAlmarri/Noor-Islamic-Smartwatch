@@ -73,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.theme.Plex
@@ -505,9 +506,12 @@ internal fun DetailGrid(pairs: List<Pair<String, String>>, modifier: Modifier = 
         pairs.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { (k, v) ->
-                    Column(Modifier.weight(1f)) {
-                        Text(k, style = TextStyle(fontSize = 12.sp), color = Label, maxLines = 1)
-                        Text(v, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 1)
+                    // (Polish hunt, 16 December 2026) More lines where one is not enough ("Strongest gust, 3:00 PM" lost its
+                    // time at 1.3, "Strongest wind" its "wind" and "Fine particles (PM2.5)" its "(PM2.5)" at 2.0), and room
+                    // between the two columns.
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(k, style = TextStyle(fontSize = 12.sp), color = Label, maxLines = 3)
+                        Text(v, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 3)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -546,7 +550,20 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     val f = units.f; val zone = r.zone
     val cols = remember(r) { r.columns(30) }
     val temps = cols.map { r.temperatureAt(it.at) }
-    val colW = 58.dp
+    // (Polish hunt, 16 December 2026) Every column as wide as the widest prayer's name, 58 dp at least: with the phone's
+    // text at 1.3 "Maghrib" did not fit 58 dp and was lost. The hours scroll sideways, so wider columns only scroll further.
+    val nameMeasurer = androidx.compose.ui.text.rememberTextMeasurer(); val nameDensity = LocalDensity.current
+    // (Polish hunt, 16 December 2026) And as wide as the widest hour: Urdu's "4 سہ پہر" kept only its "4" at 2.0.
+    fun hourLabel(t: Instant) = units.time(t, zone).let { s -> if (' ' in s) s.substringBefore(':') + " " + s.substringAfterLast(' ') else s.substringBefore(':') }
+    val colW = remember(cols, f, nameDensity) {
+        with(nameDensity) {
+            maxOf(58.dp, cols.filter { it.prayer != null }.maxOfOrNull {
+                nameMeasurer.measure(f.prayerNameShort(it.prayer!!, it.at.atZone(zone).toLocalDate()), TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp() + 12.dp
+            } ?: 58.dp, cols.filter { it.kind == WeatherReading.Column.Kind.HOUR }.maxOfOrNull {
+                nameMeasurer.measure(hourLabel(it.at), TextStyle(fontSize = 13.sp), maxLines = 1).size.width.toDp() + 8.dp
+            } ?: 58.dp)
+        }
+    }
     var picked by remember(r) { mutableStateOf<Int?>(null) }
     val shownIdx = cols.indexOfLast { it.at <= at }.coerceAtLeast(0)
     val band = hoursBand(r, cols)   // (Plan 036 places) the forecast's confidence, ConfidenceUi.kt
@@ -568,7 +585,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                     val isPrayer = c.kind == WeatherReading.Column.Kind.PRAYER || c.kind == WeatherReading.Column.Kind.SUNRISE
                     val label = when (c.kind) {
                         WeatherReading.Column.Kind.NOW -> stringResource(R.string.wx_now)
-                        WeatherReading.Column.Kind.HOUR -> units.time(c.at, zone).let { t -> if (' ' in t) t.substringBefore(':') + " " + t.substringAfterLast(' ') else t.substringBefore(':') }
+                        WeatherReading.Column.Kind.HOUR -> hourLabel(c.at)
                         else -> prayerName(f, c.prayer!!, c.at, zone)
                     }
                     val rc = r.rainChanceAt(c.at)
@@ -850,7 +867,12 @@ private fun SunCard(r: WeatherReading, units: WxUnits, point: GeoPoint, onClick:
                     .semantics(mergeDescendants = true) { contentDescription = desc },
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     GlyphIcon(g, 16.dp)
-                    Text(units.time(Instant.ofEpochSecond(t), zone), style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
+                    // (Polish hunt, 16 December 2026) Set a little smaller where it does not fit its 96 dp: Urdu's "5:29 سہ پہر"
+                    // at 1.3 broke in two and lost "سہ پہر". Where it fits, as before. (Emulator, 21 December 2026: at 2.0 the
+                    // smallest size still grew with the font and "5:34 سہ پہ" lost its last letter: above 1.3 it grows no further.)
+                    androidx.compose.foundation.text.BasicText(units.time(Instant.ofEpochSecond(t), zone).replace(' ', '\u00A0'),
+                        style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = Value).merge(Tabular), maxLines = 1,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (11 * com.noor.app.ui.components.limitedGrowth(1.3f)).sp, maxFontSize = 17.sp, stepSize = 0.5.sp))
                 }
             }
         }
@@ -874,14 +896,16 @@ private fun MoonCard(r: WeatherReading, units: WxUnits, point: GeoPoint, hijri: 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(phase, style = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = Value, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // (Polish hunt, 16 December 2026) Moonrise and moonset side by side where they fit, the moonset under the
+                // moonrise where they do not: in Urdu at 1.3 the moonset lost its "سہ پہر". Each time is kept whole.
+                androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf(Triple(rise, Glyph.RISE, R.string.wx_moonrise), Triple(set, Glyph.SET, R.string.wx_moonset)).forEachIndexed { k, (t, g, name) ->
                         val desc = stringResource(name)
-                        if (k > 0) Spacer(Modifier.width(20.dp))
                         Row(Modifier.semantics(mergeDescendants = true) { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
                             GlyphIcon(g, 15.dp)
                             Spacer(Modifier.width(5.dp))
-                            Text(t?.let { units.time(it, zone) } ?: "–", style = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
+                            Text(t?.let { units.time(it, zone).replace(' ', '\u00A0') } ?: "–", style = TextStyle(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 1)
                         }
                     }
                 }
@@ -933,11 +957,21 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
         }
         // (0.36, the nine languages) A verdict longer than the tile takes a second line; longer still, it is set smaller (to 13 sp) before it is cut.
         // (Polish hunt, 16 December 2026) With large text a third line before it is cut ("About the same as the day b…" at 1.3).
-        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
-        androidx.compose.foundation.text.BasicText(verdict, style = TextStyle(fontSize = 16.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = Value),
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val large = density.fontScale > 1.15f
+        // (Polish hunt, 16 December 2026) Above 1.3 the smallest size the words may take grows no further, so at 2.0 a
+        // long verdict or note is set smaller instead of cut ("About the same as the day b…", "Some clo…" at 2.0).
+        val g = com.noor.app.ui.components.limitedGrowth(1.3f)
+        androidx.compose.foundation.text.BasicText(verdict, style = TextStyle(fontSize = 16.5.sp, lineHeight = (22f / 16.5f).em, fontWeight = FontWeight.Medium, color = Value),
             maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 13.sp, maxFontSize = 16.5.sp, stepSize = 0.5.sp))
-        Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (visual != null) 56.dp else 36.dp).padding(vertical = 10.dp), contentAlignment = Alignment.Center) { visual?.invoke(this) }
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (13 * g).sp, maxFontSize = 16.5.sp, stepSize = 0.5.sp))
+        // (Polish hunt, 16 December 2026) The little drawing (the UV's curve, the compass, the pressure dial, the felt
+        // temperature's scale...) is a picture: its words grow with the font size up to 1.3 and no further, or at 2.0
+        // they ran into each other and out of it ("6:00 AM7:00", "W 2…", "Actual temperatur").
+        val drawing = if (density.fontScale > 1.3f) androidx.compose.ui.unit.Density(density.density, 1.3f) else density
+        Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (visual != null) 56.dp else 36.dp).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides drawing) { visual?.invoke(this) }
+        }
         if (value != null) Row {
             androidx.compose.foundation.text.BasicText(value, style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Value).merge(Tabular),
                 maxLines = 1, modifier = Modifier.alignByBaseline(),
@@ -948,7 +982,7 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
         // ("Little change for 24 ho…" with large text). Where it fits, as before.
         if (!note.isNullOrEmpty()) androidx.compose.foundation.text.BasicText(note, style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, color = Label).merge(Tabular),
             maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
-            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.5.sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp))
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (10.5f * g).sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp))
         if (under != null) { Spacer(Modifier.height(10.dp)); under() }
     }
 }

@@ -38,6 +38,12 @@ internal object TextFindings {
             if (layout != null && (0 until layout.lineCount).any { layout.isLineEllipsized(it) }) out += "$name: cut short with an ellipsis: \"$t\""
             // Cut without a sign: lines past its last dropped. (Not didOverflowWidth: Robolectric sets it on nearly every text.)
             else if (layout != null && layout.multiParagraph.didExceedMaxLines) out += "$name: cut short, lines dropped: \"$t\""
+            // A word split over two lines with no hyphen ("Str/on/g", "Cal/m"): a column too narrow for its words.
+            if (layout != null) {
+                val s = layout.layoutInput.text.text
+                if ((0 until layout.lineCount - 1).any { l -> layout.getLineEnd(l).let { e -> e in 1 until s.length && s[e - 1].isLetter() && s[e].isLetter() } })
+                    out += "$name: broken inside a word: \"$t\""
+            }
             if (b.left < -1f || b.right > width + 1f) out += "$name: past the screen's edge (${b.left.toInt()}..${b.right.toInt()} of ${width.toInt()}): \"$t\""
         }
         for (i in texts.indices) for (j in i + 1 until texts.size) {

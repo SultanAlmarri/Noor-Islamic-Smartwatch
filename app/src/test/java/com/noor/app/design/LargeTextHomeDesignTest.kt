@@ -63,5 +63,10 @@ class LargeTextHomeDesignTest {
         }
         File(File(dir).apply { mkdirs() }, "findings.txt").writeText(findings.joinToString("\n"))
         println("Large text on the home screen (${findings.size}):\n" + findings.joinToString("\n"))
+        // (Polish hunt, 16 December 2026) At 1.3, a common setting, nothing on the home screen is cut and the day's times
+        // stay above the tab bar, in all three languages; at 2.0 no prayer's name or time is cut (the page scrolls).
+        val bad = findings.filter { f -> val tag = f.substringBefore(':')
+            (tag.endsWith("_130") && ("cut short" in f || "cut off" in f)) || (tag.endsWith("_200") && "cut short" in f) }
+        org.junit.Assert.assertTrue("Cut on the home screen:\n" + bad.joinToString("\n"), bad.isEmpty())
     }
 }
