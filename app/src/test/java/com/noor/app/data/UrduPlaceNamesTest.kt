@@ -58,5 +58,12 @@ class UrduPlaceNamesTest {
         assertEquals("دبي", listed.nameIn(Langs.AR))
         val picked = PrayerProvider.place(AppSettings(locationMode = LocationMode.MANUAL, manualPlace = gps))!!
         assertEquals("دبئی", picked.name(Langs.UR))
+
+        // An authority's Arabic name, as Urdu shows it (Settings, the timetable): its places in Urdu, no Latin.
+        val iacad = com.noor.prayer.authority.Authorities.forPlace("AE", "AE-DU")
+        val urdu = Places.placeWordsIn(iacad.nameAr, Langs.UR)
+        assertTrue(urdu, urdu.contains("دبئی") && !urdu.contains("دبي") && !latin.containsMatchIn(urdu))
+        assertEquals("کویت — وزارة الأوقاف", Places.placeWordsIn("الكويت — وزارة الأوقاف", Langs.UR))
+        assertEquals("دبيات", Places.placeWordsIn("دبيات", Langs.UR)) // a word that only begins like a place
     }
 }

@@ -84,6 +84,20 @@ object Places {
     fun byId(id: String): City? = ALL.firstOrNull { it.id == id }
 
     /**
+     * (21 December 2026) [text] (an Arabic name: an authority's) with each bundled place's Arabic name in it, as a whole
+     * word, replaced by its name in [lang] where it has one: "دائرة الشؤون الإسلامية — دبي" in Urdu says «دبئی». Without
+     * Urdu's "شہر" (city): in an authority's name «الكويت» is the country ("الكويت — وزارة الأوقاف": «کویت»).
+     */
+    fun placeWordsIn(text: String, lang: com.noor.prayer.text.Lang): String {
+        var t = text
+        for (c in ALL.sortedByDescending { it.nameAr.length }) {
+            val own = c.names[lang.tag]?.removeSuffix(" شہر") ?: continue
+            t = Regex("(?<![\\p{L}\\p{M}])" + Regex.escape(c.nameAr) + "(?![\\p{L}\\p{M}])").replace(t, Regex.escapeReplacement(own))
+        }
+        return t
+    }
+
+    /**
      * (21 December 2026) The names, by tag, of the bundled city named [nameEn] in [countryCode] (a place found by GPS or
      * picked from the worldwide list that is one of these cities: "Dubai" in AE), else none.
      */
