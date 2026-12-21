@@ -1537,6 +1537,7 @@
     <string name="wxo_issued">Émises le %1$s (heure locale)</string>
     <string name="wxo_near">Pour %1$s, à %2$s km</string>
     <string name="wxo_credit">WMO World Weather Information Service / %1$s</string>
+    <string name="wxo_english_only">Le service publie cette prévision en anglais&#160;; elle est affichée telle que publiée.</string>
     <string name="wx_fog_likely">Brouillard probable</string>
     <string name="wx_fog_possible">Brouillard possible</string>
     <string name="wx_fog_chance_at">%1$s de probabilité vers %2$s</string>

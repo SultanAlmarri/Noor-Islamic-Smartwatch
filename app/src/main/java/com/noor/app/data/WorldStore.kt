@@ -139,6 +139,9 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
             (titleIn(lang)?.let { PlaceName(it, labels[lang]?.context) } ?: labels[lang]?.let { PlaceName(it.primary, it.context) })?.let { names[lang.tag] = it }
         }
         val nameEn = titleIn(Langs.EN) ?: label?.primary ?: close?.name ?: coords
+        // (21 December 2026) A bundled city's own name in the language (Urdu «دبئی») where no source had one.
+        if (lang != Langs.EN && lang != Langs.AR && lang.tag !in names)
+            com.noor.prayer.Places.namesFor(nameEn, cc)[lang.tag]?.let { names[lang.tag] = PlaceName(it) }
         PickedPlace(
             point = p, zoneId = zone,
             nameEn = nameEn,

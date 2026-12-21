@@ -73,10 +73,12 @@ object PrayerProvider {
             s.manualPlace?.let { m ->
                 return ResolvedPlace(m.point, runCatching { ZoneId.of(m.zoneId) }.getOrDefault(ZoneId.systemDefault()),
                     m.placeName ?: "%.3f, %.3f".format(java.util.Locale.ROOT, m.point.latitude, m.point.longitude), m.placeNameAr, false,
-                    m.countryCode, m.regionCode, null, m.placeContext, m.placeContextAr, names = m.names)
+                    m.countryCode, m.regionCode, null, m.placeContext, m.placeContextAr,
+                    names = Places.namesFor(m.placeName, m.countryCode).mapValues { PlaceName(it.value) } + m.names)
             }
             val city = s.manualCityId?.let { Places.byId(it) } ?: return null
-            return ResolvedPlace(city.point, ZoneId.of(city.zoneId), city.nameEn, city.nameAr, false, city.countryCode, city.region, null)
+            return ResolvedPlace(city.point, ZoneId.of(city.zoneId), city.nameEn, city.nameAr, false, city.countryCode, city.region, null,
+                names = city.names.mapValues { PlaceName(it.value) })
         }
         val last = s.lastLocation ?: return null
         val near = Places.nearest(last.point)
@@ -97,7 +99,10 @@ object PrayerProvider {
             contextEn = last.placeContext,
             contextAr = last.placeContextAr,
             precise = last.precise,
-            names = last.names,
+            // (21 December 2026) The bundled city's own names (its Urdu one) where the place is that city: Urdu showed the
+            // Arabic «دبي» for Dubai, the geocoder having no Urdu name. The place's own names win ([Places.namesFor]).
+            names = (if (last.placeName == null && closeToCity) near.names else Places.namesFor(last.placeName, last.countryCode))
+                .mapValues { PlaceName(it.value) } + last.names,
         )
     }
 

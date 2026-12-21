@@ -1424,6 +1424,7 @@
     <string name="wxo_issued">صدرت %1$s (بالتوقيت المحلي)</string>
     <string name="wxo_near">لمدينة %1$s، على بعد %2$s كم</string>
     <string name="wxo_credit">الخدمة العالمية لمعلومات الطقس (المنظمة العالمية للأرصاد الجوية) / %1$s</string>
+    <string name="wxo_english_only">تنشر الخدمة هذه التوقعات بالإنجليزية، وتُعرض كما نُشرت.</string>
     <!-- (0.36) Fog and visibility: DWD MOSMIX and the airports' METARs (ui/weather/FogViews.kt) -->
     <string name="wx_fog_likely">ضباب مرجّح</string>
     <string name="wx_fog_possible">ضباب محتمل</string>

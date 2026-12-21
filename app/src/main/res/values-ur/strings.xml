@@ -1409,6 +1409,7 @@
     <string name="wxo_issued">جاری کردہ %1$s (مقامی وقت)</string>
     <string name="wxo_near">%1$s کے لیے، %2$s کلومیٹر دور</string>
     <string name="wxo_credit">WMO عالمی موسمی معلوماتی سروس / %1$s</string>
+    <string name="wxo_english_only">سروس یہ پیشگوئی انگریزی میں شائع کرتی ہے؛ اسے جیسا شائع ہوا ویسا ہی دکھایا گیا ہے۔</string>
     <string name="wx_fog_likely">دھند کا امکان</string>
     <string name="wx_fog_possible">دھند ممکن</string>
     <string name="wx_fog_chance_at">%2$s کے آس پاس %1$s امکان</string>

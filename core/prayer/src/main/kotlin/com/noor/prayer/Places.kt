@@ -9,11 +9,32 @@ import kotlin.math.sqrt
 data class City(
     val id: String, val nameEn: String, val nameAr: String,
     val point: GeoPoint, val zoneId: String, val countryCode: String, val region: String? = null,
+    /** Its names in the languages other than English and Arabic, by tag (only published ones: [Places.URDU]). */
+    val names: Map<String, String> = emptyMap(),
 )
 
 object Places {
     private fun c(id: String, en: String, ar: String, lat: Double, lon: Double, elev: Double, zone: String, cc: String, region: String? = null) =
-        City(id, en, ar, GeoPoint(lat, lon, elev), zone, cc, region)
+        City(id, en, ar, GeoPoint(lat, lon, elev), zone, cc, region, URDU[id]?.let { mapOf("ur" to it) } ?: emptyMap())
+
+    /**
+     * (21 December 2026) The places' Urdu names: Urdu Wikipedia's own titles (through Wikidata's Urdu labels and urwiki
+     * links), so Urdu shows «دبئی», never the Arabic «دبي» in its place. A district is its city's name, " - ", and the
+     * district's Urdu title (Deira «دیرہ»; Dubai Marina «دبئی لنگر گاہ»; Jebel Ali «جبل علی»). Downtown Dubai and Dubai
+     * Silicon Oasis have no Urdu title: the city in Urdu, the district as in Arabic (the Arabic stands in for Urdu, as
+     * [com.noor.prayer.geo.PlaceNaming.arabicStandsIn]); Hatta has none either, and «حتا» is written alike in both.
+     */
+    private val URDU: Map<String, String> = mapOf(
+        "dxb" to "دبئی", "dxbd" to "دبئی - دیرہ", "dxbc" to "دبئی - وسط المدينة", "dxbm" to "دبئی - لنگر گاہ",
+        "dxbs" to "دبئی - واحة السيليكون", "dxbj" to "دبئی - جبل علی", "hat" to "حتا",
+        "auh" to "ابوظہبی", "ain" to "العین", "shj" to "شارجہ", "ajm" to "عجمان", "uaq" to "ام القیوین",
+        "rak" to "راس الخیمہ", "fuj" to "فجیرہ",
+        "ruh" to "ریاض", "jed" to "جدہ", "mak" to "مکہ", "med" to "مدینہ منورہ", "dmm" to "دمام",
+        "doh" to "دوحہ", "kwi" to "کویت شہر", "bah" to "منامہ", "mct" to "مسقط", "cai" to "قاہرہ", "amm" to "عمان",
+        "ist" to "استنبول", "thr" to "تہران", "khi" to "کراچی", "lhe" to "لاہور", "del" to "نئی دہلی", "bom" to "ممبئی",
+        "dac" to "ڈھاکہ", "kul" to "کوالا لمپور", "sin" to "سنگاپور", "jkt" to "جکارتا", "lon" to "لندن", "par" to "پیرس",
+        "nyc" to "نیویارک شہر", "tor" to "ٹورانٹو",
+    )
 
     /** Region code for Dubai emirate (IACAD jurisdiction). */
     const val DUBAI = "AE-DU"
@@ -61,6 +82,17 @@ object Places {
     )
 
     fun byId(id: String): City? = ALL.firstOrNull { it.id == id }
+
+    /**
+     * (21 December 2026) The names, by tag, of the bundled city named [nameEn] in [countryCode] (a place found by GPS or
+     * picked from the worldwide list that is one of these cities: "Dubai" in AE), else none.
+     */
+    fun namesFor(nameEn: String?, countryCode: String?): Map<String, String> {
+        if (nameEn == null) return emptyMap()
+        val f = com.noor.prayer.geo.WorldPlaces.fold(nameEn)
+        return ALL.firstOrNull { (countryCode == null || it.countryCode == countryCode) && com.noor.prayer.geo.WorldPlaces.fold(it.nameEn) == f }?.names
+            ?: emptyMap()
+    }
 
     /** Great-circle distance in km. */
     fun distanceKm(a: GeoPoint, b: GeoPoint): Double {

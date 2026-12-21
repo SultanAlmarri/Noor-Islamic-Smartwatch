@@ -1466,6 +1466,7 @@
     <string name="wxo_issued">Diterbitkan %1$s (waktu setempat)</string>
     <string name="wxo_near">Untuk %1$s, %2$s km dari sini</string>
     <string name="wxo_credit">Layanan Informasi Cuaca Dunia WMO (WWIS) / %1$s</string>
+    <string name="wxo_english_only">Layanan ini menerbitkan prakiraan ini dalam bahasa Inggris; ditampilkan sesuai aslinya.</string>
     <string name="wx_fog_likely">Kemungkinan besar berkabut</string>
     <string name="wx_fog_possible">Mungkin berkabut</string>
     <string name="wx_fog_chance_at">Peluang %1$s sekitar %2$s</string>

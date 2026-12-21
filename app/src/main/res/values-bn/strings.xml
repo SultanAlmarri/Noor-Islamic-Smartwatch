@@ -1401,6 +1401,7 @@
     <string name="wxo_issued">জারি %1$s (স্থানীয় সময়)</string>
     <string name="wxo_near">%1$s-এর জন্য, %2$s কিমি দূরে</string>
     <string name="wxo_credit">WMO বিশ্ব আবহাওয়া তথ্য সেবা / %1$s</string>
+    <string name="wxo_english_only">পরিষেবাটি এই পূর্বাভাস ইংরেজিতে প্রকাশ করে; যেমন প্রকাশিত হয়েছে তেমনই দেখানো হয়েছে।</string>
     <string name="wx_fog_likely">কুয়াশার সম্ভাবনা</string>
     <string name="wx_fog_possible">কুয়াশা হতে পারে</string>
     <string name="wx_fog_chance_at">%2$s-এর দিকে %1$s সম্ভাবনা</string>

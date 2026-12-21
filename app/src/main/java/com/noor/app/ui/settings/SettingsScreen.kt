@@ -156,6 +156,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                    onOpenRoute: (String) -> Unit = {}) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val ar = isArabicUi()
+    val arNames = com.noor.app.ui.components.arabicNamesUi()
     val uiw = uiWords()
     val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val c = NoorTheme.colors
@@ -211,14 +212,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     val currentPlace = remember(s) { PrayerProvider.place(s.copy(profileId = null)) }
     val autoAuthority = currentPlace?.let { PrayerProvider.authority(s.copy(profileId = null), it) }
-    val autoName = stringResource(R.string.authority_auto) + (autoAuthority?.let { ": " + if (ar) it.nameAr else it.nameEn } ?: "")
+    val autoName = stringResource(R.string.authority_auto) + (autoAuthority?.let { ": " + if (arNames) it.nameAr else it.nameEn } ?: "")
     val context = androidx.compose.ui.platform.LocalContext.current
-    val profileName = s.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn } ?: autoName
+    val profileName = s.profileId?.let { Profiles.byId(it) }?.let { if (arNames) it.nameAr else it.nameEn } ?: autoName
     // The name of what the times follow, short: the chosen method, or the authority chosen for the place.
     // (0.25: without what stands in brackets after it: "IACAD — Dubai (Dulook DXB)" broke over two lines on the page's
     // card and left "DXB)" alone on the second; the full name is in the method's own row and in its list.)
-    val timesName = (s.profileId?.let { Profiles.byId(it) }?.let { if (ar) it.nameAr else it.nameEn }
-        ?: autoAuthority?.let { if (ar) it.nameAr else it.nameEn } ?: stringResource(R.string.authority_auto)).substringBefore(" (").trim()
+    val timesName = (s.profileId?.let { Profiles.byId(it) }?.let { if (arNames) it.nameAr else it.nameEn }
+        ?: autoAuthority?.let { if (arNames) it.nameAr else it.nameEn } ?: stringResource(R.string.authority_auto)).substringBefore(" (").trim()
 
     // On what grounds today's times stand, for the Prayer times page's card (its title already names the authority).
     val app = context.applicationContext as com.noor.app.NoorApplication
@@ -635,6 +636,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
  */
 @Composable
 private fun MethodPage(contentPadding: PaddingValues, autoName: String, selected: String?, ar: Boolean, onBack: () -> Unit, onSelect: (String?) -> Unit) {
+    val arNames = com.noor.app.ui.components.arabicNamesUi()
     val c = NoorTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
     val hay = remember { Profiles.ALL.associate { p -> p.id to MethodSearch.haystack(p) { cc, inArabic -> com.noor.app.data.WorldStore.countryName(cc, inArabic) } } }
@@ -642,7 +644,7 @@ private fun MethodPage(contentPadding: PaddingValues, autoName: String, selected
     val q = query.trim()
     val shown = buildList<Pair<String?, String>> {
         if (MethodSearch.matches(autoHay, q)) add(null to autoName)
-        for (p in Profiles.ALL) if (MethodSearch.matches(hay.getValue(p.id), q)) add(p.id to if (ar) p.nameAr else p.nameEn)
+        for (p in Profiles.ALL) if (MethodSearch.matches(hay.getValue(p.id), q)) add(p.id to if (arNames) p.nameAr else p.nameEn)
     }
     NoorPage(stringResource(R.string.authority), contentPadding, onBack = onBack) {
         NoorSearchField(query, { query = it }, stringResource(R.string.method_search))
