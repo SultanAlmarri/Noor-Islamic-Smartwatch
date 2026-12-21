@@ -140,6 +140,11 @@ internal object RingPicture {
             ?.let { (key, v) -> Frame.decode(v as? String)?.let { key to it } }
     }
 
+    /** (21 December 2026) The horizon (a share of the height) the screen last laid its scene out at on a window of this size. */
+    fun horizonAt(context: Context, w: Int, h: Int): Float? = runCatching {
+        frames(context).all.values.mapNotNull { Frame.decode(it as? String) }.firstOrNull { it.w == w && it.h == h && it.horizon in 0.05f..0.95f }?.horizon
+    }.getOrNull()
+
     private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
 
     /** The picture kept for the moment nearest [momentMs] (within [NEAR_MS]), read; null: none. */

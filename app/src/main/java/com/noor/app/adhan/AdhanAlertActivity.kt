@@ -49,6 +49,8 @@ import com.noor.prayer.Prayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -129,10 +131,7 @@ class AdhanAlertActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (!revealed) {
-            window.attributes = window.attributes.apply { alpha = 0f }
-            window.decorView.postDelayed({ reveal() }, HOLD_MS)
-        }
+        val locked = runCatching { getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }.getOrDefault(false)
         // (15 December 2026) The real sky's renderer starts getting ready at once (its shaders, the scenery's pictures),
         // from the copy of the scenery the alarms keep: not only once the settings are read and the scene laid out.
         val app = applicationContext
@@ -142,14 +141,26 @@ class AdhanAlertActivity : AppCompatActivity() {
         val size = if (Build.VERSION.SDK_INT >= 30) windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
             else @Suppress("DEPRECATION") android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.let { it.widthPixels to it.heightPixels }
         val found = java.util.concurrent.atomic.AtomicReference<RingPicture.Shown?>(null)
+        val opening = java.util.concurrent.atomic.AtomicReference<android.graphics.Bitmap?>(null)
         val looked = java.util.concurrent.CountDownLatch(1)
+        val rtl = resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
+        val tail = RingPicture.key("", this).substringAfter('|')
         Thread({
             val moment = RingDebug.skyAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
             val p = runCatching { RingPicture.near(app, moment, size.first, size.second) }.getOrNull()
             android.util.Log.i("NoorRing", "Picture of the scene: ${p?.meta?.let { "for ${Instant.ofEpochMilli(it.atMs)}, made ${(System.currentTimeMillis() - it.madeAtMs) / 1000} s ago" } ?: "none"}" +
                 " (read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+            // (21 December 2026) What the window opens on: this picture if it is this window's (its language and side), else,
+            // over the lock screen, the sky of this moment at the place the alarms keep ([openingSky]), which nothing waits for.
+            val own = p?.takeIf { it.meta.frame.rtl == rtl && it.meta.key.substringAfter('|') == tail }
+            opening.set(own?.bitmap?.asAndroidBitmap())
             found.set(p); looked.countDown()
             runOnUiThread { if (!pictureRead) { picture = p; pictureRead = true } }
+            if (own == null && locked && Build.VERSION.SDK_INT >= 30) {
+                val sky = openingSky(app, moment, size.first, size.second)
+                android.util.Log.i("NoorRing", "Sky of the moment to open on: ${if (sky == null) "none" else "drawn"} (after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+                if (sky != null) { opening.compareAndSet(null, sky); runOnUiThread { skyCame(sky) } }
+            }
         }, "NoorRingPicture").start()
         // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
@@ -164,6 +175,56 @@ class AdhanAlertActivity : AppCompatActivity() {
         // is waited for here, a little at most, so that it is in the window's very first frame (read later, it came in one
         // pass of the main thread after the first frame, up to a second later on a busy phone).
         if (runCatching { looked.await(PICTURE_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)) { picture = found.get(); pictureRead = true }
+        // (21 December 2026, the owner: the scenery is not there at the very start of the Adhan) Over the lock screen the
+        // window held out of sight (alpha 0, below) was not what was seen: the lock screen goes as soon as the window has
+        // drawn, even an unseen one (Android "occludes" it), and the phone's wallpaper stood there for 1.5 to 3 s until the
+        // scene was whole (the release videos of 21 December). Now, with something to open on, the window is the scene from
+        // its very first frame: its background is the scene's picture (or the sky of the moment), opaque at once, and that
+        // first frame is drawn before the screen is composed (a light frame, ready a few tenths of a second after the sound
+        // where the whole screen's first composition took 0.6 to 1.5 s); the screen comes in over it, on the same picture.
+        // Over the lock screen without them, it opens all the same, on the dusk, and the sky of the moment comes in over
+        // that in a quarter of a second as soon as it is worked out ([skyCame]): never the wallpaper.
+        val opened = if (Build.VERSION.SDK_INT >= 30) opening.get() else null
+        if (opened != null) {
+            window.setBackgroundDrawable(android.graphics.drawable.BitmapDrawable(resources, opened))
+            openingUp = true
+            android.util.Log.i("NoorRing", "Opens on ${if (opened === found.get()?.bitmap?.asAndroidBitmap()) "the scene's picture" else "the sky of the moment"} (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+            reveal()
+        } else if (locked && Build.VERSION.SDK_INT >= 30) {
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(getColor(R.color.noor_dusk)))
+            openingUp = true; awaitingSky = true
+            android.util.Log.i("NoorRing", "Opens on the dusk, the sky of the moment to come (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+            reveal()
+        } else if (!revealed) {
+            window.attributes = window.attributes.apply { alpha = 0f }
+            window.decorView.postDelayed({ reveal() }, HOLD_MS)
+        }
+        if (openingUp) window.decorView.post { compose(settings) } else compose(settings)
+    }
+
+    /** (21 December 2026) Whether the window opened on its own background ([onCreate]), and is waiting for the sky of the moment. */
+    private var openingUp = false
+    private var awaitingSky = false
+
+    /** The sky of the moment, come after the window opened on the dusk: in over it, unless the scene is up already. */
+    private fun skyCame(sky: android.graphics.Bitmap) {
+        if (!awaitingSky || isFinishing || isDestroyed) return
+        awaitingSky = false
+        val fade = android.graphics.drawable.TransitionDrawable(arrayOf(android.graphics.drawable.ColorDrawable(getColor(R.color.noor_dusk)),
+            android.graphics.drawable.BitmapDrawable(resources, sky)))
+        window.setBackgroundDrawable(fade)
+        fade.startTransition(250)
+        android.util.Log.i("NoorRing", "Sky of the moment in over the dusk (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+    }
+
+    /** The window's opening picture let go once the scene is up over it (it would be drawn under it at every frame). */
+    private fun dropOpening() {
+        awaitingSky = false
+        if (openingUp) { openingUp = false; window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.BLACK)) }
+    }
+
+    private fun compose(settings: Flow<RingPrefs>) {
+        if (isFinishing || isDestroyed) return
         setContent {
             val now by AdhanService.nowPlaying.collectAsState()
             val context = LocalContext.current
@@ -325,7 +386,7 @@ class AdhanAlertActivity : AppCompatActivity() {
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
                         // (15 December 2026) The window is shown once the scene is whole ([reveal]).
                         // (16 December 2026) Over the scene's picture when there is one ([RingPicture]).
-                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); shown() }, hidden = { !revealed },
+                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); dropOpening(); shown() }, hidden = { !revealed },
                             picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity)) } },
                         live = phrases?.let { w -> { LiveAdhanWords(w, { ring.soundClockAt(System.currentTimeMillis()) }, lang, soundEnd = ring::soundEnd) } },
                         voice = voice@{
@@ -496,6 +557,27 @@ internal fun inLockedLanguage(base: Context): Context {
     if (now.locales[0].language == locale.language) return base
     return base.createConfigurationContext(android.content.res.Configuration(now).apply { setLocale(locale); setLayoutDirection(locale) })
 }
+
+/**
+ * (21 December 2026) The sky of [momentMs] at the place the alarms keep (their copy, read at once, also before the first
+ * unlock), as the screen lays it under its scene ([RingBase]: the scene's own sky of the moment, its far land and its
+ * land's colours), drawn into a picture a quarter of the window's size (a smooth gradient the window spreads over the
+ * screen): what the window opens on over the lock screen when the scene's own picture ([RingPicture]) is not there.
+ * Null: no place kept, or it could not be worked out.
+ */
+internal fun openingSky(context: Context, momentMs: Long, w: Int, h: Int): android.graphics.Bitmap? = runCatching<android.graphics.Bitmap?> {
+    if (w <= 0 || h <= 0) return null
+    val c = com.noor.alerts.AlertScheduler.lockedConfig(context) ?: return null
+    // (Only the Sun's height: the Moon and the afternoon that the screen's own sky of the moment works out ([ringSkyAt])
+    // are not shown here. About half a second on the emulator all the same: nothing waits for it.)
+    val base = RingBase.of(com.noor.prayer.astro.SunPath.elevation(Instant.ofEpochMilli(momentMs), c.point))
+    val q = 4; val qw = (w + q - 1) / q; val qh = (h + q - 1) / q
+    val horizon = qh * (RingPicture.horizonAt(context, w, h) ?: RING_HORIZON)
+    val bmp = android.graphics.Bitmap.createBitmap(qw, qh, android.graphics.Bitmap.Config.ARGB_8888)
+    androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f), androidx.compose.ui.unit.LayoutDirection.Ltr,
+        androidx.compose.ui.graphics.Canvas(bmp.asImageBitmap()), androidx.compose.ui.geometry.Size(qw.toFloat(), qh.toFloat())) { drawRingBase(base, horizon) }
+    bmp
+}.onFailure { android.util.Log.w("NoorRing", "No sky of the moment to open on", it) }.getOrNull()
 
 /**
  * What the ringing screen knows of the sound as it goes (0.33): kept apart from the screen so its decisions can be
