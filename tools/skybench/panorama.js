@@ -82,7 +82,7 @@
   // horizon (`rim`: the crest's height over the true horizon in screen widths at even steps across, or null); under the
   // horizon the Sun's real depth on the arch's own vertical scale (smaller only where Fajr and Isha would not fit), Fajr
   // and Isha at their real azimuths, and on, softly deeper, to the edges; polar day and night fallbacks.
-  function simpleArch(T, w, hy, arcTop, ground, rim) {
+  function simpleArch(T, w, hy, arcTop, ground, rim, sunR = 0) {
     const HALF = 135, MARGIN = 0.03, EDGE = 0.04, GAP = 0.03, FIT = 0.62, CAP = 0.88, MAX_RIM = 0.6;
     const travel = T.travel, height = Math.max(hy - arcTop, 0);
     const dip = ground - hy > 1 ? 0.5 * (ground - hy) : 0.3 * height;
@@ -100,7 +100,11 @@
     const polarDay = polar && T.minEl > -0.8333;
     let rise, set, arch = true, xr, xs;
     const start = travel > 0 ? MARGIN * w : (1 - MARGIN) * w, end = travel > 0 ? (1 - MARGIN) * w : MARGIN * w;
-    if (r !== undefined && s !== undefined) { rise = r; set = s; xr = X(T.acrossAt(r)); xs = X(T.acrossAt(s)); }
+    // (Round 12b, SimpleArch.wave) On a day with a sunrise and a sunset the day is one wave: across, time, evenly, the true
+    // midnight at both edges and noon in the middle; up, the Sun's own height on one scale (waveY below).
+    const wave = up && r !== undefined && s !== undefined;
+    const waveX = (t) => w / 2 + travel * (t - noon) * w;
+    if (r !== undefined && s !== undefined) { rise = r; set = s; xr = wave ? waveX(r) : X(T.acrossAt(r)); xs = wave ? waveX(s) : X(T.acrossAt(s)); }
     else if (r !== undefined) { rise = r; set = 2 * noon - r; xr = X(T.acrossAt(r)); xs = w - xr; }
     else if (s !== undefined) { set = s; rise = 2 * noon - s; xs = X(T.acrossAt(s)); xr = w - xs; }
     else if (polar) { rise = noon - 0.5; set = noon + 0.5; xr = start; xs = end; }
@@ -195,12 +199,71 @@
     if (rise >= 0 && rise <= 1) fractions.push(rise); if (set >= 0 && set <= 1) fractions.push(set);
     fractions.sort((a, b) => a - b);
     const points = (f0 = 0, f1 = 1) => { const pts = [[x(f0), y(0, f0)]]; fractions.forEach(f => { if (f > f0 && f < f1) pts.push([x(f), y(0, f)]); }); pts.push([x(f1), y(0, f1)]); return pts; };
-    return { k: kA, kArch, kNight, x, y, discY, sinkAt, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end };
+    const out = { k: kA, kArch, kNight, x, y, discY, sinkAt, horizonUnder, fractions, points, travel, facingNorth: T.facingNorth, elAt: T.elAt, rise, set, start: T.start, end: T.end, dayFrom: rise, dayTo: set, wave };
+    if (!wave) return out;
+    // (Round 12b and 16 December 2026, SimpleArch.waveY) The wave: the horizon under it the seen one at sunrise and at
+    // sunset, smoothly from one to the other; over it, the centre of a disc of radius r at its upper edge's height (the
+    // Sun's apparent upper edge, 0 at the true sunrise and sunset) on one scale, base + r - k*e, noon's centre at the
+    // arch's top; under it the same scale held to the room under the horizon. The path is the drawn disc's own (sunR):
+    // the disc is always its point, evenly in time, its upper edge on the horizon at the true sunrise and sunset.
+    const sstep = (a, b, v) => { const q = Math.min(1, Math.max(0, (v - a) / (b - a))); return q * q * (3 - 2 * q); };
+    const waveBase = (t) => t <= rise ? baseR : t >= set ? baseS : baseR + (baseS - baseR) * sstep(rise, set, t);
+    const archBase = waveBase(noon);
+    // (16 December 2026, the first bend, kept for comparison: mode 'ln') A disc's path climbed on e0·ln(1 + e/e0), bent so
+    // that at the horizon the disc's diameter stood for 2.5 degrees of the Sun's height; the point Sun's (rr 0) on the even
+    // scale.
+    const E = Math.max(0.5, noonApp);
+    const e0For = (rr) => { if (!(rr > 0)) return Infinity; const q = (2 * rr / 2.5) / ((archBase + rr - arcTop) / E); if (q <= 1.0001) return Infinity;
+      let lo = -12, hi = 12; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2, x = Math.exp(m); if (x / Math.log(1 + x) < q) lo = m; else hi = m; }
+      return E / Math.exp((lo + hi) / 2); };
+    const e0Memo = new Map();
+    // (16 December 2026, SimpleArch.lift) 'foot', the app's: the even scale above footDeg degrees (LIFT_FOOT_DEG), the
+    // lowest footDeg bent (slope m at the horizon easing smoothly to 1 at footDeg) so that the disc's diameter stands for
+    // footDisc degrees (LIFT_DISC_DEG) at the horizon. For comparison only (root.SunPanoramaLift = { mode, ... }): 'ln' the
+    // first bend above (2.5 degrees: a top hat), 'main' the point Sun's even scale (origin/main's shape, no sink).
+    const LM = Object.assign({ mode: 'foot', footDeg: 8, footDisc: 2.5, easeDeg: 1.0 }, root.SunPanoramaLift || {});
+    const footM = new Map();
+    const footC = () => { const E1 = LM.footDeg; return E1 / 3 * (1 - Math.pow(1 - Math.min(E, E1) / E1, 3)); };
+    const mFor = (rr) => { if (!(rr > 0)) return 1; let m = footM.get(rr); if (m !== undefined) return m;
+      const H = archBase + rr - arcTop, c = footC(), den = LM.footDisc * H - 2 * rr * c;
+      m = den <= 0 ? 60 : Math.min(60, Math.max(1, 2 * rr * (E - c) / den)); /* LIFT_M_MAX */ footM.set(rr, m); return m; };
+    const footLift = (e, rr) => { const m = mFor(rr), E1 = LM.footDeg;
+      return e < E1 ? e + (m - 1) * E1 / 3 * (1 - Math.pow(1 - e / E1, 3)) : e + (m - 1) * E1 / 3; };
+    const lift = (e, rr) => { if (LM.mode === 'main' || !(rr > 0)) return e; if (LM.mode === 'foot') return footLift(e, rr);
+      let e0 = e0Memo.get(rr); if (e0 === undefined) { e0 = e0For(rr); e0Memo.set(rr, e0); } return isFinite(e0) ? e0 * Math.log(1 + e / e0) : e; };
+    const kFor = (rr) => (archBase + rr - arcTop) / lift(Math.max(0.5, noonApp), rr);
+    const drift = T.elAt(1) - T.elAt(0);
+    const elevAt = (t) => t >= 0 && t <= 1 ? T.elAt(t) : t < 0 ? T.elAt(t + 1) - drift : T.elAt(t - 1) + drift;
+    const waveY = (t, rr) => { const e = apparent(elevAt(t)), base = waveBase(t), k = kFor(rr);
+      if (e >= 0) return base + rr - k * lift(e, rr);
+      // (Under the horizon the slope it meets the horizon with: k itself on the ln scale, k·m on the foot's.)
+      const kb = LM.mode === 'foot' && rr > 0 ? k * mFor(rr) : k;
+      // (16 December 2026, SimpleArch.waveY) Leaving the horizon at k·m (no corner), easing within some easeDeg degrees to
+      // the even scale k: the disc is hidden there, and the steep foot carried on down read as a mesa's legs at night.
+      const s1 = LM.easeDeg, d = -e, depth = kb > k && s1 > 0 ? k * d + (kb - k) * s1 * (1 - Math.exp(-d / s1)) : kb * d;
+      const room2 = Math.max(cap - rr, 1); return base + rr + room2 * (1 - Math.exp(-depth / room2)); };
+    const hw = (f0) => Math.max(noon - 0.5, Math.min(noon + 0.5, f0));
+    const R0 = LM.mode === 'main' ? 0 : Math.max(0, sunR);
+    out.x = (f0) => waveX(hw(f0));
+    out.y = (el, f0) => waveY(hw(f0), R0);
+    out.discY = (f0, rr) => waveY(hw(f0), rr > 0 && LM.mode !== 'main' ? rr : 0);
+    out.liftM = (rr) => LM.mode === 'foot' ? mFor(rr) : null;
+    out.horizonUnder = (f0) => waveBase(hw(f0));
+    out.sinkAt = (f0, rr) => { if (!(rr > 0)) return 0; const h = waveBase(hw(f0)); return Math.min(1, Math.max(0, (out.discY(f0, rr) - (h - rr)) / (2 * rr))); };
+    const crossAt = (rising) => { let lo = rising ? noon - 0.5 : noon, hi = rising ? noon : noon + 0.5; const over = (t) => waveY(t, R0) < waveBase(t);
+      if (over(lo) === over(hi)) return rising ? rise : set; const o = over(lo);
+      for (let i = 0; i < 48; i++) { const m = (lo + hi) / 2; if (over(m) === o) lo = m; else hi = m; } return (lo + hi) / 2; };
+    out.dayFrom = R0 > 0 ? crossAt(true) : rise; out.dayTo = R0 > 0 ? crossAt(false) : set;
+    out.start = noon - 0.5; out.end = noon + 0.5;
+    out.points = (f0 = out.start, f1 = out.end) => { const pts = [[out.x(f0), out.y(0, f0)]]; const n = 960;
+      for (let i = 1; i < n; i++) { const f = out.start + i / n; if (f > f0 && f < f1) pts.push([out.x(f), out.y(0, f)]); } pts.push([out.x(f1), out.y(0, f1)]); return pts; };
+    return out;
   }
 
   /** SkyGeometry: w (px), horizonY, arcTopY, groundY, the seen horizon (rim, or null). Returns { x(f), y(el, f), points, rise, set, ... }. (0.27: the real path is gone.) */
-  function geometry(T, w, hy, arcTop, ground, rim) {
-    return simpleArch(T, w, hy, arcTop, ground, Array.isArray(rim) ? rim : null);
+  // (16 December 2026) sunR: the radius (px) of the disc drawn on the path (SkyGeometry.sunR): the path is its centre's.
+  function geometry(T, w, hy, arcTop, ground, rim, sunR = 0) {
+    return simpleArch(T, w, hy, arcTop, ground, Array.isArray(rim) ? rim : null, sunR);
   }
 
   root.SunPanorama = { sun, apparent, track, geometry };

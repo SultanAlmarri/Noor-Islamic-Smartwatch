@@ -98,9 +98,16 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
      * place (NoorMotion.Standard), and the roll, begun that much early, is half done, the new digit read, on the second.
      */
     private val ticker = flow {
-        emit(Instant.now())
+        emit(HomeClock.now())
         var last = System.currentTimeMillis() / 1000L * 1000L
         while (true) {
+            // (16 December 2026, debug and bench builds only: another moment set by HOME_CLOCK, given ten times a second
+            // when it runs faster than the clock, else on each of its own seconds.)
+            if (HomeClock.set) {
+                delay(if (HomeClock.speed > 1.0 || HomeClock.speed <= 0.0) 100L else maxOf(50L, 1000L - HomeClock.nowMs() % 1000L))
+                emit(HomeClock.now()); last = System.currentTimeMillis() / 1000L * 1000L
+                continue
+            }
             val now = System.currentTimeMillis()
             // (0.35 bug hunt) The phone's clock set back (by hand, or corrected by the network): the second last given is
             // now in the future, and waiting for the one after it froze the countdown and the sky for the whole jump.

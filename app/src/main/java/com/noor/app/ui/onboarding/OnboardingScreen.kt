@@ -920,7 +920,7 @@ private fun BesideSun(clock: DayClock, spec: Spec, modifier: Modifier = Modifier
         val w = constraints.maxWidth; val h = constraints.maxHeight
         // (The geometry once per size of the sky.)
         val g = (cache[2] as? SkyGeometry)?.takeIf { cache[0] == w && cache[1] == h }
-            ?: welcomeGeometry(spec.scene, w.toFloat(), h.toFloat()).also { cache[0] = w; cache[1] = h; cache[2] = it }
+            ?: welcomeGeometry(spec.scene, w.toFloat(), h.toFloat(), WELCOME_DISC_DP.dp.toPx()).also { cache[0] = w; cache[1] = h; cache[2] = it }
         val slot = Offset(w / 2f, spec.slot.toPx())
         val dp = density
         layout(w, h) {

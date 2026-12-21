@@ -15,11 +15,12 @@ import kotlin.math.sqrt
  * The sky is seen through a wide lens: [FOV] across the screen, the horizon at [SceneLayout.horizon], the top of the
  * header [ALT_TOP] degrees up, more of the height given to the low sky where the colours of dawn and dusk are.
  */
-internal class SkyView(scene: SkyScene, val w: Float, val h: Float, val density: Float, layout: SceneLayout, val rtl: Boolean) {
+internal class SkyView(scene: SkyScene, val w: Float, val h: Float, val density: Float, layout: SceneLayout, val rtl: Boolean, sunR: Float = 0f) {
     val horizonY = h * layout.horizon
     val arcTopY = h * layout.arcTop
     val cloudTopY = h * layout.cloudTop
-    val geometry = SkyGeometry(scene, w, horizonY, arcTopY, h * layout.ground)
+    // (16 December 2026) For the disc the level draws ([SunDisc]): the Sun of [SkyLook] is its path's own point.
+    val geometry = SkyGeometry(scene, w, horizonY, arcTopY, h * layout.ground, sunR)
     /** (0.23) The view faces north (the noon Sun is on the north side): the stars are seen that way too. */
     val facingNorth: Boolean get() = geometry.facingNorth
     val fov: Double = (w / density * 0.0051).toDouble().coerceIn(1.6, 2.6)

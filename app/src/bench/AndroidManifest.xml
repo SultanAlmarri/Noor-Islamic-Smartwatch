@@ -18,6 +18,7 @@
                 <action android:name="com.noor.smartwatch.debug.STATUS" />
                 <action android:name="com.noor.smartwatch.debug.LANG" />
                 <action android:name="com.noor.smartwatch.debug.SYSTEM_LOCALE" />
+                <action android:name="com.noor.smartwatch.debug.HOME_CLOCK" />
             </intent-filter>
         </receiver>
         <!-- Created before the Application's onCreate, on the main thread: StrictMode from the very start. -->

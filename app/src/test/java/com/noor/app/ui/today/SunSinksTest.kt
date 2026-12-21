@@ -93,9 +93,12 @@ class SunSinksTest {
                 assertTrue("$where: a minute away, part of the disc shows", shown(truth + (if (evening) -1 else 1) * minute) > 0f)
                 assertTrue("$where: five minutes away, a twentieth of the disc shows", shown(truth + (if (evening) -5 else 5) * minute) > 0.1f * r)
                 // Well up in the sky the disc is on the path. (0.33: its window is in space, up to a sixth of the arch's width:
-                // on the tall arch in Dubai some two hours of the path's travel; until then an hour and a half.)
+                // on the tall arch in Dubai some two hours of the path's travel; until then an hour and a half. 16 December
+                // 2026, SunSink.Rule.CENTRE: each level's path is drawn for its own disc, SkyGeometry(..., sunR = r), and
+                // the disc is checked on that path, the one on the screen; the point Sun's path, g's, is no disc's.)
                 val high = truth + (if (evening) -240 else 240) * minute
-                assertEquals("$where: four hours away, on the path", g.y(0.0, high), g.discY(high, r), 1e-3f)
+                val drawn = SkyGeometry(s, w, hy, arc, ground, r)
+                assertEquals("$where: four hours away, on the path", drawn.y(0.0, high), drawn.discY(high, r), 1e-3f)
                 cases++
             }
         }

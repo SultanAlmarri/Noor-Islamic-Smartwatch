@@ -77,6 +77,17 @@ class TestHookReceiver : BroadcastReceiver() {
                         val r = runCatching { com.noor.app.adhan.RingPicture.render(app, at, intent.getStringExtra("kind") ?: "FAJR") }.getOrElse { "failed: $it" }
                         Log.i(TAG, "RING_PICTURE done $r")
                     }
+                    "com.noor.smartwatch.debug.HOME_CLOCK" -> {
+                        // (16 December 2026) The home screen's moment (HomeClock): --es at HH:mm[:ss] (today, in the zone of
+                        // --es zone, Asia/Dubai by default) or --el atMs <epoch ms>, going on at --ef speed (1: real time);
+                        // --es at now: the real moment again. For recordings of the Sun at sunrise and sunset.
+                        val at = intent.getStringExtra("at")
+                        val zone = java.time.ZoneId.of(intent.getStringExtra("zone") ?: "Asia/Dubai")
+                        val ms = intent.getLongExtra("atMs", 0L).takeIf { it > 0 }
+                            ?: at?.takeIf { it != "now" }?.let { java.time.LocalDate.now(zone).atTime(java.time.LocalTime.parse(it)).atZone(zone).toInstant().toEpochMilli() }
+                        if (ms == null) com.noor.app.ui.today.HomeClock.clear() else com.noor.app.ui.today.HomeClock.at(ms, intent.getFloatExtra("speed", 1f).toDouble())
+                        Log.i(TAG, "HOME_CLOCK done at=${ms ?: "now"} speed=${com.noor.app.ui.today.HomeClock.speed}")
+                    }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()
                         app.container.settings.setManualCity(intent.getStringExtra("city") ?: "dxb")

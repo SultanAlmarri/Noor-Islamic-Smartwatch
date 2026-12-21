@@ -182,7 +182,7 @@ float4 render(float2 fc) {
     float2 sd = (fc - uSunPos) / uDp;
     float r = length(sd);
     float above = smoothstep(uHorizon + 0.5 * uDp, uHorizon - 0.5 * uDp, fc.y);
-    float rd = 7.5;
+    float rd = 4.5;   // (16 December 2026: 0.6 of 7.5 dp, SunSink.GPU_DISC_DP; its glare 0.8 of its reach)
     // (0.30) Whole until the moment of sunset (its upper edge on the horizon, -0.83 degrees), gone a minute later, as the
     // real sky's disc and the Canvas levels' (LivingSky.sunDiscShown): the land in front hides it as it goes.
     float disc = smoothstep(rd + 0.7, rd - 0.7, r) * above * smoothstep(-1.10, -0.80, uSunEl);
@@ -200,8 +200,8 @@ float4 render(float2 fc) {
     float sunVis = smoothstep(-5.0, 0.5, uSunEl) * smoothstep(0.0, 0.5, sat((uHorizon - (uSunPos.y - rd * uDp)) / (2.0 * rd * uDp)));
     if (sunVis > 0.0) {
         float3 gc = tone(uSunGlow);
-        float wide = 0.22 * exp(-r / 55.0) * mix(1.0, 0.4, smoothstep(-10.0, 30.0, textAbove));
-        float g = (0.55 * exp(-max(r - rd, 0.0) / 9.0) + wide) * sunVis;
+        float wide = 0.22 * exp(-r / 44.0) * mix(1.0, 0.4, smoothstep(-10.0, 30.0, textAbove));
+        float g = (0.55 * exp(-max(r - rd, 0.0) / 7.2) + wide) * sunVis;
         col = 1.0 - (1.0 - col) * (1.0 - gc * g);
     }
 

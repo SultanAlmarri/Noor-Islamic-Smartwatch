@@ -202,7 +202,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     // Back from the background, the view model first hands over the state it held when the app went away, until its
     // fresh one is ready (a frame or two; longer over midnight, when the new day is worked out): a moment on show is
     // this moment's when it is the clock's minute or the one before.
-    val fresh = remember { { t: java.time.Instant -> !t.isBefore(java.time.Instant.now().minusSeconds(120)) } }
+    val fresh = remember { { t: java.time.Instant -> !t.isBefore(HomeClock.now().minusSeconds(120)) } }
     val bell = rememberBellCycle()
     // (0.34) The place's locate button asks for the permission when it is missing, at the moment its reason is plain.
     LaunchedEffect(vm) { vm.askLocation.collect { locate.ask() } }
