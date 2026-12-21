@@ -82,4 +82,14 @@
     <string name="noor_upcoming_skipped_title">تم التخطّي</string>
     <string name="noor_upcoming_skipped">لن يرنّ منبه الساعة %1$s اليوم</string>
     <string name="noor_upcoming_undo">تراجع</string>
+    <string name="noor_sound_makkah">مكة</string>
+    <string name="noor_sound_madinah">المدينة</string>
+    <string name="noor_sound_alquds">القدس</string>
+    <string name="noor_sound_egypt">مصر</string>
+    <string name="noor_sound_dubai">دبي</string>
+    <string name="noor_sound_sparrow">عصفور الدوري</string>
+    <string name="noor_sound_wren">صعو المنازل</string>
+    <string name="noor_sound_handbell">جرس يدوي</string>
+    <string name="noor_sound_chime">رنّة جرس</string>
+    <string name="noor_sound_digital_alarm">منبّه رقمي</string>
 </resources>

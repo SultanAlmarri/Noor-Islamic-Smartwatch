@@ -79,4 +79,14 @@
     <string name="noor_upcoming_skipped_title">Omitida</string>
     <string name="noor_upcoming_skipped">Tu alarma de las %1$s no sonará hoy</string>
     <string name="noor_upcoming_undo">Deshacer</string>
+    <string name="noor_sound_makkah">La Meca</string>
+    <string name="noor_sound_madinah">Medina</string>
+    <string name="noor_sound_alquds">Al-Quds</string>
+    <string name="noor_sound_egypt">Egipto</string>
+    <string name="noor_sound_dubai">Dubái</string>
+    <string name="noor_sound_sparrow">Gorrión</string>
+    <string name="noor_sound_wren">Chochín</string>
+    <string name="noor_sound_handbell">Campanilla</string>
+    <string name="noor_sound_chime">Carillón</string>
+    <string name="noor_sound_digital_alarm">Alarma digital</string>
 </resources>

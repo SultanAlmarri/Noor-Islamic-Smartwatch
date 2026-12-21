@@ -70,4 +70,14 @@
     <string name="noor_upcoming_skipped_title">এড়িয়ে যাওয়া হয়েছে</string>
     <string name="noor_upcoming_skipped">আপনার %1$s-এর অ্যালার্ম আজ বাজবে না</string>
     <string name="noor_upcoming_undo">ফিরিয়ে আনুন</string>
+    <string name="noor_sound_makkah">মক্কা</string>
+    <string name="noor_sound_madinah">মদিনা</string>
+    <string name="noor_sound_alquds">আল-কুদস</string>
+    <string name="noor_sound_egypt">মিসর</string>
+    <string name="noor_sound_dubai">দুবাই</string>
+    <string name="noor_sound_sparrow">চড়ুই</string>
+    <string name="noor_sound_wren">রেন পাখি</string>
+    <string name="noor_sound_handbell">হাতঘণ্টা</string>
+    <string name="noor_sound_chime">ঘণ্টাধ্বনি</string>
+    <string name="noor_sound_digital_alarm">ডিজিটাল অ্যালার্ম</string>
 </resources>

@@ -1705,10 +1705,4 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Omitida por ti: esta vez no suena. Vuelve a sonar en su próximo día.</string>
     <string name="history_o_alarm_skip_undone">Omitida y luego deshecha antes de su hora: suena según lo configurado.</string>
-    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
-    <string name="sound_t_sparrow">Gorrión</string>
-    <string name="sound_t_wren">Chochín</string>
-    <string name="sound_t_handbell">Campanilla</string>
-    <string name="sound_t_chime">Carillón</string>
-    <string name="sound_t_digital_alarm">Alarma digital</string>
 </resources>

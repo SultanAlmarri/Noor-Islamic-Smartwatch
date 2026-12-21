@@ -67,4 +67,14 @@
     <string name="noor_upcoming_skipped_title">Dilangkau</string>
     <string name="noor_upcoming_skipped">Penggera %1$s anda tidak akan berbunyi hari ini</string>
     <string name="noor_upcoming_undo">Buat asal</string>
+    <string name="noor_sound_makkah">Makkah</string>
+    <string name="noor_sound_madinah">Madinah</string>
+    <string name="noor_sound_alquds">Al-Quds</string>
+    <string name="noor_sound_egypt">Mesir</string>
+    <string name="noor_sound_dubai">Dubai</string>
+    <string name="noor_sound_sparrow">Burung pipit</string>
+    <string name="noor_sound_wren">Burung wren</string>
+    <string name="noor_sound_handbell">Loceng tangan</string>
+    <string name="noor_sound_chime">Dentingan</string>
+    <string name="noor_sound_digital_alarm">Penggera digital</string>
 </resources>

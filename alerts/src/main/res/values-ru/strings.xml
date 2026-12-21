@@ -81,4 +81,14 @@
     <string name="noor_upcoming_skipped_title">Пропущен</string>
     <string name="noor_upcoming_skipped">Ваш будильник на %1$s сегодня не прозвенит</string>
     <string name="noor_upcoming_undo">Отменить</string>
+    <string name="noor_sound_makkah">Мекка</string>
+    <string name="noor_sound_madinah">Медина</string>
+    <string name="noor_sound_alquds">Аль-Кудс</string>
+    <string name="noor_sound_egypt">Египет</string>
+    <string name="noor_sound_dubai">Дубай</string>
+    <string name="noor_sound_sparrow">Воробей</string>
+    <string name="noor_sound_wren">Крапивник</string>
+    <string name="noor_sound_handbell">Колокольчик</string>
+    <string name="noor_sound_chime">Перезвон</string>
+    <string name="noor_sound_digital_alarm">Цифровой будильник</string>
 </resources>

@@ -1685,10 +1685,4 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Dilewati oleh Anda: kali ini tidak berbunyi. Alarm berbunyi lagi pada hari berikutnya.</string>
     <string name="history_o_alarm_skip_undone">Dilewati, lalu diurungkan sebelum waktunya: berbunyi sesuai pengaturan.</string>
-    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
-    <string name="sound_t_sparrow">Burung gereja</string>
-    <string name="sound_t_wren">Burung wren</string>
-    <string name="sound_t_handbell">Lonceng tangan</string>
-    <string name="sound_t_chime">Denting</string>
-    <string name="sound_t_digital_alarm">Alarm digital</string>
 </resources>

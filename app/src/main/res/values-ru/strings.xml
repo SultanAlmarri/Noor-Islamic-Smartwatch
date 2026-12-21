@@ -1722,10 +1722,4 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Пропущен вами: в этот раз не звонит. Снова зазвонит в свой следующий день.</string>
     <string name="history_o_alarm_skip_undone">Пропуск отменён до его времени: звонит как задано.</string>
-    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
-    <string name="sound_t_sparrow">Воробей</string>
-    <string name="sound_t_wren">Крапивник</string>
-    <string name="sound_t_handbell">Колокольчик</string>
-    <string name="sound_t_chime">Перезвон</string>
-    <string name="sound_t_digital_alarm">Цифровой будильник</string>
 </resources>

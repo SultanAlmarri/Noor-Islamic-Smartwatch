@@ -74,4 +74,14 @@
     <string name="noor_upcoming_skipped_title">Atlandı</string>
     <string name="noor_upcoming_skipped">%1$s alarmınız bugün çalmayacak</string>
     <string name="noor_upcoming_undo">Geri al</string>
+    <string name="noor_sound_makkah">Mekke</string>
+    <string name="noor_sound_madinah">Medine</string>
+    <string name="noor_sound_alquds">Kudüs</string>
+    <string name="noor_sound_egypt">Mısır</string>
+    <string name="noor_sound_dubai">Dubai</string>
+    <string name="noor_sound_sparrow">Serçe</string>
+    <string name="noor_sound_wren">Çit kuşu</string>
+    <string name="noor_sound_handbell">El çanı</string>
+    <string name="noor_sound_chime">Çan sesi</string>
+    <string name="noor_sound_digital_alarm">Dijital alarm</string>
 </resources>

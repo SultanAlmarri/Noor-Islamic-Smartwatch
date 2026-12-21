@@ -1620,10 +1620,4 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Skipped by you: this ring does not sound. The alarm rings again on its next day.</string>
     <string name="history_o_alarm_skip_undone">Skipped, then the skip was undone before its time: it rings as set.</string>
-    <!-- (Polish hunt, 16 December 2026) The library's sound effects in the app's language (the library names them in English and Arabic only). -->
-    <string name="sound_t_sparrow">Sparrow</string>
-    <string name="sound_t_wren">Wren</string>
-    <string name="sound_t_handbell">Hand bell</string>
-    <string name="sound_t_chime">Chime</string>
-    <string name="sound_t_digital_alarm">Digital alarm</string>
 </resources>

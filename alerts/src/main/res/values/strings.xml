@@ -72,4 +72,14 @@
     <string name="noor_upcoming_skipped_title">Skipped</string>
     <string name="noor_upcoming_skipped">Your %1$s alarm won’t ring today</string>
     <string name="noor_upcoming_undo">Undo</string>
+    <string name="noor_sound_makkah">Makkah</string>
+    <string name="noor_sound_madinah">Madinah</string>
+    <string name="noor_sound_alquds">Al-Quds</string>
+    <string name="noor_sound_egypt">Egypt</string>
+    <string name="noor_sound_dubai">Dubai</string>
+    <string name="noor_sound_sparrow">Sparrow</string>
+    <string name="noor_sound_wren">Wren</string>
+    <string name="noor_sound_handbell">Hand bell</string>
+    <string name="noor_sound_chime">Chime</string>
+    <string name="noor_sound_digital_alarm">Digital alarm</string>
 </resources>

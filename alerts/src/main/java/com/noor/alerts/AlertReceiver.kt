@@ -379,8 +379,8 @@ internal object AlertDispatcher {
     private fun describe(text: AlertText, r: ResolvedSound): String? = when {
         r.customName != null -> r.customName
         r.entry == null -> null
-        r.short -> text.string(R.string.noor_alert_short_of, r.entry.title(text.arabic))
-        else -> r.entry.title(text.arabic)
+        // (Polish hunt, 16 December 2026) In the user's language: the library names its sounds in English and Arabic only.
+        else -> SoundNames.label(text, r.entry, r.short)
     }
 
     private fun substitutionNote(text: AlertText, s: Substitution?): String? = when (s) {
