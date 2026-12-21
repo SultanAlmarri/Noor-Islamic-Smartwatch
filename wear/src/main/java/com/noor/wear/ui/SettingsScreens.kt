@@ -377,8 +377,10 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
                 if (results.isEmpty()) item { Footnote(stringResource(R.string.search_none)) }
                 results.forEach { g ->
                     item {
-                        NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + (if (t.arabic) g.nameAr ?: g.name else g.name), null,
-                            { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false)) },
+                        // (21 December 2026) A town that is one of the bundled places has its names in every language.
+                        val names = Places.namesFor(g.name, g.countryCode)
+                        NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + (names[t.lang.tag] ?: if (t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)) g.nameAr ?: g.name else g.name), null,
+                            { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false, names = names)) },
                             // (Bug hunt, 11 December 2026) The region in Arabic where its Arabic name is known, as on
                             // the phone; until then always in English ("البرشاء" over "Dubai").
                             secondary = ((if (t.arabic) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
@@ -389,8 +391,10 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
             item { Caption(stringResource(R.string.cities), t) }
             Places.ALL.forEach { c ->
                 item {
-                    NoorChip((Flags.emoji(c.countryCode)?.let { "$it " } ?: "") + (if (t.arabic) c.nameAr else c.nameEn), null,
-                        { onPick(SetupPlace(c.point, c.zoneId, c.nameEn, c.nameAr, c.countryCode, c.region, fromGps = false)) })
+                    // (21 December 2026) In the watch's language, as on the phone ([com.noor.prayer.City.nameIn]): until
+                    // then English or Arabic only ("Dubai" on an Urdu or a Russian watch).
+                    NoorChip((Flags.emoji(c.countryCode)?.let { "$it " } ?: "") + c.nameIn(t.lang), null,
+                        { onPick(SetupPlace(c.point, c.zoneId, c.nameEn, c.nameAr, c.countryCode, c.region, fromGps = false, names = c.names)) })
                 }
             }
         }

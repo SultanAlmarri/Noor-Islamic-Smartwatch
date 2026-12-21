@@ -19,6 +19,11 @@ data class SetupPlace(
     val regionCode: String?,
     val fromGps: Boolean,
     val fixedAtEpochMs: Long? = null,
+    /**
+     * (21 December 2026) Its names in the languages other than English and Arabic, by tag ([City.names]): the watch set
+     * up alone named its place in English or Arabic only, whatever its language.
+     */
+    val names: Map<String, String> = emptyMap(),
 )
 
 /** How prayer alerts sound when they are set up on the watch itself. One choice for all prayers keeps it simple on a wrist. */
@@ -85,6 +90,7 @@ data class LocalSetup(
             zoneId = zone.id,
             placeEn = p.nameEn,
             placeAr = p.nameAr,
+            placeNames = p.names,
             fromGps = p.fromGps,
             profileId = profile.id,
             asrSchool = asrSchool,
@@ -108,6 +114,7 @@ data class LocalSetup(
             put("lat", p.point.latitude); put("lon", p.point.longitude); put("elev", p.point.elevationM)
             put("zone", p.zoneId); put("nameEn", p.nameEn); put("nameAr", p.nameAr)
             put("cc", p.countryCode); put("region", p.regionCode); put("gps", p.fromGps); put("fixed", p.fixedAtEpochMs)
+            if (p.names.isNotEmpty()) put("names", p.names.entries.joinToString("\u001E") { (k, v) -> k + "\u001F" + v.replace('\u001E', ' ').replace('\u001F', ' ') })
         }
         put("asr", asrSchool?.name); put("lang", language); put("h24", use24h); put("arabicDigits", arabicDigits)
         put("hijri", hijriAdjust); put("alerts", alertsOn); put("style", alertStyle.name)
@@ -129,6 +136,10 @@ data class LocalSetup(
                     regionCode = m["region"],
                     fromGps = m["gps"] == "true",
                     fixedAtEpochMs = m["fixed"]?.toLongOrNull(),
+                    names = m["names"]?.split('\u001E')?.mapNotNull { e ->
+                        val k = e.substringBefore('\u001F', ""); val v = e.substringAfter('\u001F', "")
+                        if (k.isEmpty() || v.isBlank()) null else k to v
+                    }?.toMap().orEmpty(),
                 ) else null
                 LocalSetup(
                     place = place,

@@ -121,6 +121,8 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
             regionCode = gaz?.region ?: near.region.takeIf { Places.distanceKm(near.point, point) < 40 },
             fromGps = true,
             fixedAtEpochMs = System.currentTimeMillis(),
+            // (21 December 2026) Where the town is one of the bundled places, its names in every language.
+            names = Places.namesFor(gaz?.let { PlaceNaming.label(it, false)?.primary }, gaz?.countryCode),
         )
     }
 }
