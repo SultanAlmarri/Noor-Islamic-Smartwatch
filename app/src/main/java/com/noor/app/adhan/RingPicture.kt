@@ -49,6 +49,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -99,12 +103,44 @@ internal object RingPicture {
     /** The kind of ring a layout is kept for: an alarm, or a prayer's alert by its prayer. */
     fun kind(prayer: com.noor.prayer.Prayer?, alarm: Boolean): String = if (alarm || prayer == null) "ALARM" else prayer.name
 
-    /** The key a layout is kept under: the kind of ring, the language and the text size. */
+    /**
+     * The key a layout is kept under: the kind of ring, the language and the text size, as [context] has them (the ringing
+     * window itself, or [ringContext] for its picture drawn ahead). (21 December 2026: no longer AppCompat's list of the
+     * app's languages first. That is the app's language only while one of its windows is open, empty otherwise (Android
+     * 13 and later) or not yet read (12 and earlier), so a picture drawn ahead was keyed and laid out in the phone's language.)
+     */
     fun key(kind: String, context: Context): String {
         val c = context.resources.configuration
-        val lang = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language ?: c.locales[0].language
-        return "$kind|$lang|${c.fontScale}"
+        return "$kind|${c.locales[0].language}|${c.fontScale}"
     }
+
+    /**
+     * (21 December 2026) The language a ring's window opens in, worked out where none of Minhad's windows is open (the
+     * picture is drawn a few minutes ahead, from an alarm): Minhad's own language as Android keeps it ([perApp]: Android
+     * 13 and later, also when chosen in Android's settings), else the one chosen in Minhad ([setting]: Settings sets
+     * both; on Android 12 and earlier AppCompat's copy is read only when a window opens), else the phone's ([phone]).
+     */
+    internal fun language(perApp: java.util.Locale?, setting: com.noor.app.data.Language, phone: java.util.Locale): java.util.Locale =
+        perApp ?: setting.tag.takeIf { it.isNotEmpty() }?.let { java.util.Locale.forLanguageTag(it) } ?: phone
+
+    /** (21 December 2026) [app] in the language and the direction of a ring's window ([language]): what its picture is drawn in. */
+    internal fun ringContext(app: Context, setting: com.noor.app.data.Language): Context {
+        val perApp = runCatching {
+            if (Build.VERSION.SDK_INT >= 33) app.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.takeIf { !it.isEmpty }?.get(0)
+            else androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]
+        }.getOrNull()
+        val locale = language(perApp, setting, android.content.res.Resources.getSystem().configuration.locales[0])
+        val now = app.resources.configuration
+        if (now.locales[0] == locale && now.layoutDirection == android.text.TextUtils.getLayoutDirectionFromLocale(locale)) return app
+        return app.createConfigurationContext(android.content.res.Configuration(now).apply { setLocale(locale); setLayoutDirection(locale) })
+    }
+
+    /**
+     * (21 December 2026) What a ring's picture is drawn from, of the settings: the language, the place and the scene
+     * (scenery, graphics, the Moon's day, seasons, stars), the real weather switch. Its picture is drawn again when this
+     * changes, or the day's weather does ([watch]).
+     */
+    internal fun drawnFrom(s: com.noor.app.data.AppSettings): Any = listOf(s.language, RingPrefs.of(s).scene, s.skyGraphics, s.realWeather)
 
     /**
      * What the scene is made from, as a line: the place, the scenery and its options, the graphics level it is drawn at
@@ -196,7 +232,15 @@ internal object RingPicture {
     /** The rings armed ([AlertHost.onRingsArmed]): kept, and the next one's picture asked for [LEAD_MS] before it. */
     fun planAhead(context: Context, rings: List<RingAhead>, more: Boolean) {
         val now = System.currentTimeMillis()
-        val all = (if (more) stored(context) else emptyList()) + rings.map { it.atMs to kind(it.prayer, it.alarm) }
+        // (21 December 2026) Rings told one at a time ([more]: a test of the Adhan, a snooze) are kept until they ring: the
+        // whole plan told again after any change of the settings names the prayers, the alarms and the snoozes, never a
+        // test, whose picture was then never drawn (a language changed a minute before it: "none due").
+        val told = context.getSharedPreferences("ring_ahead_told", Context.MODE_PRIVATE)
+        val kept = told.all.mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to (v as? String ?: "ALARM") } } +
+            (if (more) rings.map { it.atMs to kind(it.prayer, it.alarm) } else emptyList())
+        val live = kept.filter { it.first > now - 60_000L }.distinctBy { it.first }
+        told.edit().clear().apply { live.forEach { (at, k) -> putString(at.toString(), k) } }.apply()
+        val all = (if (more) stored(context) else emptyList()) + rings.map { it.atMs to kind(it.prayer, it.alarm) } + live
         val keep = all.filter { it.first > now - 60_000L }.sortedBy { it.first }.distinctBy { it.first }.take(24)
         ahead(context).edit().clear().apply { keep.forEach { (at, k) -> putString(at.toString(), k) } }.apply()
         armNext(context, keep)
@@ -223,7 +267,10 @@ internal object RingPicture {
         if (com.noor.alerts.AdhanService.nowPlaying.value != null) { armNext(app, stored(app), notBefore = now + 60_000L); return "a ring is on the screen: again in a minute" }
         val next = stored(app).filter { it.first > now + 3_000L && it.first <= now + 2 * LEAD_MS + 60_000L }.minByOrNull { it.first }
         val r = if (next == null) "none due" else render(app, next.first, next.second)
-        armNext(app)
+        // (21 December 2026) Then the ring after this one: this one, still the next, was asked for again at once (its
+        // lead long passed) and drawn again every few seconds until it rang (emulator-5558: 30 times in 3 minutes).
+        // A change of what it is drawn from draws it again ([watch]).
+        armNext(app, stored(app).filter { next == null || it.first > next.first })
         return r
     }
 
@@ -237,7 +284,7 @@ internal object RingPicture {
         val prefs = RingPrefs.of(s)
         val place = prefs.scene ?: return@withContext "no place"
         if (s.realWeather) withTimeoutOrNull(3_000L) { runCatching { ringWeather(app, place) } }
-        val ctx = inLockedLanguage(app)
+        val ctx = ringContext(app, s.language)
         val (key, frame) = frameFor(ctx, kind) ?: return@withContext "no layout for $kind yet (one ring of it on the screen first)"
         val began = SystemClock.uptimeMillis()
         val bmp = withTimeoutOrNull(40_000L) { draw(ctx, place, atMs, frame) } ?: return@withContext "not drawn in time"
@@ -311,6 +358,29 @@ internal object RingPicture {
     }
 
     /** The receiver's work, on its own scope: at most a minute (an alarm's broadcast may take that long). */
+    private val changes = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
+
+    /** (21 December 2026) Minhad's language or the phone's changed (NoorApplication.onConfigurationChanged). */
+    fun languageChanged() { changes.tryEmit("the language") }
+
+    /**
+     * (21 December 2026) The next ring's picture drawn again when what it is drawn from changes ([drawnFrom], the day's
+     * weather, [languageChanged]) while it is due, a few minutes before the ring ([renderNext]: nothing when none is).
+     * Without it a picture drawn before the change was not the ring's own and was not used. Once the app has started.
+     */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    fun watch(app: NoorApplication, scope: kotlinx.coroutines.CoroutineScope) {
+        scope.launch {
+            val settings = kotlinx.coroutines.flow.combine(app.container.settings.settings.map { drawnFrom(it) }.distinctUntilChanged(),
+                androidx.compose.runtime.snapshotFlow { com.noor.app.sky.Observed.today.value?.key }.distinctUntilChanged()) { a, w -> a to w }
+                .distinctUntilChanged().drop(1).map { "the settings or the day's weather" }
+            kotlinx.coroutines.flow.merge(settings, changes).debounce(1_500L).collect { why ->
+                val r = withTimeoutOrNull(50_000L) { runCatching { renderNext(app) }.getOrElse { "failed: $it" } } ?: "timed out"
+                Log.i(TAG, "Ring picture again ($why changed): $r")
+            }
+        }
+    }
+
     fun onAlarm(app: NoorApplication, done: () -> Unit) {
         CoroutineScope(Dispatchers.Main).launch {
             try {

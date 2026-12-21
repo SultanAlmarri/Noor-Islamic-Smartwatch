@@ -469,7 +469,11 @@ object AlertScheduler {
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_TEST).putExtra(EXTRA_PRAYER, prayer.name)
             .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at)
         val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 50, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        // The same kind of alarm as a real prayer, so the test goes the same way.
-        return runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        // The same kind of alarm as a real prayer, so the test goes the same way. (21 December 2026: told to the app as a
+        // real prayer's ring is, so its scene's picture is drawn ahead of it too when it is minutes away: test rings had
+        // none, and the release videos made from them showed the screen as no real ring does.)
+        val ok = runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        if (ok) runCatching { context.alertHost?.onRingsArmed(context, listOf(RingAhead(at, prayer, false)), more = true) }
+        return ok
     }
 }

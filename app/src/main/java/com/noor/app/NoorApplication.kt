@@ -144,7 +144,11 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         super.onConfigurationChanged(newConfig)
         // (0.35 bug hunt) The phone's language changed: the default clock follows it now (only once Minhad has started).
         started?.settings?.deviceLocaleChanged()
+        // (21 December 2026) A ring's picture drawn ahead in the language before: drawn again (RingPicture.watch).
+        if (started != null && newConfig.locales != lastLocales) com.noor.app.adhan.RingPicture.languageChanged()
+        lastLocales = newConfig.locales
     }
+    private var lastLocales: android.os.LocaleList? = null
 
     override fun onTrimMemory(level: Int) {
         // (0.33) Android is running short of memory while Minhad is in the background: the map's tiles held in memory
@@ -231,6 +235,9 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         // (Testing only) A tester's demo the app was closed during gives the user's own scenery back.
         container.scope.launch { runCatching { com.noor.app.testing.Tester.restoreAfterDemo(this@NoorApplication) { container.settings.setScenery(it) } } }
         container.scope.launch { runCatching { adhanMigrations(this@NoorApplication, container.settings) } }
+        // (21 December 2026) The next ring's picture drawn again when its language, scene or weather changes in its last minutes.
+        runCatching { com.noor.app.adhan.RingPicture.watch(this, container.scope) }
+        lastLocales = resources.configuration.locales
         container.scope.launch {
             val s = container.settings.current()
             LocationWorker.sync(this@NoorApplication, s.backgroundUpdates && container.location.hasBackgroundPermission())
