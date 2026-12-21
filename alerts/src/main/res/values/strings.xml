@@ -19,6 +19,8 @@
     <string name="noor_alert_sub_fajr">The Fajr Adhan is only used for Fajr, so the standard Adhan played.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Shown while the Adhan or an alert sound plays, with a Stop button.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Adhan · Vibrate</string>
     <string name="noor_channel_notify">Prayer time notifications</string>
     <string name="noor_channel_notify_desc">Prayers set to “Notification”. Uses your notification sound and follows Do Not Disturb.</string>
     <string name="noor_channel_silent">Silent prayer notifications</string>
@@ -67,7 +69,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Upcoming alarms</string>
-    <string name="noor_channel_upcoming_desc">A quiet notice half an hour before each of your alarms rings, with Dismiss.</string>
+    <string name="noor_channel_upcoming_desc">A quiet notice before each of your alarms rings (30 minutes unless changed in the Alarms tab\'s settings), with Dismiss.</string>
     <string name="noor_upcoming_alarm">Upcoming alarm</string>
     <string name="noor_upcoming_skipped_title">Skipped</string>
     <string name="noor_upcoming_skipped">Your %1$s alarm won’t ring today</string>

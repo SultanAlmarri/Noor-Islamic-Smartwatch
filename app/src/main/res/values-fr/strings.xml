@@ -721,6 +721,12 @@
     </plurals>
     <string name="alarm_snoozed">Répétée</string>
     <string name="alarm_snooze_dismiss">Ignorer</string>
+    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <string name="alarms_more">Plus d’options</string>
+    <string name="alarms_settings">Paramètres</string>
+    <string name="alarm_notice_title">Avis d’alarme à venir</string>
+    <string name="alarm_notice_footer">Un avis arrive aussi longtemps avant que chacune de vos alarmes sonne, avec la possibilité d’ignorer cette sonnerie. Pour désactiver ces avis, désactivez « Alarmes à venir » dans les paramètres de notification de Minhad.</string>
+    <string name="alarm_notice_channel">Paramètres de notification</string>
     <!-- long -->
     <string name="alarm_save">Enregistrer</string>
     <!-- long -->

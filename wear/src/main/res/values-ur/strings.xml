@@ -194,4 +194,6 @@
     <string name="wxg_cd_hl">زیادہ سے زیادہ %1$s، کم سے کم %2$s</string>
     <string name="wxg_high">زیادہ:%1$s</string>
     <string name="wxg_low">کم:%1$s</string>
+    <!-- (16 December 2026) The watch's Adhan screen: the phone's own words (app adhan_screen_close). -->
+    <string name="alert_screen_hide">چھپائیں اور بجنے دیں</string>
 </resources>

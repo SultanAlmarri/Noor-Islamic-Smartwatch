@@ -54,9 +54,11 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.theme.Plex
 import com.noor.app.util.Formatter
+import com.noor.prayer.dua.Book
 import com.noor.prayer.dua.DuaEvidence
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.Evidence
+import com.noor.prayer.text.Langs
 
 /**
  * (0.37, the owner, 11 December 2026: "Maybe put the dua for the end of the adhan ... authentic hadiths of course") The
@@ -69,8 +71,10 @@ import com.noor.prayer.dua.Evidence
  * the translation's brackets; the rest of the hadith; then only "Sahih al-Bukhari 614" (no translator, no narrator). In
  * Arabic, the same, in the hadith's own Arabic (its matn as sunnah.com has it, letter for letter) with the du'a in gold,
  * then «صحيح البخاري ٦١٤». In the nine other languages: the Arabic, the du'a's Latin spelling in gold, and the hadith in
- * the language as HadeethEnc publishes it ([PublishedHadith]) where it does (none in French or Malay: Minhad never
- * translates a hadith), then the reference.
+ * the language as HadeethEnc publishes it ([PublishedHadith], through [RingDuaText.published]) where it does (none in
+ * French or Malay: Minhad never translates a hadith), then the reference. (15 December 2026: in Urdu, no Latin letter
+ * on the card: no Latin spelling, the du'a being there in Arabic, also in the published Urdu itself; and the reference
+ * in Urdu, «صحیح بخاری 614», its digits as chosen in Minhad, as the Arabic card's.)
  *
  * Its words are made a little smaller (to [SMALLEST] of their size) before they would have to scroll; only past that (the
  * largest text) do they scroll inside it, fading at its foot: it does not grow. Nothing to open.
@@ -86,6 +90,8 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
     val bukhari = DuaItem.AFTER_ADHAN.evidence[0]
     val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val english = !arabic && lang == "en"
+    val urdu = !arabic && lang == "ur"
+    val latin = !arabic && RingDuaText.showsLatin(lang)
     // (Made smaller, a step at a time, while its words would scroll; anew whenever the text's size changes.)
     val fontScale = LocalDensity.current.fontScale
     val k = remember(fontScale, lang) { mutableFloatStateOf(1f) }
@@ -128,12 +134,12 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
                 }
                 Column(below, horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!arabic) {
-                        Latin("'" + DuaEvidence.adhanDuaLatin + "'", size(15f), size(21.5f), Modifier.padding(top = 8.dp))
-                        PublishedHadith.bukhari614[lang]?.let { t ->
+                        if (latin) Latin("'" + DuaEvidence.adhanDuaLatin + "'", size(15f), size(21.5f), Modifier.padding(top = 8.dp))
+                        RingDuaText.published(lang)?.let { t ->
                             Text(t.text, style = body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ring_dua_translation"))
                         }
                     }
-                    Reference(reference(bukhari, f), size(if (arabic) 12f else 10.7f), size(if (arabic) 19f else 15f))
+                    Reference(reference(bukhari, f, urdu), size(if (arabic || urdu) 12f else 10.7f), size(if (arabic || urdu) 19f else 15f))
                 }
             }
         }
@@ -153,8 +159,25 @@ private fun Reference(text: String, size: TextUnit, line: TextUnit) {
         textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 9.dp).testTag("ring_dua_reference"))
 }
 
-/** (0.37) The published English translation of Bukhari 614 as the card shows it, apart from drawing so it can be tested. */
+/** (0.37) The published translations of Bukhari 614 as the card shows them, apart from drawing so they can be tested. */
 internal object RingDuaText {
+    /**
+     * (15 December 2026) The published translation of the whole hadith in the screen's language [lang] (Android's code),
+     * or null where none is published (Malay): that screen shows the Arabic, the du'a's Latin spelling and the reference
+     * alone. English and Arabic have their own parts ([english], the hadith's Arabic). Indonesian is found whichever code
+     * Android answers, "in" or "id" (Java 17 and newer Android: "id"; until then the card found it only under "in").
+     */
+    /**
+     * (16 December 2026) Whether the card shows the du'a's Latin spelling in gold: only in a language written in Latin
+     * letters whose published hadith does not spell the du'a out itself (Turkish, German; French and Malay, which have
+     * no published translation). Indonesian and Spanish publish their own spelling in the hadith (shown twice, it read
+     * as a repeat); Russian (its own, in Cyrillic), Bengali and Urdu are not written in Latin letters.
+     */
+    fun showsLatin(lang: String): Boolean = (Langs.byTag(lang)?.tag ?: lang) in LATIN_SPELLING
+    private val LATIN_SPELLING = setOf("en", "tr", "de", "fr", "ms")
+
+    fun published(lang: String): Published? = (Langs.byTag(lang)?.tag ?: lang).let { PublishedHadith.bukhari614[it] }
+
     /** Its parts, each the translation's own words, letter for letter: together, the whole of it after the narrator's line. */
     class Parts(val said: String, val latin: String, val meaning: String, val tail: String)
 
@@ -211,5 +234,18 @@ private val HEADER = Color(0xFFF3CF8A)
 private val SAID = Color(0xE0FFFFFF)
 private val DUA_GOLD = Color(0xFFF9E2B0)
 
-/** "Sahih al-Bukhari 614", "صحيح البخاري ٦١٤": a text's first reference. */
-private fun reference(e: Evidence, f: Formatter): String = e.sources.first().let { s -> if (f.arabic) "${s.book.ar} ${f.number(s.number)}" else "${s.book.en} ${s.number}${s.letter}" }
+/**
+ * "Sahih al-Bukhari 614", "صحيح البخاري ٦١٤", in Urdu ([urdu]) «صحیح بخاری 614» (or «صحیح بخاری ٦١٤»: the digits chosen in
+ * Minhad, as in Arabic): a text's first reference. (A book without an Urdu name here keeps its Arabic one: no Latin
+ * letter on an Urdu screen.)
+ */
+private fun reference(e: Evidence, f: Formatter, urdu: Boolean = false): String = e.sources.first().let { s ->
+    when {
+        f.arabic -> "${s.book.ar} ${f.number(s.number)}"
+        urdu -> "${URDU_BOOK[s.book] ?: s.book.ar} ${f.number(s.number)}"
+        else -> "${s.book.en} ${s.number}${s.letter}"
+    }
+}
+
+/** The books' names in Urdu, as Urdu writes them. */
+private val URDU_BOOK = mapOf(Book.BUKHARI to "صحیح بخاری")

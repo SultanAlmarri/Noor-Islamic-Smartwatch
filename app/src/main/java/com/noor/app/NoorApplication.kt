@@ -101,6 +101,10 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     override fun adhanScreen(context: Context): Intent = Intent(context, com.noor.app.adhan.AdhanAlertActivity::class.java)
     override val alarmClockAlarms: Boolean get() = true
     override val ringsAlarms: Boolean get() = true
+    // (16 December 2026) The ringing screen's scene is drawn a few minutes before each ring (adhan.RingPicture).
+    override fun onRingsArmed(context: Context, rings: List<com.noor.alerts.RingAhead>, more: Boolean) {
+        runCatching { com.noor.app.adhan.RingPicture.planAhead(context.applicationContext, rings, more) }
+    }
     override val alertLanguage: String? get() = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language
 
     /**

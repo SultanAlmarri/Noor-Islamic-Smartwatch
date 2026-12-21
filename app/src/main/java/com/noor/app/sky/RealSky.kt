@@ -86,6 +86,36 @@ object RealSky {
     private const val K_TIER = "real_sky_tier"
     private const val K_TIER_FOR = "real_sky_tier_for"
     private const val TAG = "NoorRealSky"
+    private const val K_SOFTWARE = "real_sky_software_gpu"
+
+    /**
+     * (15 December 2026) Whether this phone's GPU is really its CPU (SwiftShader, llvmpipe, softpipe: emulators, a phone
+     * without a working graphics driver), as the real sky's renderer found it: it asks on its one-pixel surface before it
+     * makes any surface on the screen, and refuses there, left to choose (AUTO). null until it has asked once on this
+     * build of Android. Observable (Compose state, set on the main thread); [softwareGpu] also reads what an earlier run
+     * found, kept in the app's settings with the build of Android it was found on.
+     */
+    val gpuIsSoftware = androidx.compose.runtime.mutableStateOf<Boolean?>(null)
+
+    /** (15 December 2026) [gpuIsSoftware], or what an earlier run of the app found on this build of Android; null: not known yet. Cheap: no GPU is asked. */
+    fun softwareGpu(context: Context): Boolean? {
+        gpuIsSoftware.value?.let { return it }
+        val kept = runCatching { context.getSharedPreferences(PREFS, 0).getString(K_SOFTWARE, null) }.getOrNull() ?: return null
+        val at = kept.lastIndexOf('|')
+        if (at < 0 || kept.substring(0, at) != android.os.Build.FINGERPRINT) return null
+        return (kept.substring(at + 1) == "1")
+    }
+
+    /** A renderer's name that is a GPU drawn by the CPU. */
+    internal fun isSoftware(renderer: String): Boolean = Regex("swiftshader|llvmpipe|softpipe|software").containsMatchIn(renderer.lowercase())
+
+    /** The renderer has said what it is (on any thread): kept for [softwareGpu]. Returns whether it is software. */
+    internal fun noteRenderer(context: Context, renderer: String): Boolean {
+        val soft = isSoftware(renderer)
+        main.post { gpuIsSoftware.value = soft }
+        runCatching { context.getSharedPreferences(PREFS, 0).edit().putString(K_SOFTWARE, android.os.Build.FINGERPRINT + "|" + (if (soft) "1" else "0")).apply() }
+        return soft
+    }
 
     /**
      * (0.14) The renderer has a surface and has not yet put its first picture on it: the opening holds its dusk closed
@@ -147,6 +177,19 @@ object RealSky {
             val place = com.noor.app.data.PrayerProvider.place(settings)
             val biome = place?.let { Biome.of(settings.scenery) }
             engine(context).prewarm(biome)
+        }
+    }
+
+    /**
+     * (15 December 2026) The ringing screen is opening on [scenery] at the graphics [choice]: the renderer gets ready
+     * while the screen is made (from the alarms' own copy of the look, readable before the settings are). Nothing
+     * happens where the real sky is not used.
+     */
+    fun prewarm(context: Context, scenery: com.noor.app.data.Scenery, choice: SkyGraphics) {
+        if (forceOff) return
+        runCatching {
+            if (SkyLevels.resolve(context, choice) != SkyLevel.HIGH || !usable(context, choice)) return
+            engine(context).prewarm(Biome.of(scenery))
         }
     }
 

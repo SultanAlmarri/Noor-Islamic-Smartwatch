@@ -116,6 +116,10 @@ class AdhanService : Service() {
     private var current: PlayRequest? = null
     /** Whether [current] is sounding with its fallback (the chosen sound could not be played). */
     private var currentFallback = false
+    /** The notification of [current] vibrates itself ([AlertNotifications.CHANNEL_ADHAN_BUZZ]). */
+    private var currentBuzz = false
+    /** The watch was in theater mode when [current] began: Android muted it ([AlertNotifications.theaterMode]). */
+    private var currentTheater = false
     /**
      * (11 December 2026) The request whose sound [player] was last asked to play. Since the sound starts in a message
      * after onStartCommand, the player may for a moment still hold the alert a new one is taking the place of.
@@ -134,6 +138,14 @@ class AdhanService : Service() {
      * sound's start (up to a second waiting for the foreground, and the player's preparing).
      */
     private var starting: android.os.PowerManager.WakeLock? = null
+    /**
+     * (Alerts audit, 16 December 2026) The id the playing notification has now: [AlertNotifications.ID_PLAYING] or
+     * [AlertNotifications.ID_PLAYING_2]. An alert taking the place of one still sounding is posted under the other
+     * ([foreground]), so Android sees a new notification and decides on its full-screen screen again: until now it was
+     * an update of the same one, and on Android 16 an update never opens the screen (Fajr's Adhan replacing an alarm
+     * whose screen had been put away, the phone asleep, sounded with no screen and so no Volume-down Stop).
+     */
+    private var playingId = AlertNotifications.ID_PLAYING
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -155,10 +167,9 @@ class AdhanService : Service() {
                     // (0.35 bug hunt) Started with startForegroundService: in the foreground first (or Android closes the
                     // app), then stopped, unless something is sounding.
                     runCatching {
-                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it)) }
+                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it), id = playingId, buzz = currentBuzz) }
                             ?: AlertNotifications.placeholder(this)
-                        ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
-                            if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                        foreground(playingId, n)
                     }
                     if (current == null) shutdown()
                     return START_NOT_STICKY
@@ -169,18 +180,24 @@ class AdhanService : Service() {
                 // the Adhan has begun (both alarms arrive at once): it reached here second and replaced the Adhan a
                 // moment after it began. Here the order is known: the Adhan stays, the alarm comes as a notification.
                 current?.takeIf { it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
-                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan))
-                    ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
-                        if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz)
+                    foreground(playingId, n)
                     AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body, Instant.ofEpochMilli(req.atMs),
                         timeoutMs = if (req.nextPrayerAtMs > 0) AlertNotifications.prayerNoteStays(req.nextPrayerAtMs) else AlertNotifications.NOTE_STAYS_MS)
                     return START_NOT_STICKY
                 }
-                // (0.35 bug hunt: one taking another's place alerts again, so its screen and heads-up come.)
+                // (0.35 bug hunt: one taking another's place alerts again, so its screen and heads-up come. Alerts audit,
+                // 16 December 2026: posted anew under the other playing id, the service in the foreground with it before
+                // the old one is taken away, since Android 16 opens the screen only for a notification newly posted.)
+                val replacing = current != null
+                val newId = if (replacing) otherPlayingId(playingId) else playingId
+                // (Wear alerts audit, 16 December 2026) On the watch a prayer set to vibrate has its notification vibrate,
+                // the player's own vibration left out, so the watch vibrates once and the notice comes up as a heads-up.
+                val shakes = req.vibrate || AudioOutputs.silentDevice(this)
+                val buzz = shakes && req.alarmId == 0 && !req.loop && AlertNotifications.canBuzz(this)
                 val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req),
-                    alertAgain = current != null)
-                ServiceCompat.startForeground(this, AlertNotifications.ID_PLAYING, n,
-                    if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+                    alertAgain = replacing, id = newId, buzz = buzz)
+                foreground(newId, n)
                 current?.let { old ->
                     // (0.33 bug hunt) What the next alert cuts short is closed in the history as what was heard of it.
                     // Until 0.32 its entry stayed "started playing; Android closed Minhad before the end could be
@@ -196,6 +213,8 @@ class AdhanService : Service() {
                 // (An alarm's vibration repeats until stopped: it never runs on into what replaces it.)
                 stopVibration(this)
                 current = req
+                currentBuzz = buzz
+                currentTheater = AlertNotifications.theaterMode(this)
                 currentFallback = false
                 playing.value = Playing(req.title, req.body, req.atMs, req.alarmId, snooze(req),
                     // (0.33, for the ringing screen to read: nothing here changes what is played or when.)
@@ -206,7 +225,8 @@ class AdhanService : Service() {
                 // (An alarm vibrates until it is stopped, as an alarm clock does.)
                 // (0.33: and on a device with no speaker and no headphones, a watch say, whatever the setting: the sound
                 // cannot be heard there, and the prayer would pass without a sign.)
-                if (req.vibrate || AudioOutputs.silentDevice(this)) vibrate(this, repeat = req.loop)
+                // (Wear alerts audit) Also when Do Not Disturb or theater mode keeps Android from vibrating for it: once.
+                if (shakes && !(buzz && AlertNotifications.noticeVibrates(this))) vibrate(this, repeat = req.loop)
                 // Claim audio only once Android counts this service as running in the foreground (normally at once;
                 // at most a second): on Android 17 a request made a moment too early is refused as from the background.
                 // (ANR, 11 December 2026) Never inside onStartCommand: Android allows it 20 seconds, with onCreate,
@@ -323,8 +343,8 @@ class AdhanService : Service() {
         if (!usingFallback && fb != null && !result.stoppedByUser) {
             log(req) { it.copy(detail = "chosen sound: ${result.error}") }
             val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs),
-                listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req))
-            runCatching { androidx.core.app.NotificationManagerCompat.from(this).notify(AlertNotifications.ID_PLAYING, n) }
+                listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req), buzz = currentBuzz)
+            runCatching { androidx.core.app.NotificationManagerCompat.from(this).notify(playingId, n) }
             start(req, fb, usingFallback = true)
             return
         }
@@ -352,7 +372,9 @@ class AdhanService : Service() {
      * written whole, and this runs on the main thread, in onStartCommand too (an alert cut short, a Stop).
      */
     private fun log(req: PlayRequest, change: (AlertRecord) -> AlertRecord) {
-        if (req.logId != 0L) AlertLog.updateSoon(this, req.logId, change)
+        if (req.logId == 0L) return
+        val muted = req === current && currentTheater
+        AlertLog.updateSoon(this, req.logId) { mutedByTheater(change(it), muted) }
     }
 
     private fun done(req: PlayRequest, note: String?) {
@@ -391,7 +413,20 @@ class AdhanService : Service() {
         playing.value = null
         letSleep()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        runCatching { alertHost?.playingEnded(this) }
         stopSelf(lastStartId)
+    }
+
+    /**
+     * In the foreground with [n] under [id]. (Alerts audit, 16 December 2026) When [id] is not the one shown until now,
+     * Android takes the old one away itself as the service moves to the new; it is cancelled here too, after, so the
+     * service is never without its notification and no stale playing notification can stay.
+     */
+    private fun foreground(id: Int, n: android.app.Notification) {
+        ServiceCompat.startForeground(this, id, n, if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0)
+        val old = playingId
+        playingId = id
+        if (old != id) runCatching { getSystemService(android.app.NotificationManager::class.java)?.cancel(old) }
     }
 
     private fun holdAwake() {
@@ -411,6 +446,7 @@ class AdhanService : Service() {
         player.stop(notify = false)
         stopVibration(this)
         playing.value = null
+        runCatching { alertHost?.playingEnded(this) }
         if (live === this) live = null
         super.onDestroy()
     }
@@ -458,7 +494,7 @@ class AdhanService : Service() {
         }
 
 
-        private val PATTERN = longArrayOf(0, 500, 250, 500, 250, 900)
+        private val PATTERN = AlertNotifications.BUZZ_PATTERN
         /** An alarm's: repeated until it stops. */
         private val ALARM_PATTERN = longArrayOf(0, 700, 600)
 
@@ -469,6 +505,22 @@ class AdhanService : Service() {
             if (Build.VERSION.SDK_INT >= 33) v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
             else @Suppress("DEPRECATION") v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build())
         }
+
+        /** What the history says of an alert begun while the watch was in theater mode. */
+        internal const val THEATER_MUTED = "muted by theater mode"
+
+        /**
+         * (Wear alerts audit) An alert that "played" while the watch was in theater mode ([muted]) was not heard: Android
+         * muted it (the history said "played", alarm volume 0). It is recorded as quiet by the user's choice, with the
+         * reason. (A record already closed otherwise, a backup sound or a call, stays as it is.)
+         */
+        internal fun mutedByTheater(r: AlertRecord, muted: Boolean): AlertRecord =
+            if (!muted || (r.outcome != AlertOutcome.PLAYED && r.outcome != AlertOutcome.PLAYED_FALLBACK)) r
+            else r.copy(outcome = AlertOutcome.QUIET_BY_CHOICE,
+                detail = listOfNotNull(THEATER_MUTED, r.detail).joinToString("; "))
+
+        /** The playing id an alert taking another's place is posted under: the other of the two. */
+        internal fun otherPlayingId(id: Int) = if (id == AlertNotifications.ID_PLAYING) AlertNotifications.ID_PLAYING_2 else AlertNotifications.ID_PLAYING
 
         internal fun stopVibration(context: Context) { runCatching { vibrator(context)?.cancel() } }
 

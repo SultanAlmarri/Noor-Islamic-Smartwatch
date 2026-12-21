@@ -87,8 +87,18 @@ and `.../hero-congestus-cloud-vdb-<NN>`; the files are RAR archives on `cdn.cghe
 |---|---|---|
 | `lo_cb_far` | congestus 07, 24, 26, 11, 03, 18, 13, 04 stacked and grown together (the storm's towers: one cloud standing on another, their joins buried), congestus 02, 10, 14 (the flanking line), the twelve cumulus (round its foot and in the fair sky) | the anvil, the dark shelf of the base, the veil of rain (`cloudgen_cb.py`: volumes from random patterns with fixed seeds); where everything stands |
 | `lo_cb_line` | the eleven congestus, stacked (three storms and three lesser cells), the twelve cumulus | the mature storm's anvil, base and rain; the old storm's long thinning anvil and its last rain; the cap of smooth cloud over the young tower |
-| `lo_congestus` | the eleven congestus, stacked (five towers) and single (far ones), the twelve cumulus | the cap cloud over one tower; where everything stands |
+| `lo_congestus` | the eleven congestus, stacked (five towers) and single (far ones), the twelve cumulus | where everything stands (the cap cloud over one tower until 16 December 2026) |
 
 Reference photographs of real cumulonimbus (twelve, from Wikimedia Commons' categories "Cumulonimbus incus",
 "Cumulonimbus calvus" and "Cumulonimbus capillatus", fetched slowly through its API as thumbnails) were only looked
 at, on the machine that made the sets; none is used, copied or shipped.
+
+`lo_congestus` was baked again on the owner's PC on 16 December 2026 (the same clouds, fetched again from the same
+pages into `NoorTools\assets\cgheven`, outside the repository): no cap cloud, no small cumulus under the near towers'
+bases, and the towers and the cumulus round them scattering light forward more strongly. It was set against three
+photographs of Gulf afternoon cumulus on Wikimedia Commons, only looked at (thumbnails, on that machine; none is used,
+copied or shipped): "Clouds in the desert (2981191039).jpg" (near Riyadh, 23 October 2008, Peter Dowley, CC BY 2.0),
+"Clouds - Dammam (8609295437).jpg" and "Desert Dunes U.A.E.jpg".
+The same day, when it was packed again, one flat cumulus at the set's right edge (lying against the far tower's
+shoulder, with a ruler-flat base) was taken out of the pictures (`sky_cb.ERASE`, recorded in its `sky.json` as
+`erased`); nothing else in the bake changed.

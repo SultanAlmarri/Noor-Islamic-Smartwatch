@@ -282,10 +282,15 @@ object AlarmPlanner {
     val MISSED_LIMIT: Duration get() = AlertPlanner.LATE_LIMIT
 
     /**
-     * (0.37) How long before each ring of an alarm that is on its notice comes ("Alarm at 5:30 AM", with Skip today and
-     * Keep; the owner, 11 December 2026: "exactly 30 minutes before the alarm is scheduled to ring").
+     * (0.37) How long before each ring of an alarm that is on its notice comes by default ("Alarm at 5:30 AM", with Skip
+     * today and Keep; the owner, 11 December 2026: "exactly 30 minutes before the alarm is scheduled to ring"). Since 15
+     * December 2026 the user's choice, [AlertSettings.alarmNoticeMinutes] ([leadOf]), as Samsung's Clock has it.
      */
-    val HEADS_UP: Duration = Duration.ofMinutes(30)
+    val HEADS_UP: Duration = Duration.ofMinutes(AlertSettings.DEFAULT_ALARM_NOTICE.toLong())
+
+    /** (15 December 2026) The notice's lead time set in [alerts] (none: the default, [HEADS_UP]). */
+    fun leadOf(alerts: AlertSettings?): Duration =
+        alerts?.alarmNoticeMinutes?.takeIf { it in AlertSettings.ALARM_NOTICE_CHOICES }?.let { Duration.ofMinutes(it.toLong()) } ?: HEADS_UP
 
     /**
      * (0.37) Closer than this to its ring, an alarm's notice is not posted at all: the alarm itself is about to sound,
@@ -295,20 +300,20 @@ object AlarmPlanner {
 
     /** (0.37) What to do about the notice of the ring [ring], seen at [now]. */
     sealed interface HeadsUp {
-        /** Arm it for [at] ([HEADS_UP] before the ring). */
+        /** Arm it for [at] (the lead time before the ring). */
         data class At(val at: Instant) : HeadsUp
-        /** Post it now: the alarm was made, turned on or moved with less than [HEADS_UP] to go (or the clock moved on). */
+        /** Post it now: the alarm was made, turned on or moved with less than the lead time to go (or the clock moved on). */
         data object Now : HeadsUp
         /** None: the ring is [HEADS_UP_LAST] away or less, or already due. */
         data object None : HeadsUp
     }
 
-    fun headsUp(ring: PlannedAlarm, now: Instant): HeadsUp {
+    fun headsUp(ring: PlannedAlarm, now: Instant, lead: Duration = HEADS_UP): HeadsUp {
         val left = Duration.between(now, ring.at)
         return when {
             left <= HEADS_UP_LAST -> HeadsUp.None
-            left <= HEADS_UP -> HeadsUp.Now
-            else -> HeadsUp.At(ring.at.minus(HEADS_UP))
+            left <= lead -> HeadsUp.Now
+            else -> HeadsUp.At(ring.at.minus(lead))
         }
     }
 

@@ -1,0 +1,326 @@
+package com.noor.app.adhan
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.app.Presentation
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.media.ImageReader
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.SystemClock
+import android.util.Log
+import android.view.ViewGroup
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.noor.alerts.RingAhead
+import com.noor.app.NoorApplication
+import com.noor.app.data.ThemeMode
+import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.theme.NoorTheme
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import java.io.File
+
+/**
+ * (16 December 2026, the owner on the recordings: "at the very first of the Adhan the scenery is not even visible, it just
+ * appears out of thin air") The ringing screen's scene, drawn a few minutes before each ring ([LEAD_MS]) for the very
+ * moment it rings, out of sight, by the same code that draws it on the screen ([RingScenery], on a display of the phone's
+ * own size that only Minhad draws on), and kept as a picture in the app's files. When the screen opens, the picture is its
+ * first frame, at once: the whole scene of that moment, its clouds, land and light. The live scene takes over over it once
+ * its own first whole picture is drawn, in about a second: the same moment, the same weather, the same cloud sets, so
+ * that what changes is only how far the clouds have glided since.
+ *
+ * The scene stands where the screen's words and buttons put it (the land's edge, the Sun's arch under the prayer's name,
+ * clear of the Adhan's words). Those are measured on the screen itself, and kept, for each kind of ring, language and
+ * text size ([record]); the picture is drawn with them, and the screen then lays its live scene out the same way. Until a
+ * ring of a kind has been on the screen once, there is no picture for it: the screen then waits out of sight for its live
+ * scene to be whole, as before (AdhanAlertActivity.reveal).
+ */
+internal object RingPicture {
+    /** How long before a ring its picture is drawn. */
+    const val LEAD_MS = 3 * 60_000L
+    /** A picture serves a ring whose moment is this near its own. */
+    const val NEAR_MS = 4 * 60_000L
+    private const val TAG = "NoorRing"
+    private const val DIR = "ring_picture"
+    private const val ACTION = "com.noor.app.RING_PICTURE"
+    private const val REQUEST = 7390
+
+    /** Where the screen laid its scene out: its size (px), the land's edge and the words' foot (parts of the height), the Adhan's words' middle (px; 0: none), and right to left. */
+    data class Frame(val w: Int, val h: Int, val horizon: Float, val wordsFoot: Float, val wordsAt: Float, val rtl: Boolean) {
+        fun encode() = "$w,$h,$horizon,$wordsFoot,$wordsAt,$rtl"
+        companion object {
+            fun decode(s: String?): Frame? = runCatching {
+                val f = s!!.split(',')
+                Frame(f[0].toInt(), f[1].toInt(), f[2].toFloat(), f[3].toFloat(), f[4].toFloat(), f[5].toBooleanStrict())
+            }.getOrNull()
+        }
+    }
+
+    /** A picture: the moment it shows, the ring's kind key ([key]), the screen's layout, and what the scene was made from ([look]). */
+    data class Meta(val atMs: Long, val key: String, val frame: Frame, val look: String, val madeAtMs: Long)
+
+    class Shown(val bitmap: ImageBitmap, val meta: Meta)
+
+    /** The kind of ring a layout is kept for: an alarm, or a prayer's alert by its prayer. */
+    fun kind(prayer: com.noor.prayer.Prayer?, alarm: Boolean): String = if (alarm || prayer == null) "ALARM" else prayer.name
+
+    /** The key a layout is kept under: the kind of ring, the language and the text size. */
+    fun key(kind: String, context: Context): String {
+        val c = context.resources.configuration
+        val lang = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language ?: c.locales[0].language
+        return "$kind|$lang|${c.fontScale}"
+    }
+
+    /**
+     * What the scene is made from, as a line: the place, the scenery and its options, the graphics level it is drawn at
+     * ([level], resolved), the day's real weather where it is followed ([weather]: Observed's key), and (debug builds)
+     * another day's weather. A picture is used only where the screen's is the same.
+     */
+    fun look(place: RingPlace, level: String, weather: Int?): String =
+        listOf(place.point.latitude, place.point.longitude, place.zone.id, place.scenery.name, place.graphics.name, place.hijriAdjust, place.landSeed,
+            place.seasons, place.trueStars, level, weather ?: 0, RingDebug.seedOffset).joinToString("|")
+
+    /** Whether two [look]s are of the same scene; [weather] false: whatever the day's weather (not read yet). */
+    fun sameScene(a: String, b: String, weather: Boolean = true): Boolean {
+        val x = a.split('|'); val y = b.split('|')
+        return x.size == y.size && x.indices.all { (!weather && it == WEATHER_AT) || x[it] == y[it] }
+    }
+    private const val WEATHER_AT = 10
+
+    private fun frames(context: Context) = context.getSharedPreferences("ring_frames", Context.MODE_PRIVATE)
+
+    /** The screen's layout for [key], as it was last measured on the screen. */
+    fun record(context: Context, key: String, frame: Frame) {
+        runCatching { frames(context).edit().putString(key, frame.encode()).apply() }
+    }
+
+    /** The layout to draw a ring of [kind] with: its own, or (a prayer) another prayer's of the same language and text size. */
+    fun frameFor(context: Context, kind: String): Pair<String, Frame>? {
+        val k = key(kind, context)
+        val all = frames(context).all
+        Frame.decode(all[k] as? String)?.let { return k to it }
+        if (kind == "ALARM") return null
+        val tail = k.substringAfter('|')
+        return all.entries.firstOrNull { (key, _) -> key.substringAfter('|') == tail && key.substringBefore('|').let { it != "ALARM" && it != "SHURUQ" } }
+            ?.let { (key, v) -> Frame.decode(v as? String)?.let { key to it } }
+    }
+
+    private fun dir(context: Context) = File(context.filesDir, DIR).apply { mkdirs() }
+
+    /** The picture kept for the moment nearest [momentMs] (within [NEAR_MS]), read; null: none. */
+    fun near(context: Context, momentMs: Long, w: Int, h: Int): Shown? {
+        val metas = runCatching { metas(context) }.getOrDefault(emptyList())
+        val now = System.currentTimeMillis()
+        val m = metas.filter { fresh(it.madeAtMs, now) && kotlin.math.abs(it.atMs - momentMs) <= NEAR_MS && it.frame.w == w && it.frame.h == h }
+            .minWithOrNull(compareBy<Meta> { kotlin.math.abs(it.atMs - momentMs) }.thenByDescending { it.madeAtMs }) ?: return null
+        val bmp = BitmapFactory.decodeFile(File(dir(context), "${m.atMs}.jpg").path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return null
+        return Shown(bmp.asImageBitmap(), m)
+    }
+
+    /**
+     * Whether a picture made at [madeAtMs] can still be the scene now: made in the last half hour. One "made" after now
+     * was made while the clock stood later (set back since, by hand or by the network): it says nothing of now, and it
+     * would never grow old (on the emulator such pictures were kept over every new one and one was shown for a ring).
+     */
+    internal fun fresh(madeAtMs: Long, nowMs: Long) = madeAtMs in (nowMs - 30 * 60_000L)..(nowMs + 60_000L)
+
+    private fun metas(context: Context): List<Meta> = dir(context).listFiles { f -> f.name.endsWith(".json") }.orEmpty().mapNotNull { f ->
+        runCatching {
+            val o = JSONObject(f.readText())
+            Meta(o.getLong("at"), o.getString("key"), Frame.decode(o.getString("frame"))!!, o.getString("look"), o.getLong("made"))
+        }.getOrNull()
+    }
+
+    private fun keep(context: Context, meta: Meta, bmp: Bitmap) {
+        val d = dir(context)
+        val tmp = File(d, "${meta.atMs}.jpg.tmp")
+        tmp.outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 95, it) }
+        tmp.renameTo(File(d, "${meta.atMs}.jpg"))
+        File(d, "${meta.atMs}.json").writeText(JSONObject().put("at", meta.atMs).put("key", meta.key).put("frame", meta.frame.encode())
+            .put("look", meta.look).put("made", meta.madeAtMs).toString())
+        // (Those of rings gone by are let go, by when they were made (a ring is at most [LEAD_MS] and a little after its
+        // picture), and any not [fresh]; at most a few are kept.)
+        val now = System.currentTimeMillis()
+        val (kept, stale) = metas(context).partition { fresh(it.madeAtMs, now) }
+        (stale + kept.sortedByDescending { it.madeAtMs }.drop(6)).forEach { m ->
+            File(d, "${m.atMs}.jpg").delete(); File(d, "${m.atMs}.json").delete()
+        }
+    }
+
+    // ---- When: a few minutes before each ring ----
+
+    private fun ahead(context: Context) = context.getSharedPreferences("ring_ahead", Context.MODE_PRIVATE)
+
+    private fun stored(context: Context): List<Pair<Long, String>> = ahead(context).all.mapNotNull { (k, v) -> k.toLongOrNull()?.let { it to (v as? String ?: "ALARM") } }
+
+    /** The rings armed ([AlertHost.onRingsArmed]): kept, and the next one's picture asked for [LEAD_MS] before it. */
+    fun planAhead(context: Context, rings: List<RingAhead>, more: Boolean) {
+        val now = System.currentTimeMillis()
+        val all = (if (more) stored(context) else emptyList()) + rings.map { it.atMs to kind(it.prayer, it.alarm) }
+        val keep = all.filter { it.first > now - 60_000L }.sortedBy { it.first }.distinctBy { it.first }.take(24)
+        ahead(context).edit().clear().apply { keep.forEach { (at, k) -> putString(at.toString(), k) } }.apply()
+        armNext(context, keep)
+    }
+
+    private fun armNext(context: Context, rings: List<Pair<Long, String>> = stored(context), notBefore: Long = 0L) {
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
+        val pi = PendingIntent.getBroadcast(context, REQUEST, Intent(context, RingPictureReceiver::class.java).setAction(ACTION),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val now = System.currentTimeMillis()
+        val next = rings.filter { it.first > now + 20_000L }.minByOrNull { it.first }
+        if (next == null) { am.cancel(pi); return }
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        // (Without exact alarms, Android may deliver it some minutes late: asked for earlier.)
+        val at = maxOf(now + 5_000L, notBefore, next.first - if (exact) LEAD_MS else 2 * LEAD_MS)
+        runCatching { if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) }
+            .onFailure { runCatching { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi) } }
+    }
+
+    /** The next ring's picture, if it is due within the lead; then the one after is asked for. */
+    suspend fun renderNext(app: NoorApplication): String {
+        val now = System.currentTimeMillis()
+        // (Never while a ring is on the screen: the two would draw at once. Again in a minute.)
+        if (com.noor.alerts.AdhanService.nowPlaying.value != null) { armNext(app, stored(app), notBefore = now + 60_000L); return "a ring is on the screen: again in a minute" }
+        val next = stored(app).filter { it.first > now + 3_000L && it.first <= now + 2 * LEAD_MS + 60_000L }.minByOrNull { it.first }
+        val r = if (next == null) "none due" else render(app, next.first, next.second)
+        armNext(app)
+        return r
+    }
+
+    /**
+     * The scene of a ring of [kind] at [atMs], drawn now and kept. Returns what was done, for the log. Runs on the main
+     * thread (the scene is composed there, as on the screen); the drawing itself is the GPU's and the renderer's own thread's.
+     */
+    suspend fun render(app: NoorApplication, atMs: Long, kind: String): String = withContext(Dispatchers.Main) {
+        if (!androidx.core.os.UserManagerCompat.isUserUnlocked(app)) return@withContext "locked"
+        val s = app.container.settings.settings.first()
+        val prefs = RingPrefs.of(s)
+        val place = prefs.scene ?: return@withContext "no place"
+        if (s.realWeather) withTimeoutOrNull(3_000L) { runCatching { ringWeather(app, place) } }
+        val ctx = inLockedLanguage(app)
+        val (key, frame) = frameFor(ctx, kind) ?: return@withContext "no layout for $kind yet (one ring of it on the screen first)"
+        val began = SystemClock.uptimeMillis()
+        val bmp = withTimeoutOrNull(40_000L) { draw(ctx, place, atMs, frame) } ?: return@withContext "not drawn in time"
+        val level = com.noor.app.sky.SkyLevels.resolve(app, place.graphics).name
+        val meta = Meta(atMs, key, frame, look(place, level, com.noor.app.sky.Observed.today.value?.key), System.currentTimeMillis())
+        withContext(Dispatchers.IO) { keep(app, meta, bmp) }
+        "drawn for ${java.time.Instant.ofEpochMilli(atMs)} ($key, $level) in ${SystemClock.uptimeMillis() - began} ms"
+    }
+
+    /** The scene on a display of the screen's size that only Minhad draws on, read back once it is whole. */
+    private suspend fun draw(context: Context, place: RingPlace, atMs: Long, frame: Frame): Bitmap? {
+        val dm = context.getSystemService(DisplayManager::class.java) ?: return null
+        val reader = ImageReader.newInstance(frame.w, frame.h, PixelFormat.RGBA_8888, 3)
+        val thread = HandlerThread("NoorRingPicture").apply { start() }
+        val lock = Any()
+        var latest: android.media.Image? = null
+        reader.setOnImageAvailableListener({ r -> runCatching { r.acquireLatestImage() }.getOrNull()?.let { img -> synchronized(lock) { latest?.close(); latest = img } } }, Handler(thread.looper))
+        val vd = dm.createVirtualDisplay("NoorRingPicture", frame.w, frame.h, context.resources.displayMetrics.densityDpi, reader.surface, 0)
+        val owner = Owner()
+        var shown: Presentation? = null
+        try {
+            val done = CompletableDeferred<Unit>()
+            val pres = Presentation(context, vd.display, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen)
+            shown = pres
+            val view = ComposeView(pres.context).apply {
+                setViewTreeLifecycleOwner(owner); setViewTreeSavedStateRegistryOwner(owner); setViewTreeViewModelStoreOwner(owner)
+                setContent {
+                    val words = androidx.compose.runtime.remember { mutableFloatStateOf(frame.wordsAt) }
+                    NoorTheme(ThemeMode.DARK) {
+                        CompositionLocalProvider(LocalLayoutDirection provides (if (frame.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr),
+                            LocalAmbientMotion provides com.noor.app.ui.components.systemAllowsAmbientMotion(), LocalRingWords provides words) {
+                            Box(Modifier.fillMaxSize().background(RingInk.Night)) {
+                                RingScenery(place, frame.horizon, wordsFoot = frame.wordsFoot, onShown = { done.complete(Unit) }, hidden = { true }, atMs = atMs, fixed = frame)
+                            }
+                        }
+                    }
+                }
+            }
+            pres.setContentView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            pres.window?.decorView?.let { it.setViewTreeLifecycleOwner(owner); it.setViewTreeSavedStateRegistryOwner(owner); it.setViewTreeViewModelStoreOwner(owner) }
+            pres.show()
+            done.await()
+            // (A few more frames, so that what is read back is the frame with the whole scene in it.)
+            delay(300); view.invalidate(); delay(200)
+            val img = synchronized(lock) { latest.also { latest = null } } ?: return null
+            return img.use { im ->
+                val plane = im.planes[0]
+                val stride = plane.rowStride / plane.pixelStride
+                val full = Bitmap.createBitmap(stride, frame.h, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(plane.buffer) }
+                if (stride == frame.w) full else Bitmap.createBitmap(full, 0, 0, frame.w, frame.h).also { full.recycle() }
+            }
+        } finally {
+            runCatching { shown?.dismiss() }
+            owner.destroy()
+            vd.release()
+            synchronized(lock) { latest?.close(); latest = null }
+            reader.close()
+            thread.quitSafely()
+        }
+    }
+
+    /** What a composition out of any activity needs: a lifecycle (resumed while it draws), saved state and view models. */
+    private class Owner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+        private val registry = LifecycleRegistry(this)
+        private val saved = SavedStateRegistryController.create(this)
+        override val lifecycle: Lifecycle get() = registry
+        override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+        override val viewModelStore = ViewModelStore()
+        init { saved.performRestore(null); registry.currentState = Lifecycle.State.RESUMED }
+        fun destroy() { registry.currentState = Lifecycle.State.DESTROYED; viewModelStore.clear() }
+    }
+
+    /** The receiver's work, on its own scope: at most a minute (an alarm's broadcast may take that long). */
+    fun onAlarm(app: NoorApplication, done: () -> Unit) {
+        CoroutineScope(Dispatchers.Main).launch {
+            try {
+                val r = withTimeoutOrNull(50_000L) { runCatching { renderNext(app) }.getOrElse { "failed: $it" } } ?: "timed out"
+                Log.i(TAG, "Ring picture: $r")
+            } finally { done() }
+        }
+    }
+}
+
+/** (16 December 2026) A few minutes before a ring: its scene's picture ([RingPicture]). */
+class RingPictureReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext as? NoorApplication ?: return
+        val pending = goAsync()
+        RingPicture.onAlarm(app) { pending.finish() }
+    }
+}

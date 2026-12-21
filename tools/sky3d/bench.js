@@ -94,6 +94,7 @@ const P = {
   sunPart: 1, halo: 0, shade: 0, overcast: 0,                                                                   // the low clouds stand apart round the Sun; a halo
   focal: 1.15, eye: 60.0, horizon: 911 / 2340, arcTop: 596 / 2340, ground: 1110 / 2340, textBottom: 554 / 2340, panelTop: 1126 / 2340,
   panelTint: 0.5, light: 0, cloudScale: 1.0, sceneScale: 1.0, steps: 1.0, text: 1, panel: 1,
+  words: 0, wordsHalf: 0,                        // (16 Dec 2026) words written lower on the sky (the ringing screen's Adhan): their middle and half height (of H); 0 none
 };
 // The sceneries: where the camera stands in each (m above the datum), its lens, and the water's character.
 const BIOMES = [
@@ -222,8 +223,8 @@ function updateUniforms() {
     uSky: [P.aurora, 0, P.flash, P.rainbow], uFlash: [Math.sin(P.flashAz * DEG) * Math.cos(P.flashEl * DEG), Math.sin(P.flashEl * DEG), Math.cos(P.flashAz * DEG) * Math.cos(P.flashEl * DEG), P.flash], uLand: [P.biome, P.season, P.snow, P.wet], uAir: [P.mist, P.rain, P.windForce, P.dust], uFog: [P.fog, P.windForce, 0, 0], uBolt: [P.boltAz, P.boltTop, P.bolt, P.boltSeed],
     uTouch: [0, 0, 1e3, 0], uBiome: P.biome,
     uSunPart: [P.sunPart, P.halo, P.shade, P.overcast], uBirds: [P.birds, P.birdsHeight, P.seed, 1], uMeteor: [P.meteor, 0.62, 0.10, 0.9],
-    uText: [P.text ? P.textBottom * H : 0, 0, 0, 0],
-    uPanel: [P.panel ? P.panelTop * H : H * 2, 30 * 2.625, P.panelTint, P.light],
+    uText: [P.text ? P.textBottom * H : 0, P.words * H, P.wordsHalf * H, 0],
+    uPanel: [P.panel ? P.panelTop * H : H * 2, 30 * 2.625, P.panelTint, (P.light ? 1 : -1) * (P.panelShown ?? 1)],
     uPanelTint: P.light ? [0.965, 0.955, 0.935] : [0.027, 0.039, 0.078], uFade: 1,
   }, celestial());
   const key = [el.toFixed(3), sx.toFixed(1), sy.toFixed(1), P.haze, P.hijriDay, P.rtl, P.focal, hz()].join();

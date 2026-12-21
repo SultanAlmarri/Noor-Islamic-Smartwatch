@@ -16,7 +16,9 @@ internal fun ringSkyAt(t: Instant, point: GeoPoint, zone: ZoneId): RingSky {
     val evening = SunPath.elevation(t.plusSeconds(600), point) < e
     val afternoon = if (evening) afternoonAt(t, point, zone) else -1f
     val moon = runCatching { RingMoon.of(Moon.at(t, point), point.latitude) }.getOrNull()
-    return RingSky.of(e, evening, afternoon, moon)
+    // (16 December 2026) And the scene's own sky of the moment, for under the scene (RingBase).
+    val base = runCatching { RingBase.of(e) }.getOrNull()
+    return RingSky.of(e, evening, afternoon, moon).copy(base = base)
 }
 
 /**

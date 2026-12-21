@@ -826,11 +826,19 @@ internal class RealSkyFrame(
     val year: Float = 0.5f,
     /** Testing only (Tester): the fog to show whatever the morning; null: the director's. */
     val fogShown: Float? = null,
+    /** (16 December 2026) The middle of words written lower on the sky (px; SceneLayout.words); 0: none (final.frag's wordsShade). */
+    val words: Float = 0f,
     /** (0.18) For each level, the sets next on their way, not yet in the view: their pictures are read ahead. */
     val soon: List<List<CloudLeg>> = listOf(emptyList(), emptyList(), emptyList()),
 ) {
     /** (10 December 2026) How far the whole scene is out of focus, 0..1: the weather's cards scrolled over it (Samsung's). */
     var sceneBlur: Float = 0f
+    /**
+     * (16 December 2026) How much of the page's glass is there, 0..1: it goes with the day's times as the weather opens
+     * (WxMotion.prayersGone), and comes back with them. It slid down the whole screen over the whole opening, so the
+     * light page stood behind the weather's cards, a pale band, for most of the way (the owner's "beige band").
+     */
+    var panelShown: Float = 1f
     val haze: Float get() = state.haze
 
     fun lightKey(): String = "${(sunEl * 40).toInt()} ${(sunDir[0] * 2000).toInt()} ${(sunDir[1] * 2000).toInt()} ${(moon[0] * 500).toInt()} ${(moon[1] * 500).toInt()} " +
@@ -926,8 +934,8 @@ internal class RealSkyFrame(
             (mInto / 0.85f).coerceIn(0.001f, 1f), 0.15f + 0.7f * CloudField.hash(seed.toInt(), mk, 62), 0.05f + 0.35f * CloudField.hash(seed.toInt(), mk, 63),
             -1.1f + 2.2f * CloudField.hash(seed.toInt(), mk, 64),
         ) else floatArrayOf(0f, 0f, 0f, 0f)
-        u["uText"] = floatArrayOf(textBottom, 0f, 0f, 0f)
-        u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, if (lightGlass) 1f else 0f)
+        u["uText"] = floatArrayOf(textBottom, words, if (words > 0f) 0.04f * h else 0f, 0f)
+        u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, (if (lightGlass) 1f else -1f) * panelShown.coerceIn(0f, 1f))
         u["uPanelTint"] = tint
         u["uFade"] = floatArrayOf(fade)
         u["uSceneBlur"] = floatArrayOf(sceneBlur)
@@ -1035,6 +1043,7 @@ internal class RealSkyFrame(
             scene: SkyScene, view: SkyView, look: SkyLook, biome: Biome, weather: Weather, year: Float, display: Double, shownAt: Instant,
             w: Float, h: Float, textBottom: Float, panelTop: Float, panelRadius: Float, lightGlass: Boolean, tint: FloatArray,
             fade: Float, busy: Boolean, still: Boolean, lapse: Float, trueStars: Boolean = false, fogShown: Float? = null,
+            words: Float = 0f,
         ): RealSkyFrame {
             val focalPx = biome.focal * w
             val horizon = view.horizonY
@@ -1102,6 +1111,7 @@ internal class RealSkyFrame(
                 hour = (display * 24).toFloat(), seed = (weather.seedX + weather.seedY * 0.37f),
                 textBottom = textBottom, panelTop = panelTop, panelRadius = panelRadius, lightGlass = lightGlass, tint = tint,
                 fade = fade, busy = busy, still = still, lapse = lapse, shownAtMs = shownAt.toEpochMilli(), nowMs = scene.now.toEpochMilli(), year = year, fogShown = fogShown,
+                words = words,
                 soon = List(3) { level -> SkyDirector.ahead(weather, level, (display * 24).toFloat(), biome, year, rise, set) },
             )
         }

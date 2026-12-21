@@ -61,7 +61,11 @@ class MainActivityNavTest {
             rule.onAllNodes(androidx.compose.ui.test.hasContentDescription("Today 3", substring = true), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
         }
         waitFor("3")
-        // The count was stored on the way.
+        // The count was stored on the way. (16 December 2026: the screen and the tile show the count at once; each
+        // count is then written to DataStore on its own thread, in order. Under a heavy load the test read the store
+        // while the third write was still on its way and saw 2: it now waits for the writes, up to 15 s, and the stored
+        // count must still be exactly 3.)
+        runCatching { rule.waitUntil(15_000) { runBlocking { app.tasbih.current().count } >= 3 } }
         runBlocking { assertEquals(3, app.tasbih.current().count) }
 
     }

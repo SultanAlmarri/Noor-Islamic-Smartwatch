@@ -609,6 +609,12 @@
     </plurals>
     <string name="alarm_snoozed">Snoozed</string>
     <string name="alarm_snooze_dismiss">Dismiss</string>
+    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <string name="alarms_more">More options</string>
+    <string name="alarms_settings">Settings</string>
+    <string name="alarm_notice_title">Upcoming alarm notification</string>
+    <string name="alarm_notice_footer">A notice comes this long before each of your alarms rings, with Dismiss to skip that ring. To turn these notices off, turn off “Upcoming alarms” in Minhad’s notification settings.</string>
+    <string name="alarm_notice_channel">Notification settings</string>
     <string name="alarm_save">Save</string>
     <string name="alarm_delete">Delete alarm</string>
     <string name="alarm_try_sent">The alarm rings in %1$s seconds.</string>

@@ -24,6 +24,8 @@
     <string name="noor_alert_sub_fajr">El Adhan de Fajr solo se usa en Fajr, así que sonó el Adhan habitual.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Se muestra mientras suena el Adhan o un sonido de aviso, con un botón Detener.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Adhan · Vibrar</string>
     <!-- long -->
     <string name="noor_channel_notify">Notificaciones de horarios de oración</string>
     <string name="noor_channel_notify_desc">Oraciones configuradas en «Notificación». Usa tu sonido de notificación y respeta No molestar.</string>
@@ -74,7 +76,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Próximas alarmas</string>
-    <string name="noor_channel_upcoming_desc">Un aviso discreto media hora antes de que suene cada una de tus alarmas, con la opción de descartarla.</string>
+    <string name="noor_channel_upcoming_desc">Un aviso discreto antes de que suene cada una de tus alarmas (media hora antes, salvo que lo cambies en los ajustes de la pestaña Alarmas), con la opción de descartarla.</string>
     <string name="noor_upcoming_alarm">Próxima alarma</string>
     <string name="noor_upcoming_skipped_title">Omitida</string>
     <string name="noor_upcoming_skipped">Tu alarma de las %1$s no sonará hoy</string>

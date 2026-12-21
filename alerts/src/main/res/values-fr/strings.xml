@@ -22,6 +22,8 @@
     <string name="noor_alert_sub_fajr">L’Adhan de Fajr ne sert que pour Fajr&#160;: l’Adhan habituel a été joué.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Affichée pendant l’Adhan ou un son d’alerte, avec un bouton Arrêter.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Adhan · Vibrer</string>
     <string name="noor_channel_notify">Notifications des heures de prière</string>
     <string name="noor_channel_notify_desc">Prières réglées sur «&#160;Notification&#160;». Utilise votre son de notification et respecte Ne pas déranger.</string>
     <string name="noor_channel_silent">Notifications de prière silencieuses</string>
@@ -70,7 +72,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Alarmes à venir</string>
-    <string name="noor_channel_upcoming_desc">Un avis discret une demi-heure avant que chacune de vos alarmes sonne, avec la possibilité de l’ignorer.</string>
+    <string name="noor_channel_upcoming_desc">Un avis discret avant que chacune de vos alarmes sonne (une demi-heure avant, sauf changement dans les paramètres de l’onglet Alarmes), avec la possibilité de l’ignorer.</string>
     <string name="noor_upcoming_alarm">Alarme à venir</string>
     <string name="noor_upcoming_skipped_title">Passée</string>
     <string name="noor_upcoming_skipped">Votre alarme de %1$s ne sonnera pas aujourd’hui</string>

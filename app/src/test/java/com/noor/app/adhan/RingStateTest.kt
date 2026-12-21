@@ -251,10 +251,12 @@ class RingStateTest {
         assertEquals(listOf("Dubai"), ui.facts)
         assertEquals("Makkah", ui.sound)
         assertNull(ui.snoozeLabel)
-        // Once the clock has moved on from the prayer's time, that time is said too, (0.35 review) with whose it is: never
-        // two unlabelled times one over the other.
-        assertEquals(listOf("Fajr 5:12 AM", "Dubai"), ringUi(fajr, false, dubai, sky, parted = true).facts)
-        assertEquals(listOf("الفجر 5:12 ص", "دبي"), ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky, parted = true).facts)
+        // (0.38, the owner) The line under the name is the prayer's own time and the place: the screen's time is the
+        // prayer's (ringTimeMs), never the phone's clock, however long after the prayer it rings; nothing else says a time.
+        assertEquals(listOf("دبي"), ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky).facts)
+        val later = fajr.atMs + 7 * 60_000L
+        assertEquals("a prayer's screen gives the prayer's time", fajr.atMs, ringTimeMs(fajr, later))
+        assertEquals("an alarm's gives the time now", later, ringTimeMs(fajr.copy(alarmId = 3), later))
         // Arabic, and Friday's Dhuhr.
         assertEquals("الفجر", ringUi(fajr.copy(title = "حان وقت صلاة الفجر", body = "5:12 ص · دبي"), true, dubai, sky).title)
         val friday = Playing("Time for Jumu’ah", "12:05 PM · Dubai", at(2026, 11, 6, 12, 5), prayer = Prayer.DHUHR)

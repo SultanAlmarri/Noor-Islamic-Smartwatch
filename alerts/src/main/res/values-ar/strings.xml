@@ -19,6 +19,8 @@
     <string name="noor_alert_sub_fajr">أذان الفجر خاص بصلاة الفجر، فشُغّل الأذان المعتاد.</string>
     <string name="noor_channel_adhan">الأذان</string>
     <string name="noor_channel_adhan_desc">يظهر أثناء تشغيل الأذان أو صوت التنبيه، مع زر إيقاف.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">الأذان · اهتزاز</string>
     <string name="noor_channel_notify">إشعارات أوقات الصلاة</string>
     <string name="noor_channel_notify_desc">الصلوات المضبوطة على «إشعار». يستخدم صوت الإشعارات ويتبع وضع «عدم الإزعاج».</string>
     <string name="noor_channel_silent">إشعارات الصلاة الصامتة</string>
@@ -77,7 +79,7 @@
     <string name="noor_alarm_hm">%1$s و%2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">المنبهات القادمة</string>
-    <string name="noor_channel_upcoming_desc">إشعار هادئ قبل رنين كل منبه بنصف ساعة، مع خيار إلغائه.</string>
+    <string name="noor_channel_upcoming_desc">إشعار هادئ قبل رنين كل منبه (قبله بنصف ساعة ما لم تغيّر ذلك في إعدادات المنبهات)، مع خيار إلغائه.</string>
     <string name="noor_upcoming_alarm">منبه قادم</string>
     <string name="noor_upcoming_skipped_title">تم التخطّي</string>
     <string name="noor_upcoming_skipped">لن يرنّ منبه الساعة %1$s اليوم</string>

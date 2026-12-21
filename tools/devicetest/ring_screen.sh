@@ -9,7 +9,8 @@
 #      report no sound on the alarm stream from Minhad's process soon after, and the screen must be gone.
 #   2. (0.35) Stopped by a volume key (Volume down): the same, and the alarm stream's volume must not have changed.
 #   3. Left to play to its end (limited to 20 s). The screen must stay, with Done (ring_ended.png, photographed a few
-#      seconds after the sound has ended); Done must close it.
+#      seconds after the sound has ended); Done must close it. (0.37) The du'a after the Adhan is there then, and no
+#      "Adhan finished" line (the owner, on the approved preview: the du'a and Done are all there is).
 # Exit code: the number of checks that failed.
 #
 # The phone's animations are switched off for this (as GitHub's emulator jobs do): the screen's picture is alive while
@@ -69,6 +70,10 @@ for n, b in nodes:
         print(*best); break
 PY
 }
+# (16 December 2026) The phone's density (dpi): an override if one is set, or else the screen's own. Sizes are judged in
+# dp, as the app sets them: GitHub's emulators are 320 x 640 at 160 dpi (1 dp = 1 px), where 0.36's and 0.37's 76 dp Stop
+# is 76 px, and the first threshold, 150 px, written for a phone of about 420 dpi (76 dp = 200 px there), failed it.
+density() { adb shell wm density | tr -d '\r' | awk -F': *' '/Override/ { o = $2 } /Physical/ { p = $2 } END { print (o != "" ? o : p) }'; }
 alarm_players() { adb shell dumpsys audio | grep -E "u/pid:$APP_UID/" | grep "state:started" | grep -c "USAGE_ALARM"; }
 # (0.33: "on screen" means the activity is resumed or its window has the focus. A finished screen's task stays in the
 # recent tasks that `dumpsys activity activities` lists, so a plain grep there saw a closed screen as still open: the
@@ -110,7 +115,9 @@ if ring 12 120; then
   grep -q 'text="Hide and keep playing"' "$OUT/ui.xml" && pass "the Adhan's screen offers Hide and keep playing" || fail "Hide and keep playing is not on the screen"
   read -r X1 Y1 X2 Y2 <<<"$(bounds Stop)"
   if [ -n "${X1:-}" ]; then
-    [ $((Y2 - Y1)) -ge 150 ] && pass "Stop is large ($((Y2 - Y1)) px high)" || fail "Stop is only $((Y2 - Y1)) px high"
+    DPI=$(density); DPI=${DPI:-160}; DP=$(((Y2 - Y1) * 160 / DPI))
+    # (56 dp: what 150 px was at 420 dpi; the smallest Stop the app draws is 64 dp, lying down, and a touch target 48 dp.)
+    [ "$DP" -ge 56 ] && pass "Stop is large ($DP dp, $((Y2 - Y1)) px at $DPI dpi)" || fail "Stop is only $DP dp high ($((Y2 - Y1)) px at $DPI dpi)"
     adb shell input tap $(((X1 + X2) / 2)) $(((Y1 + Y2) / 2))
     for _ in $(seq 1 8); do [ "$(alarm_players)" = 0 ] && break; sleep 1; done
     [ "$(alarm_players)" = 0 ] && pass "a tap on Stop stopped the sound" || fail "the sound still plays after a tap on Stop"
@@ -149,8 +156,10 @@ if ring 12 20; then
   on_screen && pass "the screen stays when the Adhan has played to its end" || fail "the screen went at the Adhan's end"
   shot ring_ended
   dump; cp "$OUT/ui.xml" "$OUT/ui_ended.xml" 2>/dev/null
-  # (0.33 review: the ended screen says so, "Adhan finished · <voice>", or "Sound finished" for a sound not known as an Adhan.)
-  grep -q -E 'text="(Adhan|Sound) finished' "$OUT/ui.xml" && pass "the ended screen says the sound has finished" || fail "nothing says the sound has finished (see ui_ended.xml)"
+  # (0.37, the approved preview: when an Adhan has played to its end, the du'a after the Adhan and Done are all there
+  # is; the owner did not want "Adhan finished". 0.33 to 0.36 said "Adhan finished · <voice>" here.)
+  grep -q -i -E 'text="DU[^ "]{1,3}A AFTER THE ADHAN"' "$OUT/ui.xml" && pass "the ended screen shows the du'a after the Adhan" || fail "the du'a after the Adhan is not on the ended screen (see ui_ended.xml)"
+  grep -q -E 'text="(Adhan|Sound) finished' "$OUT/ui.xml" && fail "the ended screen still says the sound has finished" || pass "no \"finished\" line on the ended screen"
   read -r X1 Y1 X2 Y2 <<<"$(bounds Done)"
   if [ -n "${X1:-}" ]; then
     grep -q -E '(text|content-desc)="Stop"' "$OUT/ui.xml" && fail "Stop is still offered after the end" || pass "after the end only Done is offered"

@@ -23,6 +23,8 @@
     <string name="noor_alert_sub_fajr">Der Fajr-Adhan wird nur zu Fajr verwendet, daher lief der normale Adhan.</string>
     <string name="noor_channel_adhan">Adhan</string>
     <string name="noor_channel_adhan_desc">Wird angezeigt, während der Adhan oder ein Hinweiston läuft, mit einer Stopp-Schaltfläche.</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">Adhan · Vibrieren</string>
     <string name="noor_channel_notify">Benachrichtigungen zu Gebetszeiten</string>
     <string name="noor_channel_notify_desc">Gebete, die auf „Benachrichtigung“ stehen. Verwendet Ihren Benachrichtigungston und beachtet „Nicht stören“.</string>
     <string name="noor_channel_silent">Lautlose Gebetsbenachrichtigungen</string>
@@ -66,7 +68,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">Anstehende Wecker</string>
-    <string name="noor_channel_upcoming_desc">Ein leiser Hinweis eine halbe Stunde, bevor jeder Ihrer Wecker klingelt, mit „Beenden“.</string>
+    <string name="noor_channel_upcoming_desc">Ein leiser Hinweis, bevor jeder Ihrer Wecker klingelt (eine halbe Stunde vorher, sofern in den Einstellungen des Tabs „Wecker“ nicht geändert), mit „Beenden“.</string>
     <string name="noor_upcoming_alarm">Anstehender Wecker</string>
     <string name="noor_upcoming_skipped_title">Übersprungen</string>
     <string name="noor_upcoming_skipped">Ihr Wecker um %1$s klingelt heute nicht</string>

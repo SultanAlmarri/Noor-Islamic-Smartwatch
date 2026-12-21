@@ -22,8 +22,16 @@ class AdhanWordsTest {
     fun everyMeaningIsPublished() {
         for ((lang, byUnit) in AdhanWords.meanings) {
             val published = PublishedHadith.muslim385[lang]?.text
+            val explained = AdhanWords.explained[lang].orEmpty()
             for ((unit, meaning) in byUnit) {
                 if (lang == "en" && unit in AdhanWords.ownSources) continue
+                // (15 December 2026) From HadeethEnc's explanation of the same hadith: its own words, exactly.
+                if (unit in explained) {
+                    val e = PublishedExplanation.muslim385[lang]
+                    assertNotNull("$lang has HadeethEnc's explanation of Muslim 385 for its meaning of $unit", e)
+                    assertTrue("$lang $unit (\"$meaning\") is HadeethEnc's explanation's own words, letter for letter", e!!.text.contains(meaning))
+                    continue
+                }
                 assertNotNull("$lang has a published Muslim 385 for its meanings", published)
                 assertTrue("$lang $unit (\"$meaning\") is a part of the published translation", bare(published!!).contains(bare(meaning)))
             }
@@ -32,8 +40,22 @@ class AdhanWordsTest {
         assertEquals(setOf("HAWL", "F"), AdhanWords.ownSources.keys)
         assertEquals("There is no might nor power except with Allah", AdhanWords.meanings.getValue("en").getValue("HAWL"))
         assertEquals("Prayer is better than sleep", AdhanWords.meanings.getValue("en").getValue("F"))
-        // Languages without a published translation of the phrases show none (Arabic and its Latin spelling only).
-        for (lang in listOf("bn", "es", "fr", "in", "ms", "tr", "ur")) assertNull(lang, AdhanWords.meanings[lang])
+        // Which phrases have a published meaning in each language, and no more: the others show the Arabic and its Latin
+        // spelling only (15 December 2026: docs/DUA_TIMES.md section 8). French and Malay: no Muslim 385 on HadeethEnc.
+        val all = setOf("T", "S1", "S2", "H1", "H2", "L", "HAWL", "F")
+        assertEquals(mapOf(
+            "en" to all, "de" to all - "F", "ru" to all - "S1" - "F",
+            "in" to setOf("T", "S1", "S2", "H1", "H2"), "tr" to setOf("T", "H1", "H2", "HAWL"),
+            "es" to setOf("H1", "H2"), "bn" to setOf("H1", "H2"), "ur" to setOf("H1", "H2"),
+        ), AdhanWords.meanings.mapValues { it.value.keys })
+        for (lang in listOf("fr", "ms")) assertNull(lang, AdhanWords.meanings[lang])
+        // Every meaning said to be from the explanation is one; the explanations are of Muslim 385 alone.
+        for ((lang, units) in AdhanWords.explained) assertTrue(lang, AdhanWords.meanings[lang].orEmpty().keys.containsAll(units))
+        for (p in PublishedExplanation.muslim385.values)
+            assertEquals(p.lang, "https://hadeethenc.com/${if (p.lang == "in") "id" else p.lang}/browse/hadith/65086", p.url)
+        // No Latin letter in an Urdu meaning, and none of a Latin comma where the app joins two: «، ».
+        assertTrue(AdhanWords.meanings.getValue("ur").values.none { Regex("[A-Za-z,]").containsMatchIn(it) })
+        assertEquals("نماز کی طرف آؤ، کام یابی کے سبب کی جانب آؤ", AdhanWords.said(AdhanPhrases.Breath(0, 1000, listOf("H1", "H2")), "ur").meaning)
         // Every published text says where it was read.
         // (HadeethEnc calls Indonesian "id"; Android, "in".)
         for (p in PublishedHadith.muslim385.values + PublishedHadith.bukhari614.values)
@@ -56,7 +78,13 @@ class AdhanWordsTest {
         val f = AdhanWords.said(AdhanPhrases.Breath(0, 1000, listOf("F")), "de")
         assertEquals("الصَّلَاةُ خَيْرٌ مِنَ النَّوْمِ", f.ar)
         assertNull(f.meaning)
-        assertNull(AdhanWords.said(b, "tr").meaning)
+        assertNull(AdhanWords.said(b, "fr").meaning)
+        assertNull(AdhanWords.said(b, "ms").meaning)
+        // (15 December 2026) Turkish, from HadeethEnc's explanation; Indonesian found under "id" too.
+        assertEquals("Haydi namaza", AdhanWords.said(b, "tr").meaning)
+        assertEquals("Allah'tan başka hiçbir güç ve kuvvet sahibi yoktur", AdhanWords.said(b, "tr").replyMeaning)
+        assertEquals("Mari melaksanakan salat", AdhanWords.said(b, "id").meaning)
+        assertNull("Indonesian's reply has no published meaning", AdhanWords.said(b, "in").replyMeaning)
         assertEquals("Es gibt keine Macht und keine Kraft außer bei Allah", AdhanWords.said(b, "de").replyMeaning)
     }
 
@@ -65,8 +93,8 @@ class AdhanWordsTest {
         val sounds = File(assets, "sounds").list()!!.filter { it.startsWith("adhan_") && it.endsWith(".ogg") }.map { it.removeSuffix(".ogg") }
         assertEquals(20, sounds.size)
         val with = sounds.filter { File(assets, "voice/$it.phr").isFile }
-        // (adhan_dubai_fajr's phrases could not be told apart in the recording: it shows the scene alone.)
-        assertEquals(sounds.toSet() - "adhan_dubai_fajr", with.toSet())
+        // (16 December 2026: adhan_dubai_fajr's too, read with a speech recogniser breath by breath, docs/SOUNDS.md.)
+        assertEquals(sounds.toSet(), with.toSet())
         for (name in with) {
             val p = AdhanPhrases.parse(File(assets, "voice/$name.phr").readText())
             assertNotNull("$name parses", p)

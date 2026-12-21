@@ -22,6 +22,8 @@
     <string name="noor_alert_sub_fajr">ফজরের আজান শুধু ফজরের জন্য, তাই সাধারণ আজান বেজেছে।</string>
     <string name="noor_channel_adhan">আজান</string>
     <string name="noor_channel_adhan_desc">আজান বা অ্যালার্টের সাউন্ড বাজার সময় দেখানো হয়, “থামান” বোতামসহ।</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">আজান · ভাইব্রেট</string>
     <string name="noor_channel_notify">নামাজের সময়ের বিজ্ঞপ্তি</string>
     <string name="noor_channel_notify_desc">যে নামাজগুলো “বিজ্ঞপ্তি”-তে সেট করা। আপনার বিজ্ঞপ্তির সাউন্ড ব্যবহার করে এবং “বিরক্ত করবে না” মেনে চলে।</string>
     <string name="noor_channel_silent">নামাজের নীরব বিজ্ঞপ্তি</string>
@@ -65,7 +67,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">আসন্ন অ্যালার্ম</string>
-    <string name="noor_channel_upcoming_desc">আপনার প্রতিটি অ্যালার্ম বাজার আধা ঘণ্টা আগে একটি নীরব বিজ্ঞপ্তি, বন্ধ করার সুযোগসহ।</string>
+    <string name="noor_channel_upcoming_desc">আপনার প্রতিটি অ্যালার্ম বাজার আগে একটি নীরব বিজ্ঞপ্তি (অ্যালার্ম ট্যাবের সেটিংসে না বদলালে আধা ঘণ্টা আগে), বন্ধ করার সুযোগসহ।</string>
     <string name="noor_upcoming_alarm">আসন্ন অ্যালার্ম</string>
     <string name="noor_upcoming_skipped_title">এড়িয়ে যাওয়া হয়েছে</string>
     <string name="noor_upcoming_skipped">আপনার %1$s-এর অ্যালার্ম আজ বাজবে না</string>

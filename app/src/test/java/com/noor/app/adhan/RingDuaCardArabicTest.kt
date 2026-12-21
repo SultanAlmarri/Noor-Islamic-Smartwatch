@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,7 +62,8 @@ class RingDuaCardArabicTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithText("بقي", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        // (0.38) The time left is said to a screen reader, in Arabic's words; no longer written.
+        rule.onNodeWithContentDescription("بقي", substring = true, useUnmergedTree = true).assertExists()
         assertTrue("no minus before the time left", rule.onAllNodes(SemanticsMatcher("minus") { n ->
             n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "−" in it.text } }, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         phase = RingPhase.ENDED; rule.waitForIdle()

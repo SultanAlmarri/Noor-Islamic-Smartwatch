@@ -168,9 +168,11 @@ class RingScreenTest {
         assertTrue("the prayer's name leads ($nameH against the time's ${timeBox.bottom - timeBox.top})", nameH > timeBox.bottom - timeBox.top)
         assertTrue("the name stands over the time", rule.onNodeWithText("Fajr", useUnmergedTree = true).getUnclippedBoundsInRoot().bottom <= timeBox.top + 0.5.dp)
         rule.onNodeWithContentDescription("3:20 left").assertIsDisplayed()
-        // (0.33 review) The voice is named as a voice; the time left keeps the app's countdown minus (the lead's word).
+        // (0.33 review) The voice is named as a voice. (0.38) The time left is said ("3:20 left", above), not written: the
+        // capsule says only what sounds, as Samsung's Clock and Apple's alarm screens show no countdown.
         rule.onNodeWithText("Makkah Adhan", useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithText("−3:20", substring = true, useUnmergedTree = true).assertIsDisplayed()
+        assertTrue("no countdown is written", rule.onAllNodes(SemanticsMatcher("3:20") { n ->
+            n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "3:20" in it.text } }, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("the Adhan has no Snooze", rule.onAllNodes(SemanticsMatcher("snooze") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { "Snooze" in it.text } }).fetchSemanticsNodes().isEmpty())
         again(); stops = 0
         val hide = rule.onNodeWithTag("ring_hide")

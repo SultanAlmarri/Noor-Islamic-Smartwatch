@@ -94,6 +94,33 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
   Stop; 0.33: redesigned, "The ringing screen (0.33)" below) where Android allows it (`USE_FULL_SCREEN_INTENT`; on Android 14+ the user can turn this off). The
   playing notification must not use `setSilent()`: that makes it a "silent" group child, for which Android suppresses
   heads-up and full-screen alerts (the Adhan channel has no sound of its own; `setOnlyAlertOnce` is used instead).
+- (Wear alerts audit, 16 December 2026) **The watch's vibrating Adhan channel** `noor_adhan_buzz` ("Adhan · Vibrate",
+  `AlertHost.buzzingNotice`, the watch only). Google's Wear OS 6 does not launch full-screen intents, and brings up as a
+  heads-up only a notification that vibrates; the quiet `noor_adhan` never came to the watch's screen. On the watch a
+  prayer set to vibrate (or any prayer on a device with no speaker) now posts its playing notification on
+  `noor_adhan_buzz`: importance high, no sound, the player's single pattern (0, 500, 250, 500, 250, 900 ms), the
+  alarm's usage asked for. (On the Wear OS 6 emulator it is Wear's own system UI that vibrates for a notification, with
+  the channel's pattern but as a notification's vibration, whatever the channel asks.) The player then does not
+  vibrate (`AdhanService`: never twice), except when Android will not vibrate for the notification: in Do Not Disturb
+  (any filter but "all", which is what the watch's Bedtime mode turns on) and in Wear's theater mode
+  (`AlertNotifications.noticeVibrates`): then the player vibrates too, as an alarm. On the emulator, theater mode muted the
+  Adhan itself too (Android's "play audio" app op: the player ran, nothing was heard), nothing vibrated and no heads-up
+  came (Stop is in the notification list and behind the icon); the history then records the alert as `QUIET_BY_CHOICE`
+  with the detail "muted by theater mode" (`AdhanService.mutedByTheater`, `TheaterModeHistoryTest`), not as played; in Do Not Disturb (priority, alarms allowed) the Adhan sounded, the heads-up came on a raised wrist,
+  and Wear's system UI did vibrate for it, but a filter that holds alarms back would not. When both vibrations come at
+  once, Android keeps the alarm's and leaves the notification's out (listed "ignored_for_higher_importance" in
+  `dumpsys vibrator_manager`): seen on the emulator, the watch vibrated once.
+  Updates do not vibrate again (`setOnlyAlertOnce`); an alert taking another's place
+  is posted anew and does. **Migration:** existing watches have only `noor_adhan`. It is neither deleted nor changed:
+  it stays, with whatever the user set on it, for prayers set not to vibrate. `noor_adhan_buzz` is a new ID, made the
+  first time at no higher an importance than the user left `noor_adhan` at (turned off stays off, turned down does not
+  pop up). Whenever `noor_adhan_buzz` cannot vibrate and pop up (the user turned it down or its vibration off, or
+  notifications are off; `AlertNotifications.canBuzz`), the quiet channel is used and the player vibrates, as before. The
+  phone has no such channel (`PhoneAdhanChannelUnchangedTest`). On the watch the notice's tap opens the watch's Adhan
+  screen (`NoorWearApp.decoratePlaying`), and its Stop action is on the heads-up itself. Wear OS never vibrates for or
+  brings up a notification that is an Ongoing Activity, so the watch's Ongoing Activity (its icon on the face) is now a
+  quiet notification of its own (id 4102, `noor_adhan`), put up with the playing notification and taken away when the
+  sound ends (`AlertHost.playingEnded`).
 - `AdhanService` starts the sound only once Android reports it in the foreground (it waits up to 1 s).
 - `AlertPlayer` no longer stops when audio focus is lost or refused: only a phone call stops the Adhan. If playback ends
   early or the player fails once sound has come out, it resumes where it was (at most three times). The history records
@@ -232,18 +259,26 @@ not." (`alerts/.../UpcomingAlarms.kt`; the times in `AlarmPlanner.HEADS_UP`, `he
 2026: "even for the notification that asks you if you want to dismiss the upcoming alarm. Implement it the same way that
 Samsung does." Samsung Clock's "Upcoming alarms" notification has Dismiss, which turns off that one ring. Its lead
 time is not on any Samsung page: Galaxy users on One UI 7 and the S25 report 30 minutes, others an hour or a few minutes
-(`reports/snooze-1215/SAMSUNG.md`). So it stays 30 minutes, one constant, `AlarmPlanner.HEADS_UP`.
+(`reports/snooze-1215/SAMSUNG.md`). Then Samsung's own Galaxy S22 User Guide (Clock, Alarm settings, p. 76): "Tap
+Upcoming alarm notification to choose the number of minutes before an upcoming alarm". So since 15 December 2026 it is
+the user's choice, for every alarm: the Alarms tab's ⋮ > Settings (`AlarmSettingsPage`), "Upcoming alarm notification",
+5, 10, 15 or 30 minutes (`AlertSettings.ALARM_NOTICE_CHOICES`; Samsung's list of choices is not printed anywhere found),
+30 by default (`alarmNoticeMinutes`, written as `anotice=` only when not 30: settings written before read 30;
+`AlarmPlanner.leadOf`). Under the choices, a row opens Android's settings of the "Upcoming alarms" channel: its switch
+turns the notices off, as on a Galaxy.
 
 - **Which rings.** The next ring of every alarm that is on, as `AlertScheduler` arms it (the same plan: a skipped ring is
   passed over, a ring due and not yet delivered is kept), on the device that rings the alarms (the phone). Every alarm
   repeats, and all of them are tied to a prayer ("30 min before Fajr"), so the notice moves with the prayer. Never for a
   prayer's Adhan, a snooze or an alarm being tried, nor for an alarm whose sound is "Notification" (it does not ring: a
   notice half an hour before a notice would be noise; its skip from the list is still in the history).
-- **When.** 30 minutes before the ring, by a plain exact alarm (request code 7500 + id; not an alarm-clock alarm, so
+- **When.** The lead time chosen (30 minutes unless changed) before the ring, by a plain exact alarm (request code 7500 + id; not an alarm-clock alarm, so
   Android's "next alarm" stays the alarm itself). It is worked out again at every re-arming: a restart (also before the
   first unlock, from the Direct Boot copy), an app update, a clock or time-zone change, a prayer time that moved, an
-  alarm saved, turned on or off, deleted or skipped. An alarm made, turned on or moved with less than 30 minutes and more
-  than a minute to go gets its notice at once; in the last minute, none (`AlarmPlanner.HEADS_UP_LAST`). The notice's own
+  alarm saved, turned on or off, deleted or skipped, the lead time changed. An alarm made, turned on or moved with less
+  than the lead time and more than a minute to go gets its notice at once (so does one whose lead time is made longer
+  than what is left); a notice already shown earlier than a lead time made shorter since goes, and comes again at its
+  new time (`UpcomingLeadTest`); in the last minute, none (`AlarmPlanner.HEADS_UP_LAST`). The notice's own
   alarm does nothing but re-arm: the re-arming posts it from the times and alarms as they are then, so a notice of a ring
   changed meanwhile never shows. Without "Alarms & reminders" it is armed inexactly and the scheduler's wake-ups bring it
   forward, as the reminders' (it can then come up to about 9 minutes late, still before the ring; the re-arming says so
@@ -309,6 +344,37 @@ a second while the screen is in sight, for the line of light and the time left).
 The window's flags (over the lock screen, turn the screen on, keep it on while ringing), the full-screen intent and
 the heads-up fallback are unchanged.
 
+**Android 16's grouping (alerts audit, 16 December 2026).** The playing notification is *colorized* (Minhad's gold
+behind it in the shade). On Android 16, with two or more of Minhad's notifications in the shade (the morning's "Fajr"
+note and the playing one, for example), Android put the playing one into the app's automatic group and marked it
+silent, and SystemUI then refused its full-screen intent ("FSI suppressed: suppressive setSilent notification"): Dhuhr
+sounded on time with the screen off, but its screen, and so a volume key's Stop, never came. Android never groups a
+colorized foreground-service notification. `PlayingNotForceGroupedTest` holds it.
+Its gold measured in the shade (English and Arabic, light and dark theme): the text 5.3:1 on the gold, the Stop
+button 13:1.
+
+**One alert taking another's place (alerts audit, 16 December 2026).** Android 16's SystemUI decides on the
+full-screen screen only for a notification newly posted; an update of one already there gets only a heads-up decision,
+refused while the phone sleeps ("PEEK suppressed: device not in use"). So an alarm whose screen had been put away,
+replaced by Fajr's Adhan with the phone asleep, sounded with no screen. The playing notification now changes id when an
+alert takes another's place (4100 and 4101 in turn, `AlertNotifications.ID_PLAYING_2`): the service is put in the
+foreground with the new one first, then the old one is taken away, so there is never a moment without one. Stop,
+Snooze and a volume key act on whichever is current. `PlayingReplacedPostsAnewTest` holds it; on the emulator the
+case (an alarm's screen put away with Back, the phone asleep, Fajr replacing it) brought Fajr's screen up three times
+out of three.
+
+**The main thread on the alert path (alerts audit, 16 December 2026).** Two ANRs on an emulator starved by a busy PC
+were looked into: in both, Android itself was frozen (system_server's watchdog fired four times, 15 to 17 s, and
+SystemUI's input timed out), and Minhad's main thread was waiting in Android's own code. StrictMode on the bench build,
+a prayer alarm reaching a cold process with the phone asleep: the receivers hand their work to a coroutine
+(`goAsync`), the services' `onCreate` and `onStartCommand` read no settings and work out no times, the ring screen's
+pictures load on a thread of their own. What was left on the main thread was the alerts' preference files opened through
+a device-protected storage made afresh at every call, each opening looking for the folder on the disk again (some twenty
+`File.exists` in each Adhan, 1 to 80 ms each there): it is made once per process now (`DeviceStorageOnceTest`). Two
+writes stay on purpose: the phone's alarm volume written down before Minhad raises it (if the process died a moment
+later, the phone's own volume could not be put back otherwise), and the note cleared when it is put back (an `apply`
+there would be written on the main thread all the same, as Android finishes pending writes when the service stops).
+
 ### 0.37: the living scene, the motion, real buttons, and the du'a after the Adhan
 
 The owner, 11 December 2026: the screens "don't look that beautiful ... none of the animations that I wanted"; Hide and
@@ -336,15 +402,19 @@ the notification, the window's flags and the screen before the first unlock are 
   Stop stood. Nothing stands at the top.
 - **Time left in Arabic and Urdu**: the words say it («بقي ٠:١٩»), the figures isolated left to right. A minus there stood
   after the figures as the eye reads.
-- **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds in the Adhan's
-  last 8 seconds and stays with Done.
+- **The du'a after the Adhan** (`RingDua.kt`; texts and sources in DUA_TIMES.md section 8). It unfolds once the Adhan
+  has ended and stays with Done (until 16 December 2026 it unfolded in the Adhan's last 8 seconds, or as its last
+  words ended, while the sound still played: the owner rejected that; see "The Adhan's words and Say" below).
   - One hadith only, Sahih al-Bukhari 614 (the owner: "it should just be one hadith"). Its chain line is small (in other
     languages under Muhsin Khan's own opening, "Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"). The
     hadith's exact Arabic follows in three parts on their own lines: «مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ» small and
     quiet, the du'a large in gold, «حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ» small and quiet.
   - In Arabic, only the reference «صحيح البخاري ٦١٤» follows. In every other language, the du'a's transliteration
-    (12 sp, italic, shown at once), its meaning (Muhsin Khan, 13 sp) and "Sahih al-Bukhari 614" follow. Nothing opens or
-    expands. Muslim 384 stays in DUA_TIMES.md and on the Du'a page.
+    (in gold, shown at once), the published translation of the whole hadith where there is one, and "Sahih al-Bukhari
+    614" follow (15 December 2026, which language has which and from where: DUA_TIMES.md section 8; French and Malay
+    have none published, and show no meaning). In Urdu, no Latin letter: no transliteration (the published Urdu has
+    the du'a in Arabic), and the reference «صحیح بخاری 614», digits as chosen. Nothing opens or expands. Muslim 384 stays in DUA_TIMES.md and on the
+    Du'a page.
   - The card stands on the buttons, at most half the screen's height, over the land down to just above the line under the edge (as in the owner's mock), every word in sight at the usual text size.
     The prayer's name, time and place stay in sight above it: they move up and become smaller (to 45% at least) as it
     comes. At large text sizes its words scroll inside it; it does not grow. Its glass is nearly opaque.
@@ -352,6 +422,50 @@ the notification, the window's flags and the screen before the first unlock are 
     behaves as before.
 - Debug only: `TestHookReceiver` ALARM (an alarm in a few seconds) and RING_SKY (the sky at another hour of
   today, for pictures).
+
+### The Adhan's words and Say (16 December 2026)
+
+The owner, after watching videos of 0.37: "How are you showing the dua after the adhan even if the adhan did not finish
+yet? When the adhan is finished is when you show this dua ... why is the section that says 'say this' appeared for
+only a short period of time that is not even enough to read it? ... when the muezzin says Allahu Akbar, after he
+finished saying Allahu Akbar, then you say Allahu Akbar, not as he's saying it. And each phrase, it's like that ... it's
+not exactly for Hayya ala Salah." What the ringing screen does now (`AdhanSay` and `LiveAdhanWords` in
+`RingAdhanWords.kt`, `RingState.soundClockAt`, `RingScreen`'s `wordsHold`):
+- **The phrase** he is saying shows from his start (0.25 s before, so its fade is done as his voice begins) until he
+  starts the next. The bounds are measured in each recording (docs/SOUNDS.md, "Where each phrase is": the end of his
+  voice, not of the echo); all twenty bundled Adhans have them since Dubai's Fajr got its words that day.
+- **"Say"** comes only when he has finished the phrase (its measured end), and stays until he starts the next phrase,
+  and never for less than its reading time: 0.6 s plus 0.33 s a word shown (the reply and, where shown, its meaning:
+  about three words a second, the pace subtitles are usually timed to), at least 2.5 s, the reading time itself at most
+  6 s. Where he starts the next phrase sooner, the reply stays over his next words until its time is up, and the next
+  reply takes its place in a cross-fade. Both the phrase and the reply fade in and out over 250 ms (none with
+  "Remove animations"); neither moves; the reply's pane keeps its place whatever the phrase. A late reading of the
+  player never takes a reply away and brings it back: the words' clock only goes forward.
+- **What it says** (Sahih al-Bukhari 611, Sahih Muslim 385): the same words as his; at both «حي على» «لا حول ولا قوة إلا
+  بالله»; at Fajr's «الصلاة خير من النوم» the same words. In Arabic and Urdu the reply in Arabic (Urdu: and its Urdu
+  meaning where published); in the other languages its Latin spelling and the published meaning the app already has
+  for that language (DUA_TIMES.md section 8), or the spelling alone where none is published.
+- **The du'a** comes only once the sound has stopped: played to its end, or to its "Stop after" (the player's 1.5 s
+  fade included), never while anything still sounds; and, with the Adhan's words, once the reply on the screen has had
+  its time (the Makkah recording ends 0.4 s after "Lā ilāha illā-llāh": its reply stays its 3.6 s in English, over the
+  ended screen with Done, then the du'a). Until then the words stay; then they fade (250 ms) as the du'a unfolds.
+  - "Stop after" cutting a phrase in the middle: no reply to it (he did not finish it), no phrase after it, and the du'a
+    as the sound stops (or once the reply still on the screen has had its time).
+  - Stopped (Stop, a volume key, the notification's Stop, a call): the screen goes at once, as before, with no du'a.
+  - An opening alone (the short Adhan: the first two takbirs): the same; the du'a after it ends. (The du'a is said
+    after the Adhan is heard; with the opening alone the screen still offers it as the prayer comes in, as it did. It
+    never comes while the opening sounds.)
+  - (The du'a is for a prayer's Adhan from the library only: DUA_TIMES.md section 8. Every one of them has its phrases
+    now; one without would show the du'a as it ends.)
+- **The clock** is the player's own position (`MediaPlayer.currentPosition`, read four times a second, carried on
+  between readings at most one reading's time, `AdhanSay.forward`): never the time since the Adhan began, which on a
+  slow or stalled player would drift (the emulators played 4-15 % slow on a loaded PC, 16 December 2026). Each change
+  is logged with the position it was decided at (logcat tag `NoorSay`: `phrase=<n> say=<n> at=<ms>`, `ended at=<ms>`,
+  `dua`), so a device test compares them with the phrase table whatever the screen's frame rate.
+- Tests: `AdhanSayTest` (every bundled Adhan in all eleven languages, walked 10 ms at a time: each reply from its
+  phrase's end, never before; to the next phrase or its reading time; in one piece; the replies' words; the du'a after
+  the end; the sound's clock after it; a player 8 % slow and frozen 3 s followed within 250 ms), `RingDuaCardTest` (not while it rings, not while the last reply is read, then
+  there), `RingAdhanWordsUrduTest`, `AdhanWordsTest`.
 
 ### 0.35: why the slide could not be done, and the button that replaced it
 
@@ -527,6 +641,14 @@ that is Android's rule.
   25 km (`AlertStore.samePlace`), so a GPS fix a few hundred metres off is not a journey. A mark written before the
   place was kept, or a config without a place, counts as the same place. Two deliveries of one alarm at the same
   moment are looked at one after the other.
+  (Alerts audit, 16 December 2026) A mark for a time more than 30 minutes after now cannot be real: a clock that ran
+  ahead (a wrong date set by hand, a bad network time) made it, and has been put right. It is forgotten at every
+  re-arming (a change of the clock or the time zone re-arms) and before a prayer alarm is looked at
+  (`AlertStore.forgetImpossible`). Kept, the marks of days ahead silenced those days' prayers when they came, and they
+  filled the four days kept, so the prayer called now was dropped as soon as it was marked, armed again at its past time
+  and delivered again every five seconds: on an emulator its Adhan began again every five seconds without end. A clock
+  put back by less than 30 minutes still leaves the prayer dealt with. `AlarmAdversityTest.
+  theClockRunDaysAheadAndPutRightSilencesNoRealPrayer` holds it.
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own
@@ -577,6 +699,7 @@ original alert sounds. Credits, licences, provenance and the exact edits: [SOUND
 | The same on an Android 14 emulator (debug build, `ALARM` hook, clock moved with `date`): the notice came from its own alarm at 04:51:00 for a 05:21 ring; Skip today replaced it with "Skipped" and Undo; the skipped 05:21 did not ring (only `ALARM_SKIPPED` in the history); the next day's notice came at 04:51 and its ring played at 05:21:00 on the alarm stream; Arabic text; un-skipping in the list brought the notice back and logged `ALARM_SKIP_UNDONE`. After a manual clock jump to just before the ring, the "Skipped" notice stays until its own timer (real time) ends; at normal time it goes at the ring | Emulator, screenshots kept outside the repository | Pass |
 | Snooze as Samsung's Clock (15 December 2026): Interval and Repeat per alarm, the count to the last ring (which has no Snooze), Forever, each interval, a call's put-off not counted, the count kept through a restart and an app update, an alarm left ringing snoozing by itself while its repeats last, the snoozed notification (title, "Snoozed until", Dismiss, countdown only in the app's digits, swipeable), old alarms read as 3 repeats | `core/prayer` `SnoozeRepeatTest` (5), `PrayerAlarmTest`; `alerts` `SnoozeSamsungTest` (8), `CancelSnoozeTest` (Robolectric) | Pass |
 | The same on an Android 14 emulator (debug build, `ALARM` hook with `snooze 1`, `repeat 3`, English and Arabic): "Upcoming alarm" with Dismiss, Dismiss skipping that ring; Snooze from the ringing screen and its notification; "Snoozed until 4:30 PM" with Dismiss, which stopped the snooze; the list's "Snoozed" line and its Dismiss; the third snoozed ring with Stop only; the editor's Snooze page and Custom wheel. Found and fixed there: Android's countdown in Western digits over Arabic text | Emulator, screenshots kept outside the repository | Pass |
+| Reliability audit on an Android 16 emulator (16 December 2026, debug build): a restart with a PIN (re-armed before the first unlock, the next prayer rang over the lock screen), a time-zone round trip and a clock jump of an hour (nothing stale or late sounded), an app update, exact alarms and notifications revoked (warnings, the backup Adhan, nothing silent sounding), Battery Saver with Doze, an alarm snoozed into Fajr, Volume down with the screen off and locked. Found and fixed there: the full-screen screen refused on Android 16 when other Minhad notifications were in the shade (above) | `tools/devicetest/alerts_audit.sh` (debug build, one emulator; the `TIMES` hook gives the engine's times) | See the branch's report |
 | Real playback heard on a phone, a phone maker's battery manager, lock screen, watch transfer | Needs a real phone and watch | **Not yet tested** (see "Testing on a phone") |
 
 The audio decoding check for imported files (`MediaMetadataRetriever`) cannot run under Robolectric, so it is only

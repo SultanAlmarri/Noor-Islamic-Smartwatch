@@ -111,6 +111,11 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     private val busy = HashSet<String>()
     private var sample = 0
     private var shownAt = 0L
+    /** (15 December 2026) The land is simply there when first drawn, not faded in (the ringing screen shows its scene only once it is whole). */
+    @Volatile var instant = false
+    /** (15 December 2026) At the last drawing, the land of the moment was drawn whole, in its own light(s). */
+    @Volatile var whole = false
+        private set
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val src = Rect(); private val dst = RectF()
     private var filterStep = -1
@@ -157,8 +162,32 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     /**
      * Draws the land for the moment ([elevation], [evening]) over a layer [w] x [h] whose horizon is [horizonY], muted by
      * [overcast]. Returns false while nothing can be drawn yet.
+     *
+     * [foot] (px, 0: none): where the layer must be filled down to. (16 December 2026) A picture is 540 of its 1440 rows
+     * below its horizon, which reach 540·w/1080 px under the horizon: on the home screen the page begins well before
+     * that; on the ringing screen, its horizon at 65% of the height, the pictures stopped some 300 px above the screen's
+     * foot in a hard straight line, and the medium sky's own ground showed under them, an ochre bar (the "MEDIUM hard
+     * edge"). There the part under the horizon is drawn taller, down to the foot: the near water and shore come closer,
+     * as a wider view down would show them; the horizon, the skyline and everything above them stay where they are.
      */
-    fun draw(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float = 0f, dp: Float = 1f): Boolean {
+    fun draw(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float = 0f, dp: Float = 1f, foot: Float = 0f): Boolean {
+        val line = horizonY + PaintedLand.dropOf(id) * w
+        val below = (PaintedLand.HEIGHT - PaintedLand.HORIZON) * (w / PaintedLand.WIDTH)
+        if (foot <= line + below + 0.5f) return drawLayers(canvas, w, horizonY, elevation, evening, overcast, rtl, synchronous, time, dp)
+        canvas.save()
+        canvas.clipRect(-w, -1e5f, 2 * w, line)
+        val drawn = drawLayers(canvas, w, horizonY, elevation, evening, overcast, rtl, synchronous, time, dp)
+        canvas.restore()
+        if (!drawn) return false
+        canvas.save()
+        canvas.clipRect(-w, line, 2 * w, foot)
+        canvas.scale(1f, (foot - line) / below, 0f, line)
+        drawLayers(canvas, w, horizonY, elevation, evening, overcast, rtl, synchronous, time, dp)
+        canvas.restore()
+        return true
+    }
+
+    private fun drawLayers(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float, dp: Float): Boolean {
         if (failed.value) return false
         // The pictures at about the size they are shown (a power of two smaller on a narrow screen).
         val want = max(1, Integer.highestOneBit(max(1, (PaintedLand.WIDTH / max(w, 1f)).toInt())))
@@ -170,11 +199,13 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
         if (needB) request(b, sample, synchronous)
         val ba = if (needA) bitmaps[a] else null
         val bb = if (needB) bitmaps[b] else null
+        whole = false
         if ((needA && ba == null) || (needB && bb == null)) {
             // Until both are read, the one there is, whole.
             val one = ba ?: bb ?: return false
             return drawOne(canvas, one, 1f, w, horizonY, overcast, rtl, synchronous)
         }
+        whole = true
         if (ba != null) drawOne(canvas, ba, 1f, w, horizonY, overcast, rtl, synchronous)
         if (bb != null) drawOne(canvas, bb, if (ba != null) t else 1f, w, horizonY, overcast, rtl, synchronous)
         // (0.27) The Ocean's waves over its calm sea, in the same two lights.
@@ -189,7 +220,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
 
     private fun drawOne(canvas: android.graphics.Canvas, bmp: Bitmap, alpha: Float, w: Float, horizonY: Float, overcast: Float, rtl: Boolean, synchronous: Boolean): Boolean {
         val now = android.os.SystemClock.uptimeMillis()
-        if (shownAt == 0L) shownAt = now
+        if (shownAt == 0L) shownAt = now - if (instant) 600L else 0L
         val fadeIn = if (synchronous) 1f else ((now - shownAt) / 600f).coerceIn(0f, 1f)
         if (fadeIn < 1f) main.postDelayed({ version.intValue++ }, 32)
         val k = w / PaintedLand.WIDTH
@@ -226,7 +257,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
  * and faded into the page at the header's foot as the layered land is.
  */
 @Composable
-internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyInputs?, display: () -> Double, lift: () -> Float, page: Color, time: () -> Float = { 0f }) {
+internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyInputs?, display: () -> Double, lift: () -> Float, page: Color, time: () -> Float = { 0f }, toFoot: Boolean = false) {
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = lift() }.drawBehind {
         painter.version.intValue
         val i = inputs() ?: return@drawBehind
@@ -239,7 +270,7 @@ internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyI
         // (0.23) The light from the side the Sun is on: the right in the afternoon where it moves left to right, the
         // left in the afternoon in the southern hemisphere (the painting's "evening" side is its right).
         val sunRight = i.scene.eveningAt(d) == (i.view.geometry.travel > 0)
-        drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), sunRight, overcast, i.view.rtl, SkyCompute.synchronous, time(), density) }
+        drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), sunRight, overcast, i.view.rtl, SkyCompute.synchronous, time(), density, if (toFoot) size.height else 0f) }
         if (drawn) {
             val fade = 28.dp.toPx()
             drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = size.height - fade, endY = size.height),

@@ -645,6 +645,12 @@
     </plurals>
     <string name="alarm_snoozed">Ertelendi</string>
     <string name="alarm_snooze_dismiss">Kapat</string>
+    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <string name="alarms_more">Diğer seçenekler</string>
+    <string name="alarms_settings">Ayarlar</string>
+    <string name="alarm_notice_title">Yaklaşan alarm bildirimi</string>
+    <string name="alarm_notice_footer">Her alarmınız çalmadan bu kadar önce, o çalmayı atlamak için Kapat seçeneğiyle bir bildirim gelir. Bu bildirimleri kapatmak için Minhad’ın bildirim ayarlarında “Yaklaşan alarmlar”ı kapatın.</string>
+    <string name="alarm_notice_channel">Bildirim ayarları</string>
     <string name="alarm_save">Kaydet</string>
     <string name="alarm_delete">Alarmı sil</string>
     <string name="alarm_try_sent">Alarm %1$s saniye sonra çalacak.</string>

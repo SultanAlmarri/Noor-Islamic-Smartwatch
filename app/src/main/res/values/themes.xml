@@ -5,6 +5,9 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+    <!-- The ringing screen's window (AdhanAlertActivity). Below Android 11 the app's own; from Android 11 (values-v30)
+         see-through until its scene is whole (AdhanAlertActivity.reveal). -->
+    <style name="Theme.Noor.Ring" parent="Theme.Noor" />
     <style name="Theme.Noor.Splash" parent="Theme.SplashScreen">
         <!-- The dusk the home screen's sky waits in (RealSky.WAITING_SKY): the opening goes on from this colour without a cut. -->
         <item name="windowSplashScreenBackground">@color/noor_dusk</item>

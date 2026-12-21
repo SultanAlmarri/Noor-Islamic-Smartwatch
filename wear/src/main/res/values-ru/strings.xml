@@ -204,4 +204,6 @@
     <string name="wxg_cd_hl">Максимум %1$s, минимум %2$s</string>
     <string name="wxg_high">Макс.:%1$s</string>
     <string name="wxg_low">Мин.:%1$s</string>
+    <!-- (16 December 2026) The watch's Adhan screen: the phone's own words (app adhan_screen_close). -->
+    <string name="alert_screen_hide">Скрыть, продолжая звучать</string>
 </resources>

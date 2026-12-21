@@ -142,7 +142,18 @@ The scene (0.9.6), far to near:
    greyer, the arctic overcast more often, the canyon clearer. The land shader shades only the layers a pixel shows
    (at most three, front to back), which made room for them; the four older sceneries draw exactly as before. The
    Canvas renderer (below Android 13) draws the same sceneries more simply (treelines, lakes, snowy ranges, mesas;
-   `TodayMediumSceneriesDesignTest` renders them).
+   `TodayMediumSceneriesDesignTest` renders them). **16 December 2026, the dunes at sunset** (the owner: at Maghrib the
+   far dunes "look flat", the lines on them "not visible"): the farthest layers carry low swells of their own, varying in
+   length and height (`swell`), and two further rows of far dunes run out to the horizon, each a chain of distinct humps
+   that begin and end (`humps`: a gentle windward rise and a steeper lee, with gaps where the row behind shows; as
+   continuous wavy rows they read as stripes), each paler with distance, softly edged, towards the sky's colour a few
+   degrees up (a pale mauve at dusk, a pale blue by day: not the horizon's orange
+   band, which made them olive). The ripples vary in length and slant and fade with distance. With the Sun low or just
+   set the light comes from its side: the faces turned to it keep their light, the faces turned away fall into a violet
+   grey shade, and in the afterglow the near dunes' west faces and their ripples stay readable (the bright sky lights the
+   sand) instead of a flat dark band, the lit faces a pale pinkish beige as in photographs of dunes after sunset. Measured on emulator-5562 (Medium, the ringing screen, the land under the
+   horizon): its spread of brightness (standard deviation) at Maghrib went from 20 to 27 grey levels, against 33 twenty
+   minutes before sunset.
 6. **Over the land**: the sun path (behind the land, gold where the day has passed) and the prayers: on the path while
    the Sun is up, on the skyline at Fajr, Shuruq, Maghrib and Isha. The next prayer's ring breathes; a mark fills as
    the Sun passes it, over a few minutes rather than at once. Birds at dawn and dusk.
@@ -358,6 +369,20 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   stand apart round it: in a wide ring only their thin parts go (their thick hearts stay), and only close to the
   Sun does cloud give way altogether (`parted` in `scene.frag`). High cloud is never parted: through thin cirrus the
   Sun shines on, through an altostratus veil it is a dim disc, and a veil of ice draws the 22-degree halo.
+  (16 December 2026) Thick cloud gives way only right round the Sun's disc (under 2 degrees), thin cloud over some 4
+  as before: the near tower of `lo_congestus` beside the afternoon Sun went half see-through over those 4 degrees, the
+  bright sky round the Sun through it, a smooth white glow over half its body (photographs of Gulf cumulus beside the
+  Sun show the body solid and the rim bright). A heaped cloud passing the Sun now shows the Sun through a small gap.
+  (Only the low clouds: a middle sheet keeps the 4 degrees, where the Sun through a small round hole was a bright blob.)
+- **Heaped cloud by day (16 December 2026).** Measured against photographs of Gulf and desert cumulus (UAE, Riyadh,
+  Dammam; `tools/scenery/sources/clouds_low.md`), the low clouds' shade and middle tones were blue-grey (blue over red
+  by some 50 of 255, the photographs by -8 to +16) and darker. By day (the Sun over 6 to 16 degrees) a low cloud's
+  shade takes the sky's light greyed (its own sunlit body and the sand under it light it more than the blue dome
+  does), the sunlit sand sends up a warm light, the dusty air in front of a far cloud is a pale grey-white rather than
+  the clean sky's blue, its sunlit parts are a little warm, and the whole is exposed up (`layer.frag`). The evening
+  keeps its slate shade. Near the Sun (within some 30 degrees), the side of a heaped cloud's outline that faces the
+  Sun carries a thin bright rim, the light that goes on through its thin edge; only that side: lit all round, an
+  outline reads as a cut-out.
 - **The land under the clouds (0.12).** The shadow of a low cloud falls on the land where that cloud stands in the
   picture. The cloud a sunbeam meets is often outside the picture (overhead, behind us): there the land gets what
   the sky as a whole takes from the Sun (`SkyState.shade`): under a full overcast no sunshine at all, under a
@@ -441,8 +466,87 @@ Sun's true elevation through the atmosphere model.
 
 **Text on the sky.** Behind the header text the sky is darkened like a photographer's graduated filter, as in 0.10
 (limits 0.34 and 0.50); neither the Sun nor the Moon is dimmed.
+(16 December 2026) The ringing screen's Adhan words stand in the middle of its sky, where at Asr the Sun and the
+brightest cloud are (`SceneLayout.words`, given by RingScreen through `LocalRingWords`). The same filter eases the sky
+behind them (`final.frag` `wordsShade`, limit 0.85; the medium sky's clouds `SetClouds.WORDS_CAP` 0.85, eased once
+the set and its deck are whole): across the whole width and fading over more than the words' own height above and
+below, so it reads as the light of the sky rather than an oval. The Sun's disc is kept, its glare only close round it.
+The words themselves carry most of it, as Apple Weather's do on a bright sky: a dark copy of them under a wide, very
+soft shadow, and over it the words with a close one (`RingAdhanWords`), about 3:1 against the sky right round the
+letters on the brightest skies of the bench; RingScreen's own shade round them is lighter (0.18 at its middle).
+Nor does the Sun stand behind them: the ringing screen draws no path, so when the screen opens with the Sun of the
+moment behind the words, the arch's top is chosen once so that it stands just above them, in the open sky under the
+prayer's name, or where the arch cannot rise that far, under them (`RingSkyPlan.clearOfWords`).
+(16 December 2026) The ringing screen waits for its scene up to `HOLD_MS` (5 s) out of sight; on a busy phone it is
+shown first, on its own sky of the moment, and the scene comes in over it when whole (`RingScenery`): a fade of about
+1 s by the frame clock, never more than 1/12 a frame. Until then it was a 900 ms animation, which on an emulator whose
+renderer was busy with the scene's first pictures (animations on, scale 1) went by in one frame: a cut. The words and
+the buttons stand as they are throughout.
+**The scene drawn ahead (`RingPicture`, 16 December 2026).** The owner, of that fade: the clouds "don't appear at first
+and then suddenly appear out of thin air", "at the very first of the Adhan the scenery is not even visible". So the
+scene is drawn before the screen is needed. Whenever alerts are armed (`AlertScheduler.rescheduleNow`, and a snooze),
+`AlertHost.onRingsArmed` hands the rings to `RingPicture.planAhead`, which arms a quiet alarm (`RingPictureReceiver`)
+3 minutes before the next one. Then the ringing screen's own scenery (`RingScenery`, the same code, place, graphics
+tier, weather of the day and moment) is drawn off screen at the screen's size, into a private virtual display
+(`Presentation` + `ImageReader`), and kept as a picture with what it shows (`Meta.look`: place, scenery, tier, seed,
+weather, the moment) in `files/ring_picture`. The layout it needs (horizon, the words' foot, LTR or RTL) is the one
+the ringing screen last measured for that kind of ring, language and text size (`RingPicture.record`): the first
+ring of a kind has no picture. When the screen opens, it reads the picture drawn for the nearest moment within
+4 minutes (made in the last half hour: `RingPicture.fresh`) and the window's very first frame is that picture
+(waited for up to `PICTURE_WAIT_MS`, 400 ms; it is read in about a tenth of a second): the window is shown as soon as
+the picture has been drawn into it, before the settings, what sounds, the weather or the sky of the moment are known
+(on a busy emulator those took 2-4 s, with the Adhan already heard over the lock screen). The words and buttons then
+come in over it, and the screen's own scene starts on the same picture if it shows the same scene
+(`RingPicture.sameScene`; the weather is checked again once it is read); the live scene, drawn behind out of sight,
+replaces it when whole, at the same moment and weather: only the clouds have glided on a little. No picture, or another scene's: the screen waits out of
+sight until the scene is whole, with `HOLD_MS` and the base sky only a last resort. Nothing is drawn while an Adhan
+plays (it would compete with the screen); that render waits a minute. Pictures older than 30 minutes go, and at most
+six are kept.
+The sky it is shown on first, under the scene, is the scene's own sky of that moment (`RingBase`, 16 December
+2026): the drawn skies' model (`Atmosphere`) for the Sun's height, seen through the scene's camera and averaged across
+the view, over the land in that light; not the app's palette deepened for text (`RingSky`, for the screen without a
+scene), on which Asr read as night. Dhuhr and Asr open on a daylight blue, Maghrib on the sunset, Isha and Fajr on
+the night, so the scene coming in is a sharpening, not another hour. It has no Moon and no stars: the scene brings its
+own where it shows them (a Moon drawn under it would stand elsewhere and move as the scene came in).
+Since the same day's second round it is the scene's own in three more ways (`RingSkyPlan.base`). The Sun is where the
+scene draws it (its direction as `RealSkyFrame` puts it in the view, the height it is drawn at under the horizon), so
+Fajr opens on the pre-dawn glow low on the side the Sun will rise, Isha on the last of the dusk on the other, and Asr
+with the light round the Sun's own place; turned square to the view, as at first, the glow was lost. The land is the
+scenery's own: its colour near the horizon and at the screen's foot, measured from the scene itself on the bench for
+each scenery at 23 heights of the Sun, clear and under a closed deck (`tools/sky3d/ringbase.js`, written into
+`RingBaseTables.kt` by `ringbase_kt.py`): the forest lake dark, the canyon's rock red, the snow pale. And the weather
+of the scene's day (the same director's choice the scene makes, `mediumSkyState`) closes it as the scene's clouds do:
+toward the closed deck's grey (by `overcast`) and the high veil's milky white (by the veil's weight), both measured on
+the bench the same way, so a grey day does not open blue and turn white as the scene comes in. The tables are read in
+linear light, smoothly in the Sun's height and the height in the sky (Catmull-Rom between the measured rows), so the
+base changes as smoothly as the sky does (`RingBaseTest`).
+Its land (the same day's third round) meets the sky as the scene's does: from the far land's hazed colour at the
+horizon (half way to the sky's just over it, `RingBase.far`) down to its own within 3% of the screen's height, not
+the sky's colour laid straight onto the land's, which read as a slab under a hard line. Under a deck the land near
+the horizon is greyer than the bench's measure of it (two fifths of the way to its own grey at a closed deck; the
+foot, which matched, is not): on the emulator at Asr under
+0.83 of a deck the scene's dunes near the horizon were (147, 116, 87) where the table gave (158, 114, 63), orange.
+On the ringing screen (16 December 2026) the medium graphics' painted land reaches the screen's foot: its picture
+ends 540 rows under its horizon, some 300 px above the foot of the ringing screen (its horizon at 65%), where it
+stopped in a hard straight line over an ochre bar. There the part under the horizon is drawn taller, down to the foot
+(`PaintedLandPainter.draw`'s `foot`); the horizon, the skyline and the Sun's place stay where they are. The home
+screen is unchanged.
+By day (not in the glow of sunrise and sunset) the veil decks over the window's top (`deckAt`, and the medium sky's
+port) thin with height as a sheet of cloud does (the path through it is shorter the higher it is seen): carried up
+unchanged from 22 or 30 degrees, they made the ringing screen's upper sky one milky white at Asr.
+In the glow of sunrise and sunset the medium sky's deck (`SetClouds.deck`) is lit in linear light, as the real sky's
+is before its tone map, its colour kept where a channel would pass white, and is an even sheet (its thickness varies
+only a little): lit on display values it clipped, and where its noise ran thick it stood as two nearly white pink
+blobs at the top corners of the small home screen (16 December 2026).
 
-**The glass.** Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
+**The glass.** (16 December 2026) As the weather opens, the page's glass goes with the day's times, where it stands,
+as they fade (`WxMotion.prayersGone`, by 30% of the way; `RealSkyFrame.panelShown`, the sign and size of `uPanel.w`),
+and comes back with them as it closes. It slid down the whole screen over the whole opening, so the light page stood
+behind the weather's cards, a pale beige band, for most of the way. The light theme's glass clears to the scene behind
+it within the first half of that (then is gone): made see-through evenly, its pale frost lay over the night's dark
+sky and the weather's dark cards for two frames, a light grey wash. (Going by way of the dark page's colour instead
+gave a dark flash by day, where the weather's cards stand on the bright sand.)
+Dark glass is clear: the scene behind it a little out of focus and dimmed, all over, by as much as
 its brightest part asks (never brighter than 0.24 where white text stands), so the land's forms and texture show
 through. Light glass (the light theme) is as in 0.10.
 

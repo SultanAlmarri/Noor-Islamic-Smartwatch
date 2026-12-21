@@ -4,7 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.noor.alerts.AlertLog
+import com.noor.alerts.AlertScheduler
 import com.noor.prayer.LocalSetup
+import com.noor.prayer.Prayer
+import com.noor.prayer.WatchAlertStyle
 import com.noor.prayer.Places
 import com.noor.prayer.SetupPlace
 import com.noor.wear.NoorWearApp
@@ -19,6 +23,12 @@ import kotlinx.coroutines.launch
  *   language (`--es lang ur`) and 12-hour times (`--ez h12 true`).
  * - FACE: the Noor face chosen ([face] id), exactly as when the phone's editor sends one (FacePush.choose).
  * - FACE_STATE: logs the face's state (tag NoorWatchTest).
+ * - ALERTS: the watch's own prayer alerts, as the user sets them on the watch: on (`--ez on false` turns them off), the
+ *   style (`--es style ADHAN_SHORT|CHIME|NOTIFICATION`), and which prayers (`--es prayers FAJR,DHUHR,...`; the five by
+ *   default). For tools/devicetest/wear_alerts_audit.sh.
+ * - TIMES: the watch's prayer times from Minhad's own engine (today and `--ei days` more, 1 by default) and what is
+ *   armed (TIMES zone=... next=<P>@<epoch ms> armed=<n>), for the same script to check against dumpsys alarm.
+ * - DUMP: the alerts' history on the watch (RECORD lines, as the phone's hook logs them).
  */
 class WatchTestHook : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -38,6 +48,29 @@ class WatchTestHook : BroadcastReceiver() {
                         Log.i(TAG, "FACE done $st")
                     }
                     "com.noor.smartwatch.debug.FACE_STATE" -> Log.i(TAG, "FACE_STATE ${FacePush(context).state()}")
+                    "com.noor.smartwatch.debug.ALERTS" -> {
+                        val style = WatchAlertStyle.valueOf(intent.getStringExtra("style") ?: WatchAlertStyle.ADHAN_SHORT.name)
+                        val prayers = intent.getStringExtra("prayers")?.split(',')?.filter { it.isNotBlank() }?.map { Prayer.valueOf(it.trim()) }?.toSet()
+                            ?: Prayer.entries.filter { it.isPrayer }.toSet()
+                        app.config.updateSetup { it.copy(alertsOn = intent.getBooleanExtra("on", true), alertStyle = style, alertPrayers = prayers) }
+                        Log.i(TAG, "ALERTS done on=${intent.getBooleanExtra("on", true)} style=$style prayers=${prayers.joinToString(",")}")
+                    }
+                    "com.noor.smartwatch.debug.TIMES" -> {
+                        val c = app.alertConfig() ?: error("no place chosen")
+                        val today = java.time.LocalDate.now(c.zone)
+                        val st = AlertScheduler.lastStatus
+                        Log.i(TAG, "TIMES zone=${c.zoneId} watchZone=${java.time.ZoneId.systemDefault().id} now=${System.currentTimeMillis()} " +
+                            "exact=${AlertScheduler.canScheduleExact(app)} next=${st?.next?.prayer}@${st?.next?.at?.toEpochMilli()} armed=${st?.count}")
+                        for (i in 0..intent.getIntExtra("days", 1)) {
+                            val d = today.plusDays(i.toLong())
+                            Log.i(TAG, "TIMES day=$d " + Prayer.entries.joinToString(" ") { p -> "${p.name}=${c.day(d).instant(p)?.toEpochMilli()}" })
+                        }
+                        Log.i(TAG, "TIMES done")
+                    }
+                    "com.noor.smartwatch.debug.DUMP" -> AlertLog.all(app).forEach { r ->
+                        Log.i(TAG, "RECORD prayer=${r.prayer} alarm=${r.alarm} due=${r.dueAtMs} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} " +
+                            "delayMs=${r.delayMs} exact=${r.exactAlarms} vol=${r.alarmVolumePercent} ringer=${r.ringerMode} detail=${r.detail}")
+                    }.also { Log.i(TAG, "DUMP done") }
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "hook failed", e)

@@ -70,6 +70,8 @@ internal data class RingSky(
     val moon: RingMoon? = null,
     /** (0.37) The morning's sky (the Sun rising), not the evening's: the low Sun comes up into its place as the screen opens, or down. */
     val rising: Boolean = true,
+    /** (16 December 2026) The scene's own sky of this moment, under a scene ([RingBase]); null where it is not known. */
+    val base: RingBase? = null,
 ) {
     /** The sky's own colour at [f] of the way from the top of the screen (0) to the Earth's edge (1). */
     fun skyAt(f: Float): Color {

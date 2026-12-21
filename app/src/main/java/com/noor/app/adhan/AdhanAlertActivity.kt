@@ -9,6 +9,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -78,6 +81,35 @@ class AdhanAlertActivity : AppCompatActivity() {
 
     override fun onUserInteraction() { super.onUserInteraction(); touches.intValue++ }
 
+    /**
+     * (15 December 2026, the owner on the recordings: "the clouds, they were not loading in properly, looked so weird")
+     * The screen is shown once its scene is whole, never before: until 0.37 it opened on the window's dark for a second
+     * and a half, then on the screen's own sky without a cloud, then the scene came in over that and its clouds arrived
+     * one set after another. Now (Android 11 and later: the window starts see-through, `Theme.Noor.Ring`) what was on the
+     * screen (the lock screen, with the alert's notification) stays until the scene's first whole picture is drawn, out
+     * of sight, and the screen appears with it, whole. The sound is never held back (the service plays it); after
+     * [HOLD_MS] at most the screen is shown as it is, its own sky of the moment under the scene still coming.
+     */
+    private var revealed by mutableStateOf(Build.VERSION.SDK_INT < 30)
+    /** (16 December 2026) The scene's picture for this moment ([RingPicture]), once looked for ([pictureRead]). */
+    private var picture by mutableStateOf<RingPicture.Shown?>(null)
+    private var pictureRead by mutableStateOf(false)
+    private val holdStarted = android.os.SystemClock.uptimeMillis()
+
+    private fun reveal() {
+        if (revealed || isFinishing || isDestroyed) return
+        revealed = true
+        android.util.Log.i("NoorRing", "Screen shown after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms")
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.attributes = window.attributes.apply { alpha = 1f }
+            // (Opaque again, so the lock screen behind it is covered as before: an opaque window over it occludes it.)
+            runCatching { setTranslucent(false) }
+        }
+    }
+
+    // (While the screen is not yet shown, a touch on it does nothing: its buttons are not in sight.)
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean = if (!revealed) true else super.dispatchTouchEvent(ev)
+
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(inLockedLanguage(newBase))
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -97,6 +129,28 @@ class AdhanAlertActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        if (!revealed) {
+            window.attributes = window.attributes.apply { alpha = 0f }
+            window.decorView.postDelayed({ reveal() }, HOLD_MS)
+        }
+        // (15 December 2026) The real sky's renderer starts getting ready at once (its shaders, the scenery's pictures),
+        // from the copy of the scenery the alarms keep: not only once the settings are read and the scene laid out.
+        val app = applicationContext
+        Thread({ runCatching { RingLook.read(app)?.let { (scenery, graphics) -> com.noor.app.sky.RealSky.prewarm(app, scenery, graphics) } } }, "NoorRingWarm").start()
+        // (16 December 2026) The scene's picture drawn a few minutes ago for this moment (RingPicture), read at once: it is
+        // the screen's first frame, whole, and the live scene takes over over it.
+        val size = if (Build.VERSION.SDK_INT >= 30) windowManager.maximumWindowMetrics.bounds.let { it.width() to it.height() }
+            else @Suppress("DEPRECATION") android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.let { it.widthPixels to it.heightPixels }
+        val found = java.util.concurrent.atomic.AtomicReference<RingPicture.Shown?>(null)
+        val looked = java.util.concurrent.CountDownLatch(1)
+        Thread({
+            val moment = RingDebug.skyAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
+            val p = runCatching { RingPicture.near(app, moment, size.first, size.second) }.getOrNull()
+            android.util.Log.i("NoorRing", "Picture of the scene: ${p?.meta?.let { "for ${Instant.ofEpochMilli(it.atMs)}, made ${(System.currentTimeMillis() - it.madeAtMs) / 1000} s ago" } ?: "none"}" +
+                " (read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+            found.set(p); looked.countDown()
+            runOnUiThread { if (!pictureRead) { picture = p; pictureRead = true } }
+        }, "NoorRingPicture").start()
         // (0.33) The sky reaches under the status bar and the navigation bar on every Android (15 does it by itself), as
         // the app's own pages do; the bars' signs are the light ones, for the page is dark at every hour.
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
@@ -106,6 +160,10 @@ class AdhanAlertActivity : AppCompatActivity() {
             systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
+        // (16 December 2026) The picture is read in a tenth of a second or so, while the rest of the screen gets ready: it
+        // is waited for here, a little at most, so that it is in the window's very first frame (read later, it came in one
+        // pass of the main thread after the first frame, up to a second later on a busy phone).
+        if (runCatching { looked.await(PICTURE_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrDefault(false)) { picture = found.get(); pictureRead = true }
         setContent {
             val now by AdhanService.nowPlaying.collectAsState()
             val context = LocalContext.current
@@ -125,7 +183,9 @@ class AdhanAlertActivity : AppCompatActivity() {
             LaunchedEffect(Unit) { while (true) { delay(1000 - System.currentTimeMillis() % 1000); at = System.currentTimeMillis() } }
             val formatter = remember(s, arabic, uiw) { s?.let { Formatter(arabic, it.numerals, it.timeFormat, uiw) } }
             val zone = remember(s) { s?.place?.second ?: ZoneId.systemDefault() }
-            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(at).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
+            // (0.38, the owner: "Why are you displaying the phone time? ... Just display the prayer time.") A prayer's screen
+            // gives the prayer's own time, never the clock's; an alarm's, the time now, which is what an alarm is for.
+            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(ringTimeMs(ring.playing, at)).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
             val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
             // What is sounding, or was: kept when the sound ends, for the screen's last state.
@@ -169,10 +229,16 @@ class AdhanAlertActivity : AppCompatActivity() {
             // (0.37) The day's real weather, where the home screen follows it and its forecast is kept on the phone: the
             // scene's clouds are the day's own (com.noor.app.sky.Observed), as on the home screen. Read only, never fetched here.
             val scene = s?.scene
-            LaunchedEffect(scene, s?.realWeather) { if (scene != null && s?.realWeather == true) runCatching { ringWeather(this@AdhanAlertActivity, scene) } }
-            val parted by remember(playing) { derivedStateOf { playing != null && playing.atMs / 60_000 != at / 60_000 } }
-            val ui = remember(playing, arabic, uiw, zone, sky, sound, parted, ring.soundIsTheChosen) {
-                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, parted, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
+            // (15 December 2026) The scene is built once the day's weather has been read (a few milliseconds): built before
+            // it, its clouds were the day's drawn weather and changed to the real weather's in front of the user.
+            var weatherRead by remember { mutableStateOf(false) }
+            LaunchedEffect(scene == null, s?.realWeather) {   // (once: a scene laid out again must not read it again and change its clouds)
+                if (s == null || scene == null) return@LaunchedEffect   // (no scene: none is drawn, nothing to wait for)
+                if (scene != null && s?.realWeather == true) runCatching { kotlinx.coroutines.withTimeoutOrNull(WEATHER_WAIT_MS) { ringWeather(this@AdhanAlertActivity, scene) } }
+                android.util.Log.i("NoorRing", "Weather read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms (real weather ${s?.realWeather})"); weatherRead = true
+            }
+            val ui = remember(playing, arabic, uiw, zone, sky, sound, ring.soundIsTheChosen) {
+                playing?.let { ringUi(it, arabic, zone, sky, sound?.name?.takeIf { ring.soundIsTheChosen }, adhan = sound?.adhan == true && ring.soundIsTheChosen, words = uiw) }
             }
             // The phases' own ends: an ended sound stays half a minute at most, no longer holding the screen on; a snoozed
             // alarm says until when for a moment and goes (0.35 review: a "Stop alarm" left where Stop was, for half a
@@ -192,33 +258,76 @@ class AdhanAlertActivity : AppCompatActivity() {
                     RingPhase.LEAVING -> close()
                 }
             }
-            // (0.37) The Adhan's last seconds: the du'a unfolds as the muezzin finishes.
-            // (With the Adhan's words, when its last words have been said.)
-            val duaNow by produceState(false, phrases) {
-                while (true) {
-                    val w = phrases
-                    val pos = ring.positionAt(System.currentTimeMillis())
-                    value = if (w != null) (pos >= 0 && pos >= w.endMs) || ring.remainingSeconds in 0..1 else ring.remainingSeconds in 0..DUA_LEAD_S
-                    delay(200)
-                }
-            }
             val lang = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+            // (16 December 2026, the owner: "How are you showing the dua after the adhan even if the adhan did not finish
+            // yet? When the adhan is finished is when you show this dua.") The du'a comes only once the sound has
+            // stopped, played to its end or to its "Stop after" (RingPhase.ENDED: never while it still sounds), and,
+            // with the Adhan's words, once the reply then on the screen has had its time ([AdhanSay.Plan.duaFrom]):
+            // until then the words stay. Stopped (Stop, a volume key, the notification, a call), the screen goes, as ever.
+            val plan = remember(phrases, lang) { phrases?.let { AdhanSay.plan(it, lang) } }
+            // (Worked out as the screen is composed, so the first frame of the end already knows: then looked at again
+            // ten times a second while it holds.)
+            var holdTick by remember { mutableLongStateOf(0L) }
+            val wordsHold = holdTick.let { _ ->
+                val p = plan
+                val end = ring.soundEnd()
+                p != null && ring.phase == RingPhase.ENDED && end != Long.MAX_VALUE &&
+                    ring.soundClockAt(System.currentTimeMillis()).let { t -> t >= 0 && t < p.duaFrom(end) }
+            }
+            LaunchedEffect(wordsHold) { while (wordsHold) { delay(100); holdTick = System.currentTimeMillis() } }
             val until = ring.snoozedUntilMs.takeIf { it > 0 }?.let { ms ->
                 (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).clockAt(Instant.ofEpochMilli(ms), zone)
             }
             NoorTheme(ThemeMode.DARK) {
                 CompositionLocalProvider(LocalAmbientMotion provides motion) {
-                    if (ui != null && ((s != null && (moment != null || place == null)) || waited)) RingScreen(
-                        ui, ring.phase, clock = { clock },
+                    // (16 December 2026, the owner: "at the very first of the Adhan the scenery is not even visible") The scene's
+                    // picture ([RingPicture]) is the window's first frame as soon as it is read: nothing waits for the settings,
+                    // what sounds, the weather or the sky of the moment (on a busy phone, seconds, with the Adhan already heard
+                    // over the lock screen). The words and the buttons come in over it once known; the screen's own scene
+                    // starts on the same picture (RingScenery), so nothing changes where it takes over.
+                    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                    val first = picture?.takeIf { it.meta.frame.rtl == rtl && it.meta.key.substringAfter('|') == RingPicture.key("", this@AdhanAlertActivity).substringAfter('|') }
+                    var late by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) { delay(HOLD_MS); late = true }
+                    // (With the picture up there is no hurry to lay out a screen without its scene: that waits for the settings.)
+                    val composed = ui != null && ((s != null && (moment != null || place == null)) || (waited && first == null) || late)
+                    if (picture != null && first == null) LaunchedEffect(Unit) { android.util.Log.i("NoorRing", "Picture not for this window (${picture?.meta?.key}, ${picture?.meta?.frame?.rtl} / $rtl)") }
+                    if (first != null && !(composed && scene != null)) {
+                        // (Shown once it has been drawn into the window: on the next turn of the main thread after that draw.)
+                        val drawn = remember { booleanArrayOf(false) }
+                        LaunchedEffect(first) { android.util.Log.i("NoorRing", "Picture laid out after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                        androidx.compose.foundation.Image(first.bitmap, null, androidx.compose.ui.Modifier.fillMaxSize().drawWithContent {
+                            drawContent()
+                            if (!drawn[0]) {
+                                drawn[0] = true
+                                window.decorView.post {
+                                    if (!revealed) android.util.Log.i("NoorRing", "Screen shown on the scene's picture at once (${first.meta.key})")
+                                    reveal()
+                                }
+                            }
+                        }, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                    }
+                    // (16 December 2026) What the screen waited for, in the log: on a busy phone it was shown seconds after its
+                    // scene's picture was read.
+                    LaunchedEffect(s != null) { if (s != null) android.util.Log.i("NoorRing", "Settings read after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                    LaunchedEffect(ui != null) { if (ui != null) android.util.Log.i("NoorRing", "What sounds known after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                    LaunchedEffect(moment != null) { if (moment != null) android.util.Log.i("NoorRing", "Sky of the moment after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
+                    // (15 December 2026) Without a scene of the user's (no place known), the screen is whole at its first frame.
+                    if (composed && scene == null) LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; reveal() }
+                    if (composed) RingScreen(
+                        ui!!, ring.phase, clock = { clock },
                         onStop = ::stopSound,
                         onSnooze = ::snoozeAlarm,
                         onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
                         snoozedAt = until,
-                        numerals = s?.numerals ?: Numerals.WESTERN, duaNow = duaNow,
+                        numerals = s?.numerals ?: Numerals.WESTERN, wordsHold = wordsHold,
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
-                        scenery = scene?.let { pl -> { horizon, shown -> RingScenery(pl, horizon, onShown = shown) } },
-                        live = phrases?.let { w -> { LiveAdhanWords(w, { ring.positionAt(System.currentTimeMillis()) }, lang) } },
+                        // (15 December 2026) The window is shown once the scene is whole ([reveal]).
+                        // (16 December 2026) Over the scene's picture when there is one ([RingPicture]).
+                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); shown() }, hidden = { !revealed },
+                            picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity)) } },
+                        live = phrases?.let { w -> { LiveAdhanWords(w, { ring.soundClockAt(System.currentTimeMillis()) }, lang, soundEnd = ring::soundEnd) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
                             val at = ring.positionAt(System.currentTimeMillis())
@@ -276,10 +385,14 @@ class AdhanAlertActivity : AppCompatActivity() {
         const val ENDED_STAYS_MS = 30_000L
         /** (0.37) How long an ended Adhan holds the screen on for its du'a to be read (each touch: again). */
         const val DUA_READ_MS = 60_000L
-        /** (0.37) How many seconds before the Adhan's end its du'a unfolds. */
-        const val DUA_LEAD_S = 8
         /** (0.35 review) How long "Snoozed until …" is said before the screen goes. */
         const val SNOOZED_STAYS_MS = 2_500L
+        /** (15 December 2026) The longest the screen waits, out of sight, for its scene to be whole. */
+        const val HOLD_MS = 5_000L
+        /** (16 December 2026) How long the screen's first frame waits for the scene's picture to be read, at most. */
+        const val PICTURE_WAIT_MS = 400L
+        /** (15 December 2026) The longest the scene waits for the day's weather to be read. */
+        const val WEATHER_WAIT_MS = 600L
     }
 }
 
@@ -337,10 +450,10 @@ internal object RingLook {
  * (0.37) The day's real weather for the ringing screen's scene, from the forecast the phone keeps (never fetched here),
  * when nothing has set it yet in this process: com.noor.app.sky.Observed, as the home screen sets it.
  */
-private suspend fun ringWeather(activity: android.app.Activity, scene: RingPlace) {
+internal suspend fun ringWeather(context: Context, scene: RingPlace) {
     if (com.noor.app.sky.Observed.today.value != null) return
-    if (!androidx.core.os.UserManagerCompat.isUserUnlocked(activity)) return
-    val repo = (activity.application as NoorApplication).container.weather
+    if (!androidx.core.os.UserManagerCompat.isUserUnlocked(context)) return
+    val repo = (context.applicationContext as NoorApplication).container.weather
     withContext(Dispatchers.IO) { repo.load() }
     val now = Instant.now()
     val fc = repo.forecast.value?.takeIf { it.isFor(scene.point, scene.zone) && it.covers(now) } ?: return
@@ -429,7 +542,7 @@ internal class RingState {
             // them) rings afresh. The same sound told again (0.33 review: the effect that tells it runs again when the
             // sound's name has been read) changes nothing: a screen that is leaving after Stop or Hide keeps leaving.
             if (playing != now || phase == RingPhase.ENDED || phase == RingPhase.SNOOZED) {
-                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0; anchorPositionMs = -1L
+                seenAtMs = nowMs; heardAtMs = 0L; lastPositionMs = 0; lastDurationMs = 0; anchorPositionMs = -1L; endedAtPositionMs = -1L
                 progress.floatValue = -1f; remainingSeconds = -1; soundIsTheChosen = true; snoozedUntilMs = 0L; snoozeAskedMs = 0L
                 level.floatValue = if (now.gradualSeconds > 0) RISE_FROM else 1f
                 phase = RingPhase.RINGING
@@ -448,6 +561,14 @@ internal class RingState {
             } else if (endedByItself(was, lastPositionMs, lastDurationMs, knownMs, if (heardAtMs > 0) nowMs - heardAtMs else 0L, nowMs - seenAtMs)) {
                 progress.floatValue = if (was.loop) -1f else 1f
                 remainingSeconds = -1
+                // (16 December 2026) Where it stopped: the player's last place, moved on by the time since (a second
+                // at most), never past the recording's end.
+                if (anchorPositionMs >= 0) {
+                    val p = anchorPositionMs + (nowMs - anchorAtMs).coerceIn(0L, 1000L)
+                    endedAtPositionMs = if (lastDurationMs > 0) minOf(p, lastDurationMs.toLong()) else p
+                    endedAtMs = nowMs
+                }
+                android.util.Log.i("NoorSay", "ended at=$endedAtPositionMs")
                 phase = RingPhase.ENDED
             } else phase = RingPhase.LEAVING
         }
@@ -498,6 +619,25 @@ internal class RingState {
      */
     fun positionAt(nowMs: Long): Long =
         if (anchorPositionMs < 0 || phase != RingPhase.RINGING) -1L else anchorPositionMs + (nowMs - anchorAtMs).coerceIn(0L, 1000L)
+
+    /** (16 December 2026) Where the sound stopped by itself (or at its "Stop after"), ms into it; -1 while it plays, or if not known. */
+    var endedAtPositionMs = -1L
+        private set
+    private var endedAtMs = 0L
+
+    /**
+     * (16 December 2026) The sound's own clock for the Adhan's words ([AdhanSay]): while it rings, where the player is
+     * ([positionAt]); once it has ended by itself, where it stopped and on from there with the time since, so that the
+     * reply then on the screen keeps its time before the du'a comes. -1: not known, or the screen is leaving.
+     */
+    fun soundClockAt(nowMs: Long): Long = when {
+        phase == RingPhase.RINGING -> positionAt(nowMs)
+        phase == RingPhase.ENDED && endedAtPositionMs >= 0 -> endedAtPositionMs + (nowMs - endedAtMs).coerceAtLeast(0L)
+        else -> -1L
+    }
+
+    /** (16 December 2026) Where the sound stopped ([endedAtPositionMs]), or [Long.MAX_VALUE] while it plays. */
+    fun soundEnd(): Long = if (phase == RingPhase.ENDED && endedAtPositionMs >= 0) endedAtPositionMs else Long.MAX_VALUE
 
     /** Whether the volume key now held down was taken by the screen (its repeats and its release are taken too). */
     private var keyTaken = false
@@ -570,12 +710,12 @@ internal fun ringSound(context: Context, asset: String?, file: String?, arabic: 
 /**
  * What the screen says for what is sounding ([p]). An alarm: its name, and under the clock its prayer, that prayer's time
  * and the place (the alert's own line, `AlertText.alarmBody`). A prayer's alert: the prayer's name alone as the largest
- * word (the alert's sentence, "Time for Fajr", is what a screen reader says), and under the clock the place; the
- * prayer's own time joins it once the clock has moved on from it ([parted]), and not before, when the two would say the
- * same time twice. Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
+ * word (the alert's sentence, "Time for Fajr", is what a screen reader says), and under its time ([ringTimeMs]) the
+ * place. (0.38, the owner: the phone's clock is never said on a prayer's screen; until 0.37 the clock stood there, and
+ * the prayer's time joined it once the minute had turned: "8:52 PM · Dhuhr 8:51 PM · Dubai".) Shuruq keeps the alert's own words: "Shuruq", and "Fajr time has ended" under the clock. [adhan]: what
  * sounds is one of the library's Adhans ("Makkah Adhan"; never at Shuruq, which has none).
  */
-internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, parted: Boolean = false, adhan: Boolean = false,
+internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky: RingSky, sound: String? = null, adhan: Boolean = false,
                     /** (0.34) The words of a language other than English and Arabic. */ words: com.noor.prayer.text.Words? = null): RingUi {
     val body = p.body.split(" · ").map { it.trim() }.filter { it.isNotEmpty() }
     if (p.alarmId != 0) return RingUi(true, null, p.title, p.title, body, null, p.snoozeLabel, sky)
@@ -585,13 +725,16 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
         null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
         else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, words).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
     }
-    // (0.35 review: once the clock has moved on, the prayer's own time says whose it is: "Fajr 5:12 AM · Dubai", not two
-    // unlabelled times one over the other.)
-    val own = if (parted) body.take(1).map { if (prayer == null || prayer == Prayer.SHURUQ) it else "$name $it" } else emptyList()
-    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + own + body.drop(1)
+    val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + body.drop(1)
     // (0.37) A prayer's Adhan (one of the library's: what is known to be an Adhan) brings its du'a; Shuruq has none.
     return RingUi(false, prayer, name, p.title, facts, sound, null, sky, adhan = adhan && prayer != Prayer.SHURUQ, dua = adhan && prayer != null && prayer != Prayer.SHURUQ)
 }
+
+/**
+ * (0.38) The moment whose time the ringing screen shows, at [nowMs]: a prayer's own time (the alert's, [AdhanService.Playing.atMs]),
+ * however long after it the screen is up; for one of the user's alarms, the time now.
+ */
+internal fun ringTimeMs(p: AdhanService.Playing?, nowMs: Long): Long = if (p != null && p.alarmId == 0) p.atMs else nowMs
 
 /**
  * The ringing screen for [now] as it stands while the sound plays, with the time [clock] and the sky for the Sun at

@@ -20,6 +20,8 @@
     <string name="noor_alert_sub_fajr">فجر کی اذان صرف فجر کے لیے ہے، اس لیے عام اذان بجی۔</string>
     <string name="noor_channel_adhan">اذان</string>
     <string name="noor_channel_adhan_desc">اذان یا الرٹ کی آواز بجنے کے دوران، “روکیں” بٹن کے ساتھ دکھائی دیتی ہے۔</string>
+    <!-- (Wear alerts audit) The watch's vibrating Adhan category: this language's "Adhan" and the app's "Vibrate" (adhan_vibrate). -->
+    <string name="noor_channel_adhan_buzz">اذان · وائبریٹ</string>
     <string name="noor_channel_notify">نماز کے وقت کی اطلاعات</string>
     <string name="noor_channel_notify_desc">وہ نمازیں جو “اطلاع” پر ہیں۔ آپ کی اطلاع کی آواز استعمال کرتی ہیں اور “ڈسٹرب نہ کریں” کی پابندی کرتی ہیں۔</string>
     <string name="noor_channel_silent">نماز کی خاموش اطلاعات</string>
@@ -64,7 +66,7 @@
     <string name="noor_alarm_hm">%1$s %2$s</string>
     <!-- 0.37: an alarm's notice 30 minutes before it rings (UpcomingAlarms); %1$s the ring's time. -->
     <string name="noor_channel_upcoming">آنے والے الارم</string>
-    <string name="noor_channel_upcoming_desc">ہر الارم بجنے سے آدھا گھنٹہ پہلے ایک خاموش اطلاع، بند کرنے کے اختیار کے ساتھ۔</string>
+    <string name="noor_channel_upcoming_desc">ہر الارم بجنے سے پہلے ایک خاموش اطلاع (الارم کی ترتیبات میں نہ بدلیں تو آدھا گھنٹہ پہلے)، بند کرنے کے اختیار کے ساتھ۔</string>
     <string name="noor_upcoming_alarm">آنے والا الارم</string>
     <string name="noor_upcoming_skipped_title">چھوڑ دیا گیا</string>
     <string name="noor_upcoming_skipped">آپ کا %1$s کا الارم آج نہیں بجے گا</string>

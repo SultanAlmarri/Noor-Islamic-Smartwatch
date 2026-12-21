@@ -25,15 +25,30 @@ jobs:
         # Android 14, 15 and 17. Android 17's system image is "37.0" (its SDK platform is installed as 36), with its
         # background-audio hardening; the scheduled scenarios also run there at its strictest.
         include:
+        # The emulator's GPU (16 December 2026): Android 14 and 15 draw through ANGLE on SwiftShader (`swangle_indirect`).
+        # With `swiftshader_indirect` (SwiftShader's own GLES translator) the emulator itself crashed under 0.37's ringing
+        # screen: from 8b969012 on, every run of these jobs hung until GitHub cancelled it at 60 minutes. Reproduced on the
+        # owner's PC (API 36, 2 cores, 4 GB, the same alert_e2e.sh): the host's qemu process dies (a segfault, no dump)
+        # while allocating the ring window's buffers, never inside the app. f0d995a7 (before the ringing screen) passed
+        # 4 of 4; 0.37's screen crashed 5 of 5; with the screen's controls, or its background drawing, left out it passed
+        # 3 of 3 (leaving out only the capsule, or only the "Hide" pane, was enough), so it is a load threshold in the host's
+        # renderer, not one drawing call. On GitHub, rel/1216 as it was (adhan/e2e-rel) hung again on 34 and 35, while
+        # `-gpu swangle_indirect` (adhan/e2e-swangle: "gles_mode_selected:swangle", Vulkan SwiftShader) and `-gpu guest`
+        # (adhan/e2e-guest, which this image turns into lavapipe Vulkan with swangle GLES) passed every scenario in
+        # about 13 minutes. Android 17's experimental job keeps the old setting: its no-exact scenario fails with either
+        # (as it did before the ringing screen), so it is no evidence either way.
           - api: 34
             image: '34'
             experimental: false
+            gpu: swangle_indirect
           - api: 35
             image: '35'
             experimental: false
+            gpu: swangle_indirect
           - api: 36
             image: '37.0'
             experimental: true
+            gpu: swiftshader_indirect
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -78,7 +93,7 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -no-boot-anim -camera-back none
           # (0.33) Then the ringing screen itself (tools/devicetest/ring_screen.sh): photographed while the Adhan plays and once
           # it has played to its end; (0.35) a tap on Stop must stop it, and so must Volume down (without changing the
           # volume); Done must close the ended screen. Not yet a gate (`|| true`): its first runs are also the test of the script; read

@@ -43,6 +43,9 @@ import kotlinx.coroutines.launch
  *   notice on an emulator (docs/ALERTS.md, "An alarm's notice before it rings").
  * - STATUS: turns the persistent prayer notification on and logs the moments its countdown changes next
  *   (STATUS done next=<epoch ms> prayer=<P> since=<epoch ms or -1>), for tools/devicetest/phone_097.sh.
+ * - TIMES: the place's prayer times from Minhad's own engine (today and `--ei days` more, 1 by default) and what is
+ *   armed (TIMES zone=... next=<P>@<epoch ms> armed=<n>), for tools/devicetest/alerts_audit.sh to check against
+ *   dumpsys alarm.
  */
 class TestHookReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -61,7 +64,18 @@ class TestHookReceiver : BroadcastReceiver() {
                         // (Previews: --ez bare true, the scene alone, no words or buttons; --ei seed N, another day's weather.)
                         com.noor.app.adhan.RingDebug.bare = intent.getBooleanExtra("bare", false)
                         com.noor.app.adhan.RingDebug.seedOffset = intent.getIntExtra("seed", 0).toLong()
-                        Log.i(TAG, "RING_SKY done at=$at bare=${com.noor.app.adhan.RingDebug.bare} seed=${com.noor.app.adhan.RingDebug.seedOffset}")
+                        // (--ei late N: the scene whole N ms late, as on a slow phone, to see it come in over a screen shown first.)
+                        com.noor.app.adhan.RingDebug.lateSkyMs = intent.getIntExtra("late", 0).toLong()
+                        Log.i(TAG, "RING_SKY done at=$at bare=${com.noor.app.adhan.RingDebug.bare} seed=${com.noor.app.adhan.RingDebug.seedOffset} late=${com.noor.app.adhan.RingDebug.lateSkyMs}")
+                    }
+                    "com.noor.smartwatch.debug.RING_PICTURE" -> {
+                        // (16 December 2026) The ringing screen's scene drawn now, as it is a few minutes before a ring, for
+                        // the moment --es at HH:mm (today, the phone's zone; or RING_SKY's moment), a ring of --es kind
+                        // (ALARM or a prayer's name, FAJR by default). Logs RING_PICTURE done <what was done>.
+                        val at = intent.getStringExtra("at")?.let { java.time.LocalDate.now().atTime(java.time.LocalTime.parse(it)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                            ?: com.noor.app.adhan.RingDebug.skyAtMs.takeIf { it > 0 } ?: (System.currentTimeMillis() + 60_000L)
+                        val r = runCatching { com.noor.app.adhan.RingPicture.render(app, at, intent.getStringExtra("kind") ?: "FAJR") }.getOrElse { "failed: $it" }
+                        Log.i(TAG, "RING_PICTURE done $r")
                     }
                     "com.noor.smartwatch.debug.CITY" -> {
                         app.container.settings.setOnboardingDone()
@@ -112,7 +126,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         AlertScheduler.reschedule(app)
                         val ring = com.noor.prayer.alerts.AlarmPlanner.next(c.copy(alerts = c.alerts?.withAlarm(alarm)), alarm, java.time.Instant.now())
                         Log.i(TAG, "ALARM done id=$id ${alarm.prayer} ${alarm.minutes} after=${alarm.after} ring=${ring?.at?.toEpochMilli()} " +
-                            "notice=${ring?.at?.minus(com.noor.prayer.alerts.AlarmPlanner.HEADS_UP)?.toEpochMilli()} (${ring?.at})")
+                            "notice=${ring?.at?.minus(com.noor.prayer.alerts.AlarmPlanner.leadOf(c.alerts))?.toEpochMilli()} (${ring?.at})")
                     }
                     "com.noor.smartwatch.debug.ALARM_STATE" -> {
                         val c = app.container.alertConfig()
@@ -120,6 +134,21 @@ class TestHookReceiver : BroadcastReceiver() {
                             "next=${com.noor.prayer.alerts.AlarmPlanner.next(c!!, a, java.time.Instant.now())?.at}")
                         Log.i(TAG, "ALARM_STATE snoozed=${AlertScheduler.snoozed(app).value}")
                         Log.i(TAG, "ALARM_STATE done")
+                    }
+                    "com.noor.smartwatch.debug.TIMES" -> {
+                        // (16 December 2026, the alerts' audit) The place's prayer times for today and the next [days] days
+                        // (epoch ms), the place's zone and the phone's, and what the scheduler armed last: what
+                        // tools/devicetest/alerts_audit.sh compares Android's armed alarms (dumpsys alarm) with.
+                        val c = app.container.alertConfig() ?: error("no place chosen")
+                        val today = java.time.LocalDate.now(c.zone)
+                        Log.i(TAG, "TIMES zone=${c.zoneId} phoneZone=${java.time.ZoneId.systemDefault().id} now=${System.currentTimeMillis()} " +
+                            "exact=${AlertScheduler.canScheduleExact(app)} next=${AlertScheduler.lastStatus?.next?.prayer}@${AlertScheduler.lastStatus?.next?.at?.toEpochMilli()} " +
+                            "armed=${AlertScheduler.lastStatus?.count}")
+                        for (i in 0..intent.getIntExtra("days", 1)) {
+                            val d = today.plusDays(i.toLong())
+                            Log.i(TAG, "TIMES day=$d " + Prayer.entries.joinToString(" ") { p -> "${p.name}=${c.day(d).instant(p)?.toEpochMilli()}" })
+                        }
+                        Log.i(TAG, "TIMES done")
                     }
                     "com.noor.smartwatch.debug.STATUS" -> {
                         app.container.settings.setStatusNotification(true)
