@@ -202,7 +202,10 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
                     NoorTheme(ThemeMode.DARK) { MoonPicture(info.phaseStates[i], small, false, Modifier.size(44.dp)) }
                     Spacer(Modifier.height(6.dp))
                     // (Polish hunt) Three lines with large text: at 2.0 "First Quarter" lost "Quarter" in a quarter of the row.
-                    Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = 11.5.sp, lineHeight = 14.sp), color = Label, maxLines = 3, textAlign = TextAlign.Center)
+                    // (Polish hunt, 16 December 2026) Growing up to 1.3 and no further: a quarter of the row is a fixed column
+                    // under a fixed picture, and at 2.0 "Quarter" broke inside the word.
+                    val grow = com.noor.app.ui.components.limitedGrowth(1.3f)
+                    Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = (11.5f * grow).sp, lineHeight = (14 * grow).sp), color = Label, maxLines = 3, textAlign = TextAlign.Center)
                     // (Polish hunt, 16 December 2026) Two lines where one is not enough: with large text the dates and times
                     // of the four phases lost their second half ("17", "10:59").
                     Text(f.number(t.atZone(zone).dayOfMonth) + " " + f.monthShort(t.atZone(zone).month), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.Center)
@@ -292,7 +295,9 @@ private fun MoonFacts(travel: MoonTravel, info: MoonDay, units: WxUnits, day: Lo
             Triple(stringResource(R.string.wx_moon_next_full), date(full), weekday(full) + " · " + inDays(full)),
             Triple(stringResource(R.string.wx_moon_next_new), date(new), weekday(new) + " · " + inDays(new)),
         )
-        facts.chunked(2).forEachIndexed { row, pair ->
+        // (Polish hunt, 16 December 2026) With very large text one fact a row: half the card's width broke
+        // "Illumination" inside the word at 2.0.
+        facts.chunked(if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.6f) 1 else 2).forEachIndexed { row, pair ->
             if (row > 0) Box(Modifier.fillMaxWidth().padding(horizontal = CardInset).height(1.dp).background(Color(0x14FFFFFF)))
             Row(Modifier.fillMaxWidth()) {
                 pair.forEach { (k, v, sub) ->
@@ -475,10 +480,24 @@ internal fun SeaBody(r: WeatherReading, units: WxUnits) {
             val x = w * (wh / 4f).coerceIn(0f, 1f)
             drawCircle(Ink, 9.dp.toPx(), Offset(x, y)); drawCircle(Color.White, 7.dp.toPx(), Offset(x, y))
         }
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            listOf(R.string.wx_sea_0, R.string.wx_sea_1, R.string.wx_sea_2, R.string.wx_sea_3).forEachIndexed { k, w ->
-                Text(stringResource(w), style = TextStyle(fontSize = 11.sp, lineHeight = 13.sp), color = if (w == word) Value else Label, maxLines = 2, textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(steps[k].second - steps[k].first))
+        // (Polish hunt, 16 December 2026) The scale's words are part of its drawing: they grow with the font size up to 1.3
+        // and no further, or at 2.0 they broke inside a word under their narrow steps ("Cal/m", "Sligh/t", "Moderat/e").
+        // Where a word is still wider than its step (Urdu's "پُرسکون" under the narrow "calm" at 1.3), the four words share
+        // the width evenly.
+        val scale = com.noor.app.ui.components.limitedGrowth(1.3f)
+        val seaWords = listOf(R.string.wx_sea_0, R.string.wx_sea_1, R.string.wx_sea_2, R.string.wx_sea_3).map { it to stringResource(it) }
+        val seaStyle = TextStyle(fontSize = (11 * scale).sp, lineHeight = (13 * scale).sp)
+        val seaMeasurer = androidx.compose.ui.text.rememberTextMeasurer(); val seaDensity = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            val even = seaWords.withIndex().any { (k, w) ->
+                val room = maxWidth * ((steps[k].second - steps[k].first) / 4f)
+                w.second.split(" ").any { part -> with(seaDensity) { seaMeasurer.measure(part, seaStyle, maxLines = 1).size.width.toDp() } > room }
+            }
+            Row(Modifier.fillMaxWidth()) {
+                seaWords.forEachIndexed { k, (id, w) ->
+                    Text(w, style = seaStyle, color = if (id == word) Value else Label, maxLines = 2, textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(if (even) 1f else steps[k].second - steps[k].first))
+                }
             }
         }
         // The swell, its height following the waves.

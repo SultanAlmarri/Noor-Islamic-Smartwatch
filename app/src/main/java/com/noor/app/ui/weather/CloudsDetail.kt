@@ -211,9 +211,9 @@ internal fun CloudsAtPrayers(day: LocalDate, r: WeatherReading, units: WxUnits) 
                 val c = r.coverAt(t.epochSecond)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     // (Polish hunt, 16 December 2026) Shrunk a little before it is cut: "Maghrib" did not fit a fifth of the
-                    // row at 1.3 and was lost.
+                    // row at 1.3 and was lost; above 1.3 its smallest size grows no further (it was cut again at 2.0).
                     androidx.compose.foundation.text.BasicText(f.prayerNameShort(p, day), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Gold), maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp))
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (9 * com.noor.app.ui.components.limitedGrowth(1.3f)).sp, maxFontSize = 13.sp, stepSize = 0.5.sp))
                     Text(units.time(t, zone).substringBefore(' '), style = TextStyle(fontSize = 11.5.sp).merge(Tabular), color = Label, maxLines = 1)
                     Spacer(Modifier.height(6.dp))
                     WeatherSign(r.kindAt(t), r.isNight(t), 30.dp)

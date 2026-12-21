@@ -138,9 +138,10 @@ class LargeTextWeatherDesignTest {
         }
         File(File(dir).apply { mkdirs() }, "findings.txt").writeText(findings.joinToString("\n"))
         println("Large text on the weather's pages (${findings.size}):\n" + findings.joinToString("\n"))
-        // (Polish hunt, 16 December 2026) At 1.3, a common setting, nothing is cut on any weather page in any of the three
-        // languages. (At 2.0 what is left is listed in findings.txt.)
-        val at13 = findings.filter { it.substringBefore(':').endsWith("_130") && "cut short" in it }
-        org.junit.Assert.assertTrue("Cut at font 1.3:\n" + at13.joinToString("\n"), at13.isEmpty())
+        // (Polish hunt, 16 December 2026) At 1.3 and at 2.0, nothing is cut on any weather page in any of the three
+        // languages, and no word is broken across two lines. (Boxes that touch are listed in findings.txt: at 2.0 the
+        // tall figures' line boxes meet the words around them without their letters touching.)
+        val bad = findings.filter { "cut short" in it || "broken inside a word" in it }
+        org.junit.Assert.assertTrue("Cut or broken at font 1.3 or 2.0:\n" + bad.joinToString("\n"), bad.isEmpty())
     }
 }
