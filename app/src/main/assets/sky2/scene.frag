@@ -188,8 +188,12 @@ vec3 sunLight(vec3 rd, float shows) {
     if (uSunEl < -3.0) return vec3(0.0);
     float th = acos(clamp(dot(rd, uSunDir), -1.0, 1.0));
     vec3 c = mSunDisc();                               // the disc's colour and brightness (white = about 40)
-    const float R = 0.0135;
+    // (16 December 2026, SunDisc.SCALE) The disc 0.6 of its old 0.0135 rad, so that on a low arch it can sink at an even
+    // pace and keep the arch's rounded crown; its glare, glow and rays 0.8 of their old reach (thg), so that it still
+    // reads as the strongest light in the sky, larger and brighter than any mark on its path.
+    const float R = 0.0081;
     float sd = th / R;
+    float thg = th / 0.8;
     float up = smoothstep(-3.0, -0.6, uSunEl);
     vec3 col = vec3(0.0);
     if (sd < 1.3) {
@@ -209,15 +213,15 @@ vec3 sunLight(vec3 rd, float shows) {
     // sky, the zenith grey at midday; a clear winter noon is deep blue overhead, with a tight bright crown round the
     // Sun. A low Sun keeps all of it.)
     float wide = mix(0.40, 1.0, low), wideR = mix(0.15, 0.26, low);
-    vec3 g = cg * (0.022 * exp(-th / 0.030) * shows
-                + 0.0085 * (1.0 + 3.2 * low) * mix(0.70, 1.0, low) * exp(-th / mix(0.065, 0.085, low)) * (0.35 + 0.65 * shows)
-                + 0.0018 * (1.0 + 1.2 * low) * wide * exp(-th / wideR));
-    if (th < 0.30 && shows > 0.05) {
+    vec3 g = cg * (0.022 * exp(-thg / 0.030) * shows
+                + 0.0085 * (1.0 + 3.2 * low) * mix(0.70, 1.0, low) * exp(-thg / mix(0.065, 0.085, low)) * (0.35 + 0.65 * shows)
+                + 0.0018 * (1.0 + 1.2 * low) * wide * exp(-thg / wideR));
+    if (thg < 0.30 && shows > 0.05) {
         vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir));
         vec3 upv = cross(uSunDir, right);
         float phi = atan(dot(rd, upv), dot(rd, right));
         float rays = pow(abs(cos(phi * 7.0)), 40.0) + 0.55 * pow(abs(cos(phi * 7.0 + 0.9)), 90.0);
-        g += c * rays * 0.015 * shows * shows * exp(-th / 0.050) * smoothstep(0.012, 0.03, th);
+        g += c * rays * 0.015 * shows * shows * exp(-thg / 0.050) * smoothstep(0.012, 0.03, thg);
     }
     return (col + g) * up;
 }
@@ -1077,7 +1081,7 @@ void main() {
         // the sea, where the line of sight to a rising Sun runs kilometres through the fog, the disc was put out
         // entirely, and the Sun was gone from the sky at Shuruq. (Where land stands in front of it, it stays hidden.)
         if (land.a < 0.5 && uSunEl > -1.1) {
-            float sd = acos(clamp(dot(rd, uSunDir), -1.0, 1.0)) / 0.0135;
+            float sd = acos(clamp(dot(rd, uSunDir), -1.0, 1.0)) / 0.0081;   // (the disc's R above)
             if (sd < 1.0) col += mSunDisc() * smoothstep(1.0, 0.86, sd) * smoothstep(-1.10, -0.80, uSunEl) * sunShows
                 * max(exp(-0.3 * depth) - (1.0 - min(thick, 0.985)), 0.0) * (1.0 - land.a);
         }

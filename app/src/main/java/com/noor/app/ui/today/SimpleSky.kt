@@ -68,7 +68,7 @@ internal fun SimpleSkyLayer(
         Modifier.fillMaxSize().graphicsLayer { translationY = parallaxNow.value() * 0.5f }.drawWithCache {
             val w = size.width; val h = size.height
             val hy = h * layout.horizon
-            val g = geometry(day, layout, w, h, rtl)
+            val g = geometry(day, layout, w, h, rtl, density)
             val stars = SimpleStars(w, hy, density)
             val moon = SkyMoonPainter()
             val moonR = SkyMoon.radiusPx(w)
@@ -90,7 +90,7 @@ internal fun SimpleSkyLayer(
         Modifier.fillMaxSize().drawWithCache {
             val w = size.width; val h = size.height
             val hy = h * layout.horizon
-            val g = geometry(day, layout, w, h, rtl)
+            val g = geometry(day, layout, w, h, rtl, density)
             val shapes = SimpleLand.build(day.terrain, day.landSeed, day, g, w, hy, h, density, rtl)
             val sun = SimpleSun(density)
             val brushes = BrushMemo()
@@ -104,8 +104,10 @@ internal fun SimpleSkyLayer(
                 val disc = sunDiscShown(sunEl)
                 // (0.31) The disc sinks into the horizon over its last radius, under it at Maghrib (SunSink); its glow
                 // (and its light on the water) goes under with it (SunSink.glow).
-                val discR = (7f + 1.5f * l.golden) * density
-                val sunAt = Offset(g.discX(d, discR), g.discY(d, discR))
+                val discR = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
+                // (16 December 2026) On its path's own point (the path is drawn for SunDisc.LOW_DP, the disc's size at the
+                // horizon), whatever its size of the moment.
+                val sunAt = Offset(g.discX(d, g.sunR), g.discY(d, g.sunR))
                 val up = sunGlowShown(sunEl) * (g.horizonUnder(d)?.let { SunSink.glow(SunSink.seen(sunAt.y, it, discR)) } ?: 1f)
                 if (up > 0f || disc > 0f) sun.draw(this, sunAt, l, up, disc)
                 // The moon's light on the water at night, under where it truly is.
@@ -119,8 +121,9 @@ internal fun SimpleSkyLayer(
     Box(modifier.then(land))
 }
 
-private fun geometry(scene: SkyScene, layout: SceneLayout, w: Float, h: Float, rtl: Boolean) =
-    SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+// (16 December 2026) The path of the low graphics' own disc (SunDisc.LOW_DP): the disc is its point.
+private fun geometry(scene: SkyScene, layout: SceneLayout, w: Float, h: Float, rtl: Boolean, density: Float) =
+    SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, SunDisc.radius(real = false, simple = true, gpu = false, w = w, density = density))
 
 private fun ss(a: Float, b: Float, x: Float): Float {
     val t = ((x - a) / (b - a)).coerceIn(0f, 1f)
@@ -189,7 +192,7 @@ private class SimpleStars(w: Float, horizonY: Float, density: Float) {
 
 /** The Sun: a soft glow, warmer when it is low, and the disc (as the 0.9 sky's Canvas Sun, without its rays). */
 private class SimpleSun(private val density: Float) {
-    private val glowR = 54f * density
+    private val glowR = 54f * SunDisc.GLOW * density
     private val dayGlow = Brush.radialGradient(0f to Sky.SunGlow.copy(alpha = 0.60f), 0.35f to Sky.SunGlow.copy(alpha = 0.16f), 1f to Color.Transparent, center = Offset.Zero, radius = glowR)
     private val lowGlow = Brush.radialGradient(0f to Color(0xFFFF9A62).copy(alpha = 0.70f), 0.4f to Color(0xFFFF9A62).copy(alpha = 0.20f), 1f to Color.Transparent, center = Offset.Zero, radius = glowR)
 
@@ -198,8 +201,17 @@ private class SimpleSun(private val density: Float) {
             val warm = l.golden.coerceIn(0f, 1f)
             if (warm < 0.99f) drawCircle(dayGlow, glowR, Offset.Zero, alpha = up * (1f - warm))
             if (warm > 0.01f) drawCircle(lowGlow, glowR, Offset.Zero, alpha = up * warm)
-            drawCircle(l.sunCore.copy(alpha = disc), (7f + 1.5f * l.golden) * density, Offset.Zero)
-            drawCircle(Color.White.copy(alpha = 0.92f * disc), 3.2f * density, Offset.Zero)
+            // (16 December 2026, the lead, of the device recordings: the pale disc's hard outer edge round the white core
+            // read as an artificial ring.) One soft disc: white at the core, the Sun's pale light out to its radius, and
+            // an edge that fades over the last fifth instead of a cut. Still the disc that sinks (SunDisc.LOW_DP).
+            if (disc > 0.001f) {
+                val r = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
+                val core = 3.2f * SunDisc.SCALE * density / (r * 1.12f)
+                val pale = l.sunCore.copy(alpha = disc)
+                drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.92f * disc), core * 0.8f to Color.White.copy(alpha = 0.92f * disc),
+                    core * 1.6f to pale, 0.78f to pale, 0.9f to l.sunCore.copy(alpha = 0.55f * disc), 1f to l.sunCore.copy(alpha = 0f),
+                    center = Offset.Zero, radius = r * 1.12f), r * 1.12f, Offset.Zero)
+            }
         }
     }
 }
@@ -370,7 +382,10 @@ private class SimpleLand(
                     val r = room(x)
                     horizonY - (if (r <= 0f) 0f else r * kotlin.math.tanh(above / r))
                 }
-                y1 + (horizonY + density - y1).coerceAtLeast(0f) * horizonOpening(x, rx, sx, density)
+                // (16 December 2026) Opened to the horizon itself, not a dp under it: the disc's upper edge is on the
+                // horizon at the true sunrise and sunset (SunSink.Rule.CENTRE), and a dp lower let a sliver of it show
+                // over this land some 40 s before the true sunrise and after the true sunset (the device time-lapses).
+                y1 + (horizonY - y1).coerceAtLeast(0f) * horizonOpening(x, rx, sx, density)
             }
             // The x positions of the outline: even steps, the shape's own corners, and the trees' tips and notches.
             val xs = ArrayList<Float>(); val lift = ArrayList<Float>()

@@ -142,7 +142,9 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                 if (wordsAt <= 0f || h <= 0f) layout
                 else {
                     val top = RingSkyPlan.clearOfWords(layout.arcTop, layout.horizon, wordsAt / h, wordsFoot) { t ->
-                        SkyGeometry(scene, w, h * layout.horizon, h * t, h * layout.ground).y(0.0, display) / h
+                        // (16 December 2026: the path of the disc this level draws, as LivingSky works it out: SunDisc.)
+                        SkyGeometry(scene, w, h * layout.horizon, h * t, h * layout.ground,
+                            com.noor.app.ui.today.SunDisc.radius(real, simple, android.os.Build.VERSION.SDK_INT >= 33, w, density.density)).y(0.0, display) / h
                     }
                     layout.copy(words = wordsAt / h, arcTop = top)
                 }

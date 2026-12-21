@@ -230,6 +230,37 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   level horizon as before. The disc itself is drawn only between those two moments (its true height is -0.83
   degrees at both), so no gap in the land can show it early or late; its glow behind the land is the dawn and the
   dusk. The colour of the sky and of the light still comes from the Sun's true height.
+- **The Sun into the land and out of it, at the real pace (16 December 2026).** The owner: "the sun is just very fast
+  and it sets extremely quickly and it doesn't follow the correct path ... It looks like it disappears immediately."
+  0.36's wave was a point Sun's path (its centre on the horizon at the true sunset), and the disc, half up there, ran
+  on ahead along it in the last 4 minutes (`SINK_MINUTES`, `SimpleArch.onPath`): up to 19 times its pace, 37 px off its
+  own trail on a common phone. Now (`SunSink.Rule.CENTRE`) each level's path is where its own disc's centre goes
+  (`SimpleArch.waveY(t, r)`, the radius from `SunDisc.radius`): the upper edge meets the seen horizon exactly at the
+  true sunrise and sunset, the disc is always on its path (the trail, the marks and a drag the same), and the land
+  covers it evenly. Its height is the even scale (noon's centre at the arch's top, main's rounded arch) with only its
+  foot bent: over the lowest 8° of the Sun's height (`LIFT_FOOT_DEG`) the slope eases from m times the even scale's at
+  the horizon to the even scale's (`lift'(e) = 1 + (m − 1)(1 − e/8)²`: no corner, no change of bend where it meets
+  it), m chosen so that at the horizon the disc's diameter stands for 2.5° of the Sun's height (`LIFT_DISC_DEG`; 2.8° until 21 December, when the medium
+  and low levels' larger discs stayed in the land for 45 to 60 minutes of a summer's day; a tall
+  arch whose even scale already does that keeps it, m = 1). On a 28 dp arch the disc climbs out of the land steeply, as the
+  real Sun does at 25° N (some 62° in December), its pace builds smoothly to a glide of some 2 px a minute (never
+  over 4.5, nor more than 1.15 times the minute before), a sixth of it still shows three minutes before the true sunset,
+  the land covers it in under half an hour in Dubai, and some 0.6 of the arch's height stays over 10° (main's 0.75).
+  For that every level's disc is drawn 0.6 of its old size (`SunDisc.SCALE`; scene.frag's `R`, sky_layer.agsl's `rd`, the
+  Canvas and low Suns, the welcome), its glare, halo and rays 0.8 of theirs (`SunDisc.GLOW`): the disc was a third of a
+  28 dp arch's height, and no path could keep a rounded crown, an even sink and a sixth of it three minutes before. The
+  path under the land leaves the horizon at the foot's slope and eases within 1° (`LIFT_EASE_DEG`) to the even scale's
+  gentle dip; on one even scale the 17 px disc stood for some 15° there,
+  a sliver of it for over an hour. It is drawn far larger than the real Sun (whose disc goes under in about 3
+  minutes), so it cannot both keep the real pace and go under as fast. (A first bend, `e0·ln(1 + e/e0)` with the disc
+  2.5° at the horizon, flattened the whole crown into a plateau on steep sides; a foot of 6° with the disc 3.6° kept
+  main's crown but left the disc's lower part in the land for some 55 minutes in December and 100 in June; feet of 12° and
+  18° with the full-size disc were a mesa and a top hat.) The prayers'
+  marks stand at the disc's centre at their moments, so Shuruq's and Maghrib's (a few minutes either side of the true
+  times in the UAE) lie in the land under the path: a mark under the horizon is small and dark there, without glow or
+  the Sun's light, and the path's lines and the marks are cut round the part of the disc over the land, never drawn
+  across it. Locked by `SunRiseSetSmoothTest`; measured before and after by `SunRiseSetMeasureTest`; the bench
+  (`tools/skybench/panorama.js`) draws the same. The Moon's map keeps the point Sun's path.
 - **Clouds as real skies have them (0.12).** Seventeen skies, each a path-traced set of volumes (`skybake.py`,
   `sky_lo.py`, `sky_mh.py`): eight low (a few isolated cumulus; scattered; scattered with towers; a broken sky; a
   bank thickening to one side; a thunderhead; an overcast with breaks; a full overcast), four middle (altocumulus in

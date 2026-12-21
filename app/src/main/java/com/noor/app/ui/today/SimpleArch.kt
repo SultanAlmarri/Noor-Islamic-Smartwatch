@@ -42,7 +42,21 @@ import kotlin.math.tanh
  *   in a dip, highest (a third of the dip down) at noon in the middle. One of the two missing (a day the Sun rises but
  *   does not set before midnight): the other mirrored about noon.
  */
-internal class SimpleArch(private val scene: SkyScene, private val w: Float, private val horizonY: Float, private val arcTopY: Float, groundY: Float) {
+internal class SimpleArch(
+    private val scene: SkyScene, private val w: Float, private val horizonY: Float, private val arcTopY: Float, groundY: Float,
+    /**
+     * (16 December 2026) The radius (px) of the Sun's disc as it is seen at the level this path is drawn for ([SunSink]):
+     * on a day of the wave the path is where that disc's centre goes ([waveY]), so the disc, the path and its marks are
+     * one point. 0: a point Sun (the Moon's map, and drawings with no disc).
+     */
+    val sunR: Float = 0f,
+) {
+    /**
+     * (16 December 2026) The rule this arch was made with ([SunSink.Rule.CENTRE] but in the tests' before and after), and
+     * the radius its own path is drawn for. Read first: the sinks below are made while the class is set up.
+     */
+    private val centreRule = SunSink.ruleForTests == SunSink.Rule.CENTRE
+    private val pathR: Float = if (centreRule) max(sunR, 0f) else 0f
     private val p = scene.panorama
     val travel = p.travel
     private val height = max(horizonY - arcTopY, 0f)
@@ -107,7 +121,73 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * centre is 1.55° down, some 3 to 7 minutes after the true sunset: SunMarkTest, SunSinksTest. The same scale as [kArch].
      * Measured from the horizon under noon itself ([archBase]), so that noon is at the arch's top over a seen horizon too.)
      */
-    private val kWave: Float by lazy { ((archBase - arcTopY) / max(0.5, SkyGeometry.apparent(scene.path.maxElevation))).toFloat() }
+    private val kWave: Float by lazy { kWaveFor(0f) }
+    /**
+     * (16 December 2026) The wave's scale for the centre of a disc of radius [r] px: noon's centre at the arch's top, and
+     * the disc's upper edge on the horizon when the Sun's is ([waveY]): the noon centre stands r + the noon height over the
+     * point where the centre is at the true sunrise and sunset (r under the horizon).
+     */
+    private fun kWaveFor(r: Float): Float = ((archBase + r - arcTopY) / lift(noonApp, r)).toFloat()
+    private val kWaveR: Float by lazy { kWaveFor(pathR) }
+    /** The noon Sun's apparent height (degrees, at least half a degree): the top of the wave. */
+    private val noonApp: Double by lazy { max(0.5, SkyGeometry.apparent(scene.path.maxElevation)) }
+    /**
+     * (16 December 2026) The bend of a disc's path ([lift]) for a disc of radius [r] px: m, the path's slope at the horizon
+     * against the even scale's above [LIFT_FOOT_DEG], or 1 (the even scale) where the arch is tall enough. Chosen so that
+     * at the horizon the disc's diameter stands for [LIFT_DISC_DEG] degrees of the Sun's height:
+     * `2r · lift(E) / ((archBase + r − arcTop) · m) = LIFT_DISC_DEG` with lift(E) = E + (m − 1)·c ([footC]), so
+     * `m = 2r (E − c) / (LIFT_DISC_DEG (archBase + r − arcTop) − 2r c)`.
+     */
+    private fun liftM(r: Float): Double {
+        if (!centreRule || r <= 0f) return 1.0
+        mLast.let { if (it.first == r) return it.second }
+        val c = footC()
+        val den = LIFT_DISC_DEG * (archBase + r - arcTopY) - 2.0 * r * c
+        val m = if (den <= 0.0) LIFT_M_MAX else (2.0 * r * (noonApp - c) / den).coerceIn(1.0, LIFT_M_MAX)
+        mLast = r to m
+        return m
+    }
+    /** The last radius asked and its bend, together (the sky is worked out on more than one thread). */
+    @Volatile private var mLast: Pair<Float, Double> = Float.NaN to 1.0
+    /** How much higher than the even scale the foot lifts everything over it (degrees, for m − 1 = 1): ∫₀^min(E, F) (1 − e/F)² de. */
+    private fun footC(): Double {
+        val f = LIFT_FOOT_DEG
+        val u = 1.0 - min(noonApp, f) / f
+        return f / 3.0 * (1.0 - u * u * u)
+    }
+    /**
+     * (16 December 2026) How high a disc of radius [r] px stands for the Sun's apparent height [e] (≥ 0), in degrees at the
+     * even scale's: for a disc ([r] > 0, rule [SunSink.Rule.CENTRE]) the even scale above [LIFT_FOOT_DEG], the lowest
+     * degrees bent (its slope m ([liftM]) at the horizon, easing smoothly to 1 at [LIFT_FOOT_DEG]:
+     * lift'(e) = 1 + (m − 1)(1 − e/F)², which meets the even scale there with the same slope and the same bend), else e
+     * itself.
+     * The arch is far lower than the sky (a common phone's is 28 dp for Dubai's 41° in December), so on one even scale
+     * the disc, 17 px, stood for some 15° of height: the land covered it for an hour and a quarter, a sliver of it for
+     * the last half hour before the true sunset (the bench's sheets, 16 December). Bent so at its foot, the disc stands for
+     * [LIFT_DISC_DEG] at the horizon: a sixth of it still shows three minutes before the true sunset (SunSinksTest), the
+     * land covers it in under half an hour in Dubai (the real Sun's in about 3: it is drawn larger than it is), and its
+     * pace grows smoothly towards the horizon to a glide of some 2 px a minute. With the discs 0.6 of their old size
+     * ([SunDisc.SCALE]) the arch keeps some 0.6 of its height over 10° (main's: 0.75). (A foot of 6° with the full-size
+     * disc 3.6° kept main's crown, but left the disc's lower part in the land for 55 minutes in December and 100 in June;
+     * feet of 12° and 18° with the full-size disc were a mesa and a top hat (the lead, 16 December 2026): the disc was a
+     * third of the arch's height, and no path could do all of it.)
+     * (The first bend, `e0·ln(1 + e/e0)` with the disc 2.5° at the horizon, flattened the whole crown into a plateau on
+     * steep sides, a top hat (the lead, 16 December 2026, of the device's frames): only the foot is bent now.)
+     * On a tall arch the even scale already does that, and it is kept. The point Sun's path (r = 0: the Moon's map, the
+     * opening's focus) keeps the even scale.
+     */
+    private fun lift(e: Double, r: Float): Double {
+        val m = liftM(r)
+        if (m <= 1.0) return e
+        val f = LIFT_FOOT_DEG
+        if (e >= f) return e + (m - 1.0) * f / 3.0
+        val u = 1.0 - e / f
+        return e + (m - 1.0) * f / 3.0 * (1.0 - u * u * u)
+    }
+    /** (16 December 2026) The path's scale at the horizon on a day of the wave (px a degree of the Sun's apparent height: the bent foot's, k·m), else NaN. */
+    val kSun: Float get() = if (wave) kWaveR * liftM(pathR).toFloat() else Float.NaN
+    /** (16 December 2026) How far the disc's centre stands over its place at the true sunrise and sunset (px) when the Sun's apparent height is [e] ≥ 0. */
+    fun sunLiftPx(e: Double): Double = if (!wave) Double.NaN else kWaveR * lift(max(0.0, e), pathR)
     /**
      * The Sun's elevation at [t], a fraction of the day that may run past midnight on either side: the day's own samples
      * carried on, moved by the day's drift (the midnight Sun's height at the day's end against its start) so that the
@@ -127,13 +207,56 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      * (room·(1 − e^(−depth/room)), which leaves the horizon at the same slope: no corner), deepest at the true midnight.
      * The horizon is the seen one at sunrise and at sunset, passing smoothly from one to the other through the day.
      */
-    private fun waveY(t: Double): Float {
+    private fun waveY(t: Double): Float = waveY(t, pathR)
+
+    /**
+     * (16 December 2026) Where the centre of a disc of radius [r] px stands at [t] on the wave: its upper edge at the Sun's
+     * own upper edge, `base − k·e` with e the upper edge's apparent height ([SkyGeometry.apparent]: 0 at the true sunrise
+     * and sunset), so the centre is `base + r − k·e`, on one scale k ([kWaveFor]) through the whole day, the noon centre at
+     * the arch's top. The disc moves along it as the real Sun goes, evenly, and its upper edge meets the horizon exactly at
+     * the true sunrise and sunset: the horizon covers it gradually, never faster than the Sun itself goes down.
+     *
+     * The owner, 16 December 2026, of 0.36's wave: "the sun is just very fast and it sets extremely quickly and it doesn't
+     * follow the correct path ... It looks like it disappears immediately." Until now the path was the point Sun's
+     * (r = 0: its centre on the horizon at the true sunset), and the disc, half over the horizon there, ran on ahead along
+     * it by as long as the path takes to go a radius under the horizon (some 45 minutes of path on a common phone's 28 dp
+     * arch, where a degree is under 2 px and the disc's radius 17 px) in the last 4 minutes before the true sunset
+     * ([onPath], [SINK_MINUTES]): up to 19 times its pace, 37 px off its own trail, half of it gone in those 4 minutes;
+     * at sunrise held as far back and then shot up out of the horizon in 4 minutes. Now nothing is squeezed: the path
+     * itself is where the disc's centre goes.
+     *
+     * Under the horizon (the disc hidden), the same scale gently held to the room under it (R·(1 − e^(−k·depth/R)), which
+     * leaves the horizon at the same slope: no corner), deepest at the true midnight.
+     */
+    private fun waveY(t: Double, r: Float): Float {
         val e = SkyGeometry.apparent(elevAt(t))
         val base = waveBase(t)
-        if (e >= 0) return base - kWave * e.toFloat()
-        val r = max(cap, 1f)
-        return base + r * (1f - kotlin.math.exp(-kWave * (-e).toFloat() / r))
+        val k = if (r == pathR) kWaveR else if (r == 0f) kWave else kWaveFor(r)
+        val y = if (e >= 0) base + r - k * lift(e, r).toFloat() else underY(e, base, k, r)
+        // (21 December 2026, HomeSkySweepTest) A disc of another radius than the drawn path's (only the tests draw one)
+        // keeps within its radius under that path, never over it: each radius bends its own foot, and where the noon Sun
+        // is barely up (Tromsø in January and February, half a degree or so) a degree stands for 150 px, so the two paths
+        // parted by more than a radius within a degree of the horizon. The drawn disc is on its path itself.
+        if (r == pathR) return y
+        val onPath = waveY(t, pathR)
+        return y.coerceIn(onPath, onPath + r)
     }
+
+    /** (16 December 2026) [waveY] under the horizon, at apparent height [e] < 0. */
+    private fun underY(e: Double, base: Float, k: Float, r: Float): Float {
+        // (Under the horizon at the slope the path meets it with: k·m on a bent foot, so there is no corner; then, within
+        // some [LIFT_EASE_DEG], back to the even scale k: the disc is hidden there, and the steep foot carried on down to
+        // Fajr and Isha read as a mesa's legs at night (the lead, 16 December 2026).)
+        val kb = k * liftM(r).toFloat()
+        val d = (-e).toFloat()
+        val s = LIFT_EASE_DEG.toFloat()
+        val depth = if (kb > k) k * d + (kb - k) * s * (1f - kotlin.math.exp(-d / s)) else kb * d
+        val room = max(cap - r, 1f)
+        return base + r + room * (1f - kotlin.math.exp(-depth / room))
+    }
+
+    /** (16 December 2026) Whether the disc of each level is drawn on its own path's centre ([waveY]): a day of the wave. */
+    private val onCentre: Boolean get() = centreRule && wave
 
     /**
      * (0.27) The arch's own vertical scale (px per degree): its height for the noon Sun's apparent elevation. NaN when
@@ -409,7 +532,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
                 val window = minOf(8.0 * r0, third, bySpeed)
                 (if (across > 1e-6) window / across * minute else 25 * minute).coerceIn(minute, 6 * 60 * minute)
             }
-            SunSink.Rule.VISIBLE, SunSink.Rule.ON_PATH -> 0.0
+            SunSink.Rule.VISIBLE, SunSink.Rule.ON_PATH, SunSink.Rule.CENTRE -> 0.0
         }
         return Sink(at, lead, rising, across / minute, slope, span)
     }
@@ -417,10 +540,28 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
     private val sinkSet: Sink? = if (setsHere) sink(set, rising = false) else null
     private fun sinkOf(fraction: Double): Sink? = if (held(fraction) < noon) sinkRise else sinkSet
     /** (0.33) The sinks' rule, as it was when this arch was made (the tests' before and after). */
-    private val rule = SunSink.ruleForTests
+    private val rule = SunSink.ruleForTests.let { if (it == SunSink.Rule.CENTRE) SunSink.Rule.ON_PATH else it }   // (16 December 2026: CENTRE draws what is not of the wave as ON_PATH)
 
     /** (0.31) How high the path stands at the true sunrise or sunset of [fraction]'s half of the day (px; [SunSink]). */
-    fun leadAt(fraction: Double): Float = if (horizonUnder(fraction) == null) 0f else sinkOf(fraction)?.lead ?: 0f
+    fun leadAt(fraction: Double): Float = if (onCentre || horizonUnder(fraction) == null) 0f else sinkOf(fraction)?.lead ?: 0f
+
+    /**
+     * (16 December 2026) Where this path crosses the horizon under it, in the morning and in the evening (fractions of the
+     * day): the day's part of the path is drawn between them, the night's beyond. On a day of the wave drawn for a disc
+     * ([sunR] > 0) that is where half the disc is hidden, a little after the true sunrise and before the true sunset; else
+     * the arch's own ends ([rise], [set]) as before.
+     */
+    val dayFrom: Double by lazy { if (onCentre && pathR > 0f) horizonCrossing(rising = true) ?: rise else rise }
+    val dayTo: Double by lazy { if (onCentre && pathR > 0f) horizonCrossing(rising = false) ?: set else set }
+    private fun horizonCrossing(rising: Boolean): Double? {
+        // (Between the true midnight and noon, the path comes up through its horizon once; from noon to the next it goes down once.)
+        var lo = if (rising) edgeStart else noon; var hi = if (rising) noon else edgeEnd
+        fun over(t: Double) = waveY(t) < waveBase(t)
+        if (over(lo) == over(hi)) return null
+        val loOver = over(lo)
+        repeat(48) { val m = (lo + hi) / 2; if (over(m) == loOver) lo = m else hi = m }
+        return (lo + hi) / 2
+    }
 
     /**
      * (0.32) How far a disc of radius [r] px has gone from the path into the horizon at [fraction]: 0 on the path, 1 with
@@ -430,7 +571,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
      */
     fun sinkAt(fraction: Double, r: Float = SunSink.REF_RADIUS.toFloat() * w): Float {
         if (horizonUnder(fraction) == null || r <= 0f) return 0f
-        if (rule == SunSink.Rule.ON_PATH) {
+        if (rule == SunSink.Rule.ON_PATH || onCentre) {
             // (Round 12) How far into the horizon the disc has gone along the path: 0 its lower edge on it, 1 its upper.
             val h = horizonUnder(fraction)!!
             return ((discY(fraction, r) - (h - r)) / (2 * r)).coerceIn(0f, 1f)
@@ -447,6 +588,9 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
 
     /** (0.31) Where the centre of a Sun's disc of radius [r] px is drawn at [fraction] of the day ([SunSink]). */
     fun discY(fraction: Double, r: Float): Float {
+        // (16 December 2026) On a day of the wave the disc is on its own path, evenly in time, at every moment: the
+        // drawn path's own point when [r] is the radius it is drawn for ([sunR]).
+        if (onCentre) return waveY(held(fraction), max(r, 0f))
         val y = y(fraction)
         if (horizonUnder(fraction) == null) return y
         if (rule == SunSink.Rule.ON_PATH) return onPath(fraction, r)?.second ?: y
@@ -455,7 +599,7 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
 
     /** (Round 12) Where the centre of a Sun's disc of radius [r] px is drawn across at [fraction] ([discY]'s partner). */
     fun discX(fraction: Double, r: Float): Float {
-        if (rule != SunSink.Rule.ON_PATH || horizonUnder(fraction) == null) return x(fraction)
+        if (onCentre || rule != SunSink.Rule.ON_PATH || horizonUnder(fraction) == null) return x(fraction)
         return onPath(fraction, r)?.first ?: x(fraction)
     }
 
@@ -555,6 +699,22 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
         const val HALF_SPAN = 135.0
         /** (Round 12) The minutes over which the Sun moves on ahead along its path to set at the true moment ([onPath]). */
         const val SINK_MINUTES = 4.0
+        /**
+         * (16 December 2026) How many degrees of the Sun's height a disc's diameter stands for at the horizon, at most
+         * ([lift]). (2.8 until 21 December: over a third of the 8° foot ([LIFT_FOOT_DEG] / 3), so on a 28 dp arch in summer
+         * the medium and low levels' larger discs outgrew the foot and stayed in the land 45 to 60 minutes; at 2.5 within
+         * SunRiseSetSmoothTest's 40 (55 at 45° of latitude or more), for some 0.02 of the crown over 10°: the model.)
+         */
+        const val LIFT_DISC_DEG = 2.5
+        /** (16 December 2026) The foot of the arch that is bent ([lift]): the lowest degrees of the Sun's apparent height. */
+        const val LIFT_FOOT_DEG = 8.0
+        /** (16 December 2026) Under the horizon, the degrees over which the path's slope eases from the foot's to the even scale's. */
+        const val LIFT_EASE_DEG = 1.0
+        /**
+         * (16 December 2026) The steepest the foot may be against the even scale (an arch too low for [LIFT_DISC_DEG]): on a
+         * 28 dp arch the low graphics' disc (8.4 dp) needs some 35 in Dubai's June, so this only guards a degenerate arch.
+         */
+        const val LIFT_M_MAX = 60.0
         const val MARGIN = 0.03f
         const val EDGE = 0.04f
         const val GAP = 0.03f
@@ -618,12 +778,47 @@ internal class SimpleArch(private val scene: SkyScene, private val w: Float, pri
  * as much of it as can still showing three minutes before (half where the turn allowed lets it), along an even turn of
  * at most [TURN_PER_REF].
  */
+/**
+ * (16 December 2026) The radius (px) of the Sun's disc each level shows ([SunSink]): what its path is drawn for
+ * ([SimpleArch.sunR]), so that the disc of that level is the path's own point and its upper edge meets the horizon at the
+ * true sunrise and sunset.
+ */
+internal object SunDisc {
+    /**
+     * (16 December 2026, the lead) Every level's disc is drawn 0.6 of its old size, its glare, halo and rays [GLOW] of
+     * theirs. The disc was a third of a common phone's 28 dp arch: no path could then keep the arch's rounded crown, sink it
+     * at an even pace and show a sixth of it three minutes before the true sunset (the bench's table, 16 December). At 0.6
+     * it can; the glow, less reduced, keeps it the strongest light in the sky, larger and brighter than the path's marks.
+     * The Moon keeps its size.
+     */
+    const val SCALE = 0.6f
+    /** (16 December 2026) The glow round the disc, against its old reach ([SCALE]). */
+    const val GLOW = 0.8f
+
+    /**
+     * The low graphics' pale disc (SimpleSky: (7 + 1.5 dp × golden) × [SCALE]) as it is at the true sunrise and sunset
+     * (golden 0.91 at −0.83°): 5.02 dp. Higher up it is smaller (4.2 dp by 11°), so it never stands outside its path's reach.
+     */
+    const val LOW_DP = 8.37f * SCALE
+
+    /** The disc's radius for a level: [real] the real sky's, [simple] the low graphics', [gpu] the GPU sky's, else the Canvas sky's white core. */
+    fun radius(real: Boolean, simple: Boolean, gpu: Boolean, w: Float, density: Float): Float = when {
+        real -> (SunSink.DISC_RADIUS * w).toFloat()
+        simple -> LOW_DP * density
+        gpu -> SunSink.GPU_DISC_DP * density
+        else -> SunSink.CORE_DP * density
+    }
+}
+
 internal object SunSink {
     /** The drawn disc's radius as an angle (scene.frag: 0.0135 rad; the medium and low discs are about as large on a phone). */
     const val DRAWN_RADIUS_DEG = 0.0135 * 180 / Math.PI
 
     /** (0.33) The reference disc's radius, in screen widths: the real sky's (0.0135 of its focal length, [SunLift.FOCAL]). */
     const val REF_RADIUS = 0.0135 * SunLift.FOCAL
+
+    /** (16 December 2026) The real sky's disc as it is drawn now, in screen widths ([SunDisc.SCALE] of [REF_RADIUS], scene.frag `R`). */
+    const val DISC_RADIUS = REF_RADIUS * SunDisc.SCALE
 
     /**
      * (0.33, round 3) The Sun as it is seen at each level, which is what sinks: its upper edge on the horizon at the true
@@ -635,13 +830,19 @@ internal object SunSink {
      *   pale disc of 7 to 8.5 dp that, under the medium sky's bright halo, reads as part of the glow;
      * - the low graphics: the pale disc, 7 to 8.5 dp (SimpleSky's Sun: `7 + 1.5 golden`), clear against the low glow.
      */
-    const val GPU_DISC_DP = 7.5f
-    const val CORE_DP = 3.2f
+    const val GPU_DISC_DP = 7.5f * SunDisc.SCALE
+    const val CORE_DP = 3.2f   // (16 December 2026: kept; only its pale disc is 0.6 of its size, SunDisc.SCALE)
 
-    /** (0.33) The sinks' rules: round 3's (the visible Sun), and for the tests' before and after round 2's and 0.32's. */
-    enum class Rule { ON_PATH, VISIBLE, WINDOW_033A, TIMED_032 }
-    /** (0.33) Tests only: which rule an arch made now uses. (Round 12: [Rule.ON_PATH], the disc never leaves the path.) */
-    @Volatile internal var ruleForTests = Rule.ON_PATH
+    /**
+     * (0.33) The sinks' rules: round 3's (the visible Sun), and for the tests' before and after round 2's and 0.32's.
+     * (16 December 2026) [CENTRE]: on a day of the wave the path is the disc's centre's own ([SimpleArch.waveY]), the disc
+     * on it evenly in time; [ON_PATH] (0.36's: the point Sun's path, the disc running on ahead along it over its last
+     * [SimpleArch.SINK_MINUTES]) kept for the tests' before and after. Days that are not of the wave (polar days and
+     * nights, a day the Sun only rises or only sets) keep [ON_PATH]'s drawing under [CENTRE].
+     */
+    enum class Rule { CENTRE, ON_PATH, VISIBLE, WINDOW_033A, TIMED_032 }
+    /** (0.33) Tests only: which rule an arch made now uses. (16 December 2026: [Rule.CENTRE].) */
+    @Volatile internal var ruleForTests = Rule.CENTRE
 
     /** (0.33) The window is at most this many visible radii of the path's travel across (and a sixth of the arch's width). */
     const val WIDEST = 8.0

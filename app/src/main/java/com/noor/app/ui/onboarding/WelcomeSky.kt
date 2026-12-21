@@ -256,7 +256,10 @@ internal suspend fun frameOfEndless(): Long? = try { withInfiniteAnimationFrameN
 internal fun stageLayout(arcTop: Float, horizon: Float, ground: Float) = SceneLayout(cloudTop = arcTop, arcTop = arcTop, horizon = horizon, ground = ground)
 
 /** The welcome sky's geometry in a box of [w] x [h] px (the one [WelcomeSky] draws with). */
-internal fun welcomeGeometry(layout: SceneLayout, w: Float, h: Float) = SkyGeometry(WelcomeDay.scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+/** (16 December 2026) [sunR]: the welcome's disc (7.5 dp, [WELCOME_DISC_DP]) in px: its path is the disc's centre's own. */
+internal fun welcomeGeometry(layout: SceneLayout, w: Float, h: Float, sunR: Float = 0f) = SkyGeometry(WelcomeDay.scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, sunR)
+/** The welcome's Sun's disc (dp). */
+internal const val WELCOME_DISC_DP = 7.5f * com.noor.app.ui.today.SunDisc.SCALE
 
 /**
  * (0.33 review) Where the cover's tag (whose time it is) stands: beside the Sun, on the inside of its arch, so that the
@@ -349,14 +352,16 @@ internal fun WelcomeSky(
         Picture(clock, scene, layout, page)
         Box(Modifier.fillMaxSize().drawWithCache {
             val w = size.width; val h = size.height
-            val g = SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground)
+            val g = SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, WELCOME_DISC_DP.dp.toPx())
             geometry[0] = g
             val horizonY = h * layout.horizon
             fun at(f: Double) = Offset(g.x(f), g.y(scene.elevationAt(f), f))
             // The arch (sunrise to sunset) as one line; the night's part of the path as dots, every 7 dp along it.
             val arch = Path()
             var first = true
-            for (f in g.pathFractions) if (f >= g.rise && f <= g.set) { val p = at(f); if (first) { arch.moveTo(p.x, p.y); first = false } else arch.lineTo(p.x, p.y) }
+            // (16 December 2026) Between where the path, the disc's centre's own, crosses the horizon: at the true sunrise and
+            // sunset it is the disc's radius under it, where an arch drawn to g.rise and g.set ran on into the land.
+            for (f in g.pathFractions) if (f >= g.dayFrom && f <= g.dayTo) { val p = at(f); if (first) { arch.moveTo(p.x, p.y); first = false } else arch.lineTo(p.x, p.y) }
             // (The night's part: from Fajr up to the sunrise and from the sunset down to Isha, and a few fainter dots
             // beyond each, where the path goes on down into the night.)
             val dots = ArrayList<Offset>(); val tails = ArrayList<Offset>()
@@ -370,8 +375,8 @@ internal fun WelcomeSky(
                     prev = p
                 }
             }
-            dotted(g.pathFractions.filter { it <= g.rise && it >= fajr - 0.016 }.reversed()) { it < fajr }
-            dotted(g.pathFractions.filter { it >= g.set && it <= isha + 0.016 }) { it > isha }
+            dotted(g.pathFractions.filter { it <= g.dayFrom && it >= fajr - 0.016 }.reversed()) { it < fajr }
+            dotted(g.pathFractions.filter { it >= g.dayTo && it <= isha + 0.016 }) { it > isha }
             val marks = WelcomeDay.events.map { (p, f) -> Triple(p, f, at(f)) }
             // The sky a little deeper overhead than the home screen's (most at the top, nothing at the horizon), so that
             // the small words written on it keep their contrast at noon (WelcomeDesignTest measures it at every hour).
@@ -388,7 +393,7 @@ internal fun WelcomeSky(
                 val sun = at(f)
                 // (What the Sun has travelled is forgotten through the night: at midnight the path is plain again.)
                 val gold = (1f - ((f - isha - 0.02) / (0.97 - isha - 0.02)).toFloat().coerceIn(0f, 1f)).let { it * it * (3 - 2 * it) }
-                val discR = 7.5.dp.toPx()
+                val discR = WELCOME_DISC_DP.dp.toPx()
                 val disc = Offset(g.discX(f, discR), g.discY(f, discR))
                 // (Polish hunt, 15 December 2026) The path passes behind the risen Sun, never across it: the gold of the
                 // way travelled, cut where the Sun is, lay over half its disc (white on one side, gold on the other).

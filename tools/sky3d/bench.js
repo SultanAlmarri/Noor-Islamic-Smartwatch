@@ -19,7 +19,14 @@ const SKY_DIR = '/app/src/main/assets/sky2/clouds/';
 const SKIES = {};      // cloud sets by id: sky.json and pictures as textures
 
 const cache = {};
-async function src(name) { if (!cache[name]) cache[name] = await (await fetch(DIR + name)).text(); return cache[name]; }
+// (16 December 2026) The Sun's disc is 0.6 of 0.0135 rad (SunDisc.SCALE, scene.frag's R = 0.0081); ?disc=0.5 draws it at
+// another scale of 0.0135, for comparing sizes. globalThis.SunPathR: the radius the path is drawn for (another level's
+// disc), else the real sky's own.
+const DISC_SCALE = +new URLSearchParams(location.search).get('disc') || 0.6;
+const sunPathR = () => globalThis.SunPathR || 0.0135 * DISC_SCALE * P.focal * W;
+async function src(name) { if (!cache[name]) { let t = await (await fetch(DIR + name)).text();
+  if (name === 'scene.frag' && DISC_SCALE !== 0.6) t = t.split('const float R = 0.0081;').join(`const float R = ${(0.0135 * DISC_SCALE).toFixed(6)};`).split('/ 0.0081;').join(`/ ${(0.0135 * DISC_SCALE).toFixed(6)};`);
+  cache[name] = t; } return cache[name]; }
 
 function compile(type, text, label) {
   const s = gl.createShader(type);
@@ -148,14 +155,17 @@ function autoRim() {
     let t = 0; for (let j = a; j < e; j++) t += sky[j]; return t / (e - a); });
 }
 function chart() {
-  const key = [P.doy, P.lat, P.lon, P.tz, W, H, hz(), P.arcTop, P.ground, P.biome, JSON.stringify(P.rim), !!(BIOMES[P.biome] && LAND[BIOMES[P.biome].id])].join();
+  const key = [P.doy, P.lat, P.lon, P.tz, W, H, hz(), P.arcTop, P.ground, P.biome, JSON.stringify(P.rim), !!(BIOMES[P.biome] && LAND[BIOMES[P.biome].id]), P.focal, JSON.stringify(globalThis.SunPanoramaLift || null), globalThis.SunPathR || 0].join();   // (16 Dec 2026: and the bench-only lift comparison, panorama.js)
   if (chartMemo && chartMemo.key === key) return chartMemo;
   const ok = (f, el) => (Math.abs(elevationAt(f) - el) < 0.3 ? f : undefined);
   const rise = ok(crossing(-0.833, true), -0.833), set = ok(crossing(-0.833, false), -0.833), fajr = ok(crossing(-18, true), -18), isha = ok(crossing(-18, false), -18);
   const SP = SunPanorama.track(dayStart(), P.lat, P.lon, { FAJR: fajr, SHURUQ: rise, MAGHRIB: set, ISHA: isha });
   const hy = hz() * H, at = P.arcTop * H, gy = P.ground * H;
-  const g = SunPanorama.geometry(SP, W, hy, at, gy, P.rim === 'auto' ? autoRim() : P.rim);
-  chartMemo = { key, dayFrom: Math.max(0, Math.min(1, g.rise)), dayTo: Math.max(0, Math.min(1, g.set)), x: g.x, y: (el, f) => g.y(el, f), discY: (f, r) => (P.sink === false ? g.y(0, f) : g.discY(f, r)), points: g.points, travel: g.travel, facingNorth: g.facingNorth, noonF: SP.noonF, start: SP.start, end: SP.end, rise, set, fajr, isha, k: g.k };
+  // (16 December 2026, SkyGeometry.sunR) The path is the real sky's disc's own centre's: the disc is its point.
+  const g = SunPanorama.geometry(SP, W, hy, at, gy, P.rim === 'auto' ? autoRim() : P.rim, sunPathR());
+  // (Round 12b: on a day of the wave the path runs from the true midnight at one edge to the next at the other, its day's
+  // part between where it crosses the horizon, g.dayFrom and g.dayTo.)
+  chartMemo = { key, dayFrom: g.wave ? g.dayFrom : Math.max(0, Math.min(1, g.rise)), dayTo: g.wave ? g.dayTo : Math.max(0, Math.min(1, g.set)), x: g.x, y: (el, f) => g.y(el, f), discY: (f, r) => (P.sink === false ? g.y(0, f) : g.discY(f, r)), points: g.points, travel: g.travel, facingNorth: g.facingNorth, noonF: SP.noonF, start: g.wave ? g.start : SP.start, end: g.wave ? g.end : SP.end, rise, set, fajr, isha, k: g.k, wave: g.wave };
   return chartMemo;
 }
 function viewRay(px, py) {
@@ -170,7 +180,7 @@ function updateUniforms() {
   const el = elevationAt(f);
   const sx = ch.x(f), sy = ch.y(el, f);
   // (0.31, RealSkyFrame) The disc sinks into the horizon (0.32: in time, panorama.js sinkAt; P.sink = false: as until 0.30).
-  const drawn = viewRay(sx, ch.discY(f, 0.0135 * P.focal * W));
+  const drawn = viewRay(sx, ch.discY(f, sunPathR()));
   const az = Math.atan2(drawn[0], drawn[2]);
   const drawnEl = Math.asin(drawn[1]) / DEG;
   const night = 1 - smooth(-14, -1, el);
@@ -619,7 +629,7 @@ function overlay(g, ox = 0, oy = 0, s = 1) {
     const land = LAND[(BIOMES[P.biome] || BIOMES[0]).id];
     const sky = land && land.meta.skyline;
     g.save(); g.beginPath(); g.rect(0, 0, W, hy); g.clip();
-    const disc = 0.0135 * P.focal * W, reach = disc * 3.2;
+    const disc = 0.0135 * DISC_SCALE * P.focal * W, reach = disc * 3.2;
     const day = smooth(-4, 12, el);
     const meet = c => { const gr = g.createRadialGradient(sx, sy, 0, sx, sy, reach); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.24, 'rgba(0,0,0,0)'); gr.addColorStop(0.62, c); gr.addColorStop(1, c); return gr; };
     const shade = `rgba(0,0,0,${0.04 + 0.08 * day})`;
