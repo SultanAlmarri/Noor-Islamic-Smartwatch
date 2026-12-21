@@ -132,9 +132,12 @@ fun NoorPage(
             Hairline(Modifier.align(Alignment.BottomCenter))
         }
         Box(Modifier.fillMaxWidth().padding(top = top).height(Page.BarHeight), contentAlignment = Alignment.Center) {
-            Text(
-                title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            // (Polish hunt, emulator, 21 December 2026) Set smaller where it does not fit the bar, before it is cut: at 2.0
+            // "Countdown notifica…". Where it fits, as before.
+            val titleStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, color = c.textPrimary, textAlign = TextAlign.Center)
+            androidx.compose.foundation.text.BasicText(
+                title, style = titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (11 * limitedGrowth(1.3f)).sp, maxFontSize = titleStyle.fontSize, stepSize = 0.5.sp),
                 modifier = Modifier.padding(horizontal = if (barStart != null || barEnd != null) 92.dp else 60.dp)
                     .then(if (large) Modifier.graphicsLayer { alpha = bar() }.clearAndSetSemantics { } else Modifier.semantics { heading() }),
             )

@@ -868,10 +868,11 @@ private fun SunCard(r: WeatherReading, units: WxUnits, point: GeoPoint, onClick:
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     GlyphIcon(g, 16.dp)
                     // (Polish hunt, 16 December 2026) Set a little smaller where it does not fit its 96 dp: Urdu's "5:29 سہ پہر"
-                    // at 1.3 broke in two and lost "سہ پہر". Where it fits, as before.
+                    // at 1.3 broke in two and lost "سہ پہر". Where it fits, as before. (Emulator, 21 December 2026: at 2.0 the
+                    // smallest size still grew with the font and "5:34 سہ پہ" lost its last letter: above 1.3 it grows no further.)
                     androidx.compose.foundation.text.BasicText(units.time(Instant.ofEpochSecond(t), zone).replace(' ', '\u00A0'),
                         style = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = Value).merge(Tabular), maxLines = 1,
-                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 17.sp, stepSize = 0.5.sp))
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (11 * com.noor.app.ui.components.limitedGrowth(1.3f)).sp, maxFontSize = 17.sp, stepSize = 0.5.sp))
                 }
             }
         }
