@@ -32,7 +32,7 @@ uniform float uWind;
 uniform float2 uLutSize;
 uniform float uLutPow;
 uniform float uSeed;       // the lie of the land
-uniform float2 uSunrise;   // where the Sun rises and sets on the horizon (x, px; far off screen when it does not)
+uniform float2 uSunrise;   // where the Sun's disc meets the horizon as it rises and sets (x, px; far off screen when it does not; SunMeet.x): sunMeet
 uniform float4 uWx;        // the weather of the moment (0.9.9): overcast, layer of cloud, rain here, -
 
 float pick4(float4 a, float b, int i) { return i == 0 ? a.x : (i == 1 ? a.y : (i == 2 ? a.z : (i == 3 ? a.w : b))); }
@@ -58,7 +58,8 @@ float ridgeAt(float x, int layer) {
 }
 
 // The height of [layer] at [x], 0..1 of its height. (0.19.1: the land no longer opens onto the true horizon where the
-// Sun rises and sets: the Sun's path is drawn in front of the land, and every skyline is natural. uSunrise is unused.)
+// Sun rises and sets: the Sun's path is drawn in front of the land, and every skyline is natural. 22 December 2026: only the farthest one is lifted to the true horizon where the disc meets
+// it, topOf and sunMeet.)
 float landHeight(float x, int layer, float base, float amp) { return ridgeAt(x, layer); }
 
 // One spire of the treeline at cell [c] (see [conifers]); dp.
@@ -184,11 +185,24 @@ float faceSlope(float x, int layer, float below, float amp) {
     return (ridgeAt(x - d, layer) - ridgeAt(x + d, layer)) * amp / (2.0 * d);
 }
 
-// The top of [layer] at [x], px: its ridge, then the fine relief of its skyline.
+// (22 December 2026) How far the farthest skyline is lifted to the true horizon at [x]: 1 within 30 dp of where the Sun
+// rises or sets (uSunrise), easing to 0 at 56 dp (SunMeet.CORE_DP, SunMeet.EASE_DP; the Canvas and low lands the same).
+// The sky cuts the Sun's disc at the true horizon (sky_layer.agsl), so that it is gone at the true sunset; where the far
+// dunes dipped up to 4 dp under it (their humps), a strip of sky lay between the cut edge and the land and the disc's
+// last sliver floated in the air (the lead, of the medium stills, 22 December). Only lifted, never
+// lowered: a skyline over the horizon (a range, the treeline) stays as it is, and the Sun goes behind it.
+float sunMeet(float x) {
+    float d = min(abs(x - uSunrise.x), abs(x - uSunrise.y)) / uDp;
+    return 1.0 - smoothstep(30.0, 56.0, d);
+}
+
+// The top of [layer] at [x], px: its ridge, then the fine relief of its skyline; the farthest one meets the true horizon
+// where the Sun rises and sets (sunMeet).
 float topOf(float x, int layer) {
     float base = pick4(uBaseA, uBaseB, layer);
     float amp = pick4(uAmpA, uAmpB, layer);
-    return base - amp * landHeight(x, layer, base, amp) - edgeDetail(x, layer);
+    float y = base - amp * landHeight(x, layer, base, amp) - edgeDetail(x, layer);
+    return layer == 0 ? mix(y, min(y, uHorizon), sunMeet(x)) : y;
 }
 
 // Two octaves of value noise: soft patches (cheaper than fbm4 where the fine octaves are not wanted).

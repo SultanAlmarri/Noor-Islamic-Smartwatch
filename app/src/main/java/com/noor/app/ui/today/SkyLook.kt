@@ -24,8 +24,12 @@ internal class SkyView(scene: SkyScene, val w: Float, val h: Float, val density:
     /** (0.23) The view faces north (the noon Sun is on the north side): the stars are seen that way too. */
     val facingNorth: Boolean get() = geometry.facingNorth
     val fov: Double = (w / density * 0.0051).toDouble().coerceIn(1.6, 2.6)
-    /** Where the Sun rises and sets on the horizon today, px (far off screen when it does not). */
-    val sunrise: Pair<Float, Float> = sunriseSunsetX(scene, geometry)
+    /**
+     * Where the Sun's disc meets the horizon as it rises and sets today, px (far off screen when it does not): the land
+     * shader's far skyline meets the true horizon there ([SunMeet]). (Until 22 December 2026 the marks' x,
+     * [sunriseSunsetX], which the shader did not use.)
+     */
+    val sunrise: Pair<Float, Float> = SunMeet.x(scene, geometry)
 
     /** Altitude (degrees) seen at height [y] (px). */
     fun altitudeAt(y: Float): Double = ALT_TOP * ((horizonY - y) / horizonY).toDouble().coerceIn(0.0, 1.0).pow(ALT_POW)

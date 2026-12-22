@@ -19,13 +19,13 @@ const SKY_DIR = '/app/src/main/assets/sky2/clouds/';
 const SKIES = {};      // cloud sets by id: sky.json and pictures as textures
 
 const cache = {};
-// (16 December 2026) The Sun's disc is 0.6 of 0.0135 rad (SunDisc.SCALE, scene.frag's R = 0.0081); ?disc=0.5 draws it at
+// (22 December 2026) The Sun's disc is 0.7 of 0.0135 rad (SunDisc.SCALE, scene.frag's R = 0.00945); ?disc=0.5 draws it at
 // another scale of 0.0135, for comparing sizes. globalThis.SunPathR: the radius the path is drawn for (another level's
 // disc), else the real sky's own.
-const DISC_SCALE = +new URLSearchParams(location.search).get('disc') || 0.6;
+const DISC_SCALE = +new URLSearchParams(location.search).get('disc') || 0.7;
 const sunPathR = () => globalThis.SunPathR || 0.0135 * DISC_SCALE * P.focal * W;
 async function src(name) { if (!cache[name]) { let t = await (await fetch(DIR + name)).text();
-  if (name === 'scene.frag' && DISC_SCALE !== 0.6) t = t.split('const float R = 0.0081;').join(`const float R = ${(0.0135 * DISC_SCALE).toFixed(6)};`).split('/ 0.0081;').join(`/ ${(0.0135 * DISC_SCALE).toFixed(6)};`);
+  if (name === 'scene.frag' && DISC_SCALE !== 0.7) t = t.split('const float R = 0.00945;').join(`const float R = ${(0.0135 * DISC_SCALE).toFixed(6)};`).split('/ 0.00945;').join(`/ ${(0.0135 * DISC_SCALE).toFixed(6)};`);
   cache[name] = t; } return cache[name]; }
 
 function compile(type, text, label) {

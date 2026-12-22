@@ -221,7 +221,7 @@
     // lowest footDeg bent (slope m at the horizon easing smoothly to 1 at footDeg) so that the disc's diameter stands for
     // footDisc degrees (LIFT_DISC_DEG) at the horizon. For comparison only (root.SunPanoramaLift = { mode, ... }): 'ln' the
     // first bend above (2.5 degrees: a top hat), 'main' the point Sun's even scale (origin/main's shape, no sink).
-    const LM = Object.assign({ mode: 'foot', footDeg: 8, footDisc: 2.5, easeDeg: 1.0 }, root.SunPanoramaLift || {});
+    const LM = Object.assign({ mode: 'foot', footDeg: 9, footDisc: 2.8, easeDeg: 1.0 }, root.SunPanoramaLift || {});
     const footM = new Map();
     const footC = () => { const E1 = LM.footDeg; return E1 / 3 * (1 - Math.pow(1 - Math.min(E, E1) / E1, 3)); };
     const mFor = (rr) => { if (!(rr > 0)) return 1; let m = footM.get(rr); if (m !== undefined) return m;

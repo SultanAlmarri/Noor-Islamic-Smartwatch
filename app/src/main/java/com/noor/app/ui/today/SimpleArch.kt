@@ -1,5 +1,9 @@
 package com.noor.app.ui.today
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import com.noor.prayer.Prayer
 import kotlin.math.PI
 import kotlin.math.abs
@@ -704,10 +708,17 @@ internal class SimpleArch(
          * ([lift]). (2.8 until 21 December: over a third of the 8° foot ([LIFT_FOOT_DEG] / 3), so on a 28 dp arch in summer
          * the medium and low levels' larger discs outgrew the foot and stayed in the land 45 to 60 minutes; at 2.5 within
          * SunRiseSetSmoothTest's 40 (55 at 45° of latitude or more), for some 0.02 of the crown over 10°: the model.)
+         * (22 December 2026: 2.8 again, on a 9° foot, a third of which is 3°, with the discs 0.7 of their old size
+         * ([SunDisc.SCALE]). The low level's disc, the largest, is what limits both: at 0.73 it stayed in the land 52 minutes
+         * of Dubai's June (SunRiseSetSmoothTest's check 7); at 0.75 on the 8° foot with 2.5°, 94.)
          */
-        const val LIFT_DISC_DEG = 2.5
-        /** (16 December 2026) The foot of the arch that is bent ([lift]): the lowest degrees of the Sun's apparent height. */
-        const val LIFT_FOOT_DEG = 8.0
+        const val LIFT_DISC_DEG = 2.8
+        /**
+         * (16 December 2026) The foot of the arch that is bent ([lift]): the lowest degrees of the Sun's apparent height.
+         * (8° until 22 December; 9° with the 0.7 discs: Dubai's December crown keeps 0.58 of the arch's height over 10° on
+         * the high graphics, 0.54 and 0.51 on the medium and low (the model of [lift]; main's 0.75 before the foot).)
+         */
+        const val LIFT_FOOT_DEG = 9.0
         /** (16 December 2026) Under the horizon, the degrees over which the path's slope eases from the foot's to the even scale's. */
         const val LIFT_EASE_DEG = 1.0
         /**
@@ -790,10 +801,30 @@ internal object SunDisc {
      * at an even pace and show a sixth of it three minutes before the true sunset (the bench's table, 16 December). At 0.6
      * it can; the glow, less reduced, keeps it the strongest light in the sky, larger and brighter than the path's marks.
      * The Moon keeps its size.
+     * (22 December 2026, the lead: at 0.6 the Sun was "too easy to miss low in the sky ... a small pale-yellow blob on a
+     * yellow sky, right beside the Maghrib mark".) 0.7, the largest the low level's disc can be and still leave the land
+     * within SunRiseSetSmoothTest's 40 minutes (0.73: 52), on a 9° foot ([SimpleArch.LIFT_FOOT_DEG]); low in the sky
+     * every level now draws it white-hot in a warm bloom ([lowBloom], sky_layer.agsl, scene.frag).
      */
-    const val SCALE = 0.6f
+    const val SCALE = 0.7f
     /** (16 December 2026) The glow round the disc, against its old reach ([SCALE]). */
     const val GLOW = 0.8f
+
+    /**
+     * (22 December 2026) Low in the sky (golden), the Canvas and low Suns' warm bloom close round the disc, out to this many
+     * of its pale disc's radii ([lowBloom]); the GPU and real skies draw theirs in the shader (sky_layer.agsl, scene.frag).
+     * The lead, of the 0.6 disc: "a small pale-yellow blob on a yellow sky, right beside the Maghrib mark".
+     */
+    const val BLOOM_REACH = 3.2f
+
+    /** The bloom round a low Sun at strength [a] (0..1): warm white by the disc, soft orange further out, nothing at its edge. */
+    fun lowBloom(a: Float, center: Offset, radius: Float): Brush = Brush.radialGradient(
+        0f to Color(0xFFFFF1DA).copy(alpha = 0.85f * a), 0.3f to Color(0xFFFFD39A).copy(alpha = 0.55f * a),
+        0.55f to Color(0xFFFFA45C).copy(alpha = 0.22f * a), 1f to Color(0xFFFF9A50).copy(alpha = 0f),
+        center = center, radius = radius)
+
+    /** The disc's own colour [c], white-hot as much as the Sun is low ([low], 0..1). */
+    fun hot(c: Color, low: Float): Color = lerp(c, Color(0xFFFFFBF2), 0.7f * low.coerceIn(0f, 1f))
 
     /**
      * The low graphics' pale disc (SimpleSky: (7 + 1.5 dp × golden) × [SCALE]) as it is at the true sunrise and sunset

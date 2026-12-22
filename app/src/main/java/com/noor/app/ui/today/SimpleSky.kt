@@ -134,7 +134,7 @@ private fun ss(a: Float, b: Float, x: Float): Float {
  * The last gradient made, kept while its colours stay the same (a still moment draws again with no new object); a new
  * one only when the light has changed.
  */
-private class BrushMemo {
+internal class BrushMemo {
     private var a = Color.Unspecified; private var b = Color.Unspecified; private var c = Color.Unspecified
     private var p0 = Float.NaN; private var p1 = Float.NaN
     private var brush: Brush? = null
@@ -201,15 +201,18 @@ private class SimpleSun(private val density: Float) {
             val warm = l.golden.coerceIn(0f, 1f)
             if (warm < 0.99f) drawCircle(dayGlow, glowR, Offset.Zero, alpha = up * (1f - warm))
             if (warm > 0.01f) drawCircle(lowGlow, glowR, Offset.Zero, alpha = up * warm)
+            // (22 December 2026) Low in the sky a warm bloom close round the disc (SunDisc.lowBloom), the disc white-hot.
+            val rr = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
+            if (warm > 0.01f && up > 0f) drawCircle(SunDisc.lowBloom(warm * up, Offset.Zero, rr * SunDisc.BLOOM_REACH), rr * SunDisc.BLOOM_REACH, Offset.Zero)
             // (16 December 2026, the lead, of the device recordings: the pale disc's hard outer edge round the white core
             // read as an artificial ring.) One soft disc: white at the core, the Sun's pale light out to its radius, and
             // an edge that fades over the last fifth instead of a cut. Still the disc that sinks (SunDisc.LOW_DP).
             if (disc > 0.001f) {
                 val r = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
                 val core = 3.2f * SunDisc.SCALE * density / (r * 1.12f)
-                val pale = l.sunCore.copy(alpha = disc)
+                val pale = SunDisc.hot(l.sunCore, warm).copy(alpha = disc)
                 drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.92f * disc), core * 0.8f to Color.White.copy(alpha = 0.92f * disc),
-                    core * 1.6f to pale, 0.78f to pale, 0.9f to l.sunCore.copy(alpha = 0.55f * disc), 1f to l.sunCore.copy(alpha = 0f),
+                    core * 1.6f to pale, 0.78f to pale, 0.9f to pale.copy(alpha = 0.55f * disc), 1f to pale.copy(alpha = 0f),
                     center = Offset.Zero, radius = r * 1.12f), r * 1.12f, Offset.Zero)
             }
         }
@@ -226,7 +229,17 @@ private enum class Kind { GROUND, SNOW, FOAM }
  * One layer: its outline (made once), how far away it is ([haze]: how much of the air's colour it takes), and the ground's
  * own colour in plain daylight.
  */
-private class SimpleLayer(val fill: Path, val snow: Path?, val top: Float, val base: Float, val soil: Color, val haze: Float, val kind: Kind)
+private class SimpleLayer(val fill: Path, val snow: Path?, val top: Float, val base: Float, val soil: Color, val haze: Float, val kind: Kind,
+                          /** The outline's points (screen x, increasing; y), for [topAt]. */
+                          private val xs: FloatArray = FloatArray(0), private val ys: FloatArray = FloatArray(0)) {
+    /** The top of this layer at screen x [x] (px), between the outline's points; under the screen where it has none. */
+    fun topAt(x: Float): Float {
+        if (xs.isEmpty() || x < xs.first() || x > xs.last()) return Float.MAX_VALUE
+        val i = xs.indexOfFirst { it >= x }.coerceAtLeast(1)
+        val t = if (xs[i] > xs[i - 1]) (x - xs[i - 1]) / (xs[i] - xs[i - 1]) else 1f
+        return ys[i - 1] + (ys[i] - ys[i - 1]) * t
+    }
+}
 
 /** The plan of one layer, in dp and in fractions of the width. */
 private class Spec(
@@ -242,7 +255,7 @@ private class Spec(
     val corners: FloatArray? = null,
 )
 
-private class SimpleLand(
+internal class SimpleLand private constructor(
     private val layers: List<SimpleLayer>,
     /** Water from the horizon down, under the land (the sea, the arctic fjord), or none. */
     private val water: Boolean,
@@ -253,6 +266,9 @@ private class SimpleLand(
     private val glitter: FloatArray,
     private val density: Float,
 ) {
+    /** (22 December 2026) The top of the land at [x] (px; the highest of the layers there), for the tests. */
+    fun skylineAt(x: Float): Float = layers.minOf { it.topAt(x) }
+
     fun draw(s: DrawScope, l: Light, page: Color, brushes: BrushMemo, fade: BrushMemo, sunX: Float, sunUp: Float, moonX: Float, moonOn: Float) = with(s) {
         val dark = page.luminance() < 0.3f
         val wN = l.night.coerceIn(0f, 1f)
@@ -340,7 +356,12 @@ private class SimpleLand(
                 val under = if (pathY < horizonY) horizonY - pathY - margin else Float.MAX_VALUE
                 min(under, 0.8f * min(abs(x - rx), abs(x - sx)) - margin)
             }
-            val layers = specs.map { layer(it, rnd, w, horizonY, h, density, spread, rtl, rx, sx, room) }
+            // (22 December 2026) Where the disc meets the horizon (SunMeet), in the unmirrored picture: the farthest land
+            // meets the true horizon there.
+            val meet = SunMeet.x(scene, g)
+            val mx = if (rtl) w - meet.first else meet.first
+            val ms = if (rtl) w - meet.second else meet.second
+            val layers = specs.mapIndexed { i, it -> layer(it, rnd, w, horizonY, h, density, spread, rtl, rx, sx, room, if (i == 0) mx to ms else null) }
             val water = terrain == Terrain.SEA || terrain == Terrain.ARCTIC
             val waterTop = horizonY + 2f * density
             val waterBottom = layers.firstOrNull { it.kind == Kind.FOAM }?.top ?: layers.last().top
@@ -368,7 +389,7 @@ private class SimpleLand(
         }
 
         private fun layer(spec: Spec, rnd: java.util.Random, w: Float, horizonY: Float, h: Float, density: Float, spread: Float, rtl: Boolean, rx: Float, sx: Float,
-                          room: (Float) -> Float): SimpleLayer {
+                          room: (Float) -> Float, meet: Pair<Float, Float>? = null): SimpleLayer {
             val base = horizonY + spec.baseDp * spread * density
             val amp = spec.heightDp * density
             // Whatever stands above the horizon is pressed, smoothly, under the room the Sun's path leaves it ([room]),
@@ -385,7 +406,10 @@ private class SimpleLand(
                 // (16 December 2026) Opened to the horizon itself, not a dp under it: the disc's upper edge is on the
                 // horizon at the true sunrise and sunset (SunSink.Rule.CENTRE), and a dp lower let a sliver of it show
                 // over this land some 40 s before the true sunrise and after the true sunset (the device time-lapses).
-                y1 + (horizonY - y1).coerceAtLeast(0f) * horizonOpening(x, rx, sx, density)
+                val y2 = y1 + (horizonY - y1).coerceAtLeast(0f) * horizonOpening(x, rx, sx, density)
+                // (22 December 2026) And the farthest land lifted to the horizon there where it lay under it (SunMeet):
+                // the disc is drawn whole behind the land, and showed a sliver under the true horizon after the sunset.
+                if (meet != null) SunMeet.top(y2, x, horizonY, meet.first, meet.second, density) else y2
             }
             // The x positions of the outline: even steps, the shape's own corners, and the trees' tips and notches.
             val xs = ArrayList<Float>(); val lift = ArrayList<Float>()
@@ -440,7 +464,9 @@ private class SimpleLand(
                 for (i in xs.indices.reversed()) lineTo(X(xs[i]), ys[i] + depth(i))
                 close()
             }
-            return SimpleLayer(fill, snow, top, base, spec.soil, spec.haze, spec.kind)
+            val sxs = FloatArray(xs.size) { X(xs[it]) }
+            val order2 = sxs.indices.sortedBy { sxs[it] }
+            return SimpleLayer(fill, snow, top, base, spec.soil, spec.haze, spec.kind, FloatArray(xs.size) { sxs[order2[it]] }, FloatArray(xs.size) { ys[order2[it]] })
         }
 
         private fun specsOf(terrain: Terrain, rnd: java.util.Random): List<Spec> {
