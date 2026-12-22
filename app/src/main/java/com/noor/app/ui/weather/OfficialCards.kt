@@ -324,8 +324,18 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
         val issued = o.issued?.let { stringResource(R.string.wxo_issued, f.number(it.dayOfMonth) + " " + f.monthShort(it.month) + f.listComma + f.timeText(it.hour * 60 + it.minute)) }
         val near = if (o.distanceKm >= 5) stringResource(R.string.wxo_near, cityName, f.number(o.distanceKm.toInt())) else null
         val inEnglish = if (english) stringResource(R.string.wxo_english_only) else null
-        Text(listOfNotNull(inEnglish, stringResource(R.string.wxo_credit, o.org), issued, near).joinToString("\n"),
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        Text(listOfNotNull(inEnglish, stringResource(R.string.wxo_credit, providerName(o.org, rtl)), issued, near).joinToString("\n"),
             style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp).merge(Tabular), color = Label,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 14.dp))
     }
 }
+
+/**
+ * (22 December 2026, seen on the emulator in Urdu) The national service's name as WWIS gives it, in the credit line. On a
+ * right-to-left page a name in Latin letters ("The National Center of Meteorology") ran on after the Urdu or Arabic words
+ * and broke in two, its first words at the line's left end and "Meteorology" alone under them. It now starts its own line,
+ * kept whole as one left-to-right run (an isolate), under the credit's own words.
+ */
+internal fun providerName(org: String, rtl: Boolean): String =
+    if (rtl && org.any { it in 'A'..'Z' || it in 'a'..'z' }) "\n\u2068" + org + "\u2069" else org
