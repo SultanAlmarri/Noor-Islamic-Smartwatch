@@ -133,8 +133,13 @@ float humpOf(float v, float key) {
     float a = 0.04 + 0.16 * hash11(c * 2.91 + key + 3.0); float b = 0.80 + 0.17 * hash11(c * 3.37 + key + 5.0);
     float w = clamp((u - a) / (b - a), 0.0, 1.0);
     float uc = 0.58 + 0.2 * hash11(c * 4.1 + key + 9.0);
-    float sh = w < uc ? sin(1.5708 * w / uc) : cos(1.5708 * (w - uc) / (1.0 - uc));
-    return on * sh * sh * (3.0 - 2.0 * sh) * (0.55 + 0.45 * hash11(c * 5.3 + key + 13.0));
+    // (22 December 2026, the coordinator: a few far dunes were flat-topped) A crest, not a plateau: the windward side
+    // rises from a soft foot to the crest still climbing (t^2 (2 - t): level at the foot, its slope 1 at the top), and the
+    // lee falls from it at once, steeper, to a soft foot. (A sine eased again by a smoothstep was level over the middle
+    // third of each hump: a mesa.)
+    float t = w / uc; float s = (w - uc) / (1.0 - uc);
+    float sh = w < uc ? t * t * (2.0 - t) : 1.0 - s * (2.0 - s);
+    return on * sh * (0.55 + 0.45 * hash11(c * 5.3 + key + 13.0));
 }
 float humps(float x, float row) {
     float xd = x / uDp;
