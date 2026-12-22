@@ -410,7 +410,10 @@ private fun SayBox(s: AdhanWords.Said, arabic: Boolean, urdu: Boolean = false) {
         .padding(horizontal = 15.dp, vertical = 11.dp).testTag("ring_say"), horizontalAlignment = Alignment.CenterHorizontally) {
         Text1(stringResource(R.string.ring_say), TextStyle(fontSize = 12.sp, letterSpacing = 2.3.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFFFD58F),
             shadow = Shadow(Color(0x80000000), Offset(0f, 1f), 3f)))
-        Spacer(Modifier.height(3.dp))
+        // (22 December 2026, the coordinator: the label sat almost on the marks over the line below it, the shadda and
+        // fatha of the Arabic and the macrons of its Latin) A little more room: more over the Arabic, whose marks stand
+        // higher. In dp and the box free to grow, so nothing is cut at the largest text sizes.
+        Spacer(Modifier.height(if (arabic || urdu) 9.dp else 6.dp))
         if (arabic || urdu) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 BasicText(s.replyAr, Modifier.testTag("ring_say_reply"), maxLines = 1, softWrap = false,

@@ -147,6 +147,14 @@ void main() {
     // by day is the brightest thing in its picture, a tenth brighter than the other clouds are exposed.)
     direct *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95) * 1.25, day);
     dome *= 1.0 + 0.40 * day;
+    // (22 December 2026, the coordinator: in the late afternoon the tall clouds looked flat and pale, and the heaped
+    // ones a little warm: blue under red by 14 where the photographs have it 9 over.) With the Sun between some 4 and
+    // 20 degrees up a heaped cloud's shade is lit by the sky, a neutral, faintly blue grey, and stands darker against
+    // its sunlit head, which is white with only a breath of the low Sun's gold: that is its form.
+    float late = uLay.y < 0.5 ? smoothstep(3.0, 7.0, uSunEl) * smoothstep(24.0, 14.0, uSunEl) * (1.0 - moonW) : 0.0;
+    dome = mix(dome, luma(dome) * vec3(0.90, 1.0, 1.16), 0.9 * late) * (1.0 - 0.40 * late);
+    ground = mix(ground, luma(ground) * vec3(0.95, 1.0, 1.06), 0.8 * late) * (1.0 - 0.40 * late);
+    direct = mix(direct, luma(direct) * vec3(1.01, 1.0, 0.99), 0.7 * late) * (1.0 + 0.20 * late);
     // (Clouds are exposed a little up, as the land is held a little down: in a photograph they are the brightest things.)
     vec3 c = (sun * direct + glow * mGlow() * mix(1.0, 0.55, smoothstep(2.0, -3.0, uSunEl))) * 1.15 + fromSky * dome * 0.9 + fromGround * ground * 0.8;
     // (0.14) What makes an evening sky, and what the pictures alone do not hold (rendered under a low Sun a cloud
@@ -198,6 +206,6 @@ void main() {
     // (0.14: the middle and high clouds keep more of their own light to the horizon. Faded all the way into the sky
     // behind them, a veil of high cloud stopped short of the evening's horizon, and the bare sky under it showed as a
     // band with an edge.)
-    c = mix(c * a / max(texture(tA, tuv).r, 1e-3), haze * a, fog * (uLay.y < 0.5 ? 0.92 : uLay.y < 1.5 ? 0.80 : 0.68));
+    c = mix(c * a / max(texture(tA, tuv).r, 1e-3), haze * a, fog * (uLay.y < 0.5 ? 0.92 : uLay.y < 1.5 ? 0.80 : 0.68) * (1.0 - 0.5 * late));
     o = vec4(c, a) * uLay.z;
 }
