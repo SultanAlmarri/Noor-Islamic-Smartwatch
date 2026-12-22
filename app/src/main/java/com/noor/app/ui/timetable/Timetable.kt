@@ -130,7 +130,8 @@ object MonthWords {
         is TableMonth.Hijri -> hijri(m.month, f)
     }
 
-    fun hijri(m: HijriMonth, f: Formatter): String = "${if (f.arabic) m.nameAr else m.nameEn} ${f.number(m.year)} ${era(f)}"
+    // (Bug hunt, 22 December 2026) The month in the page's language (it was English in all but Arabic: Latin on an Urdu page).
+    fun hijri(m: HijriMonth, f: Formatter): String = "${f.hijriMonth(m.month)} ${f.number(m.year)} ${era(f)}"
 
     fun era(f: Formatter): String = f.era
 
@@ -145,7 +146,7 @@ object MonthWords {
         return when (m) {
             is TableMonth.Gregorian -> {
                 val ha = HijriMonth.of(a, adjust); val hb = HijriMonth.of(b, adjust)
-                fun name(h: HijriMonth) = if (f.arabic) h.nameAr else h.nameEn
+                fun name(h: HijriMonth) = f.hijriMonth(h.month)
                 when {
                     ha == hb -> hijri(ha, f)
                     ha.year == hb.year -> name(ha) + DASH + hijri(hb, f)
