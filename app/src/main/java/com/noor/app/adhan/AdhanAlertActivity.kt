@@ -142,6 +142,18 @@ class AdhanAlertActivity : AppCompatActivity() {
             else @Suppress("DEPRECATION") android.util.DisplayMetrics().also { windowManager.defaultDisplay.getRealMetrics(it) }.let { it.widthPixels to it.heightPixels }
         val found = java.util.concurrent.atomic.AtomicReference<RingPicture.Shown?>(null)
         val opening = java.util.concurrent.atomic.AtomicReference<android.graphics.Bitmap?>(null)
+        // (22 December 2026) Over the lock screen, the colour of the sky of the moment as a whole, from the Sun's height at
+        // the place the alarms keep (a table: [RingOpening]), so that Fajr and Isha open on night: worked out beside the
+        // picture's reading, not after it, so the window opens no later; used if it is there by then.
+        val tint = java.util.concurrent.atomic.AtomicReference<Int?>(null)
+        val tinted = java.util.concurrent.CountDownLatch(1)
+        if (locked) Thread({
+            val moment = RingDebug.skyAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
+            tint.set(runCatching { com.noor.alerts.AlertScheduler.lockedConfig(app)?.let { c ->
+                RingOpening.colour(RingOpening.elevation(moment, c.point.latitude, c.point.longitude)) } }.getOrNull())
+            tinted.countDown()
+            android.util.Log.i("NoorRing", "Colour of the moment ${if (tint.get() == null) "unknown" else "known"} after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms")
+        }, "NoorRingTint").start()
         val looked = java.util.concurrent.CountDownLatch(1)
         val rtl = resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL
         val tail = RingPicture.key("", this).substringAfter('|')
@@ -191,9 +203,12 @@ class AdhanAlertActivity : AppCompatActivity() {
             android.util.Log.i("NoorRing", "Opens on ${if (opened === found.get()?.bitmap?.asAndroidBitmap()) "the scene's picture" else "the sky of the moment"} (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
             reveal()
         } else if (locked && Build.VERSION.SDK_INT >= 30) {
-            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(getColor(R.color.noor_dusk)))
+            // (The colour of the moment, waited for a little at most, else the dusk.)
+            runCatching { tinted.await(TINT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
+            tint.get()?.let { openingColour = it }
+            window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(openingColour))
             openingUp = true; awaitingSky = true
-            android.util.Log.i("NoorRing", "Opens on the dusk, the sky of the moment to come (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
+            android.util.Log.i("NoorRing", "Opens on ${if (tint.get() != null) "the colour of the moment #" + Integer.toHexString(openingColour and 0xFFFFFF) else "the dusk"}, the sky of the moment to come (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
             reveal()
         } else if (!revealed) {
             window.attributes = window.attributes.apply { alpha = 0f }
@@ -205,12 +220,14 @@ class AdhanAlertActivity : AppCompatActivity() {
     /** (21 December 2026) Whether the window opened on its own background ([onCreate]), and is waiting for the sky of the moment. */
     private var openingUp = false
     private var awaitingSky = false
+    /** (22 December 2026) The colour the window opened on, without a picture over the lock screen ([RingOpening]). */
+    private var openingColour = 0xFF26355C.toInt()
 
     /** The sky of the moment, come after the window opened on the dusk: in over it, unless the scene is up already. */
     private fun skyCame(sky: android.graphics.Bitmap) {
         if (!awaitingSky || isFinishing || isDestroyed) return
         awaitingSky = false
-        val fade = android.graphics.drawable.TransitionDrawable(arrayOf(android.graphics.drawable.ColorDrawable(getColor(R.color.noor_dusk)),
+        val fade = android.graphics.drawable.TransitionDrawable(arrayOf(android.graphics.drawable.ColorDrawable(openingColour),
             android.graphics.drawable.BitmapDrawable(resources, sky)))
         window.setBackgroundDrawable(fade)
         fade.startTransition(250)
@@ -452,6 +469,8 @@ class AdhanAlertActivity : AppCompatActivity() {
         const val HOLD_MS = 5_000L
         /** (16 December 2026) How long the screen's first frame waits for the scene's picture to be read, at most. */
         const val PICTURE_WAIT_MS = 400L
+        /** (22 December 2026) How long, at most, the window waits for the colour of the moment ([RingOpening]) to open on. */
+        const val TINT_WAIT_MS = 150L
         /** (15 December 2026) The longest the scene waits for the day's weather to be read. */
         const val WEATHER_WAIT_MS = 600L
     }
