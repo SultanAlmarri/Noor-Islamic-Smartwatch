@@ -201,15 +201,18 @@ private class SimpleSun(private val density: Float) {
             val warm = l.golden.coerceIn(0f, 1f)
             if (warm < 0.99f) drawCircle(dayGlow, glowR, Offset.Zero, alpha = up * (1f - warm))
             if (warm > 0.01f) drawCircle(lowGlow, glowR, Offset.Zero, alpha = up * warm)
+            // (22 December 2026) Low in the sky a warm bloom close round the disc (SunDisc.lowBloom), the disc white-hot.
+            val rr = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
+            if (warm > 0.01f && up > 0f) drawCircle(SunDisc.lowBloom(warm * up, Offset.Zero, rr * SunDisc.BLOOM_REACH), rr * SunDisc.BLOOM_REACH, Offset.Zero)
             // (16 December 2026, the lead, of the device recordings: the pale disc's hard outer edge round the white core
             // read as an artificial ring.) One soft disc: white at the core, the Sun's pale light out to its radius, and
             // an edge that fades over the last fifth instead of a cut. Still the disc that sinks (SunDisc.LOW_DP).
             if (disc > 0.001f) {
                 val r = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
                 val core = 3.2f * SunDisc.SCALE * density / (r * 1.12f)
-                val pale = l.sunCore.copy(alpha = disc)
+                val pale = SunDisc.hot(l.sunCore, warm).copy(alpha = disc)
                 drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.92f * disc), core * 0.8f to Color.White.copy(alpha = 0.92f * disc),
-                    core * 1.6f to pale, 0.78f to pale, 0.9f to l.sunCore.copy(alpha = 0.55f * disc), 1f to l.sunCore.copy(alpha = 0f),
+                    core * 1.6f to pale, 0.78f to pale, 0.9f to pale.copy(alpha = 0.55f * disc), 1f to pale.copy(alpha = 0f),
                     center = Offset.Zero, radius = r * 1.12f), r * 1.12f, Offset.Zero)
             }
         }

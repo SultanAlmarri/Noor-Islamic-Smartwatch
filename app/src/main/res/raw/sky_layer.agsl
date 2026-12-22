@@ -182,14 +182,17 @@ float4 render(float2 fc) {
     float2 sd = (fc - uSunPos) / uDp;
     float r = length(sd);
     float above = smoothstep(uHorizon + 0.5 * uDp, uHorizon - 0.5 * uDp, fc.y);
-    float rd = 4.5;   // (16 December 2026: 0.6 of 7.5 dp, SunSink.GPU_DISC_DP; its glare 0.8 of its reach)
+    float rd = 5.25;   // (22 December 2026: 0.7 of 7.5 dp, SunSink.GPU_DISC_DP (0.6 from 16 December); its glare 0.8 of its reach)
     // (0.30) Whole until the moment of sunset (its upper edge on the horizon, -0.83 degrees), gone a minute later, as the
     // real sky's disc and the Canvas levels' (LivingSky.sunDiscShown): the land in front hides it as it goes.
     float disc = smoothstep(rd + 0.7, rd - 0.7, r) * above * smoothstep(-1.10, -0.80, uSunEl);
     if (disc > 0.0) {
         // The Sun adds light to the sky behind it: never darker than the sky, so it cannot turn black at the horizon.
         float limb = 1.0 - 0.45 * (1.0 - sqrt(sat(1.0 - (r / rd) * (r / rd))));
-        float3 dc = tone(uSunDisc * limb) * disc;
+        // (22 December 2026) Low in the sky its centre white-hot, as a camera sees it against the bright air: the
+        // dimmed gold disc read as a pale blob on a yellow sky.
+        float hot = smoothstep(16.0, 3.0, uSunEl) * smoothstep(0.95 * rd, 0.15 * rd, r);
+        float3 dc = mix(tone(uSunDisc * limb), float3(1.0, 0.98, 0.93), 0.9 * hot) * disc;
         col = 1.0 - (1.0 - col) * (1.0 - dc);
     }
 
@@ -203,6 +206,14 @@ float4 render(float2 fc) {
         float wide = 0.22 * exp(-r / 44.0) * mix(1.0, 0.4, smoothstep(-10.0, 30.0, textAbove));
         float g = (0.55 * exp(-max(r - rd, 0.0) / 7.2) + wide) * sunVis;
         col = 1.0 - (1.0 - col) * (1.0 - gc * g);
+        // (22 December 2026) Low in the sky a warm bloom close round the disc, soft-edged, brighter than the air: the
+        // Sun the brightest thing by the horizon. None by day. It goes with the disc's last sliver (the true sunset).
+        float bloom = smoothstep(16.0, 4.0, uSunEl) * smoothstep(-0.83, 0.6, uSunEl) * sunVis;
+        if (bloom > 0.0) {
+            float bo = max(r - 0.9 * rd, 0.0) / rd;
+            float3 b = float3(1.0, 0.86, 0.62) * (0.55 * exp(-bo / 0.40)) + float3(1.0, 0.58, 0.28) * (0.30 * exp(-bo / 1.8));
+            col = 1.0 - (1.0 - col) * (1.0 - sat3(b * bloom));
+        }
     }
 
     // A whisper of noise against banding in slow gradients.

@@ -943,7 +943,12 @@ internal fun LivingSky(
                             }
                             val halo = ((52 + 18 * light.golden) * SunDisc.GLOW).dp.toPx()
                             drawCircle(Brush.radialGradient(listOf(light.sunGlow.copy(alpha = 0.62f * up), light.sunGlow.copy(alpha = 0.14f * up), Color.Transparent), center = sun, radius = halo), halo, sun)
-                            drawCircle(light.sunCore.copy(alpha = disc), ((7f + 1.5f * light.golden) * SunDisc.SCALE).dp.toPx(), sun)
+                            // (22 December 2026) Low in the sky: a warm bloom close round it and the disc white-hot
+                            // (SunDisc.lowBloom), the brightest thing by the horizon; by day as before.
+                            val pale = ((7f + 1.5f * light.golden) * SunDisc.SCALE).dp.toPx()
+                            val low = light.golden.coerceIn(0f, 1f)
+                            if (low > 0.01f && up > 0f) drawCircle(SunDisc.lowBloom(low * up, sun, pale * SunDisc.BLOOM_REACH), pale * SunDisc.BLOOM_REACH, sun)
+                            drawCircle(SunDisc.hot(light.sunCore, low).copy(alpha = disc), pale, sun)
                             drawCircle(Color.White.copy(alpha = 0.92f * disc), coreR, sun)
                         }
                     }

@@ -184,14 +184,18 @@ vec4 moonDisc(vec3 rd) {
 // The Sun as a camera sees it: its disc (drawn a little over twice its real size, like the Moon: it is also the hand
 // of this clock), white-hot when high and a clear red-gold ball when the air has dimmed it; the glare close round it;
 // and the wide glow of the air it shines through. `shows`: how much of it the clouds in front let through.
+#define HOT_GAIN 2.2      // (22 December 2026) a low Sun's white-hot centre against its dimmed disc's brightness
+#define BLOOM_IN 0.22     // its warm bloom close round the disc (in its radii, sunLight)
+#define BLOOM_OUT 0.15    // and the orange further out
 vec3 sunLight(vec3 rd, float shows) {
     if (uSunEl < -3.0) return vec3(0.0);
     float th = acos(clamp(dot(rd, uSunDir), -1.0, 1.0));
     vec3 c = mSunDisc();                               // the disc's colour and brightness (white = about 40)
+    // (22 December 2026: 0.7 of 0.0135 rad, SunDisc.SCALE; 0.6 from 16 December, too easy to miss low in the sky)
     // (16 December 2026, SunDisc.SCALE) The disc 0.6 of its old 0.0135 rad, so that on a low arch it can sink at an even
     // pace and keep the arch's rounded crown; its glare, glow and rays 0.8 of their old reach (thg), so that it still
     // reads as the strongest light in the sky, larger and brighter than any mark on its path.
-    const float R = 0.0081;
+    const float R = 0.00945;
     float sd = th / R;
     float thg = th / 0.8;
     float up = smoothstep(-3.0, -0.6, uSunEl);
@@ -200,7 +204,11 @@ vec3 sunLight(vec3 rd, float shows) {
         float limb = 1.0 - 0.38 * (1.0 - sqrt(max(1.0 - sd * sd, 0.0)));
         // (The disc is there from Shuruq to Maghrib and at no other time, whatever the land in front of it is like:
         // the Sun's true height is -0.83 degrees at both.)
-        col += c * limb * smoothstep(1.0, 0.86, sd) * shows * smoothstep(-1.10, -0.80, uSunEl);
+        // (22 December 2026) Low in the sky its centre white-hot, as a camera sees it against the bright air: the
+        // dimmed red-gold disc read as a pale blob on a yellow sky.
+        float hotC = smoothstep(16.0, 3.0, uSunEl) * smoothstep(0.95, 0.15, sd);
+        vec3 disc = mix(c, vec3(1.0, 0.97, 0.92) * max(luma(c), 1.0) * HOT_GAIN, hotC);
+        col += disc * limb * smoothstep(1.0, 0.86, sd) * shows * smoothstep(-1.10, -0.80, uSunEl);
     }
     // Round it: a tight glare, the wider glow of the air it shines through (fuller when it is low and its light
     // crosses much more air), and the fine rays a lens draws out of a point of light: by these a camera's Sun is
@@ -216,6 +224,12 @@ vec3 sunLight(vec3 rd, float shows) {
     vec3 g = cg * (0.022 * exp(-thg / 0.030) * shows
                 + 0.0085 * (1.0 + 3.2 * low) * mix(0.70, 1.0, low) * exp(-thg / mix(0.065, 0.085, low)) * (0.35 + 0.65 * shows)
                 + 0.0018 * (1.0 + 1.2 * low) * wide * exp(-thg / wideR));
+    // (22 December 2026) Low in the sky a warm bloom close round the disc, soft-edged, brighter than the air behind it:
+    // it makes the Sun the brightest thing by the horizon. None by day (the noon sky keeps its blue).
+    float bloomOn = smoothstep(16.0, 4.0, uSunEl) * smoothstep(-0.83, 0.6, uSunEl) * shows;
+    float bo = max(sd - 0.9, 0.0);
+    g += bloomOn * max(luma(c), 1.0) * (BLOOM_IN * vec3(1.0, 0.72, 0.42) * exp(-bo / 0.40)
+                                       + BLOOM_OUT * vec3(1.0, 0.45, 0.15) * exp(-bo / 1.8));
     if (thg < 0.30 && shows > 0.05) {
         vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), uSunDir));
         vec3 upv = cross(uSunDir, right);
@@ -1091,7 +1105,7 @@ void main() {
         // the sea, where the line of sight to a rising Sun runs kilometres through the fog, the disc was put out
         // entirely, and the Sun was gone from the sky at Shuruq. (Where land stands in front of it, it stays hidden.)
         if (land.a < 0.5 && uSunEl > -1.1) {
-            float sd = acos(clamp(dot(rd, uSunDir), -1.0, 1.0)) / 0.0081;   // (the disc's R above)
+            float sd = acos(clamp(dot(rd, uSunDir), -1.0, 1.0)) / 0.00945;   // (the disc's R above)
             if (sd < 1.0) col += mSunDisc() * smoothstep(1.0, 0.86, sd) * smoothstep(-1.10, -0.80, uSunEl) * sunShows
                 * max(exp(-0.3 * depth) - (1.0 - min(thick, 0.985)), 0.0) * (1.0 - land.a);
         }
