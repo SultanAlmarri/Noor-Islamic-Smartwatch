@@ -154,8 +154,22 @@ class WxPlaces internal constructor(
 
 internal fun SavedPlace.zone(): ZoneId = runCatching { ZoneId.of(zoneId) }.getOrDefault(ZoneId.of("UTC"))
 
-/** A place's name as shown: its Arabic name on the Arabic page where it has one, else its name in plain letters. */
-internal fun SavedPlace.shownName(arabic: Boolean): String = if (arabic) nameAr ?: PlaceText.en(nameEn, countryCode) else PlaceText.en(nameEn, countryCode)
+/**
+ * A place's name as shown: its Arabic name on the Arabic page where it has one, else its name in plain letters.
+ * (Bug hunt, 22 December 2026) In the other languages, as the other screens name places: a bundled city's own name in
+ * the language (Places.namesFor), in Urdu else the Arabic name (PlaceNaming.arabicStandsIn); until now English ("Dubai"
+ * in Latin letters on an Urdu page, "Dubai" for «Дубай» in Russian).
+ */
+internal fun SavedPlace.shownName(f: com.noor.app.util.Formatter): String {
+    val lang = f.lang
+    val own = when {
+        lang == com.noor.prayer.text.Langs.AR -> nameAr
+        lang == com.noor.prayer.text.Langs.EN -> null
+        else -> com.noor.prayer.Places.namesFor(nameEn, countryCode)[lang.tag]
+            ?: nameAr?.takeIf { com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang) }
+    }
+    return own?.takeIf { it.isNotBlank() } ?: PlaceText.en(nameEn, countryCode)
+}
 
 private fun SavedPlace.resolved() = ResolvedPlace(point, zone(), nameEn, nameAr, false, countryCode, regionCode, null, contextEn, contextAr, precise = true)
 
@@ -309,7 +323,7 @@ fun PlacesTitle(w: WxPlaces?, units: WxUnits, now: Instant, modifier: Modifier =
     val p = (w.place(nearest) as? WeatherPlace.Extra)?.place ?: return
     val active by remember(w) { derivedStateOf { w.elsewhere() > 0.5f } }
     val arabic = units.f.arabic
-    val name = p.shownName(arabic)
+    val name = p.shownName(units.f)
     val time = units.time(now, p.zone())
     val label = stringResource(R.string.wx_pl_manage)
     Row(
@@ -337,7 +351,7 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
                 pinned: () -> Float = { 1f }, now: Instant = Instant.now()) {
     val current by remember(w) { derivedStateOf { w?.position()?.roundToInt() ?: 0 } }
     val extra = (w?.place(current) as? WeatherPlace.Extra)?.place
-    val name = extra?.shownName(units.f.arabic) ?: prayerName
+    val name = extra?.shownName(units.f) ?: prayerName
     val label = stringResource(R.string.wx_pl_manage)
     // (The owner, 10 December 2026: "The location thing needs to be in the same place as the Samsung Weather app.")
     // Samsung's: the place's name and a pin, alone at the top on the start side, over the scene; once the page is
@@ -465,7 +479,7 @@ fun PlacesPager(w: WxPlaces?, units: WxUnits, at: Instant, now: Instant, prayerP
 @Composable
 private fun ExtraPage(w: WxPlaces, p: SavedPlace, page: Int, units: WxUnits, at: Instant) {
     val r = w.reading(page)
-    val name = p.shownName(units.f.arabic)
+    val name = p.shownName(units.f)
     if (r == null) {
         Card(padding = 18.dp) {
             Text(name, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold), color = Value)
@@ -496,7 +510,7 @@ private fun PlacesStrip(w: WxPlaces, units: WxUnits, now: Instant) {
             }
         }
         if (pages.size > 1) {
-            val name = when (val p = w.place(current)) { is WeatherPlace.Extra -> p.place.shownName(units.f.arabic); else -> stringResource(R.string.wx_pl_prayer_place) }
+            val name = when (val p = w.place(current)) { is WeatherPlace.Extra -> p.place.shownName(units.f); else -> stringResource(R.string.wx_pl_prayer_place) }
             val desc = stringResource(R.string.wx_pl_page_of, name, units.f.number(current + 1), units.f.number(pages.size))
             Row(Modifier.clearAndSetSemantics { contentDescription = desc }, verticalAlignment = Alignment.CenterVertically) {
                 repeat(pages.size) { i ->
@@ -619,7 +633,7 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                     w.pages.forEachIndexed { page, wp ->
                         val p = (wp as? WeatherPlace.Extra)?.place ?: return@forEachIndexed
                         val i = extras.indexOfFirst { it.id == p.id }
-                        val name = p.shownName(arabic)
+                        val name = p.shownName(units.f)
                         PlaceLine(Flags.emoji(p.countryCode), name, stringResource(R.string.wx_pl_local_time, units.time(now, p.zone())), onClick = { show(page) }) {
                             if (i > 0) RoundButton(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.wx_pl_up, name), small = true) { scope.launch { w.store.places.move(p.id, -1) } }
                             if (i in 0 until extras.size - 1) RoundButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.wx_pl_down, name), small = true) { scope.launch { w.store.places.move(p.id, +1) } }
