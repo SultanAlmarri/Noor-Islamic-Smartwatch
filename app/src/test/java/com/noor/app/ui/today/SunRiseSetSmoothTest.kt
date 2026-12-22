@@ -34,10 +34,11 @@ import kotlin.math.hypot
  * 3. the horizon covers it gradually: what shows only grows from the true sunrise to noon and only shrinks from noon to
  *    the true sunset;
  * 4. no backward motion: across always the way the Sun goes, and up all morning, down all afternoon;
- * 5. its speed on screen is the real Sun's on the path's own scale (across: the day evenly over the width; up: its
- *    apparent height at [SkyGeometry.kSun] px a degree, from the prayer engine's exact elevations, not the drawn samples),
- *    within 10 % from 5° under the horizon to 10° over it, never more than that anywhere in the day, and smooth (one 10 s
- *    step's speed within 10 % of the next's);
+ * 5. its speed on screen is the path's own formula's (across: the day evenly over the width; up: the wave in time,
+ *    worked out on its own from the true sunrise and sunset, [TimeWaveSpec]; until 22 December 2026 its apparent height
+ *    at [SkyGeometry.kSun] px a degree, bent at its foot), within 10 % from the horizon to 10° over it (the Sun's height
+ *    from the prayer engine's exact elevations, not the drawn samples), never more than that anywhere in the day, and
+ *    smooth (one 10 s step's speed within 10 % of the next's);
  * 6. dragged, the disc stays under the finger's axis and on the path, with no jump;
  * and that 0.36's rule breaks 5 by more than five times in Dubai today (the lock bites).
  */
@@ -53,8 +54,12 @@ class SunRiseSetSmoothTest {
         Place("syd", GeoPoint(-33.8688, 151.2093), "Australia/Sydney", Profiles.MWL.id, year),
         Place("osl", GeoPoint(59.9139, 10.7522), "Europe/Oslo", Profiles.MWL.id, listOf(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 12, 16))),
     )
-    /** Width, horizon, arch's top, foot (px): a 411 dp phone's 28 dp arch, a tall 137 dp arch, a 360 dp phone's 28 dp arch. */
-    private val screens = listOf(floatArrayOf(1080f, 840f, 766.5f, 1039f), floatArrayOf(1080f, 888f, 528f, 1128f), floatArrayOf(945f, 760f, 686.5f, 950f))
+    /**
+     * Width, horizon, arch's top, foot (px): a 411 dp phone's 82 dp arch, a tall 137 dp arch, a 360 dp phone's 68 dp arch.
+     * (Until 22 December 2026 both phones' arches were 28 dp, the header of then: room C raised its words 16 dp and lowered
+     * its horizon 18, TodayScreen's HeroTuning; the design sheets measured 82 and 67.7 dp with a 48 dp status bar.)
+     */
+    private val screens = listOf(floatArrayOf(1080f, 887.25f, 672f, 1039f), floatArrayOf(1080f, 888f, 528f, 1128f), floatArrayOf(945f, 807.25f, 629.5f, 950f))
 
     private fun scene(p: Place, date: LocalDate, rim: FloatArray?): SkyScene {
         val cfg = WatchConfig(point = p.point, zoneId = p.zone, placeEn = "x", placeAr = null, fromGps = false,
@@ -82,8 +87,12 @@ class SunRiseSetSmoothTest {
     /** The Sun's apparent height from the prayer engine itself (exact, not the drawn samples) at [f] of the day. */
     private fun trueApp(sc: SkyScene, f: Double): Double = SkyGeometry.apparent(sc.path.elevationAt(sc.instantAt(f)))
 
-    /** The disc's height over its place at the true sunrise and sunset for the Sun's apparent height [a]: the path's own scale (under the horizon, its slope there). */
-    private fun lift(g: SkyGeometry, a: Double): Double = if (a >= 0.0) g.sunLiftPx(a) else g.kSun * a
+    /**
+     * The path's own height at [t] for a disc of radius [r] (the y of its centre), by the formula ([TimeWaveSpec]; until
+     * 22 December 2026 the disc's height over its place for the Sun's apparent height, `g.sunLiftPx(a)`, and under the
+     * horizon its slope there, `g.kSun · a`).
+     */
+    private fun lift(g: SkyGeometry, sc: SkyScene, t: Double, r: Float, arcTop: Float): Double = TimeWaveSpec.y(g, sc, t, r, arcTop).toDouble()
     private fun shown(g: SkyGeometry, f: Double, r: Float): Float = SunSink.seen(g.discY(f, r), g.horizonUnder(f)!!, r)
 
     @Test fun theSunRisesAndSetsAtTheRealSunsPace() {
@@ -160,7 +169,7 @@ class SunRiseSetSmoothTest {
                     while (t + step <= g.edgeEnd) {
                         val v = hypot((g.discX(t + step, r) - g.discX(t, r)).toDouble(), (g.discY(t + step, r) - g.discY(t, r)).toDouble())
                         val a0 = trueApp(sc, t); val a1 = trueApp(sc, t + step)
-                        val vTrue = hypot((g.x(t + step) - g.x(t)).toDouble(), lift(g, a1) - lift(g, a0))
+                        val vTrue = hypot((g.x(t + step) - g.x(t)).toDouble(), lift(g, sc, t + step, r, s[2]) - lift(g, sc, t, r, s[2]))
                         val ratio = v / vTrue
                         val near = minOf(a0, a1) > -5.0 && maxOf(a0, a1) < 10.0
                         // (Over the horizon on the scale exactly; under it the path is held to the room under the horizon, slower.
@@ -278,7 +287,9 @@ class SunRiseSetSmoothTest {
     @Test fun theOldRuleBreaksIt() {
         val p = places.first()
         val sc = scene(p, LocalDate.of(2026, 12, 16), null)
-        val s = screens[0]; val r = SunDisc.radius(true, false, false, s[0], d)
+        // (On the 28 dp arch of a 411 dp phone, the header of 0.36, where it was measured; the phones' screens above are the
+        // header's since 22 December 2026.)
+        val s = floatArrayOf(1080f, 840f, 766.5f, 1039f); val r = SunDisc.radius(true, false, false, s[0], d)
         SunSink.ruleForTests = SunSink.Rule.ON_PATH
         val old = try { SkyGeometry(sc, s[0], s[1], s[2], s[3]) } finally { SunSink.ruleForTests = SunSink.Rule.CENTRE }
         val now = SkyGeometry(sc, s[0], s[1], s[2], s[3], r)
@@ -288,7 +299,7 @@ class SunRiseSetSmoothTest {
             var worst = 0.0; var t = ts - 30 * 60 * sec
             while (t < ts + 10 * 60 * sec) {
                 val v = hypot((g.discX(t + 10 * sec, r) - g.discX(t, r)).toDouble(), (g.discY(t + 10 * sec, r) - g.discY(t, r)).toDouble())
-                val vTrue = hypot((g.x(t + 10 * sec) - g.x(t)).toDouble(), lift(now, trueApp(sc, t + 10 * sec)) - lift(now, trueApp(sc, t)))
+                val vTrue = hypot((g.x(t + 10 * sec) - g.x(t)).toDouble(), lift(now, sc, t + 10 * sec, r, s[2]) - lift(now, sc, t, r, s[2]))
                 worst = maxOf(worst, v / vTrue); t += 10 * sec
             }
             return worst

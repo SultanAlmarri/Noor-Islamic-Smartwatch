@@ -291,6 +291,8 @@ internal class SkyGeometry(
      * day's part is drawn between them. On a day of the wave drawn for a disc, a little after the true sunrise and before
      * the true sunset (half the disc hidden there); else [rise] and [set].
      */
+    val footM: Double get() = simple.footM
+    internal val waveSpec: SimpleArch.WaveSpec get() = simple.waveSpec
     val dayFrom: Double get() = simple.dayFrom
     val dayTo: Double get() = simple.dayTo
     /** +1: the Sun moves from left to right on the screen that day; -1: right to left (the southern hemisphere). */
@@ -406,7 +408,9 @@ internal class SkyGeometry(
          * for every picture. SkyGeometryCacheTest.
          */
         fun of(scene: SkyScene, w: Float, horizonY: Float, arcTopY: Float, groundY: Float, sunR: Float = 0f): SkyGeometry = synchronized(made) {
-            for (m in made) if (m != null && m.scene === scene && m.w == w && m.horizonY == horizonY && m.arcTopY == arcTopY && m.groundY == groundY && m.sunR == sunR) return m.g
+            val k = SimpleArch.waveKForTests ?: SimpleArch.WAVE_K; val tw = SimpleArch.timeWaveForTests
+            for (m in made) if (m != null && m.scene === scene && m.w == w && m.horizonY == horizonY && m.arcTopY == arcTopY && m.groundY == groundY && m.sunR == sunR &&
+                m.g.simple.waveK == k && m.g.simple.timeWave == tw) return m.g
             val g = SkyGeometry(scene, w, horizonY, arcTopY, groundY, sunR)
             made[next] = Made(scene, w, horizonY, arcTopY, groundY, sunR, g); next = (next + 1) % made.size
             g
@@ -1477,7 +1481,7 @@ internal fun interpolate(samples: List<Pair<Double, Double>>, f: Double): Double
 }
 
 /** The Sun's path from [from] to [upTo] (fractions of the day), through the geometry's own points, into [into]. */
-private fun sunPath(scene: SkyScene, g: SkyGeometry, upTo: Double = 1.0, into: Path = Path(), from: Double = 0.0): Path = into.apply {
+internal fun sunPath(scene: SkyScene, g: SkyGeometry, upTo: Double = 1.0, into: Path = Path(), from: Double = 0.0): Path = into.apply {
     rewind()
     var first = true
     fun to(f: Double) { val x = g.x(f); val y = g.y(scene.elevationAt(f), f); if (first) { moveTo(x, y); first = false } else lineTo(x, y) }

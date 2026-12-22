@@ -105,7 +105,8 @@ class SunPathSimpleTest {
                     // Evenly in time across: the screen's width a day.
                     assertEquals("$label even at $f", w / 2 + g.travel * (f - noon).toFloat() * w, g.x(f), 0.05f)
                     val app = SkyGeometry.apparent(s.elevationAt(f))
-                    if (app >= 0) assertEquals("$label the Sun's own height at $f", hy - k * app.toFloat(), yAt(f), 0.01f)
+                    // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+                    if (app >= 0) assertEquals("$label the path's own height at $f", TimeWaveSpec.y(g, s, f, 0f, arc), yAt(f), 0.01f)
                     else assertTrue("$label under the horizon at $f, as the Sun is", yAt(f) >= hy)
                     f += 3.0 / 1440
                 }
@@ -132,8 +133,8 @@ class SunPathSimpleTest {
                     // (Round 12b) Where the Sun is at the prayer's minute: on the horizon but for the Sun's own height
                     // then (the timetable's rounding to the minute), on the wave's scale.
                     Prayer.SHURUQ, Prayer.MAGHRIB -> {
-                        val kw = (hy - arc) / maxOf(0.5, SkyGeometry.apparent(s.path.maxElevation)).toFloat()
-                        val off = kw * abs(SkyGeometry.apparent(s.elevationAt(s.path.fraction(t)))).toFloat()
+                        // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+                        val off = abs(TimeWaveSpec.y(g, s, s.path.fraction(t), 0f, arc) - hy)
                         assertEquals("$label $pr", hy, m.y, off + 0.01f)
                     }
                     Prayer.FAJR, Prayer.ISHA -> if (rise != null) assertTrue("$label $pr under the horizon", m.y > hy + 2 * d)

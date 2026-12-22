@@ -285,6 +285,27 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   the Sun's light, and the path's lines and the marks are cut round the part of the disc over the land, never drawn
   across it. Locked by `SunRiseSetSmoothTest`; measured before and after by `SunRiseSetMeasureTest`; the bench
   (`tools/skybench/panorama.js`) draws the same. The Moon's map keeps the point Sun's path.
+- **The day as one wave in time, with room for it (22 December 2026).** The owner, of the sunset video: "Why is the sun
+  path so weird?" On the 28 dp arch the bent foot shot up from the horizon, turned at a shoulder some 9° up and ran on
+  nearly flat, bent again under the horizon (the 1° ease), and where the noon Sun stands nearly overhead (Dubai's June)
+  its height on one scale fell away from noon in straight lines: a tent. Now the header gives the arch room (the words
+  raised up to 16 dp into the empty band under a tall status bar, never nearer than 30 dp to the top; the horizon 18 dp
+  lower, 10 in a compact sky; where the arch would still be under 60 dp, the horizon up to 8 dp lower again, the land
+  never under 56 dp, and the noon Sun 12 dp under the words instead of 16: `HeroTuning`, `HeroGeometry.horizonFor`), and
+  the day is drawn in time (`SimpleArch.timeWaveY`): u from the true sunrise (0) to the true sunset (1), noon at ½, the
+  disc's centre at `base + r − H·sin(π·u + k·sin 2π·u)`, k = 0.18 (`WAVE_K`: a little fuller than a sine, a rounded dome,
+  no corner anywhere), raised up to 0.30 only where the arch is low against a level's disc so that the land covers it
+  within 36 minutes (`kFor`). The upper edge meets the horizon at the true times by construction. So that a sixth of the
+  disc still shows three minutes before the true sunset, the last minutes by the land are steeper by at most some 2 dp in
+  all, fading over 5 minutes (`sinkBoost`, `SINK_TAU_MIN`), under the Maghrib and Shuruq marks. The night carries the
+  same slope on from the horizon down to the true midnights at the screen's edges, in quarter sines raised to the power
+  that keeps that slope in the room under the horizon (`nightHalf`): a long night against a shallow land (Dubai's
+  December: a power of about 3) lies nearly level for the outer fifth of the screen, which no curve with that slope and
+  depth avoids. The seen horizon under the path passes from the sunrise's height to the sunset's level at noon
+  (`baseStep`), so the crown is the top. One geometry draws one curve: its fullness is taken when it is made, and the
+  dots, the travelled line, the marks, the disc and the drag agree within half a pixel all day and night
+  (`SunOneCurveTest`). The tests that spelled out the Sun's height on one scale now check this formula, worked out on
+  its own (`TimeWaveSpec`). Design sheets: `TodayArchCandidatesDesignTest`.
 - **Clouds as real skies have them (0.12).** Seventeen skies, each a path-traced set of volumes (`skybake.py`,
   `sky_lo.py`, `sky_mh.py`): eight low (a few isolated cumulus; scattered; scattered with towers; a broken sky; a
   bank thickening to one side; a thunderhead; an overcast with breaks; a full overcast), four middle (altocumulus in

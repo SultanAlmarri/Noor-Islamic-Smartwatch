@@ -75,17 +75,24 @@ class LivingSkyTest {
         while (mid - dt > rise && mid + dt < set) {
             val (xa, ya) = pt(mid - dt); val (xb, yb) = pt(mid + dt)
             // As high either side as the real Sun is, on the arch's scale: apart by no more than the real Sun's two sides.
-            val real = g.kArch * abs(SkyGeometry.apparent(scene.elevationAt(mid - dt)) - SkyGeometry.apparent(scene.elevationAt(mid + dt))).toFloat()
+            // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+            val real = abs(TimeWaveSpec.y(g, scene, mid - dt, 0f, 700f) - TimeWaveSpec.y(g, scene, mid + dt, 0f, 700f))
             assertEquals("height at ±$dt", ya, yb, real + 0.01f)
             // Evenly in time across: equal steps either side (tightened from 0.5 px).
             assertEquals("width at ±$dt", top.first - xa, xb - top.first, 0.01f)
             dt += 0.02
         }
+        // (22 December 2026, the wave in time) No jump: no 5-minute step more than the formula's own steepest, at the
+        // horizon ([TimeWaveSpec], noon's height over the shorter half day, with the wave's fullness), plus a hundredth of a
+        // px. Until then under 6 px, a third more than the Sun's height's own steepest there (some 4.5 px).
+        val (tr, ts) = TimeWaveSpec.truths(scene)
+        val k = g.waveSpec.k
+        val steepest = (900f - 700f) * Math.PI * (1 + 2 * k) / (2 * minOf(scene.noonFraction - tr, ts - scene.noonFraction)) * 5.0 / 1440
         var f = rise; var last = pt(f).second
         while (f < set) {
             val y = pt(f).second
             if (f < mid - 0.002) assertTrue("rising at $f", y <= last + 0.01f) else if (f > mid + 0.002) assertTrue("falling at $f", y >= last - 0.01f)
-            assertTrue(abs(y - last) < 6f)
+            assertTrue("a step of ${abs(y - last)} px at $f (the formula's steepest $steepest)", abs(y - last) <= steepest + 0.01)
             last = y; f += 5.0 / 1440
         }
     }
@@ -119,7 +126,8 @@ class LivingSkyTest {
             repeat(60) { val m = (lo + hi) / 2; if ((scene.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
             val truth = (lo + hi) / 2
             assertEquals("at the true ${if (rising) "sunrise" else "sunset"}", 900f, g.y(scene.elevationAt(truth), truth), 0.01f)
-            assertEquals("at the given minute", 900f, g.y(scene.elevationAt(f), f), g.kArch * abs(SkyGeometry.apparent(scene.elevationAt(f))).toFloat() + 0.01f)
+            // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+            assertEquals("at the given minute", 900f, g.y(scene.elevationAt(f), f), abs(TimeWaveSpec.y(g, scene, f, 0f, 700f) - 900f) + 0.01f)
         }
         val f = path.fraction(at(12, 2))
         assertTrue(g.y(scene.elevationAt(f), f) <= g.y(scene.elevationAt(0.4), 0.4))

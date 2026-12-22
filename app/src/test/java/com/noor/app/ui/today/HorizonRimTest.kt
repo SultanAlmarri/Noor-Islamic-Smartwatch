@@ -99,7 +99,8 @@ class HorizonRimTest {
                 repeat(60) { val m = (lo + hi) / 2; if ((scene.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
                 assertEquals("on the crest at the true ${if (rising) "sunrise" else "sunset"}", crest, g.y(0.0, (lo + hi) / 2), 0.01f)
                 val app = SkyGeometry.apparent(scene.elevationAt(f)).toFloat()
-                assertEquals("the mark by the crest", crest, prayerMark(scene, g, f).y, k * kotlin.math.abs(app) + 0.01f)
+                // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+                assertEquals("the mark by the crest", crest, prayerMark(scene, g, f).y, kotlin.math.abs(TimeWaveSpec.y(g, scene, f, 0f, arc) - crest) + 0.01f)
             }
             // The shape: the Sun's own height over the seen horizon, which passes smoothly and one way from the one end's
             // crest to the other's through the day; one scale, noon's height the arch's, noon at the arch's top.
@@ -112,7 +113,8 @@ class HorizonRimTest {
                 assertTrue("the horizon one way at $u", (base - lastBase) * (crests[1] - crests[0]) >= -1e-3f)
                 assertTrue("the horizon between the ends at $u", base >= minOf(crests[0], crests[1]) - 1e-3f && base <= maxOf(crests[0], crests[1]) + 1e-3f)
                 val app = SkyGeometry.apparent(scene.elevationAt(f)).toFloat()
-                if (app >= 0) assertEquals("shape at $u", base - g.kArch * app, g.y(scene.elevationAt(f), f), 0.01f)
+                // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+                if (app >= 0) assertEquals("shape at $u", TimeWaveSpec.y(g, scene, f, 0f, arc), g.y(scene.elevationAt(f), f), 0.01f)
                 else assertTrue("under the seen horizon at $u, as the Sun is", g.y(scene.elevationAt(f), f) >= base)
                 lastBase = base; u += 0.05
             }

@@ -315,6 +315,19 @@ internal data class HomeLayout(val heroHeight: Dp, val rowHeight: Dp, val shuruq
     }
 }
 
+/**
+ * (22 December 2026) Room for the Sun's arch: the header's words raised into the empty band under a tall status bar (up
+ * to 16 dp, never nearer than 30 dp to the screen's top), the horizon lowered (18 dp in a roomy sky, 10 in a compact one;
+ * the land under it stays over 60 dp, and 40 in a compact one). On a 411 x 914 dp phone the arch was 28 dp high, and
+ * the Sun's foot had to be bent to clear the land (the lead, 22 December: "it reads as a bent wire").
+ * [textUp] and [horizonDown], when set, replace the rule (design sheets).
+ */
+internal object HeroTuning {
+    var textUp: Dp? by androidx.compose.runtime.mutableStateOf(null)
+    var horizonDown: Dp? by androidx.compose.runtime.mutableStateOf(null)
+    fun up(top: Dp): Dp = textUp ?: minOf(16.dp, (top - 30.dp).coerceAtLeast(0.dp))
+}
+
 /** Where things sit in the sky header, from its height (including the status bar): text on top, then the arc, then land. */
 private class HeroGeometry(top: Dp, height: Dp) {
     private val inner = height - top
@@ -326,8 +339,8 @@ private class HeroGeometry(top: Dp, height: Dp) {
     val titleSize: Float = when { sideBySide -> 22f; inner >= 300.dp -> 28f; else -> 25f }
     private val place: Dp = if (slimPlace) 40.dp else 48.dp
     /** First estimate of where the text ends; replaced by the measured bottom once laid out. */
-    val textBottom: Dp = top + 6.dp + place + 2.dp + if (sideBySide) 54.dp else (titleSize * 1.4f).dp + (countdownMax * 1.2f).dp + 16.dp
-    val landDepth: Dp = when { sideBySide -> 50.dp; inner >= 300.dp -> 82.dp; else -> 58.dp }
+    val textBottom: Dp = top + 6.dp - HeroTuning.up(top) + place + 2.dp + if (sideBySide) 54.dp else (titleSize * 1.4f).dp + (countdownMax * 1.2f).dp + 16.dp
+    val landDepth: Dp = when { sideBySide -> 50.dp; inner >= 300.dp -> 82.dp - (HeroTuning.horizonDown ?: 18.dp); else -> 58.dp - (HeroTuning.horizonDown?.let { it * 10f / 18f } ?: 10.dp) }
     /**
      * (0.25) The line under the countdown that says what it counts ("since Asr began") only where the sky has the
      * height for it and for the Sun's arch: in a short sky the arch ran through it. The sign says it too (− until,
@@ -338,8 +351,25 @@ private class HeroGeometry(top: Dp, height: Dp) {
     val hintBottom: Dp = if (inner >= 320.dp) 18.dp else 5.dp
     val horizon: Dp = height - landDepth
     val ground: Dp = height - 6.dp
-    /** The noon Sun sits a little below the text, never behind it, while leaving the arc some height. */
-    fun arcTop(textBottom: Dp, horizon: Dp = this.horizon): Dp = minOf(textBottom + 16.dp, horizon - 28.dp)
+    /**
+     * (22 December 2026) The horizon under text that ends at [textBottom]: where the arch would be under [ARCH_MIN] (a
+     * 360 x 840 dp phone, the owner's Samsung's shape, with its 72 sp countdown: 48 dp), lowered by up to 8 dp more, the
+     * land under it no less than 56 dp. Not in a compact sky, which keeps its own.
+     */
+    fun horizonFor(textBottom: Dp): Dp {
+        if (sideBySide || inner < 300.dp) return horizon
+        return horizon + (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceIn(0.dp, 8.dp)
+    }
+    /**
+     * The noon Sun sits a little below the text, never behind it, while leaving the arc some height: 16 dp under the
+     * text, or down to 12 where the arch would still be under [ARCH_MIN] (the disc, at most 6 dp across its middle,
+     * still clear of the letters).
+     */
+    fun arcTop(textBottom: Dp, horizon: Dp = this.horizon): Dp {
+        val gap = (16.dp - (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceAtLeast(0.dp)).coerceAtLeast(12.dp)
+        return minOf(textBottom + gap, horizon - 28.dp)
+    }
+    private companion object { val ARCH_MIN = 60.dp }
 
 }
 
@@ -507,7 +537,7 @@ fun TodayContent(
     val wxFull by remember { androidx.compose.runtime.derivedStateOf { wxOpenTarget && wxOpenState.value > 0.98f } }
     /** The top of the sky line's touch boxes: centred on the place's capsule's row, which stands 6 dp under the status bar
      *  (SkyHeader) and is 48 dp tall, 40 dp in a slim sky (HeroGeometry.slimPlace): so top + 6 dp, or top + 2 dp. */
-    val lineTop = top + 6.dp + ((if (home.heroHeight - top < 300.dp) 40.dp else 48.dp) - SkyBar.TOUCH) / 2
+    val lineTop = top + 6.dp - HeroTuning.up(top) + ((if (home.heroHeight - top < 300.dp) 40.dp else 48.dp) - SkyBar.TOUCH) / 2
     val swAwayPx = with(LocalDensity.current) { home.heroHeight.toPx() } * 0.5f
     val rtlSign = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     // (Plan 036 places) The weather's places, swiped between: the prayer place first, then those the user added
@@ -979,7 +1009,7 @@ private fun SkyHeader(
     }
     val current by rememberUpdatedState(scene)
     val height = heroHeight
-    val hero = remember(top, height) { HeroGeometry(top, height) }
+    val hero = remember(top, height, HeroTuning.textUp, HeroTuning.horizonDown) { HeroGeometry(top, height) }
     val density = LocalDensity.current
     // The text's real bottom (it depends on the font size and the language), measured once laid out.
     var textBottom by remember(hero) { mutableStateOf(hero.textBottom) }
@@ -989,7 +1019,7 @@ private fun SkyHeader(
     androidx.compose.runtime.SideEffect { SkyText.textBottomPx.floatValue = textBottomPx; SkyText.dp.floatValue = density.density }
     // (0.20) The same horizon and the same arch over every scenery (0.18 lowered the horizon over a high skyline).
     val layout = remember(hero, height, textBottom) {
-        val horizon = hero.horizon
+        val horizon = hero.horizonFor(textBottom)
         val arcTop = hero.arcTop(textBottom, horizon)
         SceneLayout(cloudTop = (arcTop - 8.dp) / height, arcTop = arcTop / height, horizon = horizon / height, ground = hero.ground / height)
     }
@@ -1188,7 +1218,7 @@ private fun SkyHeader(
         }
 
         Column(
-            Modifier.fillMaxWidth().padding(top = top + 6.dp).padding(horizontal = 20.dp)
+            Modifier.fillMaxWidth().padding(top = top + 6.dp - HeroTuning.up(top)).padding(horizontal = 20.dp)
                 .onGloballyPositioned { c -> with(density) { textBottom = c.boundsInParent().bottom.toDp() } }
                 .graphicsLayer {
                 alpha = (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
@@ -1279,7 +1309,7 @@ private fun SkyHeader(
             val at = if (away) current.instantAt(f0) else u.now
             // (10 December 2026) The hero's words start where the cards' words do (16 dp to the card, 16 dp inside it), as
             // Samsung's line up with its cards' (it was 24 dp).
-            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
+            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp - HeroTuning.up(top) + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
                 .graphicsLayer {
                     // (10 December 2026) The temperature grows out of the switch at the top start, where it was small,
                     // to its full size: from 62% and from above, on the opening's spring, as it comes into sight.

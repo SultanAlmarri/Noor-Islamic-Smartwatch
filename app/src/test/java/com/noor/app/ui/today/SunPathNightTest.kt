@@ -86,7 +86,10 @@ class SunPathNightTest {
             val k = g.kArch
             val cap = SimpleArch.CAP * (ground - hy)
             fun held(dep: Double) = cap * (1f - kotlin.math.exp(-k * dep.toFloat() / cap))
-            fun want(m: Instant): Float { val app = SkyGeometry.apparent(SunPath.elevation(m, c.point)); return if (app >= 0) hy - k * app.toFloat() else hy + held(-app) }
+            // (22 December 2026, the lead: "Night: the same wave continued with the same slope at the horizon, spread evenly
+            // down to midnight in the room there is.") The path's own height by its formula ([TimeWaveSpec]); until then the
+            // SPA's apparent depression on the arch's scale, held to the room: `hy + held(-app)`.
+            fun want(m: Instant): Float = TimeWaveSpec.y(g, s, s.path.fraction(m), 0f, arc)
 
             // Minute by minute from Maghrib to Isha and from Fajr to Shuruq: the real height on that scale (the SPA at each
             // instant, not the scene's six-minute samples).
@@ -108,8 +111,11 @@ class SunPathNightTest {
             val drop = yAt(isha) - yAt(set)
             val archH = hy - arc
             val real = k * depression(isha, c.point).toFloat()
-            assertEquals("$label Isha's depth", held(depression(isha, c.point)), yAt(isha) - hy, 0.35f * d)
-            assertTrue("$label Isha nearly as deep as it really is (${yAt(isha) - hy} of $real px)", yAt(isha) - hy >= real * (1f - real / (2 * cap)) - 0.35f * d)
+            // (22 December 2026) Isha's depth is the formula's (until then the SPA's depression held to the room, and at least
+            // x − x²/2 of it); and Isha and Fajr stand clearly under Maghrib and Shuruq: a fifth of the arch's height or more.
+            assertEquals("$label Isha's depth", want(isha) - hy, yAt(isha) - hy, 0.35f * d)
+            assertTrue("$label Isha clearly under Maghrib (${(yAt(isha) - yAt(set)) / d} dp)", yAt(isha) - yAt(set) >= 0.2f * archH)
+            assertTrue("$label Fajr clearly under Shuruq (${(yAt(fajr) - yAt(rise)) / d} dp)", yAt(fajr) - yAt(rise) >= 0.2f * archH)
             assertTrue("$label Fajr and Isha under the horizon, above the foot", minOf(yAt(fajr), yAt(isha)) > hy + 2 * d && maxOf(yAt(fajr), yAt(isha)) < hy + cap)
 
             // Beyond Isha and before Fajr: on down into the night as the Sun goes down, to its lowest (solar midnight, which

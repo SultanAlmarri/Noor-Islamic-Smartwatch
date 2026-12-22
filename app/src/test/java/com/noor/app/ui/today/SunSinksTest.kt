@@ -68,7 +68,8 @@ class SunSinksTest {
                 val truth = (lo + hi) / 2
                 val kw = (hy - arc) / maxOf(0.5, SkyGeometry.apparent(s.path.maxElevation)).toFloat()
                 assertEquals("$where: the path on the horizon at the true moment", horizon, g.y(0.0, truth), 0.05f)
-                assertEquals("$where: the path's point at the prayer", horizon, g.y(0.0, f0), kw * kotlin.math.abs(SkyGeometry.apparent(s.elevationAt(f0)).toFloat()) + 0.01f)
+                // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
+                assertEquals("$where: the path's point at the prayer", horizon, g.y(0.0, f0), kotlin.math.abs(TimeWaveSpec.y(g, s, f0, 0f, arc) - horizon) + 0.01f)
                 // At the true moment the disc's upper edge is on the horizon: all of it under, none of it beyond.
                 assertEquals("$where: the upper edge on the horizon", horizon, g.discY(truth, r) - r, 0.5f)
                 // Shown: how much of the disc's height stands over the horizon (0..2r), from 60 minutes before the true
