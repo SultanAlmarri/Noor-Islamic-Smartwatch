@@ -533,10 +533,21 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
             lit *= 1.0 + glowT * ((1.0 - far) * 0.6 * sat(turned + 0.1) + 0.35);
             lit *= mix(float3(1.0), mix(float3(0.72, 0.72, 1.12), hue * float3(1.02, 0.84, 1.0), sat(turned + 0.2)), glowT * far * 0.9);
             // (The shade is lit by the blue of the sky overhead only: a violet grey, not the sand's own brown.)
-            lit = mix(lit, float3(luma(lit)) * float3(0.86, 0.82, 1.10) * 1.15, glowT * (1.0 - sat(turned + 0.2)) * 0.55);
+            // (22 December 2026: once the Sun is down, warmer than a pure violet: the shaded faces in photographs of Gulf
+            // dunes after sunset are a greyish beige, about rgb 53 44 40 and 75 63 51. Before sunset as it was.)
+            float aft = smoothstep(1.0, -0.8, uSunEl);
+            lit = mix(lit, float3(luma(lit)) * mix(float3(0.86, 0.82, 1.10), float3(0.98, 0.88, 1.00), aft) * 1.15, glowT * (1.0 - sat(turned + 0.2)) * 0.55);
             // (16 December 2026, the coordinator against photographs of Gulf dunes after sunset: the lit sand there is a
             // pale pinkish beige, not brown) The faces the glow reaches, paler and pinker, a moderate step.
             lit = mix(lit, float3(luma(lit)) * float3(1.16, 0.98, 0.90) * 1.6, glowT * sat(turned + 0.3) * 0.6);
+            // (22 December 2026, the coordinator: still darker and browner than the photographs) Measured in them, the sand
+            // the afterglow reaches is about rgb 110 77 58: red over green over blue as 1 : 0.70 : 0.52. Once the Sun is
+            // down (before, the low Sun's own orange stays as it was), a fuller step for the faces the glow reaches...
+            lit = mix(lit, float3(luma(lit)) * float3(1.30, 0.92, 0.70) * 1.75, glowT * aft * sat(turned + 0.3) * 0.6);
+            // (...and all of the sand, the far rows and the shaded faces too, takes that colour, lifted by the whole bright sky
+            // after sunset: the shade measured about luma 59 against some 70 in the photographs, lit faces 79 against 90 to
+            // 110. Each keeps its own value against the others, so the forms, crests and ripples stay.)
+            lit = mix(lit, float3(luma(lit)) * float3(1.32, 0.91, 0.68) * 1.45, glowT * aft * 0.75);
         }
     }
     // Rim of light along the crest when the Sun is low behind or beside it.

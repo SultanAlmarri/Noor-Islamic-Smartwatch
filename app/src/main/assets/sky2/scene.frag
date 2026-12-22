@@ -644,6 +644,12 @@ vec4 landAt(vec2 luv, vec3 rd, vec3 hazeCol, out float t) {
     // light them.) Deep night keeps the land's forms, but dim.
     land *= mix(1.0, 0.50, uNight);
     land = mix(land, vec3(luma(land)) * vec3(1.02, 0.90, 1.08), 0.45 * dusk);
+    // (22 December 2026, the coordinator against photographs of Gulf dunes after sunset) Sand in the afterglow is a pale
+    // pinkish beige, about rgb 110 77 58 in them (red : green : blue as 1 : 0.70 : 0.52), not the dark brown the twilight
+    // left it (about 72 44 25 at the Adhan of Maghrib): lifted and turned towards it, each pixel keeping its own value, so
+    // the forms and ripples stay. Dunes only, from the Sun at the horizon to some degrees under, never at night.
+    float sandGlow = step(uLand.x, 0.5) * smoothstep(2.0, -0.5, uSunEl) * smoothstep(-9.0, -4.0, uSunEl) * (1.0 - uNight);
+    land = mix(land, vec3(luma(land)) * vec3(1.30, 0.92, 0.70) * 1.95, 0.75 * sandGlow);
 
     // The air between: far things fade into the colour of the air at the horizon (`hazeCol`).
     float tk = t * 0.001;
