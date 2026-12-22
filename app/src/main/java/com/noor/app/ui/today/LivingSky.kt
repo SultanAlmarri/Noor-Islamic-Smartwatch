@@ -963,11 +963,13 @@ internal fun LivingSky(
         else if (shaders != null && Build.VERSION.SDK_INT >= 33) GpuLandLayer(shaders as SkyShaders, gpuInputs, landLift, quality) { landSeconds.floatValue + OpeningSky.cloudLapse(opening()) }
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = landLift() }.drawWithCache {
             val w = size.width; val h = size.height
-            // (0.20: every skyline natural; the land no longer opens where the Sun rises and sets.)
-            val shapes = land.paths(w, h * layout.horizon, h, density)
+            // (0.20: every skyline natural; the land no longer opens where the Sun rises and sets. 22 December 2026: the
+            // far land meets the true horizon there, SunMeet.)
+            val g = SkyGeometry.of(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, sunRadius(w))
+            val meet = SunMeet.x(scene, g)
+            val shapes = land.paths(w, h * layout.horizon, h, density, meet.first, meet.second)
 
             onDrawBehind {
-                val g = SkyGeometry.of(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, sunRadius(w))
                 drawLand(shapes, light, horizonColor, mid, zenith, page, soils, g.x(display), w)
             }
         })
@@ -1375,6 +1377,41 @@ internal fun horizonOpening(x: Float, riseX: Float, setX: Float, density: Float)
     return max(one(riseX), one(setX))
 }
 
+/**
+ * (22 December 2026) Where the Sun rises and sets, the farthest land meets the true horizon: across the disc and its
+ * glow, easing back to the natural skyline on either side. Every level but the real sky cuts its disc at the true horizon
+ * (or draws it whole behind the land), so that it is gone at the true sunset; where the far land lay a few dp under that
+ * horizon (the medium dunes' far humps, by up to 4 dp since the dunes of ad4b71e4 and 2e72022b, and the Canvas and low
+ * dunes' far plain by up to 2 dp), a strip of sky showed between the disc's cut edge and the land, and the disc's last sliver floated in
+ * the air (the lead, of the medium stills, 22 December). The land is only ever lifted to the horizon, never lowered:
+ * a skyline standing over it (a range, a treeline, a dune) stays as it is, and the Sun goes behind it there.
+ * The land shader does the same (land_layer.agsl, `sunMeet`); `SunMeetsTheLandTest` locks it.
+ */
+internal object SunMeet {
+    /** Full within this distance of where the disc meets the horizon (dp): the disc's drift as it sinks, and its bloom. */
+    const val CORE_DP = 30f
+    /** Back to the natural skyline at this distance (dp). */
+    const val EASE_DP = 56f
+
+    fun weight(x: Float, riseX: Float, setX: Float, density: Float): Float =
+        1f - smoothstep(CORE_DP, EASE_DP, min(abs(x - riseX), abs(x - setX)) / density)
+
+    /** The farthest land's top [y] at [x] (px), lifted to the true horizon [horizonY] where the Sun rises and sets. */
+    fun top(y: Float, x: Float, horizonY: Float, riseX: Float, setX: Float, density: Float): Float =
+        if (y <= horizonY) y else y + (horizonY - y) * weight(x, riseX, setX, density)
+
+    /**
+     * Where the disc meets the horizon as it rises and sets (px): its centre's x where its path crosses the horizon
+     * ([SkyGeometry.dayFrom], [SkyGeometry.dayTo]; on a day of the wave half the disc is hidden there). Not the marks'
+     * x ([sunriseSunsetX]): a calculation's minutes of caution put Maghrib up to 7 minutes after the true sunset, 4 dp
+     * on. Far off screen where the Sun does not rise or set.
+     */
+    fun x(scene: SkyScene, g: SkyGeometry): Pair<Float, Float> {
+        val rises = scene.events.any { it.first == Prayer.SHURUQ }; val sets = scene.events.any { it.first == Prayer.MAGHRIB }
+        return (if (rises) g.discX(g.dayFrom, g.sunR) else -1e5f) to (if (sets) g.discX(g.dayTo, g.sunR) else -1e5f)
+    }
+}
+
 /** Where on screen the Sun rises and sets today (far off screen when it does not, as in polar day or night). */
 internal fun sunriseSunsetX(scene: SkyScene, g: SkyGeometry): Pair<Float, Float> {
     val rise = scene.events.firstOrNull { it.first == Prayer.SHURUQ }?.let { g.x(scene.path.fraction(it.second)) } ?: -1e5f
@@ -1515,15 +1552,16 @@ private fun DrawScope.shootingStar(time: Float, night: Float, w: Float, maxY: Fl
 // Land
 
 /** One layer of land: its top edge as a function of position, in [0, 1] (1 = highest). */
-private class Ridge(val heightDp: Float, val baseDp: Float, val shape: (Float) -> Float, val neverOver: Boolean = false)
+internal class Ridge(val heightDp: Float, val baseDp: Float, val shape: (Float) -> Float, val neverOver: Boolean = false)
 
 /** The layers of land for a place, far to near, with crests that differ from place to place; [stepDp] apart along the crests. */
-private class LandField(private val ridges: List<Ridge>, private val stepDp: Float = 3f) {
+internal class LandField(private val ridges: List<Ridge>, private val stepDp: Float = 3f) {
     class Shapes(val fills: List<Path>, val edges: List<Path>, val bases: List<Float>, private val skyline: FloatArray, private val step: Float) {
         /** The top of the land at [x]: where it meets the sky. */
         fun skylineAt(x: Float): Float = skyline[(x / step).toInt().coerceIn(0, skyline.size - 1)]
     }
 
+    /** [riseX], [setX]: where the Sun's disc meets the horizon as it rises and sets ([SunMeet.x]); far off: nowhere. */
     fun paths(w: Float, horizonY: Float, h: Float, density: Float, riseX: Float = -1e5f, setX: Float = -1e5f): Shapes {
         val fills = ArrayList<Path>(); val edges = ArrayList<Path>(); val bases = ArrayList<Float>()
         val step = stepDp * density
@@ -1531,7 +1569,7 @@ private class LandField(private val ridges: List<Ridge>, private val stepDp: Flo
         // The layers spread over the depth the header gives the land, so the nearest one always fades into the page.
         val deepest = ridges.maxOf { it.baseDp }
         val spread = ((h - horizonY) / density - 12f) / deepest
-        ridges.forEach { r ->
+        ridges.forEachIndexed { layer, r ->
             val amp = r.heightDp * density
             // (0.27) The dunes never rise over the true horizon (LandProfile.neverOverHorizon), as the GPU land.
             val base = (horizonY + r.baseDp * spread.coerceIn(0.55f, 1.4f) * density).let { if (r.neverOver) max(it, horizonY + amp) else it }
@@ -1540,9 +1578,10 @@ private class LandField(private val ridges: List<Ridge>, private val stepDp: Flo
             var x = 0f
             var first = true
             while (x <= w + step) {
-                // Kept below the horizon where the Sun rises and sets (see horizonOpening).
+                // (22 December 2026) The farthest land meets the true horizon where the Sun rises and sets (SunMeet; until
+                // 0.20 every layer was opened there to a dp under it, horizonOpening).
                 val y0 = base - amp * r.shape(x / w)
-                val y = y0 + (horizonY + density - y0).coerceAtLeast(0f) * horizonOpening(x, riseX, setX, density)
+                val y = if (layer == 0) SunMeet.top(y0, x, horizonY, riseX, setX, density) else y0
                 fill.lineTo(x, y)
                 val k = (x / step).toInt().coerceIn(0, skyline.size - 1)
                 if (y < skyline[k]) skyline[k] = y
@@ -1556,7 +1595,7 @@ private class LandField(private val ridges: List<Ridge>, private val stepDp: Flo
     }
 }
 
-private fun landField(seed: Long, terrain: Terrain): LandField {
+internal fun landField(seed: Long, terrain: Terrain): LandField {
     val rnd = java.util.Random(seed * 31 + 17)
     fun ph() = rnd.nextFloat() * 6.283f
     return when (terrain) {

@@ -226,16 +226,7 @@ internal fun GpuLandLayer(shaders: SkyShaders, inputs: () -> GpuSkyInputs?, lift
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private fun DrawScope.drawLand(sh: RuntimeShader, paint: Paint, i: GpuSkyInputs, t: Float, lutCache: LutShaderCache, ridgeCache: RidgeShaderCache, s: Float) {
     val v = i.view; val look = i.look; val l = i.light.light
-    val g = i.land.geometry(v.horizonY, v.h, v.density)
-    sh.u("uSize", size.width, size.height)
-    sh.u("uDp", v.density * s)
-    sh.u("uHorizon", v.horizonY * s)
-    sh.u("uBaseA", g.base[0] * s, g.base[1] * s, g.base[2] * s, g.base[3] * s); sh.u("uBaseB", g.base[4] * s)
-    sh.u("uAmpA", g.amp[0] * s, g.amp[1] * s, g.amp[2] * s, g.amp[3] * s); sh.u("uAmpB", g.amp[4] * s)
-    sh.u("uDistA", g.distKm[0], g.distKm[1], g.distKm[2], g.distKm[3]); sh.u("uDistB", g.distKm[4])
-    sh.u("uRidgeN", LandProfile.N.toFloat())
-    sh.u("uDunes", if (i.land.terrain == Terrain.DUNES) 1f else 0f)
-    sh.u("uTerrain", i.land.terrain.ordinal.toFloat())
+    landShapeUniforms(size.width, size.height, v, i.land, i.scene.landSeed, s) { name, values -> sh.u(name, *values) }
     sh.u("uAltTop", SkyView.ALT_TOP.toFloat()); sh.u("uAltPow", SkyView.ALT_POW.toFloat())
     sh.u("uMoonL", look.moonX * s, look.moonY * s, look.moonVisibility, look.moonIllumination)
     sh.u("uFov", v.fov.toFloat())
@@ -250,12 +241,30 @@ private fun DrawScope.drawLand(sh: RuntimeShader, paint: Paint, i: GpuSkyInputs,
     sh.u("uWx", i.state.overcast, i.state.layer, i.state.rain, 0f)
     sh.u("uWind", t * 0.02f)
     sh.u("uLutSize", Atmosphere.NX.toFloat(), Atmosphere.NY.toFloat()); sh.u("uLutPow", Atmosphere.LUT_POW.toFloat())
-    sh.u("uSeed", (i.scene.landSeed % 97).toFloat())
-    sh.u("uSunrise", v.sunrise.first * s, v.sunrise.second * s)
     sh.setInputBuffer("skyLut", lutCache.shaderFor(i.light))
     sh.setInputBuffer("ridges", ridgeCache.shaderFor(i.land))
     paint.shader = sh
     drawIntoCanvas { it.nativeCanvas.drawRect(0f, 0f, size.width, size.height, paint) }
+}
+
+/**
+ * (22 December 2026) The land shader's uniforms that make its shape (where each layer's skyline stands), for a layer
+ * [w] x [h] px drawn at [s] times the view's size: [drawLand] sets them, and `SunMeetsTheLandTest` writes the same into
+ * the program to check the skyline where the Sun rises and sets.
+ */
+internal fun landShapeUniforms(w: Float, h: Float, v: SkyView, land: LandProfile, landSeed: Long, s: Float, u: (String, FloatArray) -> Unit) {
+    val g = land.geometry(v.horizonY, v.h, v.density)
+    u("uSize", floatArrayOf(w, h))
+    u("uDp", floatArrayOf(v.density * s))
+    u("uHorizon", floatArrayOf(v.horizonY * s))
+    u("uBaseA", floatArrayOf(g.base[0] * s, g.base[1] * s, g.base[2] * s, g.base[3] * s)); u("uBaseB", floatArrayOf(g.base[4] * s))
+    u("uAmpA", floatArrayOf(g.amp[0] * s, g.amp[1] * s, g.amp[2] * s, g.amp[3] * s)); u("uAmpB", floatArrayOf(g.amp[4] * s))
+    u("uDistA", floatArrayOf(g.distKm[0], g.distKm[1], g.distKm[2], g.distKm[3])); u("uDistB", floatArrayOf(g.distKm[4]))
+    u("uRidgeN", floatArrayOf(LandProfile.N.toFloat()))
+    u("uDunes", floatArrayOf(if (land.terrain == Terrain.DUNES) 1f else 0f))
+    u("uTerrain", floatArrayOf(land.terrain.ordinal.toFloat()))
+    u("uSeed", floatArrayOf((landSeed % 97).toFloat()))
+    u("uSunrise", floatArrayOf(v.sunrise.first * s, v.sunrise.second * s))
 }
 
 /** One bitmap per atmosphere table, sampled with bilinear filtering and clamped at the edges. */

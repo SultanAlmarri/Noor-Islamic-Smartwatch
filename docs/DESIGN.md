@@ -273,7 +273,13 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   Low in the sky, from 16° down, every level draws the disc white-hot at its centre in a soft warm bloom out to some three
   radii, brighter than the air behind it, gone with the last sliver at the true sunset and never by day: scene.frag's
   `HOT_GAIN` and `BLOOM_*`, sky_layer.agsl's `hot` and `bloom`, `SunDisc.lowBloom` and `SunDisc.hot` for the Canvas and
-  low Suns.) The prayers'
+  low Suns.) Where the disc meets the horizon as it rises and sets, the farthest land is lifted to the true horizon
+  across the disc and its bloom (full within 30 dp, back to its own skyline by 56 dp; only ever lifted, so a range or a
+  treeline over the horizon stays as it is): the medium and Canvas levels cut the disc at the true horizon and the low
+  level draws it whole behind the land, and where the far dunes lay a few dp under the horizon a strip of sky showed
+  between the disc's cut edge and the land, its last sliver floating in the air (22 December 2026). `SunMeet`,
+  land_layer.agsl's `sunMeet` (uSunrise: the disc's x where its path crosses the horizon, not the marks'), locked by
+  `SunMeetsTheLandTest` on every scenery, the home header and the ringing screen. The prayers'
   marks stand at the disc's centre at their moments, so Shuruq's and Maghrib's (a few minutes either side of the true
   times in the UAE) lie in the land under the path: a mark under the horizon is small and dark there, without glow or
   the Sun's light, and the path's lines and the marks are cut round the part of the disc over the land, never drawn
