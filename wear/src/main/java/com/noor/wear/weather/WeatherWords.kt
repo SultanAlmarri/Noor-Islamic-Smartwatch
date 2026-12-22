@@ -27,8 +27,19 @@ class WeatherWords(private val context: Context, val config: WatchConfig?, val w
     }
 
     /** The place the weather is for (its first part: "Dubai"), or "" when not known. */
-    val place: String get() = (if (t.arabic) w?.placeAr?.takeIf { it.isNotBlank() } ?: w?.placeEn else w?.placeEn).orEmpty()
+    val place: String get() = (own() ?: if (t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)) w?.placeAr?.takeIf { it.isNotBlank() } ?: w?.placeEn else w?.placeEn).orEmpty()
         .split(',', '،').first().trim()
+
+    /**
+     * (Bug hunt, 22 December 2026) In the languages other than English and Arabic, the prayer place's own name in the
+     * language when the weather is for that place (an Urdu watch wrote "Dubai", in Latin letters); else null.
+     */
+    private fun own(): String? {
+        val c = config ?: return null
+        if (t.lang == com.noor.prayer.text.Langs.EN || t.lang == com.noor.prayer.text.Langs.AR) return null
+        fun first(s: String?) = s?.split(',', '،')?.first()?.trim()
+        return c.place(t.lang).takeIf { first(w?.placeEn).equals(first(c.placeEn), ignoreCase = true) }
+    }
 
     /** What it is like at [atMs]: the state, and when fresh the temperature, the sky and its words. */
     fun at(atMs: Long): Moment {

@@ -217,17 +217,22 @@ private fun Phrase(step: DhikrStep, t: WearText) {
         Text(stringResource(R.string.tasbih_free_title), style = Type.title, color = Ink)
         return
     }
-    val main = if (t.arabic) d.ar else d.translit
+    // (Bug hunt, 22 December 2026) Arabic-script languages (Urdu) read the Arabic words: an Urdu watch wrote "SubhanAllah".
+    val main = if (arabicWords(t)) d.ar else d.translit
     val long = main.length > 24
     Text(
         main, style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = if (long) 11.sp else Screen.sp(16f, 19f), lineHeight = if (long) 15.sp else 23.sp),
         color = Ink, textAlign = TextAlign.Center, maxLines = if (long) 3 else 1, overflow = TextOverflow.Ellipsis,
         modifier = if (long) Modifier.padding(horizontal = 6.dp) else Modifier,
     )
-    if (!t.arabic && !long) Text(d.en, style = Type.note, color = Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // The meaning is in English only: shown in English only (German, Russian... watches showed "Glory be to Allah").
+    if (t.lang == com.noor.prayer.text.Langs.EN && !long) Text(d.en, style = Type.note, color = Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-private fun phraseLabel(step: DhikrStep, t: WearText): String = step.dhikr?.let { if (t.arabic) it.ar else it.translit } ?: ""
+private fun phraseLabel(step: DhikrStep, t: WearText): String = step.dhikr?.let { if (arabicWords(t)) it.ar else it.translit } ?: ""
+
+/** The words in Arabic: in Arabic and in the other Arabic-script languages (Urdu). */
+private fun arabicWords(t: WearText): Boolean = t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)
 
 /** Choose what to count, start again, and see the totals. */
 @Composable

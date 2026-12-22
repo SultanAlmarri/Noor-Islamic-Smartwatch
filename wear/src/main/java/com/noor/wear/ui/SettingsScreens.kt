@@ -131,7 +131,7 @@ fun SettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                 // The authority or method by its own name (true whether its timetable or its calculation is in use today).
                 val c = s.config
                 Footnote(listOfNotNull(
-                    c?.let { (if (t.arabic) it.profile.nameAr else it.profile.nameEn) },
+                    c?.let { Places.authorityName(it.profile.nameEn, it.profile.nameAr, t.lang) },
                     stringResource(R.string.version, ui.versionName),
                 ).joinToString("\n"))
             }
@@ -206,7 +206,7 @@ fun TimesSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                         else stringResource(R.string.hijri_adjust_days, t.digits((if (setup.hijriAdjust > 0) "+" else "−") + kotlin.math.abs(setup.hijriAdjust))))
                 }
             }
-            s.config?.let { c -> item { Footnote(if (t.arabic) c.profile.nameAr else c.profile.nameEn) } }
+            s.config?.let { c -> item { Footnote(Places.authorityName(c.profile.nameEn, c.profile.nameAr, t.lang)) } }
         }
     }
 }

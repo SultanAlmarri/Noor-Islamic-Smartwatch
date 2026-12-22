@@ -20,13 +20,8 @@ fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].language == "a
 @Composable
 fun authorityNames(): (en: String, ar: String) -> String {
     val l = uiLang()
-    return { en, ar ->
-        when {
-            l == Langs.AR -> ar
-            com.noor.prayer.geo.PlaceNaming.arabicStandsIn(l) -> com.noor.prayer.Places.placeWordsIn(ar, l)
-            else -> en
-        }
-    }
+    // (22 December 2026) The rule itself is shared with the watch (Places.authorityName).
+    return { en, ar -> com.noor.prayer.Places.authorityName(en, ar, l) }
 }
 
 /** 0.34: the screen's language among those Minhad ships (English when the phone's is none of them, as before). */

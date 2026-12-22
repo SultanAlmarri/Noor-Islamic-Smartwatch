@@ -156,6 +156,17 @@ object Places {
     }
 
     /**
+     * (22 December 2026) An authority's or a method's name in [lang]: Arabic in Arabic; in Urdu (an Arabic-script language
+     * with no name of its own for it) its Arabic name with the places in Urdu ([placeWordsIn]); English in the others.
+     * The phone's screens and the watch's name it alike (the watch wrote the English name on an Urdu watch).
+     */
+    fun authorityName(en: String, ar: String, lang: com.noor.prayer.text.Lang): String = when {
+        lang == com.noor.prayer.text.Langs.AR -> ar
+        com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang) -> placeWordsIn(ar, lang)
+        else -> en
+    }
+
+    /**
      * (21 December 2026) The names, by tag, of the bundled city named [nameEn] in [countryCode] (a place found by GPS or
      * picked from the worldwide list that is one of these cities: "Dubai" in AE), else none.
      */
