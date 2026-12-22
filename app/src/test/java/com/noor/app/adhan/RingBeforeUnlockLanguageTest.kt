@@ -52,9 +52,14 @@ class RingBeforeUnlockLanguageTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val copy = WatchConfig(GeoPoint(25.2048, 55.2708, 5.0), "Asia/Dubai", "Dubai", "دبي", false, Profiles.UMM_AL_QURA.id, null,
             HighLatitudeRule.ANGLE_BASED, emptyMap(), 0, "ar", arabicDigits = true, use24h = false, updatedAtEpochMs = 0L)
+        // (22 December 2026, on a loaded PC both of these tests failed) The app, started unlocked with no place chosen, re-arms its
+        // alerts as it starts and keeps its own (empty) copy; slow, it did so after the copy below was written and took it away,
+        // which no phone can do: one is never locked again while it runs. So: locked first, then any re-arming already begun is
+        // let finish (they run one at a time, and one begun while locked keeps no copy), and only then is the copy written.
+        shadowOf(app.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        kotlinx.coroutines.runBlocking { com.noor.alerts.AlertScheduler.reschedule(app) }
         app.createDeviceProtectedStorageContext().getSharedPreferences("noor_alert_state", Context.MODE_PRIVATE).edit().putString("config", copy.encode()).commit()
 
-        shadowOf(app.getSystemService(UserManager::class.java)).setUserUnlocked(false)
         val started = NoorApplication::class.java.getDeclaredField("started").apply { isAccessible = true }
         val was = started.get(app)
         started.set(app, null)

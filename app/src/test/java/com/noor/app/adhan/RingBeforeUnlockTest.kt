@@ -62,10 +62,15 @@ class RingBeforeUnlockTest {
         // What the alarms keep for Direct Boot (AlertStore's copy, in device-protected storage): Makkah, Arabic-Indic digits.
         val copy = WatchConfig(GeoPoint(21.4225, 39.8262, 277.0), "Asia/Riyadh", "Makkah", "مكة", false, Profiles.UMM_AL_QURA.id, null,
             HighLatitudeRule.ANGLE_BASED, emptyMap(), 0, "ar", arabicDigits = true, use24h = true, updatedAtEpochMs = 0L)
+        // (22 December 2026, on a loaded PC both of these tests failed) The app, started unlocked with no place chosen, re-arms its
+        // alerts as it starts and keeps its own (empty) copy; slow, it did so after the copy below was written and took it away,
+        // which no phone can do: one is never locked again while it runs. So: locked first, then any re-arming already begun is
+        // let finish (they run one at a time, and one begun while locked keeps no copy), and only then is the copy written.
+        shadowOf(app.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        kotlinx.coroutines.runBlocking { com.noor.alerts.AlertScheduler.reschedule(app) }
         app.createDeviceProtectedStorageContext().getSharedPreferences("noor_alert_state", Context.MODE_PRIVATE).edit().putString("config", copy.encode()).commit()
 
         // The phone before its first unlock: locked, and the app's parts not started.
-        shadowOf(app.getSystemService(UserManager::class.java)).setUserUnlocked(false)
         val started = NoorApplication::class.java.getDeclaredField("started").apply { isAccessible = true }
         val was = started.get(app)
         started.set(app, null)
