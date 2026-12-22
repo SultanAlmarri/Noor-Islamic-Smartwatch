@@ -991,7 +991,8 @@ object StatusNotification {
         val city = context.split(',', '\u060C').map { it.trim() }.firstOrNull { it.isNotEmpty() && it != area } ?: return area
         // Never two scripts in one line ("Al Barsha First، دبي").
         if (!com.noor.prayer.geo.PlaceNaming.sameScript(area, city)) return area
-        return area + (if (arabic) "\u060C " else ", ") + city
+        // (22 December 2026) The Arabic comma in every Arabic-script language (Urdu wrote "البرشاء, دبئی").
+        return area + (if (arabic || lang?.script == com.noor.prayer.text.Script.ARABIC) "\u060C " else ", ") + city
     }
 
     /** A place's own name: the part before its first comma (Latin or Arabic), or the whole when it has none. */

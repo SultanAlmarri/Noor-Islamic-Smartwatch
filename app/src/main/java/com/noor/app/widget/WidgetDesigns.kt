@@ -1353,7 +1353,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val s = minOf(W / 360f, H / 84f)
         val px = 18f * s
         val d = DateWords()
-        val weekdayLine = r.f.weekday(r.today) + (if (r.f.arabic) "، " else ", ") + d.gregorian
+        val weekdayLine = r.f.weekday(r.today) + r.f.listComma + d.gregorian // (22 Dec 2026) The language's comma: Urdu's is «، » too
         /** The lines at the text scale [t] in a widget [w] wide: chosen words, or null where a chosen one does not fit. */
         class Plan(val num: Line, val numW: Float, val ml: Line?, val gl: Line?, val nl: Line?, val dl: Line?, val occW: Float, val midW: Float)
         fun plan(t: Float, w: Float, month: String? = null, greg: String? = null): Plan {

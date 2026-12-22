@@ -186,7 +186,7 @@ internal object WeatherWidgets {
     /** What a screen reader says of it. */
     fun describe(r: WidgetCtx): String {
         val g = glance(r)
-        val comma = if (r.f.arabic) "، " else ", "
+        val comma = r.f.listComma // (22 Dec 2026) The language's comma: Urdu's is «، » too
         if (g.state != State.ON) return listOfNotNull(g.place, g.title, g.action).joinToString(comma)
         val parts = ArrayList<String>()
         parts += if (g.place != null) r.ctx.getString(R.string.wg_cd_now, g.place, g.temp, g.condition) else r.ctx.getString(R.string.wg_cd_now_noplace, g.temp, g.condition)
