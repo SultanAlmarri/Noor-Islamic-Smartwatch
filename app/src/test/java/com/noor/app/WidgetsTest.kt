@@ -142,7 +142,7 @@ class WidgetsTest {
          * The second the widget's window shows: the widget is drawn with and without its wheel, and each of the 60
          * labels, laid over the second picture where the window is, is compared with the first. The closest is shown.
          */
-        fun secondShown(id: Int, arabicDigits: Boolean, last: Boolean = true): Int? {
+        fun secondShown(id: Int, arabicDigits: Boolean): Int {
             val v = shadow.getViewFor(id)
             lay(v, com.noor.app.widget.WidgetKind.TODAY.previewDp)
             val wheel = v.findViewById<AnalogClock>(R.id.widget_count_wheel)
@@ -182,37 +182,37 @@ class WidgetsTest {
             val perChannel = scores[best].toDouble() / (r.width() * r.height() * 3)
             val clear = perChannel < 8 && scores.sorted()[1] > 2.0 * scores[best]
             // (10 December 2026, GitHub run 48616769977: no label matched, the three best within 5 % of one another: the
-            // wheel was caught as its clock ticked.) Only the last of the looks must be clear; an earlier one is taken again.
-            if (!clear && !last) return null
+            // wheel was caught as its clock ticked. Since 22 December its clock stands still while it is looked at:
+            // checkSeconds.)
             assertTrue("a clear label (${scores.sorted().take(3)}, $perChannel per channel)", clear)
             return best
         }
-        /** What the wheel must show at the real time [now] (the clock it turns on is the real one). */
+        /** What the wheel must show at the time [now] its clock reads. */
         fun expected(now: Instant, countAt: Instant, elapsed: Boolean): Int {
             val tSec = Math.floorMod(now.epochSecond, 60L).toInt(); val p = Math.floorMod(countAt.epochSecond, 60L).toInt()
             // (0.24) Before the prayer the time left is rounded up (Countdowns.timeLeft: the prayer's time less the clock's),
             // so at real second t + ε it has p − t seconds; after it, t − p.
             return if (elapsed) Math.floorMod(tSec - p, 60) else Math.floorMod(p - tSec, 60)
         }
+        // (22 December 2026, GitHub run 49713583297, attempt 1: the wheel was caught as its clock ticked, on all three
+        // looks.) The wheel's clock is Android's AnalogClock reading the real time whenever it is set, so what it showed
+        // depended on when the test looked. It is now stopped at one known instant (its own Clock, java.time's, made
+        // fixed: the same zone Noor gave it, the same reading and drawing), and the wheel must show exactly the second
+        // due at that instant, in one look, clearly: one right answer instead of every second the looks took.
+        val clockField = AnalogClock::class.java.getDeclaredField("mClock").apply { isAccessible = true }
+        val readClock = AnalogClock::class.java.getDeclaredMethod("onTimeChanged").apply { isAccessible = true }
         fun checkSeconds(id: Int, arabicDigits: Boolean, c: StatusNotification.Content) {
-            var start = Instant.now(); var shown: Int? = null
-            for (look in 0 until 3) {
-                start = Instant.now()
-                // The clock reads the time when the wheel is set or seen; set it again now, as a home screen would on showing it.
-                val wheel = shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)
-                wheel.timeZone = wheel.timeZone
-                shown = secondShown(id, arabicDigits, last = look == 2)
-                if (shown != null) break
-            }
-            val end = Instant.now()
-            // Android's clock rounds to the nearest second when it reads the time between its ticks (here, as the wheel
-            // is set): up to half a second ahead until its next tick, which falls on the second.
-            // (Looking takes time, and on a busy machine more than a second: every second from the start of the look to
-            // its end is a right answer, and no other.)
-            val last = end.plusMillis(500)
-            val ok = generateSequence(start) { it.plusSeconds(1) }.takeWhile { it.isBefore(last) }
-                .map { expected(it, c.countAt, c.elapsed) }.toSet() + expected(last, c.countAt, c.elapsed)
-            assertTrue("seconds shown $shown, expected one of $ok", shown in ok)
+            val wheel = shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)
+            // Set again, as a home screen does on showing it: the clock is made anew in the zone Noor chose.
+            wheel.timeZone = wheel.timeZone
+            val zone = (clockField.get(wheel) as java.time.Clock).zone
+            // Between two ticks, 0.3 s past a second: Android rounds the reading to the nearest second (its hand moves
+            // once a second), so the second shown is the one the clock has just passed.
+            val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusMillis(300)
+            clockField.set(wheel, java.time.Clock.fixed(now, zone))
+            readClock.invoke(wheel)
+            val shown = secondShown(id, arabicDigits)
+            assertEquals("seconds shown at $now", expected(now, c.countAt, c.elapsed), shown)
         }
         // Since Asr, counting up.
         checkSeconds(today, false, content(at))
