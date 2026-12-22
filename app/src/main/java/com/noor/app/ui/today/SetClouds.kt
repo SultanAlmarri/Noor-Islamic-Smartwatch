@@ -765,6 +765,27 @@ internal class SetCloudPainter(private val assets: AssetManager) {
         return 1f - through
     }
 
+    /**
+     * (22 December 2026) [coverAt], read between the pictures' pixels (bilinear): for the Sun seen through the clouds
+     * ([SunThroughCloud]), which must not step as a cloud glides over it pixel by pixel of its picture.
+     */
+    fun coverNear(x: Float, y: Float): Float {
+        var through = 1f
+        for (slot in slots.values) {
+            val lit = slot.lit ?: continue
+            val d = slot.drawn
+            if (slot.drawnAlpha <= 0f || d.width() <= 0f || d.height() <= 0f || x < d.left || x >= d.right || y < d.top || y >= d.bottom) continue
+            val fu = ((x - d.left) / d.width() * lit.w - 0.5f).coerceIn(0f, lit.w - 1f)
+            val fv = ((y - d.top) / d.height() * lit.h - 0.5f).coerceIn(0f, lit.h - 1f)
+            val u0 = fu.toInt().coerceAtMost(lit.w - 2).coerceAtLeast(0); val v0 = fv.toInt().coerceAtMost(lit.h - 2).coerceAtLeast(0)
+            val tu = (fu - u0).coerceIn(0f, 1f); val tv = (fv - v0).coerceIn(0f, 1f)
+            fun al(u: Int, v: Int) = (lit.px[v * lit.w + u] ushr 24) / 255f
+            val a = ((al(u0, v0) * (1 - tu) + al(u0 + 1, v0) * tu) * (1 - tv) + (al(u0, v0 + 1) * (1 - tu) + al(u0 + 1, v0 + 1) * tu) * tv) * slot.drawnAlpha
+            through *= 1f - a
+        }
+        return 1f - through
+    }
+
     // (15 December 2026) The sets are lit side by side, up to five at once: one after another, the five or six sets of
     // a cloudy moment came into the ringing screen's sky one by one over some ten seconds. (Each set is still lit by one
     // job at a time: its slot is busy until its picture is in.)

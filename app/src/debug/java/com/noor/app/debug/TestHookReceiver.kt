@@ -116,6 +116,8 @@ class TestHookReceiver : BroadcastReceiver() {
                         val repo = app.container.settings
                         intent.getStringExtra("scenery")?.let { n -> com.noor.app.data.Scenery.entries.firstOrNull { it.name == n }?.let { repo.setScenery(it) } }
                         intent.getStringExtra("graphics")?.let { n -> com.noor.app.data.SkyGraphics.entries.firstOrNull { it.name == n }?.let { repo.setSkyGraphics(it) } }
+                        // (22 December 2026) --es hint again: the drag hint shown once more, for its stills.
+                        if (intent.getStringExtra("hint") == "again") repo.setScrubHintDone(false)
                         intent.getStringExtra("tier")?.let { n -> com.noor.app.sky.RealSky.debugTier = com.noor.app.sky.RealSky.Tier.entries.firstOrNull { it.name == n } }
                         Log.i(TAG, "SKY done ${intent.getStringExtra("scenery")} ${intent.getStringExtra("graphics")} tier=${com.noor.app.sky.RealSky.debugTier}")
                     }

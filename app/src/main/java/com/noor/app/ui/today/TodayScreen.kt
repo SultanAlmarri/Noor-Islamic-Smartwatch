@@ -329,7 +329,7 @@ internal object HeroTuning {
 }
 
 /** Where things sit in the sky header, from its height (including the status bar): text on top, then the arc, then land. */
-private class HeroGeometry(top: Dp, height: Dp) {
+internal class HeroGeometry(top: Dp, height: Dp) {
     private val inner = height - top
     /** Short headers put the prayer's name and the countdown side by side. */
     val sideBySide: Boolean = inner < 230.dp
@@ -1340,42 +1340,42 @@ private fun SkyHeader(
         // (0.27 review) Between the path's night ends where they come down beside it (the Fajr and Isha marks, the Sun's
         // ring on them): until then it lay across them. On two lines if that is narrower than one; not at all where
         // even two do not fit (a narrow night, far north in winter: it is a hint, and the sky is there to be dragged).
-        val hintRoom = remember(scene, layout, headerPx, headerWidth) {
-            if (headerWidth == 0) null else {
-                val w = headerWidth.toFloat()
-                val g = SkyGeometry(scene, w, headerPx * layout.horizon, headerPx * layout.arcTop, headerPx * layout.ground)
-                val band = headerPx - with(density) { (hero.hintBottom + 56.dp).toPx() }
-                val ring = with(density) { 20.dp.toPx() }
-                var l = with(density) { 24.dp.toPx() }; var r = w - l
-                for ((p, t) in scene.events) if (p == Prayer.FAJR || p == Prayer.ISHA) {
-                    val f = scene.path.fraction(t)
-                    val x = g.x(f); val y = g.y(scene.elevationAt(f), f)
-                    if (y + ring < band) continue
-                    if (x < w / 2f) l = maxOf(l, x + ring) else r = minOf(r, x - ring)
-                }
-                Triple(l, r, w)
-            }
+        // (22 December 2026, the lead: with the horizon lowered the capsule cut across the line and touched the Shuruq and
+        // Maghrib marks.) Clear of the whole line and of every mark where they pass through its band (ScrubHint.room).
+        val hintAt = remember(scene, layout, headerPx, headerWidth) {
+            if (headerWidth == 0) null else ScrubHint.place(scene, layout, headerPx, headerWidth.toFloat(), density.density, with(density) { hero.hintBottom.toPx() })
         }
-        val room = hintRoom?.let { (l, r, _) -> with(density) { (r - l).toDp() } } ?: 0.dp
-        if (hintThere && room >= 120.dp) Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = hero.hintBottom).width(room)
-                .absoluteOffset(x = with(density) { hintRoom!!.let { (l, r, w) -> ((l + r) / 2f - w / 2f).toDp() } }),
+        // (0.21) Up to 15% larger with the phone's text size, no further: at 1.5 the hint lost its last word ("Sun").
+        val grow = com.noor.app.ui.components.limitedGrowth()
+        // (Polish hunt, 16 December 2026) Where its two lines are not enough (Urdu's longer hint at 1.3 lost its last
+        // words, "انگلی پھیریں"), set a little smaller before anything is cut. Where it fits, its size as before.
+        val hintStyle = ScrubHint.style(MaterialTheme.typography.labelLarge, grow).copy(color = Sky.OnSky)
+        val hintText = stringResource(R.string.sky_scrub_hint_short)
+        val hintMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+        // (22 December 2026) Its room is now only what lies between the line's two sides, 120 dp at the least: the words
+        // at their smallest must still fit on two lines (measured here, in this language and text size); with the hand
+        // beside them where that fits too. Where nothing fits, no hint rather than a cut one.
+        val hintIcon: Boolean? = remember(hintAt, hintText, hintStyle, density) {
+            hintAt?.let { ScrubHint.withHand(hintMeasurer, hintText, hintStyle, with(density) { it.width().toDp().value }, density) }
+        }
+        if (hintThere && hintAt != null && hintIcon != null) Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = with(density) { (headerPx - hintAt.bottom).toDp() })
+                .width(with(density) { hintAt.width().toDp() }).heightIn(max = ScrubHint.BAND_DP.dp)
+                .absoluteOffset(x = with(density) { ((hintAt.left + hintAt.right) / 2f - headerWidth / 2f).toDp() }),
             contentAlignment = Alignment.Center,
         ) { Row(
             Modifier.graphicsLayer { alpha = hintAlpha }
                 .clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.28f)).border(0.75.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(50))
-                .padding(horizontal = 14.dp, vertical = 7.dp).clearAndSetSemantics { },
+                .padding(horizontal = 14.dp, vertical = 5.dp).clearAndSetSemantics { },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.SwipeRight, null, tint = Sky.OnSky, modifier = Modifier.size(16.dp).graphicsLayer { if (rtl) scaleX = -1f })
-            Spacer(Modifier.width(8.dp))
-            // (0.21) Up to 15% larger with the phone's text size, no further: at 1.5 the hint lost its last word ("Sun").
-            val grow = com.noor.app.ui.components.limitedGrowth()
-            // (Polish hunt, 16 December 2026) Where its two lines are not enough (Urdu's longer hint at 1.3 lost its last
-            // words, "انگلی پھیریں"), set a little smaller before anything is cut. Where it fits, its size as before.
-            val hintStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp * grow, letterSpacing = 0.sp, lineHeight = 16.sp * grow,
-                lineBreak = androidx.compose.ui.text.style.LineBreak.Heading, color = Sky.OnSky, textAlign = TextAlign.Center)
-            androidx.compose.foundation.text.BasicText(stringResource(R.string.sky_scrub_hint_short), style = hintStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            // (22 December 2026) In a narrow room (between the line's ends low in a winter sky) the words alone, so they
+            // keep their size.
+            if (hintIcon) {
+                Icon(Icons.Rounded.SwipeRight, null, tint = Sky.OnSky, modifier = Modifier.size(16.dp).graphicsLayer { if (rtl) scaleX = -1f })
+                Spacer(Modifier.width(8.dp))
+            }
+            androidx.compose.foundation.text.BasicText(hintText, style = hintStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = hintStyle.fontSize * 0.75f, maxFontSize = hintStyle.fontSize, stepSize = 0.5.sp))
         } }
     }

@@ -202,7 +202,8 @@ class SettingsRepository(
     suspend fun setTheme(t: ThemeMode) = context.dataStore.edit { it[K.theme] = t.name }
     suspend fun setStatusNotification(on: Boolean) = context.dataStore.edit { it[K.status] = on }
     suspend fun setStatusBarChip(on: Boolean) = context.dataStore.edit { it[K.statusChip] = on }
-    suspend fun setScrubHintDone() = context.dataStore.edit { it[K.scrubHint] = true }
+    /** [done] false only from the device-test hook, to show the hint again. */
+    suspend fun setScrubHintDone(done: Boolean = true) = context.dataStore.edit { it[K.scrubHint] = done }
     suspend fun setScenery(v: Scenery) = context.dataStore.edit { it[K.scenery] = v.name }
     suspend fun setSkyGraphics(v: SkyGraphics) = context.dataStore.edit { it[K.skyLevel] = v.name }
     suspend fun setSeasons(on: Boolean) = context.dataStore.edit { it[K.seasons] = on }

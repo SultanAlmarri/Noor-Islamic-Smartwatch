@@ -906,7 +906,12 @@ internal fun LivingSky(
             // nowShown), not the seconds into the minute (the moment shown is no longer the minute's start).
             intoMinute = { if (scrubbing || !ambient) 0f else ((System.currentTimeMillis() - scene.instantAt(displayNow.value).toEpochMilli()) / 1000f).coerceIn(0f, 120f) },
             shared = cloudPainter,
-            over = { cover -> moonNow.value?.let { drawMoonOverClouds(it, moonPainter, SkyMoon.radiusPx(size.width), lightNow.value.night, lightNow.value.let { l -> SkyMoon.skyOf(l.zenith, l.mid, l.night) }, cover) } })
+            over = { cover ->
+                // (22 December 2026) The Sun seen through the clouds in front of it (SunThroughCloud): the GPU sky draws
+                // its disc under them; the Canvas sky's Sun layer does this itself, over them.
+                if (shaders != null) gpuInputs()?.let { i -> drawSunThroughClouds(i, cloudPainter) }
+                moonNow.value?.let { drawMoonOverClouds(it, moonPainter, SkyMoon.radiusPx(size.width), lightNow.value.night, lightNow.value.let { l -> SkyMoon.skyOf(l.zenith, l.mid, l.night) }, cover) }
+            })
 
         // 3 · The Sun's rays and halo and the Sun, where the renderer does not draw them itself (the Canvas sky): behind
         // the land, as the Sun is. (Built once per scene and size; the moment is read while drawing.)
@@ -952,8 +957,14 @@ internal fun LivingSky(
                             val pale = ((7f + 1.5f * light.golden) * SunDisc.SCALE).dp.toPx()
                             val low = light.golden.coerceIn(0f, 1f)
                             if (low > 0.01f && up > 0f) drawCircle(SunDisc.lowBloom(low * up, sun, pale * SunDisc.BLOOM_REACH), pale * SunDisc.BLOOM_REACH, sun)
-                            drawCircle(SunDisc.hot(light.sunCore, low).copy(alpha = disc), pale, sun)
-                            drawCircle(Color.White.copy(alpha = 0.92f * disc), coreR, sun)
+                            // (22 December 2026) Under the medium clouds it is seen through them, as the GPU sky's
+                            // (SunThroughCloud): no longer a disc pasted over the cloud; only its glow lies over it.
+                            val seenThrough = if (medium) 1f - SunThroughCloud.coverOver(sun.x, sun.y, pale) { x, y -> cloudPainter.coverNear(x, y) } else 1f
+                            drawCircle(SunDisc.hot(light.sunCore, low).copy(alpha = disc * seenThrough), pale, sun)
+                            drawCircle(Color.White.copy(alpha = 0.92f * disc * seenThrough), coreR, sun)
+                            if (medium) with(SunThroughCloud) {
+                                drawSunThroughCloud(sun, pale, SunDisc.hot(light.sunCore, low), disc, hy) { x, y -> cloudPainter.coverNear(x, y) }
+                            }
                         }
                     }
                 }

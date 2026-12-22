@@ -25,7 +25,7 @@ a() { timeout 240 "$ADB" -s "$S" "$@"; }
 log() { echo "[sun $(date +%H:%M:%S)] $*" | tee -a "$OUT/steps.txt"; }
 hook() { a shell am broadcast -a "com.noor.smartwatch.debug.$1" -n $HOOK "${@:2}" >/dev/null; }
 setup() { # graphics lang
-  hook SKY --es scenery DUNES --es graphics "$1"; sleep 1
+  hook SKY --es scenery "${SCENERY:-DUNES}" --es graphics "$1"; sleep 1
   hook LANG --es lang "$2"; sleep 1
 }
 awake() { a shell input keyevent KEYCODE_WAKEUP; a shell wm dismiss-keyguard; a shell input swipe 540 1900 540 600 200; sleep 1; }
