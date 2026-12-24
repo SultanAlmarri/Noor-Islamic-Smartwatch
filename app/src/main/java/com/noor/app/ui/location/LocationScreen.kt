@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -338,7 +339,9 @@ private fun SearchResults(vm: LocationViewModel, search: SearchState, ar: Boolea
         // again for the next row of its kind.)
         items(search.offline, key = { "o" + it.row }, contentType = { "place" }) { p -> PlaceItem(p, ar) { onPlace(p) } }
         if (search.online.isNotEmpty() || search.searchingOnline) item { SectionLabel(stringResource(R.string.loc_online_results)) }
-        items(search.online, key = { "n" + it.point.latitude + it.point.longitude + it.title }, contentType = { "found" }) { f ->
+        // (25 December 2026) Keyed by its place in the answer: point and title are not one row's alone (a service that
+        // answers a place twice closed the app, "Key ... was already used"), and "o" and "n" keep the two lists apart.
+        itemsIndexed(search.online, key = { i, _ -> "n$i" }, contentType = { _, _ -> "found" }) { _, f ->
             PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { onPoint(f.point, f.title) }
         }
         if (search.searchingOnline) item {
@@ -710,7 +713,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
                             closeSearch(); scope.launch { state.animateTo(p, 17.0) } } } }
                         items(search.offline.take(25), key = { "o" + it.row }) { p -> PlaceItem(p, ar) {
                             closeSearch(); scope.launch { state.animateTo(p.point, if (p.neighbourhood) 15.5 else if (p.population > 200_000) 12.0 else 14.0) } } }
-                        items(search.online, key = { "n" + it.point.latitude + it.point.longitude + it.title }) { f ->
+                        itemsIndexed(search.online, key = { i, _ -> "n$i" }) { _, f -> // (as in the search's own list)
                             PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { closeSearch(); scope.launch { state.animateTo(f.point, 16.5) } }
                         }
                         if (search.searchingOnline) item {
