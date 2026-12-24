@@ -473,7 +473,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         // ---- The sky -------------------------------------------------------------------------------------------------
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(spec.skyHeight)) {
             WelcomeSky(
-                clock, spec.scene, page, stringResource(R.string.welcome_sky_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
+                clock, spec.scene, page, stringResource(if (step == COVER) R.string.welcome_sky_desc else R.string.welcome_sky_still_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
                 interactive = step == COVER && !leaving,
                 pathShown = { part(enter.value, 1, 5) }, beacon = { beacon.value * (1f - leave()) }, found = { foundPulse.value }, breath = { breath?.value ?: -1f },
             )
@@ -970,7 +970,9 @@ private fun PlaceHeader(found: PlaceFound?, spec: Spec, modifier: Modifier = Mod
             Icon(if (found?.fromPhone == false) Icons.Rounded.Place else Icons.Rounded.NearMe, null, tint = Sky.GoldOnSky, modifier = Modifier.size(if (spec.large) 19.dp else 16.dp))
             Spacer(Modifier.width(7.dp))
             Label(found?.name ?: finding, ambient) {
-                Ink(it, style = small, color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = if (spec.headerStacked) 220.dp else 132.dp))
+                // (Journeys, 25 December 2026) Alone on its capsule it has the sky's whole width: at 220 dp "Dubai
+                // International Financial …" was cut on a phone with free sky on both sides of it.
+                Ink(it, style = small, color = Sky.OnSky, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (spec.headerStacked) Modifier else Modifier.widthIn(max = 132.dp))
             }
             // (Where there is no room for a line under it, the prayer and its time follow the place on its capsule.)
             if (whole && !spec.headerStacked) {

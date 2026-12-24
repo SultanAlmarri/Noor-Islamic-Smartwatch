@@ -688,6 +688,7 @@
     <string name="welcome_continue">চালিয়ে যান</string>
     <string name="welcome_not_now">এখন নয়</string>
     <string name="welcome_sky_desc">সারা দিনের আকাশ, সূর্যের পথে পাঁচ ওয়াক্ত নামাজ। সূর্য সরাতে টানুন।</string>
+    <string name="welcome_sky_still_desc">সারা দিনের আকাশ, সূর্যের পথে পাঁচ ওয়াক্ত নামাজ।</string>
     <string name="welcome_finding">আপনার জায়গা খোঁজা হচ্ছে…</string>
     <string name="welcome_place_next">%1$s। পরবর্তী নামাজ: %2$s, %3$s।</string>
     <string name="welcome_listen">আজান শুনুন</string>

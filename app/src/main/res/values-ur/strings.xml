@@ -691,6 +691,7 @@
     <string name="welcome_continue">جاری رکھیں</string>
     <string name="welcome_not_now">ابھی نہیں</string>
     <string name="welcome_sky_desc">دن بھر کا آسمان، سورج کے راستے پر پانچ نمازیں۔ سورج ہلانے کے لیے انگلی پھیریں۔</string>
+    <string name="welcome_sky_still_desc">دن بھر کا آسمان، سورج کے راستے پر پانچ نمازیں۔</string>
     <!-- long -->
     <string name="welcome_finding">آپ کی جگہ تلاش کی جا رہی ہے…</string>
     <string name="welcome_place_next">%1$s۔ اگلی نماز: %2$s، %3$s۔</string>
