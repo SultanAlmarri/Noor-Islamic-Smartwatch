@@ -118,6 +118,15 @@ class HeldBroadcastTest {
         }
     }
 
+    /** onReceive called outside a broadcast (goAsync gives null, as under Robolectric): nothing to finish, nothing thrown. */
+    @Test
+    fun noPendingResultIsFine() {
+        val app: Context = org.robolectric.RuntimeEnvironment.getApplication()
+        val done = HeldBroadcast.hold(app, null)
+        Thread.sleep(50)
+        done(); done()
+    }
+
     @Test
     fun theNextRingIsReadFromWhatIsArmed() {
         val app: Context = org.robolectric.RuntimeEnvironment.getApplication()

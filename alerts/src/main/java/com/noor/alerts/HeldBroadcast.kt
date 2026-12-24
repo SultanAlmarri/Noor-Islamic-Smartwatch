@@ -39,13 +39,24 @@ object HeldBroadcast {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
-     * [pending] (from goAsync) held until the function returned is called (when the work ends: call it in a `finally`),
-     * or let go before the next ring. finish() is called exactly once. Cheap in onReceive: what is armed is read on a
-     * thread of its own.
+     * The next ring as last read (ms; 0: not read yet in this process, or none): when it is that near, a broadcast is
+     * let go in onReceive itself, without waiting for the read; a value since changed costs at most an early finish.
      */
-    fun hold(context: Context, pending: BroadcastReceiver.PendingResult): () -> Unit {
+    @Volatile private var lastNext = 0L
+
+    /**
+     * [pending] (from goAsync; null when onReceive was called outside a broadcast, as in tests) held until the function
+     * returned is called (when the work ends: call it in a `finally`), or let go before the next ring. finish() is called
+     * exactly once. Cheap in onReceive: what is armed is read on a thread of its own.
+     */
+    fun hold(context: Context, pending: BroadcastReceiver.PendingResult?): () -> Unit {
         val app = context.applicationContext
-        return hold(scope, { runCatching { pending.finish() } }, { nextRingMs(app, System.currentTimeMillis()) }, System::currentTimeMillis)
+        val finish = { if (pending != null) runCatching { pending.finish() }; Unit }
+        val now = System.currentTimeMillis()
+        val near = lastNext.let { it > 0L && it - MARGIN_MS <= now && it > now - PAST_MS }
+        val done = hold(scope, finish, { nextRingMs(app, System.currentTimeMillis()).also { lastNext = it ?: 0L } }, System::currentTimeMillis)
+        if (near) done()
+        return done
     }
 
     /** [hold], for tests: [finish] the broadcast's finish, [nextRing] the next ring armed (null: none; throws: unreadable). */
