@@ -147,6 +147,36 @@ class AlarmAdversityTest {
         assertTrue(phone.adhans.drop(ahead + 1).all { it.nowMs == it.request.atMs })
     }
 
+    /**
+     * (25 December 2026, a defect found here) The same for one of the user's own alarms: the clock ran ahead over its next
+     * ring, the ring was delivered there, then the clock was put right. The real ring, the same day and time, was taken
+     * for a second delivery of it and never rang.
+     */
+    @Test fun theClockRunAheadAndPutRightSilencesNoAlarm() {
+        val phone = SimPhone(at(0, 4, 0))
+        // 05:00, half an hour before Fajr.
+        phone.app.config = dubai(AlertSettings(enabled = false, alarms = listOf(PrayerAlarm(1, Prayer.FAJR, 30, after = false))))
+        phone.arm()
+        assertEquals(at(0, 5, 0), phone.armedForAlarm(1))
+        // The clock reads 06:30: the ring is an hour and a half late there (not rung, "missed"); then it is put right.
+        phone.nowMs = at(0, 6, 30); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(phone.nowMs)
+        assertEquals(0, phone.rang.size)
+        phone.nowMs = at(0, 4, 10); phone.system(Intent.ACTION_TIME_CHANGED)
+        assertEquals(at(0, 5, 0), phone.armedForAlarm(1))
+        phone.run(at(0, 5, 1))
+        assertEquals("today's real ring", listOf(at(0, 5, 0)), phone.rang.filter { it.alarmId == 1 }.map { it.nowMs })
+
+        // Rung on its time by a clock a day ahead, then put right: rung again when the real time comes.
+        phone.nowMs = at(2, 4, 59); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(at(2, 5, 1))
+        assertEquals(2, phone.rang.count { it.alarmId == 1 })
+        phone.nowMs = at(1, 4, 0); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(at(2, 5, 1))
+        assertEquals(listOf(at(1, 5, 0), at(2, 5, 0)), phone.rang.filter { it.alarmId == 1 }.drop(2).map { it.nowMs })
+
+        // Put back by a few minutes only, just after it rang: not a second time (as the prayers).
+        phone.nowMs = at(2, 4, 50); phone.system(Intent.ACTION_TIME_CHANGED); phone.run(at(2, 5, 30))
+        assertEquals(4, phone.rang.count { it.alarmId == 1 })
+    }
+
     @Test fun theClockSetForwardOrBackAcrossAPrayer() {
         val phone = SimPhone(at(0, 12, 0))
         phone.app.config = dubai(on)

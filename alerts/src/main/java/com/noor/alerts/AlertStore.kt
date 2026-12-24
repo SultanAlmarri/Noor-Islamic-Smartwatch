@@ -139,7 +139,13 @@ internal object AlertStore {
                 d + (x.atMs?.let { "@$it" + (x.place?.let { pl -> "@$pl" } ?: "") } ?: "")
             })
         }
-        if (forgot > 0) { edit.apply(); android.util.Log.i("NoorAlert", "forgot $forgot prayer(s) dealt with ahead of the clock") }
+        // (25 December 2026) The user's alarms too: a ring delivered by the clock that ran ahead ([claimAlarm]) made the real
+        // ring, the same day and time, look like a second delivery of it, and it never rang.
+        for ((k, v) in prefs(context).all) if (k.startsWith("ar.")) {
+            val at = (v as? String)?.substringAfterLast('|')?.toLongOrNull() ?: continue
+            if (at > nowMs + SAME_PRAYER_MS) { edit.remove(k); forgot++ }
+        }
+        if (forgot > 0) { edit.apply(); android.util.Log.i("NoorAlert", "forgot $forgot prayer(s) or alarm(s) dealt with ahead of the clock") }
     }
 
     /** As [isHandled], for planning: each prayer at the time and the place [config] gives it now. */
