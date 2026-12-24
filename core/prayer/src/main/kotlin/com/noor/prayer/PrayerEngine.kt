@@ -289,6 +289,11 @@ object PrayerEngine {
         var t = SolarPosition.transit(utDay, lon, dT) - mid
         if (t < 0) { utDay += 86400.0; t = SolarPosition.transit(utDay, lon, dT) - mid }
         else if (t >= 86400) { utDay -= 86400.0; t = SolarPosition.transit(utDay, lon, dT) - mid }
+        // (25 December 2026) Near the date line (Fiji, Tuvalu, Gisborne, Chatham, Anadyr, Adak) solar noon comes at about
+        // midnight UTC, and on one or two days a year one UTC day holds two of them: its first belongs to the local day
+        // before, its second to [date], and the next UTC day's first already to the day after. Neither step above lands in
+        // [date] then; until now the noon of the day before was taken, and [date] had no Fajr, sunrise or Asr.
+        if (t < 0 || t >= 86400) t = SolarPosition.transit(minOf(utDay, date.toEpochDay() * 86400.0), lon, dT, second = true) - mid
         return t
     }
 
