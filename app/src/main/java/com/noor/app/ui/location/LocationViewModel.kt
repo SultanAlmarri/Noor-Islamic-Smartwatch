@@ -12,6 +12,7 @@ import com.noor.app.data.ResolvedPlace
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.PrayerDay
 import com.noor.prayer.geo.Coordinates
+import com.noor.prayer.geo.PlaceSpellings
 import com.noor.prayer.geo.WorldPlaces
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -100,10 +101,14 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         /** For tests (0.33): told of each search of the offline list as it ends, on the thread that ran it. */
         @Volatile var onOfflineSearch: ((String) -> Unit)? = null
 
-        /** Whether an online result titled [title] names [p] (its English or Arabic name, folded as the search folds). */
+        /**
+         * Whether an online result titled [title] names [p] (its English or Arabic name, folded as the search folds, or
+         * another usual spelling of it: "Mecca" online is the list's "Makkah").
+         */
         fun sameName(p: WorldPlaces.Place, title: String): Boolean {
             val t = WorldPlaces.fold(title.trim())
-            return WorldPlaces.fold(p.name) == t || p.nameAr?.let { WorldPlaces.fold(it) == t } == true
+            return WorldPlaces.fold(p.name) == t || p.nameAr?.let { WorldPlaces.fold(it) == t } == true ||
+                PlaceSpellings.searchKey(title) in PlaceSpellings.of(p.countryCode, p.name)
         }
     }
     fun pin(point: GeoPoint, title: String? = null) = resolve(pinned = title == null) { store.pinned(point, title, lang()) }
