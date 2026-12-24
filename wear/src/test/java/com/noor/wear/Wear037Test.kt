@@ -1,5 +1,7 @@
 package com.noor.wear
 
+import com.noor.wear.ui.Progress
+import com.noor.wear.ui.WearViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -32,5 +34,19 @@ class Wear037Test {
         assertEquals("Sharjah", repo.current()!!.placeEn)
         repo.pull { null }
         assertEquals("Sharjah", repo.current()!!.placeEn)
+    }
+
+    /**
+     * "Sync with phone" says "Up to date" only when the phone's settings have arrived. Until 0.36 it said so whenever
+     * the request could be sent, though no answer came (Minhad on the phone not set up, or slow to start).
+     */
+    @Test fun syncIsDoneOnlyWhenThePhoneAnswered() = runBlocking {
+        var looks = 0
+        assertEquals("the answer came", Progress.DONE, WearViewModel.answer(sent = true, tries = 16) { ++looks == 3 })
+        assertEquals("no more looks once it came", 3, looks)
+        looks = 0
+        assertEquals("no answer", Progress.FAILED, WearViewModel.answer(sent = true, tries = 16) { looks++; false })
+        assertEquals(16, looks)
+        assertEquals("not sent", Progress.FAILED, WearViewModel.answer(sent = false, tries = 16) { error("not looked for") })
     }
 }
