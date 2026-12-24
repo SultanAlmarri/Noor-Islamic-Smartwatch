@@ -122,7 +122,14 @@ internal object RingLayoutProbe {
             val holder = Holder()
             val pres = Presentation(context, vd.display, android.R.style.Theme_DeviceDefault_NoActionBar_Fullscreen)
             shown = pres
-            val view = ComposeView(pres.context).apply {
+            // (The window's own context knows its display, not the ring's language: the screen is composed in a context
+            // of both, as the ringing window is, so its words are the ring's own, with their own heights. Without it the
+            // Arabic screen was laid out with the English words: 44 px off.)
+            val local = pres.context.createConfigurationContext(android.content.res.Configuration(pres.context.resources.configuration).apply {
+                setLocales(context.resources.configuration.locales); setLayoutDirection(context.resources.configuration.locales[0])
+                fontScale = context.resources.configuration.fontScale
+            })
+            val view = ComposeView(local).apply {
                 setViewTreeLifecycleOwner(owner); setViewTreeSavedStateRegistryOwner(owner); setViewTreeViewModelStoreOwner(owner)
                 setContent {
                     CompositionLocalProvider(LocalLayoutDirection provides (if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr)) { content(holder) }
