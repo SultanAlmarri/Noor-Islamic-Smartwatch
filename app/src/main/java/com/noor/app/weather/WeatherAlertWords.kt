@@ -25,15 +25,15 @@ object WeatherAlertWords {
 
     fun body(c: Context, a: WxAlert, units: WxUnits, zone: ZoneId, now: Instant): String {
         val f = units.f
-        fun at(t: Instant): String {
-            val s = units.time(t, zone)
-            return if (t.atZone(zone).toLocalDate() != now.atZone(zone).toLocalDate()) c.getString(R.string.wxa_tomorrow, s) else s
-        }
+        fun day(t: Instant) = t.atZone(zone).toLocalDate()
+        // (Night hunt, 25 December 2026) A day later than tomorrow by its name: rain and dust are followed to their end.
+        fun at(t: Instant): String = com.noor.app.ui.weather.dayTime(units.time(t, zone), t, now, zone, { c.getString(R.string.wxa_tomorrow, it) }) { d, s -> f.weekdayShort(d) + " " + s }
         fun vis(m: Float): String? = if (m.isNaN()) null else
             c.getString(R.string.wxa_vis_down, units.dist(m / 1000f) + " " + c.getString(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km))
         val until = at(a.until)
-        // (In a span the day is said once, after its end: "4:00 AM – 8:00 AM tomorrow".)
-        val start = units.time(a.from, zone)
+        // (In a span the day is said once, after its end: "4:00 AM – 8:00 AM tomorrow"; one that starts on another day than
+        // today and ends on a third says both.)
+        val start = if (day(a.from) == day(a.until)) units.time(a.from, zone) else at(a.from)
         return when (a.kind) {
             AlertKind.RAIN -> if (a.ongoing) c.getString(R.string.wxa_now_until, until)
                 else c.getString(R.string.wx_ins_rain_v, f.percent(a.value.toInt()), at(a.from))

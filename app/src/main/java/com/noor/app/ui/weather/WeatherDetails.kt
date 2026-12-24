@@ -422,7 +422,7 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val pts = (0 until 24).map { start + it * 3600L }.filter { sp.covered(it) }.map { sp.series[0].v(it) }.filter { !it.isNaN() }
     val top = dayTitle(day, r, units)
     when {
-        d == Detail.TEMP && j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(WeatherReading.codeKind(dl.code[j]), false))
+        d == Detail.TEMP && j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(r.daySign(j), false))
         d == Detail.FEELS && pts.size >= 20 -> Hero(top, sp.num(pts.max()), null, sp.num(pts.min()), measure)
         d == Detail.UV && j >= 0 && !dl.uvMax[j].isNaN() -> Hero(top, f.number(dl.uvMax[j].roundToInt()), null, null, stringResource(R.string.wx_d_high) + " · " + stringResource(UV_WORDS[uvBand(dl.uvMax[j])]))
         d == Detail.WIND && j >= 0 -> Hero(top, units.speed(dl.windMax[j]), stringResource(speedUnit(units)), null, stringResource(R.string.wx_d_high) + " · " + stringResource(BFT[beaufort(dl.windMax[j])]))
@@ -430,7 +430,7 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, dl.rain[j])), measure)
         d == Detail.AIR && pts.size >= 20 -> Hero(top, sp.num(pts.max()), null, null, stringResource(R.string.wx_d_high) + " · " + stringResource(AQI_WORDS[aqiBand(pts.max())]))
         pts.size >= 20 -> Hero(top, sp.num(pts.average().toFloat()), sp.shownUnit, null, stringResource(R.string.wx_d_avg_day) + (if (d == Detail.CLOUDS) " · " + stringResource(cloudWord(pts.average().toFloat())) else ""))
-        j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(WeatherReading.codeKind(dl.code[j]), false))
+        j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(r.daySign(j), false))
         else -> Hero(top, "–", null, null, measure)
     }
 }
@@ -509,7 +509,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             }
         }
         Detail.UV -> if (full) {
-            val strong = pts.filter { it.second >= 3f }
+            val strong = pts.filter { uvBand(it.second) >= 1 }
             out += if (strong.isEmpty()) res.getString(R.string.wx_sum_uv_low)
                 else res.getString(R.string.wx_sum_uv_strong, at(strong.first().first - 1800), at(strong.last().first + 1800))
         }
@@ -525,8 +525,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             if (dew.isNotEmpty()) out += res.getString(R.string.wx_sum_dew, units.temp(dew.average().toFloat()))
         }
         Detail.RAIN -> {
-            val i0 = h.hourOf(hours.first()); val i1 = h.hourOf(hours.last())
-            var mm = 0f; if (full) for (i in (i0 + 1)..i1) h.rain.getOrNull(i)?.let { if (!it.isNaN()) mm += it }
+            val mm = if (full) dayRain(r, day, hours) else 0f
             val peak = mx?.takeIf { it.second >= 10f }
             if (full && peak != null) out += res.getString(R.string.wx_sum_rain, res.getString(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), at(peak.first))
             else {
@@ -673,6 +672,19 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
  */
 private fun dayTemp(v: FloatArray, j: Int, units: WxUnits): String? = v.getOrNull(j)?.takeIf { !it.isNaN() }?.let { units.temp(it) }
 
+/**
+ * The rain (mm) of [day], whose hours start at [hours]: the day's own total, the figure in the list of days. (Night hunt,
+ * 25 December 2026: this page added up its hours without the one that ends at midnight, and said less than the list
+ * under it; Bergen, 29 December, 21.1 against 22.6 mm.) What the hours add up to where the day has no total.
+ */
+internal fun dayRain(r: WeatherReading, day: LocalDate, hours: List<Long>): Float {
+    val h = r.fc.hourly; val dl = r.fc.daily
+    dl.rain.getOrNull(dl.indexOf(day))?.let { if (!it.isNaN()) return it }
+    val i0 = h.hourOf(hours.first()); val i1 = h.hourOf(hours.last())
+    var mm = 0f; for (i in (i0 + 1)..i1) h.rain.getOrNull(i)?.let { if (!it.isNaN()) mm += it }
+    return mm
+}
+
 /** The day's highest, lowest and average, or what adds up (the rain, the sunshine, the Sun's day), side by side in one card. */
 @Composable
 private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units: WxUnits, hours: List<Long>) {
@@ -681,8 +693,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
     fun at(t: Long) = atFmt.replace("%s", units.time(Instant.ofEpochSecond(t), zone))
     val pairs: List<Triple<String, String, String>> = when (d) {
         Detail.RAIN -> {
-            val i0 = h.hourOf(hours.first()); val i1 = h.hourOf(hours.last())
-            var mm = 0f; for (i in (i0 + 1)..i1) h.rain.getOrNull(i)?.let { if (!it.isNaN()) mm += it }
+            val mm = dayRain(r, day, hours)
             val peak = hours.filter { sp.covered(it) }.maxByOrNull { sp.series[0].v(it).let { v -> if (v.isNaN()) -1f else v } }?.takeIf { sp.series[0].v(it) >= 10f }
             listOf(Triple(stringResource(R.string.wx_d_total), stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), ""),
                 Triple(stringResource(R.string.wx_d_peak), peak?.let { sp.fmt(sp.series[0].v(it)) } ?: stringResource(R.string.wx_d_none), peak?.let { at(it) } ?: ""))
@@ -690,7 +701,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
         Detail.UV -> {
             val pts = hours.filter { sp.covered(it) }.map { it to sp.series[0].v(it) }.filter { !it.second.isNaN() }
             val mx = pts.maxByOrNull { it.second }
-            val strong = pts.filter { it.second >= 3f }
+            val strong = pts.filter { uvBand(it.second) >= 1 }
             listOf(Triple(stringResource(R.string.wx_d_high), mx?.let { sp.fmt(it.second) } ?: "–", mx?.let { at(it.first) } ?: ""),
                 Triple(stringResource(R.string.wx_d_strong), if (strong.isEmpty()) stringResource(R.string.wx_d_none)
                     else units.time(Instant.ofEpochSecond(strong.first().first - 1800), zone) + " – " + units.time(Instant.ofEpochSecond(strong.last().first + 1800), zone), ""))
@@ -922,7 +933,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 .padding(horizontal = CardInset, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
-                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                    WeatherSign(r.daySign(j), false, 26.dp)
                 }
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     sunA(Modifier.weight(1f)); Spacer(Modifier.width(10.dp)); sunB(Modifier.weight(1f))
@@ -931,13 +942,13 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 .padding(horizontal = CardInset, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
-                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                    WeatherSign(r.daySign(j), false, 26.dp)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { figures() }
             } else Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(labelW))
-                WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                WeatherSign(r.daySign(j), false, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
                     sunA(Modifier.weight(1f))

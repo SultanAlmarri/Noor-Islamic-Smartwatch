@@ -696,10 +696,22 @@ private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) 
 
 /**
  * (Polish hunt, 15 December 2026) [time] (the clock time of [t]) with "tomorrow" ([tomorrow]) when [t] falls on the day
- * after [after]'s, in [zone]. Later days do not come up here: the page's notes look a day ahead at most.
+ * after [after]'s, in [zone]. (Night hunt, 25 December 2026) And with its weekday ([later]) when it is later than the day
+ * after [now]'s: dust is followed for up to two and a half days, and its end on Friday was "tomorrow" on Wednesday.
  */
-internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String): String =
-    if (t.atZone(zone).toLocalDate().isAfter(after.atZone(zone).toLocalDate())) tomorrow(time) else time
+internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String, now: Instant = after,
+    later: (java.time.DayOfWeek, String) -> String = { d, s -> "$d $s" }): String =
+    t.atZone(zone).toLocalDate().let { d ->
+        if (!d.isAfter(after.atZone(zone).toLocalDate())) time
+        else if (d.isAfter(now.atZone(zone).toLocalDate().plusDays(1))) later(d.dayOfWeek, time) else tomorrow(time)
+    }
+
+/** [t]'s clock time, with its day where that is not [after]'s ([dayTime]): "3:00 PM tomorrow", "Fri 3:00 PM". */
+@Composable
+internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: WxUnits): String {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    return dayTime(units.time(t, r.zone), t, after, r.zone, { res.getString(R.string.wxa_tomorrow, it) }, r.now) { d, s -> units.f.weekdayShort(d) + " " + s }
+}
 
 /** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
 internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
@@ -713,8 +725,7 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
     val f = units.f; val zone = r.zone
     // (Polish hunt, 15 December 2026) A time on another day than the one before it says so ("12:00 PM tomorrow"): at
     // 10:39 PM the card said "In the air 12:00 PM – 1:00 PM", as if at noon today, long past.
-    val res = androidx.compose.ui.platform.LocalContext.current.resources
-    fun at(t: Instant, after: Instant) = dayTime(units.time(t, zone), t, after, zone) { res.getString(R.string.wxa_tomorrow, it) }
+    @Composable fun at(t: Instant, after: Instant) = timeWithDay(t, after, r, units)
     val hl = when (item) {
         is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, at(item.from, r.now)), f.percent(item.chance))
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
@@ -1013,7 +1024,9 @@ private fun TileRow(content: @Composable (Modifier) -> Unit) {
 }
 
 internal val UV_COLORS = listOf(Color(0xFF5BD06A), Color(0xFFF2D64B), Color(0xFFF29A3C), Color(0xFFE5484D), Color(0xFF9B59D0))
-internal fun uvBand(uv: Float) = when { uv.isNaN() || uv < 3 -> 0; uv < 6 -> 1; uv < 8 -> 2; uv < 11 -> 3; else -> 4 }
+/** The band of the UV index, a whole number as the WHO gives it and as it is shown (0–2, 3–5, 6–7, 8–10, 11 and up):
+ *  5.6 is shown as 6, and was called "Moderate" beside it. */
+internal fun uvBand(uv: Float) = when (if (uv.isNaN()) 0 else uv.roundToInt()) { in Int.MIN_VALUE..2 -> 0; in 3..5 -> 1; 6, 7 -> 2; in 8..10 -> 3; else -> 4 }
 internal val UV_WORDS = listOf(R.string.wx_uv_0, R.string.wx_uv_1, R.string.wx_uv_2, R.string.wx_uv_3, R.string.wx_uv_4)
 
 /**
@@ -1046,6 +1059,9 @@ private fun AirCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) {
 /** The Beaufort scale's words for a wind of [kmh] (Samsung's "There is a light breeze"). */
 internal fun beaufort(kmh: Float): Int = when { kmh.isNaN() || kmh < 2 -> 0; kmh < 6 -> 1; kmh < 12 -> 2; kmh < 20 -> 3; kmh < 29 -> 4; kmh < 39 -> 5; kmh < 62 -> 6; else -> 7 }
 internal val BFT = listOf(R.string.wx_bft_0, R.string.wx_bft_1, R.string.wx_bft_2, R.string.wx_bft_3, R.string.wx_bft_4, R.string.wx_bft_5, R.string.wx_bft_6, R.string.wx_bft_7)
+
+/** A change with its sign, to a tenth ("+1.2", "-0.8"); one that rounds to nothing has none (it was "-0.0"). */
+internal fun signedTenth(v: Float): String = String.format(java.util.Locale.ROOT, "%+.1f", v).let { if (it == "-0.0" || it == "+0.0") "0.0" else it }
 
 internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
 
@@ -1118,7 +1134,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             Tile(stringResource(R.string.wx_pressure), Glyph.GAUGE, stringResource(when { tr.isNaN() || abs(tr) < 0.6f -> R.string.wx_steady; tr > 0 -> R.string.wx_rising; else -> R.string.wx_falling }),
                 null, null, m, { onOpen(Detail.PRESSURE) }, accent = Color(0xFFB59CFF),
                 note = if (tr.isNaN()) null else stringResource(R.string.wx_note_hours,
-                    com.noor.app.util.ltrFigure(f.decimal(String.format(java.util.Locale.ROOT, "%+.1f", tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
+                    com.noor.app.util.ltrFigure(f.decimal(signedTenth(tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
                 PressureDial(r.pressure, tr, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short))
             }
             // Visibility: how far, in words; the distance.
@@ -1192,7 +1208,7 @@ private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String
     val h = r.fc.hourly; if (h.size == 0) return null
     val i0 = h.hourOf(r.now.epochSecond)
     var first = -1; var last = -1
-    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (!h.uv[i].isNaN() && h.uv[i] >= 3f) { if (first < 0) first = i; last = i } }
+    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (uvBand(h.uv[i]) >= 1) { if (first < 0) first = i; last = i } }
     return when {
         first < 0 -> stringResource(R.string.wx_uv_rest)
         first == i0 -> stringResource(R.string.wx_uv_until, t(h.time[last] + 3600))
