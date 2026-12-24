@@ -40,4 +40,18 @@ class PlayingNotForceGroupedTest {
             assertEquals("$name: no group of its own (a lone group child is force-grouped too)", null, n.group)
         }
     }
+
+    /**
+     * Night hunt, 25 December 2026: Android 7 to 15 group by themselves too, from the fourth of an app's notifications on
+     * that has neither a group nor a sort key (StatusBarNotification.isAppGroup). On the Android 14 emulator Fajr's Adhan,
+     * sounding, was one line of three in Minhad's folded group, with no Stop in sight.
+     */
+    @Test @Config(sdk = [34]) fun norByTheOlderAndroidsAutomaticGroup() {
+        val app = RuntimeEnvironment.getApplication()
+        AlertNotifications.ensureChannels(app)
+        val adhan = AlertNotifications.playing(app, "Fajr", "5:39 AM", Instant.now(), null, "Stop")
+        assertTrue("Android's automatic group takes it, and its Stop goes out of sight", adhan.group != null || adhan.sortKey != null)
+        // (What has ended, and every other note, may be grouped as before.)
+        assertEquals(null, AlertNotifications.placeholder(app).sortKey)
+    }
 }

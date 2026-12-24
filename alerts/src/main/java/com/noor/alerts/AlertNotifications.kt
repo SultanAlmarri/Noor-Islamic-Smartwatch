@@ -269,6 +269,10 @@ object AlertNotifications {
             // Adhan ("FSI suppressed: suppressive setSilent notification"): Dhuhr sounded but its screen, and so Volume
             // down's Stop, never came. A colorized foreground-service notification is never force-grouped.
             .setColorized(true)
+            // Night hunt, 25 December 2026: Android 7 to 15 group by themselves too, from an app's fourth notification on,
+            // whatever has neither a group nor a sort key: the Adhan that sounded was one line in Minhad's folded group, its
+            // Stop two touches away. (Android 16 does it otherwise, and leaves a colorized one alone: see above.)
+            .apply { if (android.os.Build.VERSION.SDK_INT < 36) setSortKey("ringing") }
             .apply { if (detail != null) setStyle(NotificationCompat.BigTextStyle().bigText("$body\n$detail")) }
             .apply {
                 // 0.17: an alarm's Snooze, before its Stop (as the Clock app has them).
