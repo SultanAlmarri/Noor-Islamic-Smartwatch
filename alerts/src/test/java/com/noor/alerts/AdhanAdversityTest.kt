@@ -254,6 +254,36 @@ class AdhanAdversityTest {
         audio.ringerMode = AudioManager.RINGER_MODE_NORMAL
     }
 
+    /**
+     * (25 December 2026, a defect found here) Do Not Disturb turned on by a schedule or a mode (Bedtime, Sleeping) has rules
+     * of its own: whether alarms are let through is what is in force now, not the phone's default choice. Until then the
+     * default was read: an Adhan was left silent though the mode lets alarms through, or "played" on a stream Android
+     * had muted, with nothing heard and "played" in the history.
+     */
+    @Test fun doNotDisturbByAModeIsReadAsItIsInForce() {
+        SoundLibrary.replaceForTests(SoundLibrary(listOf(SoundEntry(SoundIds.DEFAULT_ADHAN, SoundKind.ADHAN, "Makkah", "مكة", null, null, emptySet(), false,
+            "sounds/full.ogg", 176.0, "sounds/short.ogg", 32.0, null)), { true }, null))
+        AlertNotifications.ensureChannels(app)
+        shadowOf(nm).setNotificationPolicyAccessGranted(true)
+        fun policy(alarms: Boolean) = NotificationManager.Policy(if (alarms) NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS else 0, 0, 0)
+        val date = LocalDate.of(2027, 3, 1)
+        val at = SimPhone.DUBAI.day(date).instant(Prayer.ASR)!!
+        val settings = AlertSettings(enabled = true)
+        for ((default, inForce) in listOf(false to true, true to false)) {
+            nm.notificationPolicy = policy(default)
+            shadowOf(nm).setConsolidatedNotificationPolicy(policy(inForce))
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+            AlertLog.clear(app); nm.cancelAll()
+            while (shadowOf(app).nextStartedService != null) { /* drained */ }
+            AlertDispatcher.dispatch(app, SimPhone.DUBAI, settings, Prayer.ASR, date, at, settings.alert(Prayer.ASR), test = false, firedAtMs = at.toEpochMilli())
+            val what = "alarms let through by default $default, by the mode now on $inForce"
+            assertEquals(what, if (inForce) AlertOutcome.STARTING else AlertOutcome.DND_BLOCKS_ALARMS, AlertLog.all(app).single().outcome)
+            assertEquals(what, inForce, shadowOf(app).nextStartedService?.action == AdhanService.ACTION_PLAY)
+        }
+        shadowOf(nm).setConsolidatedNotificationPolicy(null)
+        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+    }
+
     @Test fun aMissingOrDeletedRecordingFallsBackToSomethingHeard() {
         // The library as on the phone: the default Adhan whole and short, and one more recording whose whole file is
         // not on this device.
