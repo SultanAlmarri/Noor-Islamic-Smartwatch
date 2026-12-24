@@ -55,6 +55,8 @@ data class PickedPlace(
 data class FoundPlace(
     val point: GeoPoint, val title: String, val subtitle: String?, val countryCode: String?, val online: Boolean,
     val offline: WorldPlaces.Place? = null,
+    /** (25 December 2026) The county or district it lies in, said only where two results would read the same without it. */
+    val area: String? = null,
 )
 
 /**
@@ -165,7 +167,8 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
             val title = a.featureName?.takeIf { it.isNotBlank() && !it.matches(Regex("^[0-9\\s\\-]+$")) && it != label?.primary } ?: label?.primary ?: return@mapNotNull null
             val sub = listOfNotNull(label?.primary?.takeIf { it != title }, a.locality?.takeIf { it != title && it != label?.primary }, a.adminArea?.takeIf { it != title }, countryName(a))
                 .distinct().joinToString(if (arabic) "، " else ", ")
-            FoundPlace(GeoPoint(a.latitude, a.longitude), title, sub.ifBlank { null }, a.countryCode, online = true)
+            FoundPlace(GeoPoint(a.latitude, a.longitude), title, sub.ifBlank { null }, a.countryCode, online = true,
+                area = a.subAdminArea?.takeIf { it.isNotBlank() && it != title && it !in sub })
         } else photon(q, arabic)
         // (25 December 2026) One row for a place answered twice: "mecca" brought Mecca, Ohio twice at one point.
         found.orEmpty().distinctBy { Triple(it.point.latitude, it.point.longitude, it.title) }
@@ -227,7 +230,8 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
                 (if (k == "country" && com.noor.prayer.geo.Flags.displayCountry(cc) == "PS") countryName("PS", arabic) else pr.optString(k)).ifBlank { null }?.takeIf { it != name }
             }.distinct()
                 .joinToString(if (arabic) "، " else ", ")
-            FoundPlace(GeoPoint(xy.getDouble(1), xy.getDouble(0)), name, sub.ifBlank { null }, cc, online = true)
+            FoundPlace(GeoPoint(xy.getDouble(1), xy.getDouble(0)), name, sub.ifBlank { null }, cc, online = true,
+                area = pr.optString("county").takeIf { it.isNotBlank() && it != name && it !in sub })
         }
     }.onFailure { Log.i("NoorPlaces", "photon: ${it.message}") }.getOrNull()
 

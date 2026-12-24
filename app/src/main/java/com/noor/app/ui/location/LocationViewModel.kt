@@ -90,7 +90,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             // Online results that are the same place as an offline one (within 1 km, same name) are not repeated.
             // (0.32 bug hunt: in Arabic too. The geocoder then names the place in Arabic, which never equalled the offline
             // list's English name, and the same city was listed twice.)
-            val fresh = online.filter { o -> offline.none { sameName(it, o.title) && com.noor.prayer.geo.Gazetteer.distanceKm(it.point, o.point) < 1.0 } }
+            val fresh = tellApart(online, offline, arabic).filter { o -> offline.none { sameName(it, o.title) && com.noor.prayer.geo.Gazetteer.distanceKm(it.point, o.point) < 1.0 } }
             search.value = search.value.copy(online = fresh, searchingOnline = false)
         }
     }
@@ -98,6 +98,26 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     fun pick(p: WorldPlaces.Place) = resolve(pinned = false, zoom = confirmZoom(p)) { store.picked(p) }
 
     internal companion object {
+        /** Two places of one name nearer than this are one place to a person looking for it. */
+        private const val SAME_PLACE_KM = 50.0
+
+        /**
+         * (25 December 2026) [online] without rows that read the same ("Abu Dhabi, United Arab Emirates" three times, and
+         * nothing told the three apart): the one nearest a place of that name in the offline list stays, or the first where
+         * the list has none. Places of the same words more than [SAME_PLACE_KM] apart are two places: each stays, with the
+         * county it lies in where the answer names one.
+         */
+        fun tellApart(online: List<FoundPlace>, offline: List<WorldPlaces.Place>, arabic: Boolean): List<FoundPlace> =
+            online.groupBy { Triple(it.title, it.subtitle, it.countryCode) }.values.flatMap { same ->
+                if (same.size == 1) return@flatMap same
+                val named = offline.filter { sameName(it, same[0].title) }
+                val nearest = same.minBy { f -> named.minOfOrNull { com.noor.prayer.geo.Gazetteer.distanceKm(it.point, f.point) } ?: 0.0 }
+                val kept = ArrayList<FoundPlace>()
+                for (f in listOf(nearest) + same) if (kept.none { com.noor.prayer.geo.Gazetteer.distanceKm(it.point, f.point) <= SAME_PLACE_KM }) kept += f
+                if (kept.size == 1) kept
+                else kept.map { f -> if (f.area == null) f else f.copy(subtitle = listOfNotNull(f.area, f.subtitle).joinToString(if (arabic) "، " else ", ")) }
+            }
+
         /** For tests (0.33): told of each search of the offline list as it ends, on the thread that ran it. */
         @Volatile var onOfflineSearch: ((String) -> Unit)? = null
 
