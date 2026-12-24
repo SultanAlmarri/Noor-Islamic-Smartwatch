@@ -1,9 +1,11 @@
 package com.noor.app.weather
 
+import com.noor.app.ui.weather.SkyKind
 import com.noor.app.ui.weather.dayRain
 import com.noor.app.ui.weather.signedTenth
 import com.noor.app.ui.weather.uvBand
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** (Night hunt, 25 December 2026) The same thing said the same way wherever the weather says it. Plain JUnit. */
@@ -34,5 +36,23 @@ class WeatherFiguresAgreeTest {
     @Test fun theUvsWordIsItsNumbers() {
         for (tenths in 0..150) { val uv = tenths / 10f; assertEquals("UV $uv", uvBand(Math.round(uv).toFloat()), uvBand(uv)) }
         assertEquals(2, uvBand(5.6f)); assertEquals(1, uvBand(2.6f)); assertEquals(0, uvBand(2.4f)); assertEquals(0, uvBand(Float.NaN))
+    }
+
+    /**
+     * A day has one sign: the list of days showed a Sun (its daytime hours are clear) and the day's own page "Cloudy"
+     * (its worst hour, at night). Mecca on 26 December 2026: the day's code 3, every hour from 9 AM to 3 PM code 0.
+     */
+    @Test fun theDaysPageShowsTheSignOfTheList() {
+        val x = WxFixture()
+        x.dayCode[2] = 3                                 // tomorrow: "overcast" at its worst
+        x.set(x.cloud, x.tomorrow(1), 3, 100f)
+        val r = x.reading(x.today(10))
+        val listed = r.days().associate { it.date to it.dayKind }
+        assertEquals(SkyKind.CLEAR, listed[x.day.plusDays(1)])
+        for (j in 0 until r.fc.daily.size) listed[r.fc.daily.date[j]]?.let { assertEquals("day $j", it, r.daySign(j)) }
+        // A day of rain is a day of rain on both.
+        x.dayCode[2] = 63
+        assertEquals(SkyKind.RAIN, x.reading(x.today(10)).let { q -> q.daySign(2) })
+        assertTrue(x.reading(x.today(10)).days().any { it.dayKind == SkyKind.RAIN })
     }
 }

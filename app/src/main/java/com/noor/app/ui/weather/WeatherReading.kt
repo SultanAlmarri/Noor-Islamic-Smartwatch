@@ -264,13 +264,24 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         if (date > today.plusDays(DAYS_AHEAD.toLong() - 1)) return@mapNotNull null
         val code = fc.daily.code[j]
         val dk = codeKind(code)
-        // a dry day's sign is its daytime cloud (the code is the day's worst hour); its night, the hours after Isha
+        // its night, the hours after Isha
         val start = date.atStartOfDay(zone).toInstant()
-        val hasHours = start.epochSecond + 9 * 3600 >= h.time[0] && start.epochSecond + 28 * 3600 <= h.time[h.size - 1]
-        val day = if (hasHours && dk in DRY) ruling(start.plusSeconds(9 * 3600), start.plusSeconds(15 * 3600)) else dk
-        val night = if (hasHours) ruling(start.plusSeconds(20 * 3600), start.plusSeconds(28 * 3600)) else if (dk in DRY) SkyKind.CLEAR else dk
+        val day = daySign(j)
+        val night = if (hasHours(start)) ruling(start.plusSeconds(20 * 3600), start.plusSeconds(28 * 3600)) else if (dk in DRY) SkyKind.CLEAR else dk
         Day(date, fc.daily.low[j], fc.daily.high[j], fc.daily.rainChance[j], day, night, date == today.minusDays(1), date == today)
     }
+
+    /**
+     * The sign of the day [j] of the forecast's days: the day's code; a dry day's, its daytime cloud (the code is the
+     * day's worst hour). (Night hunt, 25 December 2026) The same in the list of days, on the day's own page and in the
+     * list under it: those two took the bare code, so Mecca's 26 December was a Sun in the list and "Cloudy" when opened.
+     */
+    fun daySign(j: Int): SkyKind {
+        val k = codeKind(fc.daily.code[j]); val start = fc.daily.date[j].atStartOfDay(zone).toInstant()
+        return if (k in DRY && hasHours(start)) ruling(start.plusSeconds(9 * 3600), start.plusSeconds(15 * 3600)) else k
+    }
+    /** Whether the forecast's hours reach from the morning of the day starting at [start] through its night. */
+    private fun hasHours(start: Instant) = start.epochSecond + 9 * 3600 >= h.time[0] && start.epochSecond + 28 * 3600 <= h.time[h.size - 1]
 
     // ---- the details ----
 

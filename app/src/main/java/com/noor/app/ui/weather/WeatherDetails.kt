@@ -422,7 +422,7 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val pts = (0 until 24).map { start + it * 3600L }.filter { sp.covered(it) }.map { sp.series[0].v(it) }.filter { !it.isNaN() }
     val top = dayTitle(day, r, units)
     when {
-        d == Detail.TEMP && j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(WeatherReading.codeKind(dl.code[j]), false))
+        d == Detail.TEMP && j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(r.daySign(j), false))
         d == Detail.FEELS && pts.size >= 20 -> Hero(top, sp.num(pts.max()), null, sp.num(pts.min()), measure)
         d == Detail.UV && j >= 0 && !dl.uvMax[j].isNaN() -> Hero(top, f.number(dl.uvMax[j].roundToInt()), null, null, stringResource(R.string.wx_d_high) + " · " + stringResource(UV_WORDS[uvBand(dl.uvMax[j])]))
         d == Detail.WIND && j >= 0 -> Hero(top, units.speed(dl.windMax[j]), stringResource(speedUnit(units)), null, stringResource(R.string.wx_d_high) + " · " + stringResource(BFT[beaufort(dl.windMax[j])]))
@@ -430,7 +430,7 @@ private fun HeroFor(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, dl.rain[j])), measure)
         d == Detail.AIR && pts.size >= 20 -> Hero(top, sp.num(pts.max()), null, null, stringResource(R.string.wx_d_high) + " · " + stringResource(AQI_WORDS[aqiBand(pts.max())]))
         pts.size >= 20 -> Hero(top, sp.num(pts.average().toFloat()), sp.shownUnit, null, stringResource(R.string.wx_d_avg_day) + (if (d == Detail.CLOUDS) " · " + stringResource(cloudWord(pts.average().toFloat())) else ""))
-        j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(WeatherReading.codeKind(dl.code[j]), false))
+        j >= 0 -> Hero(top, units.temp(dl.high[j]), null, units.temp(dl.low[j]), kindWord(r.daySign(j), false))
         else -> Hero(top, "–", null, null, measure)
     }
 }
@@ -933,7 +933,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 .padding(horizontal = CardInset, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
-                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                    WeatherSign(r.daySign(j), false, 26.dp)
                 }
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     sunA(Modifier.weight(1f)); Spacer(Modifier.width(10.dp)); sunB(Modifier.weight(1f))
@@ -942,13 +942,13 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
                 .padding(horizontal = CardInset, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.weight(1f))
-                    WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                    WeatherSign(r.daySign(j), false, 26.dp)
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) { figures() }
             } else Row(Modifier.fillMaxWidth().heightIn(min = 50.dp).clickable { onDay(row.date) }.background(if (on) Color(0x1AFFFFFF) else Color.Transparent).padding(horizontal = CardInset),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(labels[k], style = TextStyle(fontSize = 15.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal), color = Value, maxLines = 1, modifier = Modifier.width(labelW))
-                WeatherSign(WeatherReading.codeKind(dl.code[j]), false, 26.dp)
+                WeatherSign(r.daySign(j), false, 26.dp)
                 Spacer(Modifier.width(10.dp))
                 if (row.lo.isNaN()) {
                     sunA(Modifier.weight(1f))
