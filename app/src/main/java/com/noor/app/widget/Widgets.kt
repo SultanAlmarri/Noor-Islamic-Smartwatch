@@ -42,8 +42,16 @@ open class WidgetProvider : AppWidgetProvider() {
     override fun onDisabled(context: Context) = Widgets.refreshFrom(this, context)
     /** (0.23) A widget removed: its options go with it. */
     override fun onDeleted(context: Context, ids: IntArray) { WidgetOptionsStore.delete(context, ids); Widgets.forget(ids) }
-    /** (0.23) Restored from a backup with new ids: the options follow. */
-    override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) { WidgetOptionsStore.move(context, oldIds, newIds); Widgets.again(oldIds + newIds) }
+    /**
+     * (0.23) Restored from a backup with new ids: the options follow. (25 December 2026) And the home screen is told that
+     * they are ready, as Android asks of an app (Android 11 and later): until then it may show a widget that has a settings
+     * page as unfinished, to be tapped and set up again.
+     */
+    override fun onRestored(context: Context, oldIds: IntArray, newIds: IntArray) {
+        WidgetOptionsStore.move(context, oldIds, newIds); Widgets.again(oldIds + newIds)
+        val manager = AppWidgetManager.getInstance(context)
+        for (id in newIds) runCatching { manager.updateAppWidgetOptions(id, Bundle().apply { putBoolean(AppWidgetManager.OPTION_APPWIDGET_RESTORE_COMPLETED, true) }) }
+    }
 }
 
 /**
