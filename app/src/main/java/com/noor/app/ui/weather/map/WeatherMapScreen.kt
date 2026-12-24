@@ -137,8 +137,7 @@ fun WeatherMapScreen(
     var gridFailure by remember { mutableStateOf<MapTileLooks.Failure?>(null) }
     var gridRetryAt by remember { mutableLongStateOf(0L) }
     var gridRetry by remember { mutableIntStateOf(0) }
-    // (Map round 14) The moment the map opened: Now on the time bar. The moment chosen is a time (null: Now).
-    val openedAt = rememberSaveable { Instant.now().epochSecond }
+    // (Map round 14) The moment chosen is a time (null: Now, [openedAt]).
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var playing by remember { mutableStateOf(false) }
     // (Map round 17) While Play gathers its pictures: how many are in (0 to 1); null when it is not gathering.
@@ -146,6 +145,8 @@ fun WeatherMapScreen(
     // (Map round 17) A finger on the time bar; and the moment as a position between steps while Play or the finger moves
     // it (read only by the map's cross-fade and the bar's drawing: no composition per frame).
     var scrubbing by remember { mutableStateOf(false) }
+    // (Map round 14) The moment the map opened, or was looked at again ([rememberMapNow]): Now on the time bar.
+    val openedAt = rememberMapNow(moving = playing || scrubbing)
     val pos = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val playLoop = remember { mutableStateOf(emptyList<Int>()) }
     val movingShown = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -194,6 +195,16 @@ fun WeatherMapScreen(
     var cloudsDone by remember { mutableStateOf(false) }
     // (Map round 17: asked for as the map opens, not when the clouds are chosen: their list took 2 s, after the touch.)
     LaunchedEffect(point) { clouds = withTimeoutOrNull(SEEN_WAIT) { RadarSources.clouds(point) }; cloudsDone = true }
+    // (Night hunt, 25 December 2026) Now moved on (the map looked at again later): the pictures and the lists of tiles are
+    // asked for again (each kept a while where it is still new). Pictures that cannot be had stay while they are recent.
+    val firstNow = remember { openedAt }
+    LaunchedEffect(openedAt) {
+        if (openedAt == firstNow) return@LaunchedEffect
+        fun Radar.recent() = openedAt - (this.frames.lastOrNull()?.time ?: 0L) < SEEN_RECENT_S
+        launch { if (rainMaySee) { radar = withTimeoutOrNull(SEEN_WAIT) { RadarSources.load(context, point) } ?: radar?.takeIf { it.recent() } } }
+        launch { clouds = withTimeoutOrNull(SEEN_WAIT) { RadarSources.clouds(point) } ?: clouds?.takeIf { it.recent() } }
+        WorldTiles.Set.entries.forEach { s -> launch { WorldTiles.load(s).frames?.let { worldSets[s] = it } } }
+    }
     val seen = when (layer) { MapLayer.RAIN -> radar; MapLayer.CLOUDS -> clouds; else -> null }
     val seenPending = when (layer) { MapLayer.RAIN -> !radarDone; MapLayer.CLOUDS -> !cloudsDone; else -> false }
 
@@ -451,8 +462,8 @@ fun WeatherMapScreen(
     // ---- The pictures seen: every frame a layer of its own, rain's and clouds' apart, added once (off). The frame shown is
     // on; its neighbours are fetched ahead onto the phone, not drawn (map round 17: before, two more frames were drawn
     // unseen and took the satellite's slow answers from the frame shown).
-    LaunchedEffect(style, radar) { style?.let { s -> radar?.let { addSeen(s, it, RAIN_SEEN) } } }
-    LaunchedEffect(style, clouds) { style?.let { s -> clouds?.let { addSeen(s, it, CLOUDS_SEEN) } } }
+    LaunchedEffect(style, radar) { style?.let { s -> addSeen(s, radar, RAIN_SEEN); canvas?.forget(RAIN_SEEN); warmed.removeAll { id -> id.startsWith(RAIN_SEEN) } } }
+    LaunchedEffect(style, clouds) { style?.let { s -> addSeen(s, clouds, CLOUDS_SEEN); canvas?.forget(CLOUDS_SEEN); warmed.removeAll { id -> id.startsWith(CLOUDS_SEEN) } } }
     // (Another layer's pictures seen stay until the new layer's picture is in: then they fade.)
     val revealed = wantedKey == null || drawnKey == wantedKey
     LaunchedEffect(canvas, radar, clouds, layer, seenFrame, revealed, inMotion) {
@@ -800,9 +811,10 @@ internal val MapLayer.worldSet: WorldTiles.Set? get() = when (this) {
 }
 
 /** Adds a source's pictures seen to the map, every frame unseen ([addSeen]'s caller shows them). */
-private fun addSeen(s: Style, r: Radar, prefix: String) {
+private fun addSeen(s: Style, r: Radar?, prefix: String) {
     s.layers.filter { it.id.startsWith(prefix) }.forEach { s.removeLayer(it) }
     s.sources.filter { it.id.startsWith(prefix) }.forEach { s.removeSource(it) }
+    if (r == null) return
     fun add(id: String, tiles: String, maxZoom: Float) {
         s.addSource(RasterSource("$prefix-s$id", TileSet("2.2.0", tiles).apply { this.maxZoom = maxZoom; attribution = r.credit }, r.tileSize)
             .apply { prefetchZoomDelta = MapPrefetch.SEEN_PARENTS })
@@ -927,6 +939,8 @@ private const val FORECAST_STEP_MS = 750L
  * (round 15 waited up to 8 s for all of them). Tiles fetched ahead are on the phone and come at once.
  */
 private const val TILE_WAIT_MS = 1_500L
+/** How old the last picture seen may be to stay when newer ones cannot be had, in seconds. */
+private const val SEEN_RECENT_S = 3600L
 /** (Map round 17) While the moment moves, a picture is cross-faded in once its layer has been loading this long unseen. */
 private const val READY_MS = 120L
 /** Loading shown only after this long (stepping through what is loaded does not flicker). */

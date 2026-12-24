@@ -53,8 +53,27 @@ class Forecast(
             val x = index(epochSec); val i = x.toInt(); val j = minOf(i + 1, size - 1); val f = x - i
             return v[i] + (v[j] - v[i]) * f
         }
-        /** The hour holding [epochSec] (its index). */
+        /** The hour nearest [epochSec] (its index): for what is given for the moment itself (the clouds, the fog, the temperature). */
         fun hourOf(epochSec: Long): Int = index(epochSec).roundToInt()
+
+        /**
+         * Where the values of the hour that holds [epochSec] stand, for what Open-Meteo gives for the hour BEFORE each of its
+         * times: the rain, its chance, the rain and thunder of the weather code, the gusts (its documentation, hourly table,
+         * "Valid time": "Preceding hour"; "Instant for clouds and fog, preceding hour for precipitation"). The rain it writes at
+         * 4 PM falls from 3 to 4 PM: 3 PM and 3:59 PM read the value at 4 PM. -1 where there is none (after the last hour):
+         * not known, neither dry nor a repeat. (Night hunt, 25 December 2026: read as the hour that begins, rain was shown and
+         * alerted an hour late. This is the one place that knows it; the arrays stay as the service gives them.)
+         */
+        fun over(epochSec: Long): Int =
+            if (size == 0 || epochSec < time[0] - 3600 || epochSec >= time[size - 1]) -1 else Math.floorDiv(epochSec - time[0], 3600L).toInt() + 1
+        /** [v] (one of those) in the hour that holds [epochSec]; NaN where not known. */
+        fun during(v: FloatArray, epochSec: Long): Float = over(epochSec).let { if (it < 0) Float.NaN else v[it] }
+        /** The code of the rain, snow or thunder in the hour that holds [epochSec], or -1: none, or not known. */
+        fun wetDuring(epochSec: Long): Int = code.getOrElse(over(epochSec)) { -1 }.let { if (it >= WET_CODE) it else -1 }
+        /** The code of the clouds or the fog at the hour nearest [epochSec], or -1 (a code of rain says nothing of the clouds). */
+        fun dryAt(epochSec: Long): Int = code.getOrElse(hourOf(epochSec)) { -1 }.let { if (it >= WET_CODE) -1 else it }
+        /** The weather code of the hour that holds [epochSec]: its rain, else its clouds. */
+        fun codeDuring(epochSec: Long): Int = wetDuring(epochSec).let { if (it >= 0) it else dryAt(epochSec) }
     }
 
     class Daily(
@@ -104,6 +123,8 @@ class Forecast(
     companion object {
         /** (Bug hunt) A forecast older than this (minutes) is marked "not up to date" on the weather page. */
         const val STALE_MINUTES = 6 * 60L
+        /** The WMO's codes from here on are drizzle, rain, snow, showers and thunder; those below, clouds and fog. */
+        const val WET_CODE = 51
 
         /**
          * Reads Open-Meteo's three answers (the forecast's is required; the air's and the sea's may be null when they
@@ -118,20 +139,37 @@ class Forecast(
             val temp = blend(h, "temperature_2m", TEMP_MODELS)
             val dew = blend(h, "dew_point_2m", TEMP_MODELS).also { dp -> for (k in dp.indices) if (dp[k] > temp.getOrElse(k) { Float.NaN }) dp[k] = temp[k] }
             val (wind, windFrom) = blendWind(h)
+            // (Night hunt, 25 December 2026) The gusts are Open-Meteo's own choice beside several models' wind: "Wind 12,
+            // gusts 9 km/h" in 21 of Dubai's 96 hours. A gust is the strongest wind of its hour: at least the wind.
+            val gusts = floats(h, "wind_gusts_10m").also { g -> for (k in g.indices) for (w in listOf(wind.getOrElse(k) { Float.NaN }, wind.getOrElse(k - 1) { Float.NaN })) if (g[k] < w) g[k] = w }
             val hourly = Hourly(
                 longs(h, "time"),
                 temp, blend(h, "apparent_temperature", TEMP_MODELS), humidity(temp, dew, floats(h, "relative_humidity_2m")), dew,
                 floats(h, "precipitation_probability"), floats(h, "precipitation"), ints(h, "weather_code"),
                 floats(h, "cloud_cover"), floats(h, "cloud_cover_low"), floats(h, "cloud_cover_mid"), floats(h, "cloud_cover_high"),
-                floats(h, "visibility"), wind, windFrom, floats(h, "wind_gusts_10m"),
+                floats(h, "visibility"), wind, windFrom, gusts,
                 floats(h, "uv_index"), floats(h, "pressure_msl"),
             )
             require(hourly.size > 0 && hourly.temperature.size == hourly.size) { "no hours" }
             val days = longs(d, "time")
+            // And a day whose 24 hours are here has their highest wind (as Open-Meteo works it out for its own), so the day's
+            // figure is the one its chart reaches: Dubai on 25 December had 20 km/h over a chart reaching 23.
+            val windMax = floats(d, "wind_speed_10m_max")
+            // (Night hunt, 25 December 2026) In the polar night both the sunrise and the sunset are written as the day's midnight,
+            // with no daylight: there is none of either (0), not a Sun from midnight to midnight.
+            val daylight = floats(d, "daylight_duration")
+            fun noneInTheDark(v: LongArray) { for (j in v.indices) if (daylight.getOrElse(j) { Float.NaN } == 0f) v[j] = 0L }
+            for (j in windMax.indices) {
+                val v = hourly.time.indices.filter { hourly.time[it] - days[j] in 0 until 86_400L && !wind[it].isNaN() }
+                if (v.size == 24) windMax[j] = v.maxOf { wind[it] }
+            }
             val daily = Daily(
-                Array(days.size) { Instant.ofEpochSecond(days[it]).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
+                // (Night hunt, 25 December 2026) The date at the day's middle, not at its start: Open-Meteo counts every day of
+                // an answer from midnight in one offset, so past a change of the clocks its "midnight" is 11 PM of the day
+                // before (or 1 AM), and the days were a date out for two weeks before Europe's clocks go back.
+                Array(days.size) { Instant.ofEpochSecond(days[it] + 43_200L).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
                 blend(d, "temperature_2m_max", TEMP_MODELS), blend(d, "temperature_2m_min", TEMP_MODELS), floats(d, "precipitation_probability_max"),
-                floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise"), longs(d, "sunset"), floats(d, "wind_speed_10m_max"),
+                floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise").also(::noneInTheDark), longs(d, "sunset").also(::noneInTheDark), windMax,
                 floats(d, "sunshine_duration"), floats(d, "daylight_duration"),
             )
             val a = air?.let { s -> runCatching {

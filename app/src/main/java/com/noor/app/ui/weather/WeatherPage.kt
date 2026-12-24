@@ -529,9 +529,9 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
     val air = r.fc.air
     return buildList {
         add(stringResource(R.string.wx_feels_title) to units.temp(h.at(h.feelsLike, s)))
-        add(stringResource(R.string.wx_rain_chance) to share(f, h.rainChance.getOrElse(idx) { 0f }))
+        add(stringResource(R.string.wx_rain_chance) to share(f, r.rainChanceAt(t)))
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_gusts) to units.speed(h.at(h.gusts, s)) + " " + stringResource(speedUnit(units)))
+        add(stringResource(R.string.wx_gusts) to units.speed(h.during(h.gusts, s)) + " " + stringResource(speedUnit(units)))
         add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
         add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_clouds) to share(f, h.cloud.getOrElse(idx) { 0f }))
@@ -1144,7 +1144,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
                 accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
-                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), t(at)) }
+                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
                     ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight()) })
         }
         TileRow { m ->
@@ -1163,7 +1163,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     else -> R.string.wx_feels_actual }, units.temp(r.temperature))) }))
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
-            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, t(next.epochSecond)) else stringResource(R.string.wx_rain_none),
+            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, timeWithDay(next, r.now, r, units)) else stringResource(R.string.wx_rain_none),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF)) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
             }
@@ -1243,8 +1243,7 @@ private fun humBand(dp: Float) = when { dp.isNaN() -> 1; dp < 10f -> 0; dp < 16f
 /** The coming day's chance of rain, hour by hour, as bars standing in faint tracks (the Rain tile's picture). */
 @Composable
 private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endLabel: String) {
-    val h = r.fc.hourly; val i0 = h.hourOf(r.now.epochSecond)
-    val v = (0 until 24).map { h.rainChance.getOrElse(i0 + it) { 0f }.let { c -> if (c.isNaN()) 0f else c } }
+    val v = (0 until 24).map { r.rainChanceAt(Instant.ofEpochSecond(r.hourStart + it * 3600L)).let { c -> if (c.isNaN()) 0f else c } }
     Column(Modifier.fillMaxSize()) {
         // (Round 9) A dry day (every hour under 10%): not 24 empty tracks (they read as a barcode) but the next chance of rain in the days
         // ahead, or how long it stays dry (Apple's "None expected in next 10 days").
