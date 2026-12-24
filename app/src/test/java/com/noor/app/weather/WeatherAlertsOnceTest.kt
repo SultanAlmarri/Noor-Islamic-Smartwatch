@@ -112,7 +112,9 @@ class WeatherAlertsOnceTest {
      */
     @Test fun rainUnderWayIsNotPostedAgainEachHour() {
         val y = WxFixture()
-        y.set(y.rainChance, y.today(15), 4, 70f)   // 15:00 to 19:00
+        // 15:00 to 19:00: written at 16:00 to 19:00, each for the hour before it (Open-Meteo's documentation, hourly table,
+        // "Valid time": "Preceding hour"; 25 December 2026, it was read as the hour that begins).
+        y.set(y.rainChance, y.today(16), 4, 70f)
         val before = WeatherAlerts.find(y.reading(y.today(14, 10))).single()
         assertFalse(before.ongoing); assertEquals(y.today(15), before.from); assertEquals(y.today(19), before.until)
         var recs = plan(emptyMap(), listOf(before), y.today(14, 10)).let { p -> assertEquals(listOf(Step.Show(before, quietly = false)), p.steps); p.records }

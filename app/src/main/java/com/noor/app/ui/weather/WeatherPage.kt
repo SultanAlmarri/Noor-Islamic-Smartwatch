@@ -529,9 +529,9 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
     val air = r.fc.air
     return buildList {
         add(stringResource(R.string.wx_feels_title) to units.temp(h.at(h.feelsLike, s)))
-        add(stringResource(R.string.wx_rain_chance) to share(f, h.rainChance.getOrElse(idx) { 0f }))
+        add(stringResource(R.string.wx_rain_chance) to share(f, r.rainChanceAt(t)))
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_gusts) to units.speed(h.at(h.gusts, s)) + " " + stringResource(speedUnit(units)))
+        add(stringResource(R.string.wx_gusts) to units.speed(h.during(h.gusts, s)) + " " + stringResource(speedUnit(units)))
         add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
         add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_clouds) to share(f, h.cloud.getOrElse(idx) { 0f }))
@@ -1243,8 +1243,7 @@ private fun humBand(dp: Float) = when { dp.isNaN() -> 1; dp < 10f -> 0; dp < 16f
 /** The coming day's chance of rain, hour by hour, as bars standing in faint tracks (the Rain tile's picture). */
 @Composable
 private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endLabel: String) {
-    val h = r.fc.hourly; val i0 = h.hourOf(r.now.epochSecond)
-    val v = (0 until 24).map { h.rainChance.getOrElse(i0 + it) { 0f }.let { c -> if (c.isNaN()) 0f else c } }
+    val v = (0 until 24).map { r.rainChanceAt(Instant.ofEpochSecond(r.hourStart + it * 3600L)).let { c -> if (c.isNaN()) 0f else c } }
     Column(Modifier.fillMaxSize()) {
         // (Round 9) A dry day (every hour under 10%): not 24 empty tracks (they read as a barcode) but the next chance of rain in the days
         // ahead, or how long it stays dry (Apple's "None expected in next 10 days").

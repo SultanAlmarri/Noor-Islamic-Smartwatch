@@ -96,7 +96,7 @@ object WeatherToWatch {
         if (fc == null || fc.hourly.size == 0 || !WatchWeather.near(fc.latitude, fc.longitude, placeLat, placeLon)) return bare
         val h = fc.hourly
         val r = WeatherReading(fc, now, fc.zone, emptyList())
-        fun sky(i: Int) = r.kindOfHour(i).name.let { n -> WatchWeather.Sky.entries.firstOrNull { it.name == n } }
+        fun sky(t: Instant) = r.kindAt(t).name.let { n -> WatchWeather.Sky.entries.firstOrNull { it.name == n } }
         fun pct(v: Float) = if (v.isNaN()) -1 else Math.round(v).coerceIn(0, 100)
         // (Bug hunt, 9 Dec 2026) The forecast's own hour holding now: Open-Meteo's hours are the place's, so in a zone a half
         // or three quarters of an hour off UTC (India, Iran, Nepal...) none falls on a whole UTC hour, and the watch was
@@ -105,13 +105,13 @@ object WeatherToWatch {
         val hours = (0 until WatchWeather.HOURS).mapNotNull { k ->
             val t = start + k * 3600L
             val i = h.time.indexOf(t).takeIf { it >= 0 } ?: return@mapNotNull null
-            WatchWeather.Hour(t, h.temperature[i], pct(h.rainChance.getOrElse(i) { Float.NaN }), h.code.getOrElse(i) { -1 }, sky(i), r.isNight(Instant.ofEpochSecond(t + 1800)))
+            val at = Instant.ofEpochSecond(t)
+            WatchWeather.Hour(t, h.temperature[i], pct(r.rainChanceAt(at)), h.codeDuring(t), sky(at), r.isNight(Instant.ofEpochSecond(t + 1800)))
         }
-        val i = h.hourOf(now.epochSecond)
         return bare.copy(
             fetchedAt = fc.fetchedAt,
             lat = fc.latitude.takeIf { placeLat.isNaN() } ?: placeLat, lon = fc.longitude.takeIf { placeLon.isNaN() } ?: placeLon,
-            now = WatchWeather.Hour(now.epochSecond, r.temperature, pct(r.rainChanceAt(now)), h.code.getOrElse(i) { -1 }, sky(i), r.isNight(now)),
+            now = WatchWeather.Hour(now.epochSecond, r.temperature, pct(r.rainChanceAt(now)), h.codeDuring(now.epochSecond), sky(now), r.isNight(now)),
             feelsLike = r.feelsLike, day = r.today, high = r.high, low = r.low, hours = hours,
         )
     }

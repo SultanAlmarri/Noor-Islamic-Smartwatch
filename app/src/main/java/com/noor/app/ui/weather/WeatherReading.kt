@@ -63,19 +63,26 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         return if (rise == null && set == null) t.atZone(zone).hour !in 6..17 else rise == null || (set != null && set > rise)
     }
 
-    /** The kind of sky in the hour holding [t]: the weather's code for rain, snow, fog and thunder; the cloud layers and the dust for the rest. */
-    fun kindAt(t: Instant): SkyKind = kindOfHour(h.hourOf(t.epochSecond))
+    /**
+     * The kind of sky in the hour holding [t]: the weather's code for rain, snow, fog and thunder; the cloud layers and the
+     * dust for the rest. The rain is that hour's own ([Forecast.Hourly.over]), the clouds and the fog the nearest hour's.
+     */
+    fun kindAt(t: Instant): SkyKind = wetKind(h.wetDuring(t.epochSecond)) ?: dryKind(h.hourOf(t.epochSecond))
 
-    fun kindOfHour(i: Int): SkyKind {
-        val code = h.code.getOrElse(i) { -1 }
-        when (code) {
-            95, 96, 99 -> return SkyKind.THUNDER
-            in 71..77, 85, 86 -> return SkyKind.SNOW
-            in 80..82 -> return SkyKind.SHOWERS
-            in 61..67 -> return SkyKind.RAIN
-            in 51..57 -> return SkyKind.DRIZZLE
-            45, 48 -> return SkyKind.FOG
-        }
+    /** [kindAt] the start of the hour [i]. */
+    fun kindOfHour(i: Int): SkyKind = kindAt(Instant.ofEpochSecond(h.time[i]))
+
+    private fun wetKind(code: Int): SkyKind? = when (code) {
+        95, 96, 99 -> SkyKind.THUNDER
+        in 71..77, 85, 86 -> SkyKind.SNOW
+        in 80..82 -> SkyKind.SHOWERS
+        in 61..67 -> SkyKind.RAIN
+        in 51..57 -> SkyKind.DRIZZLE
+        else -> null
+    }
+
+    private fun dryKind(i: Int): SkyKind {
+        if (h.code.getOrElse(i) { -1 } in setOf(45, 48)) return SkyKind.FOG
         val cover = coverOfHour(i)
         val dust = fc.air?.at(fc.air.dust, h.time[i]) ?: Float.NaN
         return when {
@@ -110,10 +117,16 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         return if (a.isNaN()) b else if (b.isNaN()) a else a + (b - a) * (x - i)
     }
 
-    /** The kind that rules the hours from [a] to [b]: rain wins; otherwise the middle of the hours' kinds. */
+    /**
+     * The kind that rules the hours from [a] to [b]: rain wins; otherwise the middle of the hours' kinds. The clouds of the
+     * whole hours from the one nearest [a] to the one nearest [b]; the rain of the hours that lie between them, from the one
+     * holding [a] (not that of the hour beginning at [b]).
+     */
     fun ruling(a: Instant, b: Instant): SkyKind {
         val i0 = h.hourOf(a.epochSecond); val i1 = maxOf(i0, h.hourOf(b.epochSecond))
-        return rule((i0..i1).map { kindOfHour(it) })
+        val w0 = h.over(a.epochSecond); val w1 = h.over(b.epochSecond - 1).let { if (it < 0) h.size - 1 else it }
+        val n = maxOf(i1 - i0, if (w0 < 0) 0 else w1 - w0)
+        return rule((0..n).map { k -> (if (w0 >= 0 && w0 + k <= w1) wetKind(h.code[w0 + k]) else null) ?: dryKind(minOf(i0 + k, i1)) })
     }
 
     // ---- now ----
@@ -154,16 +167,20 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
 
     /** The first rain (a chance of 40% or more, or rain falling) or dust in the hours from [a] to [b], with the prayer it comes after. */
     fun spell(a: Instant, b: Instant): Spell? {
-        var t = a.epochSecond + 3600
-        while (t <= b.epochSecond) {
-            val i = h.hourOf(t)
-            val wet = h.rainChance.getOrElse(i) { 0f } >= 40f || h.rain.getOrElse(i) { 0f } >= 0.2f
-            val dusty = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(i) < 50f
+        // (By the hour's own start: from the minute looked at, the same rain was "after Dhuhr" at 10:05 and "after Asr" at 10:50.)
+        var t = startOf(a.epochSecond) + 3600
+        while (t < b.epochSecond) {
+            val wet = likely(t)
+            val dusty = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(h.hourOf(t)) < 50f
             if (wet || dusty) return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, prayerBefore(Instant.ofEpochSecond(t)))
             t += 3600
         }
         return null
     }
+    /** The start of the forecast's hour holding [s] (epoch seconds), which in a half-hour zone is no whole hour of UTC. */
+    private fun startOf(s: Long): Long = (if (h.size > 0) h.time[0] else 0L).let { it + Math.floorDiv(s - it, 3600L) * 3600L }
+    /** Whether rain is likely in the hour holding [t]: a chance of 40% or more, or 0.2 mm. */
+    private fun likely(t: Long) = h.during(h.rainChance, t) >= 40f || h.during(h.rain, t) >= 0.2f
     fun prayerBefore(t: Instant): Prayer? = prayers.lastOrNull { it.first.isPrayer && it.second <= t && it.second.atZone(zone).toLocalDate() == t.atZone(zone).toLocalDate() }?.first
 
     // ---- the hours ----
@@ -190,9 +207,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         return out.filterNot { c -> c.kind == Column.Kind.HOUR && marks.any { abs(it.at.epochSecond - c.at.epochSecond) < 600 } }.sortedBy { it.at }
     }
     fun temperatureAt(t: Instant): Float = h.at(h.temperature, t.epochSecond)
-    fun rainChanceAt(t: Instant): Float = if (!covers(t.epochSecond)) Float.NaN else h.rainChance.getOrElse(h.hourOf(t.epochSecond)) { Float.NaN }
-    /** (Bug hunt) Whether the forecast's hours reach [epochSec]. */
-    private fun covers(epochSec: Long) = h.size > 0 && epochSec >= h.time[0] && epochSec <= h.time[h.size - 1]
+    /** The chance of rain in the hour holding [t]; NaN where the forecast does not say. */
+    fun rainChanceAt(t: Instant): Float = h.during(h.rainChance, t.epochSecond)
 
     /** (Bug hunt) The forecast is more than [Forecast.STALE_MINUTES] old: the page says it is not up to date. */
     val stale: Boolean get() = fc.ageMinutes(now) > Forecast.STALE_MINUTES
@@ -209,11 +225,12 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
 
     fun insights(): List<Insight> {
         val out = mutableListOf<Insight>()
-        // rain in the next 24 hours
+        // rain in the next 24 hours, from the hour holding now
         run {
-            var t = now.epochSecond / 3600 * 3600
-            repeat(24) { t += 3600; if (!covers(t)) return@run; val i = h.hourOf(t); val c = h.rainChance.getOrElse(i) { 0f }
-                if (c >= 40f) { out += Insight.Rain(Instant.ofEpochSecond(t), (c / 10f).roundToInt() * 10); return@run } }
+            var t = hourStart
+            repeat(24) { val c = h.during(h.rainChance, t)
+                if (c >= 40f) { out += Insight.Rain(Instant.ofEpochSecond(maxOf(t, now.epochSecond)), (c / 10f).roundToInt() * 10); return@run }
+                t += 3600 }
         }
         // dust in the next 14 hours
         // (Polish hunt, 15 December 2026) Followed to its end, as far as the forecast goes: dust first seen at the last
@@ -290,7 +307,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     val humidity: Float get() = h.at(h.humidity, now.epochSecond)
     val dewPoint: Float get() = h.at(h.dewPoint, now.epochSecond)
     val wind: Float get() = h.at(h.wind, now.epochSecond)
-    val gusts: Float get() = h.at(h.gusts, now.epochSecond)
+    val gusts: Float get() = h.during(h.gusts, now.epochSecond)
     val windFrom: Float get() = h.windFrom.getOrElse(h.hourOf(now.epochSecond)) { 0f }
     val visibilityKm: Float get() = h.visibility.getOrElse(h.hourOf(now.epochSecond)) { Float.NaN } / 1000f
     val dustNow: Float get() = fc.air?.let { it.at(it.dust, now.epochSecond) } ?: Float.NaN
@@ -317,8 +334,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     }
     /** The next hour, within a day, when rain is likely (a chance of 40% or more, or 0.2 mm), or null. */
     val nextRain: Instant? get() {
-        val i0 = h.hourOf(now.epochSecond)
-        for (i in i0 until minOf(h.size, i0 + 24)) if (h.rainChance.getOrElse(i) { 0f } >= 40f || h.rain.getOrElse(i) { 0f } >= 0.2f) return Instant.ofEpochSecond(maxOf(h.time[i] - 3600, now.epochSecond))
+        var t = hourStart
+        repeat(24) { if (likely(t)) return Instant.ofEpochSecond(maxOf(t, now.epochSecond)); t += 3600 }
         return null
     }
     /** Today's hours of bright sun and of daylight (seconds), NaN when not given. */

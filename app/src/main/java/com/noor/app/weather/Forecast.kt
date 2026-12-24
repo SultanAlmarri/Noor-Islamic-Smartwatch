@@ -53,8 +53,27 @@ class Forecast(
             val x = index(epochSec); val i = x.toInt(); val j = minOf(i + 1, size - 1); val f = x - i
             return v[i] + (v[j] - v[i]) * f
         }
-        /** The hour holding [epochSec] (its index). */
+        /** The hour nearest [epochSec] (its index): for what is given for the moment itself (the clouds, the fog, the temperature). */
         fun hourOf(epochSec: Long): Int = index(epochSec).roundToInt()
+
+        /**
+         * Where the values of the hour that holds [epochSec] stand, for what Open-Meteo gives for the hour BEFORE each of its
+         * times: the rain, its chance, the rain and thunder of the weather code, the gusts (its documentation, hourly table,
+         * "Valid time": "Preceding hour"; "Instant for clouds and fog, preceding hour for precipitation"). The rain it writes at
+         * 4 PM falls from 3 to 4 PM: 3 PM and 3:59 PM read the value at 4 PM. -1 where there is none (after the last hour):
+         * not known, neither dry nor a repeat. (Night hunt, 25 December 2026: read as the hour that begins, rain was shown and
+         * alerted an hour late. This is the one place that knows it; the arrays stay as the service gives them.)
+         */
+        fun over(epochSec: Long): Int =
+            if (size == 0 || epochSec < time[0] - 3600 || epochSec >= time[size - 1]) -1 else Math.floorDiv(epochSec - time[0], 3600L).toInt() + 1
+        /** [v] (one of those) in the hour that holds [epochSec]; NaN where not known. */
+        fun during(v: FloatArray, epochSec: Long): Float = over(epochSec).let { if (it < 0) Float.NaN else v[it] }
+        /** The code of the rain, snow or thunder in the hour that holds [epochSec], or -1: none, or not known. */
+        fun wetDuring(epochSec: Long): Int = code.getOrElse(over(epochSec)) { -1 }.let { if (it >= WET_CODE) it else -1 }
+        /** The code of the clouds or the fog at the hour nearest [epochSec], or -1 (a code of rain says nothing of the clouds). */
+        fun dryAt(epochSec: Long): Int = code.getOrElse(hourOf(epochSec)) { -1 }.let { if (it >= WET_CODE) -1 else it }
+        /** The weather code of the hour that holds [epochSec]: its rain, else its clouds. */
+        fun codeDuring(epochSec: Long): Int = wetDuring(epochSec).let { if (it >= 0) it else dryAt(epochSec) }
     }
 
     class Daily(
@@ -104,6 +123,8 @@ class Forecast(
     companion object {
         /** (Bug hunt) A forecast older than this (minutes) is marked "not up to date" on the weather page. */
         const val STALE_MINUTES = 6 * 60L
+        /** The WMO's codes from here on are drizzle, rain, snow, showers and thunder; those below, clouds and fog. */
+        const val WET_CODE = 51
 
         /**
          * Reads Open-Meteo's three answers (the forecast's is required; the air's and the sea's may be null when they

@@ -121,10 +121,10 @@ internal fun specOf(d: Detail, r: WeatherReading, units: WxUnits, point: GeoPoin
                 Ser({ if (covers(h, it - 86400)) tU(h.at(h.temperature, it - 86400)) else Float.NaN }, Look.SOFT, dashed = true, name = before)), deg, null, hourly, minSpan = 4f)
             Detail.FEELS -> Spec(listOf(Ser({ tU(h.at(h.feelsLike, it)) }, Look.HEAT), Ser({ tU(h.at(h.temperature, it)) }, Look.SOFT, dashed = true, name = actual)), deg, null, hourly, minSpan = 4f)
             Detail.UV -> Spec(listOf(Ser({ h.at(h.uv, it) }, Look.UV)), whole, null, hourly, lo = 0f, hi = { maxOf(8f, it + 1f) })
-            Detail.WIND -> Spec(listOf(Ser({ sU(h.at(h.wind, it)) }, Look.WHITE), Ser({ sU(h.at(h.gusts, it)) }, Look.SOFT, dashed = true, name = gusts)),
+            Detail.WIND -> Spec(listOf(Ser({ sU(h.at(h.wind, it)) }, Look.WHITE), Ser({ sU(h.during(h.gusts, it)) }, Look.SOFT, dashed = true, name = gusts)),
                 whole, kmh, hourly, lo = 0f, minSpan = 10f)
             Detail.HUMIDITY -> Spec(listOf(Ser({ h.at(h.humidity, it) }, Look.CYAN)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
-            Detail.RAIN -> Spec(listOf(Ser({ h.rainChance.getOrElse(h.hourOf(it)) { Float.NaN } }, Look.RAIN_BARS)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
+            Detail.RAIN -> Spec(listOf(Ser({ h.during(h.rainChance, it) }, Look.RAIN_BARS)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
             Detail.SUNSHINE, Detail.CLOUDS -> Spec(listOf(Ser({ r.coverAt(it) }, Look.CLOUD)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
             Detail.VISIBILITY -> Spec(listOf(Ser({ h.at(h.visibility, it) / 1000f * (if (units.fahrenheit) 0.621371f else 1f) }, Look.WHITE)),
                 { f.decimal(String.format(java.util.Locale.ROOT, if (it < 10) "%.1f" else "%.0f", it)) }, distUnit, hourly, lo = 0f, hi = { maxOf(it, 20f) })
@@ -515,8 +515,8 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
         }
         Detail.WIND -> if (full) {
             range()
-            hours.filter { covers(h, it) }.maxByOrNull { h.at(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }?.let { g ->
-                out += res.getString(R.string.wx_sum_gusts, units.speed(h.at(h.gusts, g)) + " " + res.getString(speedUnit(units)), at(g))
+            hours.filter { covers(h, it) }.maxByOrNull { h.during(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }?.let { g ->
+                out += res.getString(R.string.wx_sum_gusts, units.speed(h.during(h.gusts, g)) + " " + res.getString(speedUnit(units)), at(g))
             }
         }
         Detail.HUMIDITY -> if (full) {
@@ -980,7 +980,7 @@ private fun WindCard(day: LocalDate, r: WeatherReading, units: WxUnits, at: Long
     // Now is the reading's own hour (as the page's words say it); another moment between its hours, the shorter way round.
     val from = if (at == null && day == r.today) r.windFrom else windFromAt(h, t)
     val wind = if (at == null && day == r.today) r.wind else h.at(h.wind, t)
-    val gust = if (at == null && day == r.today) r.gusts else h.at(h.gusts, t)
+    val gust = if (at == null && day == r.today) r.gusts else h.during(h.gusts, t)
     if (from.isNaN() && wind.isNaN()) return
     val unit = stringResource(speedUnit(units))
     val time = units.time(Instant.ofEpochSecond(t), zone)
@@ -1001,12 +1001,12 @@ private fun WindCard(day: LocalDate, r: WeatherReading, units: WxUnits, at: Long
         Text(fromWords + "  ·  " + windDegrees(units.f, from), style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value,
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(), maxLines = 2)
         Spacer(Modifier.height(14.dp))
-        val g = (0..23).map { start + it * 3600L }.maxByOrNull { h.at(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }
-            ?.takeIf { !h.at(h.gusts, it).isNaN() }
+        val g = (0..23).map { start + it * 3600L }.maxByOrNull { h.during(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }
+            ?.takeIf { !h.during(h.gusts, it).isNaN() }
         DetailGrid(listOfNotNull(
             stringResource(R.string.wx_m_wind) to units.speed(wind) + " " + unit,
             stringResource(R.string.wx_gusts) to units.speed(gust) + " " + unit,
-            g?.let { stringResource(R.string.wx_d_gusts_max) + listComma(units.f) + units.time(Instant.ofEpochSecond(it), zone) to units.speed(h.at(h.gusts, it)) + " " + unit },
+            g?.let { stringResource(R.string.wx_d_gusts_max) + listComma(units.f) + units.time(Instant.ofEpochSecond(it), zone) to units.speed(h.during(h.gusts, it)) + " " + unit },
         ))
     }
 }

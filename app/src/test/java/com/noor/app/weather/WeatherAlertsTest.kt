@@ -30,8 +30,10 @@ class WeatherAlertsTest {
         assertEquals(AlertKind.RAIN, a.kind)
         // The page says "70% chance from 3 PM": so does the alert.
         assertEquals(page.from, a.from); assertEquals(page.chance.toFloat(), a.value)
-        assertEquals(x.today(15), a.from); assertEquals(70f, a.value)
-        assertEquals(x.today(18), a.until)
+        // (25 December 2026) The chances written at 15:00 to 17:00 are those of the hours from 14:00 to 17:00: Open-Meteo's
+        // documentation, hourly table, "Valid time": "Preceding hour". It was read as 15:00 to 18:00.
+        assertEquals(x.today(14), a.from); assertEquals(70f, a.value)
+        assertEquals(x.today(17), a.until)
         assertFalse(a.ongoing); assertTrue(a.interrupts)
     }
 
@@ -55,7 +57,8 @@ class WeatherAlertsTest {
         val all = find(x, x.today(9, 10))
         assertEquals(listOf(AlertKind.THUNDER, AlertKind.RAIN), kinds(all))
         val t = all.first()
-        assertEquals(x.today(16), t.from); assertEquals(x.today(18), t.until); assertEquals(60f, t.value)
+        // (The thunder written at 16:00 and 17:00 is that of 15:00 to 17:00, as above.)
+        assertEquals(x.today(15), t.from); assertEquals(x.today(17), t.until); assertEquals(60f, t.value)
         // One notification for the storm, which gives the chance of rain ...
         assertEquals(listOf(AlertKind.THUNDER), kinds(WeatherAlerts.toNotify(all, AlertKind.entries.toSet())))
         // ... unless thunder's alerts are off: then rain's.
@@ -141,7 +144,7 @@ class WeatherAlertsTest {
         assertTrue(find(x, x.today(9, 10)).isEmpty())
         val y = WxFixture(); y.set(y.gusts, y.today(14), 2, 64f)
         val a = find(y, y.today(9, 10)).single()
-        assertEquals(AlertKind.WIND, a.kind); assertEquals(64f, a.value); assertEquals(y.today(14), a.from)
+        assertEquals(AlertKind.WIND, a.kind); assertEquals(64f, a.value); assertEquals(y.today(13), a.from)   // (gusts too: the hour before 14:00)
         val z = WxFixture(); z.set(z.wind, z.today(14), 2, 41f); z.set(z.gusts, z.today(14), 2, 52f)
         assertEquals(52f, find(z, z.today(9, 10)).single().value)
     }
