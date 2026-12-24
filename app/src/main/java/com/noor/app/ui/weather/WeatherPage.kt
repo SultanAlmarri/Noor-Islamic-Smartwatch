@@ -696,10 +696,22 @@ private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) 
 
 /**
  * (Polish hunt, 15 December 2026) [time] (the clock time of [t]) with "tomorrow" ([tomorrow]) when [t] falls on the day
- * after [after]'s, in [zone]. Later days do not come up here: the page's notes look a day ahead at most.
+ * after [after]'s, in [zone]. (Night hunt, 25 December 2026) And with its weekday ([later]) when it is later than the day
+ * after [now]'s: dust is followed for up to two and a half days, and its end on Friday was "tomorrow" on Wednesday.
  */
-internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String): String =
-    if (t.atZone(zone).toLocalDate().isAfter(after.atZone(zone).toLocalDate())) tomorrow(time) else time
+internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String, now: Instant = after,
+    later: (java.time.DayOfWeek, String) -> String = { d, s -> "$d $s" }): String =
+    t.atZone(zone).toLocalDate().let { d ->
+        if (!d.isAfter(after.atZone(zone).toLocalDate())) time
+        else if (d.isAfter(now.atZone(zone).toLocalDate().plusDays(1))) later(d.dayOfWeek, time) else tomorrow(time)
+    }
+
+/** [t]'s clock time, with its day where that is not [after]'s ([dayTime]): "3:00 PM tomorrow", "Fri 3:00 PM". */
+@Composable
+internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: WxUnits): String {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    return dayTime(units.time(t, r.zone), t, after, r.zone, { res.getString(R.string.wxa_tomorrow, it) }, r.now) { d, s -> units.f.weekdayShort(d) + " " + s }
+}
 
 /** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
 internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
@@ -713,8 +725,7 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
     val f = units.f; val zone = r.zone
     // (Polish hunt, 15 December 2026) A time on another day than the one before it says so ("12:00 PM tomorrow"): at
     // 10:39 PM the card said "In the air 12:00 PM – 1:00 PM", as if at noon today, long past.
-    val res = androidx.compose.ui.platform.LocalContext.current.resources
-    fun at(t: Instant, after: Instant) = dayTime(units.time(t, zone), t, after, zone) { res.getString(R.string.wxa_tomorrow, it) }
+    @Composable fun at(t: Instant, after: Instant) = timeWithDay(t, after, r, units)
     val hl = when (item) {
         is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, at(item.from, r.now)), f.percent(item.chance))
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),

@@ -23,6 +23,9 @@ class WxFixture(val zone: ZoneId = ZoneId.of("Asia/Dubai")) {
     val dust = FloatArray(n) { 10f }
     val humidity = FloatArray(n) { 50f }; val windFrom = FloatArray(n) { 0f }
     val high = FloatArray(4) { 27f }; val low = FloatArray(4) { 20f }
+    val cloud = FloatArray(n) { 0f }; val cloudHigh = FloatArray(n) { 0f }; val uv = FloatArray(n) { 3f }; val pressure = FloatArray(n) { 1013f }
+    /** The days' own rain (mm) and weather code (the 8th to the 11th). */
+    val dayRain = FloatArray(4); val dayCode = IntArray(4)
     private val days = (0 until 4).map { day.minusDays(1).plusDays(it.toLong()) }
 
     fun at(d: LocalDate, h: Int, m: Int = 0): Instant = d.atTime(LocalTime.of(h, m)).atZone(zone).toInstant()
@@ -36,9 +39,9 @@ class WxFixture(val zone: ZoneId = ZoneId.of("Asia/Dubai")) {
 
     fun forecast(fetchedAt: Instant): Forecast {
         val f = { v: Float -> FloatArray(n) { v } }
-        val hourly = Forecast.Hourly(time, temperature, feels, humidity, f(12f), rainChance, rain, code, f(0f), f(0f), f(0f), f(0f),
-            visibility, wind, windFrom, gusts, f(3f), f(1013f))
-        val daily = Forecast.Daily(days.toTypedArray(), IntArray(4), high, low, FloatArray(4), FloatArray(4), FloatArray(4) { 4f },
+        val hourly = Forecast.Hourly(time, temperature, feels, humidity, f(12f), rainChance, rain, code, cloud, f(0f), f(0f), cloudHigh,
+            visibility, wind, windFrom, gusts, uv, pressure)
+        val daily = Forecast.Daily(days.toTypedArray(), dayCode, high, low, FloatArray(4), dayRain, FloatArray(4) { 4f },
             LongArray(4) { at(days[it], 6, 50).epochSecond }, LongArray(4) { at(days[it], 17, 35).epochSecond }, FloatArray(4) { 15f })
         val air = Forecast.Air(time, f(30f), f(10f), f(20f), dust)
         return Forecast(25.2, 55.3, zone, fetchedAt.epochSecond, hourly, daily, air, null)
