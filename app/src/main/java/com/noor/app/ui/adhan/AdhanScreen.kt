@@ -141,6 +141,7 @@ fun AdhanScreen(
     val next by vm.next.collectAsStateWithLifecycle()
     val hasLocation by vm.hasLocation.collectAsStateWithLifecycle()
     val watches by vm.watches.collectAsStateWithLifecycle()
+    val watchGap by vm.watchGap.collectAsStateWithLifecycle()
     val custom by vm.custom.collectAsStateWithLifecycle()
     val rings by vm.rings.collectAsStateWithLifecycle()
     val ar = isArabicUi()
@@ -157,6 +158,11 @@ fun AdhanScreen(
     val notifPermission = com.noor.app.ui.components.rememberNotificationRequest { vm.refresh() }
     val phone = a.enabled && a.device.includes(AlertDevice.PHONE)
     val watch = a.enabled && a.device.includes(AlertDevice.WATCH)
+    // What keeps the prayers' alerts from sounding on the watch: said on the tab, and where the device is chosen.
+    val onWatch = if (watch) watchIssues(watches, watchGap, alone = !phone, onOpen = { vm.openNoorOnWatch(it) }, onUsePhone = {
+        vm.setDevice(AlertDevice.PHONE)
+        if (ready.canRequestNotifications) notifPermission()
+    }) else emptyList()
 
     // 0.15.2: what is used often on the first page (the switch and what comes next, what needs fixing, the voice and
     // the prayers, the test and the history); what is set once and left (phone or watch, how the sound behaves, the
@@ -201,7 +207,7 @@ fun AdhanScreen(
         val noPlace = if (!hasLocation) listOf(Issue(stringResource(R.string.adhan_no_location), stringResource(R.string.set_location), onOpenLocation, blocking = true)) else emptyList()
         // (0.15: what stops an alert altogether comes first, before what only makes it late.)
         val adhanIssues = (noPlace + (if (phone) phoneIssues(ready, a, context, forAlarms = false) { notifPermission() } else emptyList()) +
-            (if (watch) watches.mapNotNull { w -> watchIssue(w) { vm.openNoorOnWatch(w.node.id) } } else emptyList())).sortedByDescending { it.blocking }
+            onWatch).sortedByDescending { it.blocking }
         val alarmIssues = (noPlace + (if (a.alarms.any { it.enabled }) phoneIssues(ready, a, context, forAlarms = true) { notifPermission() } else emptyList()))
             .sortedByDescending { it.blocking }
         // 0.17.1: the Adhan and the alarms, each a page of its own under one switch (the owner: "like the clock app,
@@ -344,7 +350,7 @@ fun AdhanScreen(
             // (0.30 text pass: "Phone" and "Both" say what they do; only the watch's independence needs a line.)
             if (a.device == AlertDevice.WATCH) SectionFooter(stringResource(R.string.adhan_device_watch_desc))
             // Each watch that will alert, and how many alerts it has set (or that it has not said yet).
-            if (watch) watches.filter { watchIssue(it) {} == null }.forEach { w ->
+            if (watch) watches.filter { watchIssue(it, false) {} == null }.forEach { w ->
                 val r = w.report
                 Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     androidx.compose.material3.Icon(Icons.Rounded.Watch, null, tint = NoorTheme.colors.textMuted, modifier = Modifier.size(16.dp))
@@ -355,6 +361,9 @@ fun AdhanScreen(
                 }
             }
         }
+
+        // (25 December 2026) A choice that leaves both devices silent is said here, as it is made.
+        if (onWatch.isNotEmpty()) FixCard(onWatch, null, f)
 
         // (0.26: the gradual rise left this page: it is each prayer's "Start softly", on the Adhan tab.)
         // (0.26 review: on, the footnote says what it does; "Plays like an alarm clock" under the switch said it again.
@@ -467,12 +476,26 @@ private fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, fo
     }
 }
 
-/** What on a watch would stop its alerts; null when it is ready, or has not said yet. */
+/**
+ * What would keep the alerts from sounding on the watch: each watch's own reason, or, where the phone stays quiet
+ * ([alone]), that no watch will ring at all ([gap]); then the way out is this phone.
+ */
 @Composable
-private fun watchIssue(w: WatchAlertState, onOpen: () -> Unit): Issue? {
+private fun watchIssues(watches: List<WatchAlertState>, gap: WatchGap?, alone: Boolean, onOpen: (String) -> Unit, onUsePhone: () -> Unit): List<Issue> {
+    if (alone && watches.isEmpty() && gap != null) return listOf(Issue(
+        stringResource(when (gap) { WatchGap.NO_WATCH -> R.string.adhan_warn_no_watch; WatchGap.NOT_SET -> R.string.adhan_warn_watch_not_set }),
+        stringResource(R.string.adhan_action_use_phone), onUsePhone, blocking = true))
+    val noneRings = alone && watches.all { it.report?.notificationsAllowed == false || it.report?.silentByItsOwnSettings() == true }
+    return watches.mapNotNull { w -> watchIssue(w, noneRings) { onOpen(w.node.id) } }
+}
+
+/** What on a watch would stop its alerts; null when it is ready, or has not said yet. [noneRings]: no other device does. */
+@Composable
+private fun watchIssue(w: WatchAlertState, noneRings: Boolean, onOpen: () -> Unit): Issue? {
     val r = w.report
     return when {
         r?.notificationsAllowed == false -> Issue(stringResource(R.string.adhan_warn_watch_notifications, w.node.name), stringResource(R.string.adhan_action_open_watch), onOpen, blocking = true)
+        r?.silentByItsOwnSettings() == true -> Issue(stringResource(R.string.adhan_warn_watch_own, w.node.name), stringResource(R.string.adhan_action_open_watch), onOpen, blocking = noneRings)
         r?.notificationsAllowed != null && r.exactAlarms == false -> Issue(stringResource(R.string.adhan_warn_watch_exact, w.node.name), stringResource(R.string.adhan_action_open_watch), onOpen)
         else -> null
     }

@@ -8,7 +8,7 @@ and what has and has not been verified.
 | Choice | Where | Notes |
 | --- | --- | --- |
 | Alerts on/off | Adhan tab | Off until the user turns it on. Turning it on asks for the notification permission (Android 13+). |
-| Alert on: Phone / Watch / Both | Adhan tab | The chosen device alerts; the other stays quiet. With "Both", each device posts its own alert and the phone's notification is local-only, so the watch never shows it twice. |
+| Alert on: Phone / Watch / Both | Adhan tab | The chosen device alerts; the other stays quiet. With "Both", each device posts its own alert and the phone's notification is local-only, so the watch never shows it twice. (25 December 2026) "Watch" with nothing there that will ring is said on the tab and where it is chosen, with "Alert on this phone": no watch with Minhad, a watch out of reach without alerts set, or a watch that keeps its own settings with its alerts off (`WatchGap`, `WatchReport.silentByItsOwnSettings`; `WatchGapTest`, `WatchSilenceTest`). The phone does not ring in the watch's place by itself. |
 | Per prayer: on/off | Adhan tab | Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha. Sunrise is off by default. |
 | Per prayer: what plays (0.26) | Prayer page → Sound, or the Adhan tab's "Every prayer" → Sound for all five | The Adhan in a voice, whole or its opening ("Allahu Akbar, Allahu Akbar"); an alert sound; one of my sounds; a notification with the phone's sound; a silent notice. Stored as the modes ADHAN, ADHAN_SHORT, SOUND, CUSTOM, NOTIFICATION, SILENT as before. Sunrise never offers the Adhan. 0.27: one picker for prayers and alarms (`ui/adhan/SoundPicker.kt`): an alert sound whole or short (`PrayerAlert.shortSound`), Random among the alert sounds (`SoundIds.RANDOM_SOUND`, `RandomAdhan.pickSound`), a voice's usual or Fajr Adhan from its row, each row's length, and a player (pause, drag to seek) for previews. |
 | Per prayer: sound | Prayer page | Fajr lists Fajr Adhans first; a Fajr Adhan is never offered for other prayers. Choosing a non-Fajr Adhan for Fajr shows a note. |
@@ -124,7 +124,12 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
 - `AdhanService` starts the sound only once Android reports it in the foreground (it waits up to 1 s).
 - `AlertPlayer` no longer stops when audio focus is lost or refused: only a phone call stops the Adhan. If playback ends
   early or the player fails once sound has come out, it resumes where it was (at most three times). The history records
-  why it ended.
+  why it ended. (25 December 2026) The user's own recording that ends before its stated length is first read through for
+  its last sound: an mp3 without the header that gives its length is only guessed at, and its ending was heard again up
+  to three times (`WrongLengthRecordingTest`). A player reopened that never becomes ready counts as one more error.
+- (25 December 2026) Where Android refuses the foreground to the service already started (Android 15 and later, in the 20
+  seconds after a restart's broadcast), Android plays the backup itself (`ForegroundRefusedTest`), as where it refuses
+  the start.
 
 `AdhanPlaybackTest` covers the alarm type and the focus and call rules; `tools/devicetest/alert_e2e.sh` has `scheduled`
 and `scheduled-hardened` scenarios that let the real prayer alarm fire (device clock moved to 45 s before it), the latter
@@ -350,6 +355,9 @@ note and the playing one, for example), Android put the playing one into the app
 silent, and SystemUI then refused its full-screen intent ("FSI suppressed: suppressive setSilent notification"): Dhuhr
 sounded on time with the screen off, but its screen, and so a volume key's Stop, never came. Android never groups a
 colorized foreground-service notification. `PlayingNotForceGroupedTest` holds it.
+(25 December 2026) Android 7 to 15 group by themselves too, from an app's fourth notification on, whatever has neither a
+group nor a sort key: the Adhan sounding was one line in Minhad's folded group, its Stop two touches away. There the
+playing notification has a sort key, which keeps it out of that group.
 Its gold measured in the shade (English and Arabic, light and dark theme): the text 5.3:1 on the gold, the Stop
 button 13:1.
 
@@ -648,7 +656,9 @@ that is Android's rule.
   filled the four days kept, so the prayer called now was dropped as soon as it was marked, armed again at its past time
   and delivered again every five seconds: on an emulator its Adhan began again every five seconds without end. A clock
   put back by less than 30 minutes still leaves the prayer dealt with. `AlarmAdversityTest.
-  theClockRunDaysAheadAndPutRightSilencesNoRealPrayer` holds it.
+  theClockRunDaysAheadAndPutRightSilencesNoRealPrayer` holds it. (25 December 2026) The user's alarms have the same:
+  a ring marked by a clock that ran ahead made the real one, the same day and time, look like its second delivery
+  (`theClockRunAheadAndPutRightSilencesNoAlarm`).
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own

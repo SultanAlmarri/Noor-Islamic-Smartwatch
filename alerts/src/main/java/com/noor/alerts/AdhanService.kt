@@ -181,7 +181,8 @@ class AdhanService : Service() {
                 // moment after it began. Here the order is known: the Adhan stays, the alarm comes as a notification.
                 current?.takeIf { it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
                     val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz)
-                    foreground(playingId, n)
+                    // (25 December 2026: refused, the Adhan goes on as it was, and the alarm is still told.)
+                    runCatching { foreground(playingId, n) }
                     AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body, Instant.ofEpochMilli(req.atMs),
                         timeoutMs = if (req.nextPrayerAtMs > 0) AlertNotifications.prayerNoteStays(req.nextPrayerAtMs) else AlertNotifications.NOTE_STAYS_MS)
                     return START_NOT_STICKY
@@ -197,7 +198,18 @@ class AdhanService : Service() {
                 val buzz = shakes && req.alarmId == 0 && !req.loop && AlertNotifications.canBuzz(this)
                 val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req),
                     alertAgain = replacing, id = newId, buzz = buzz)
-                foreground(newId, n)
+                // (25 December 2026) Android may refuse here too, not only as the service is started: from Android 15 a
+                // service that plays media may not go to the foreground in the 20 seconds after a restart's broadcast, when a
+                // prayer that came while the phone was restarting is delivered. Uncaught, it ended the app: no Adhan, no
+                // notification, "starting" in the history. Now Android plays the backup itself, as where it refuses the start.
+                try { foreground(newId, n) } catch (e: Exception) {
+                    android.util.Log.w("NoorAlert", "The foreground was refused", e)
+                    log(req) { it.copy(outcome = AlertOutcome.BACKUP_SOUND, detail = listOfNotNull(it.detail, "${e.javaClass.simpleName}: ${e.message}").joinToString("; ")) }
+                    backup(req)
+                    // (What sounds already goes on.)
+                    if (current == null) shutdown()
+                    return START_NOT_STICKY
+                }
                 current?.let { old ->
                     // (0.33 bug hunt) What the next alert cuts short is closed in the history as what was heard of it.
                     // Until 0.32 its entry stayed "started playing; Android closed Minhad before the end could be
@@ -357,6 +369,12 @@ class AdhanService : Service() {
         log(req) { it.copy(outcome = AlertOutcome.BACKUP_SOUND, detail = listOfNotNull(it.detail, "player: ${result.error}", result.report).joinToString("; ")) }
         stopVibration(this)
         current = null
+        backup(req)
+        shutdown()
+    }
+
+    /** Android itself makes [req] heard, with a notification: the backup Adhan, or for an alarm the phone's alarm sound. */
+    private fun backup(req: PlayRequest) {
         // (An alarm never falls back to the backup Adhan: an Adhan before or after its time would mislead. 0.35 bug hunt:
         // Android rings the phone's own alarm sound with a notification instead, the alarms' backup; until 0.34 a plain
         // notification ding.)
@@ -364,7 +382,6 @@ class AdhanService : Service() {
             Instant.ofEpochMilli(req.atMs), req.failedNote)
         else AlertNotifications.postBackup(this, req.notificationId, req.title, req.body, Instant.ofEpochMilli(req.atMs),
             listOfNotNull(req.detail, req.failedNote).joinToString("\n").ifEmpty { null }, AlertNotifications.prayerNoteStays(req.nextPrayerAtMs))
-        shutdown()
     }
 
     /**

@@ -204,6 +204,10 @@
     <string name="adhan_warn_watch_notifications">Les notifications sont désactivées sur %1$s. Ouvrez Minhad sur la montre pour les autoriser.</string>
     <!-- long -->
     <string name="adhan_warn_watch_exact">Les alarmes exactes sont désactivées sur %1$s&#160;: les alertes peuvent y arriver avec quelques minutes de retard.</string>
+    <string name="adhan_warn_watch_own">%1$s utilise ses propres réglages et n’a aucune alerte de prière réglée. Activez-les sur la montre, ou désactivez «&#160;Utiliser les réglages de cette montre&#160;» pour suivre ce téléphone.</string>
+    <string name="adhan_warn_no_watch">Aucune montre avec Minhad n’a été trouvée&#160;: les alertes de prière ne sonneront pas. Ce téléphone peut sonner à la place.</string>
+    <string name="adhan_warn_watch_not_set">Votre montre est hors de portée et n’a pas encore d’alertes de prière réglées&#160;: elles ne sonneront pas. Ce téléphone peut sonner à la place.</string>
+    <string name="adhan_action_use_phone">Sonner sur ce téléphone</string>
     <string name="adhan_watch_ready">%1$s · alertes réglées&#160;: %2$s</string>
     <string name="adhan_watch_unknown">%1$s n’a pas encore répondu. Si cela persiste, mettez à jour Minhad sur la montre.</string>
     <!-- long -->

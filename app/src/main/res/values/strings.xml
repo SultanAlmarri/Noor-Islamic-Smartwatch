@@ -171,6 +171,10 @@
     <string name="adhan_warn_battery">If an alert comes late, set Minhad’s battery use to “Unrestricted”.</string>
     <string name="adhan_warn_watch_notifications">Notifications are off on %1$s. Open Minhad on the watch to allow them.</string>
     <string name="adhan_warn_watch_exact">Exact alarms are off on %1$s, so alerts there may be a few minutes late.</string>
+    <string name="adhan_warn_watch_own">%1$s uses its own settings and has no prayer alerts set. Turn them on there, or turn off “Use this watch’s settings” to follow this phone.</string>
+    <string name="adhan_warn_no_watch">No watch with Minhad was found, so prayer alerts will not sound. This phone can alert instead.</string>
+    <string name="adhan_warn_watch_not_set">Your watch is out of reach and has no prayer alerts set yet, so they will not sound. This phone can alert instead.</string>
+    <string name="adhan_action_use_phone">Alert on this phone</string>
     <string name="adhan_watch_ready">%1$s · alerts set: %2$s</string>
     <string name="adhan_watch_unknown">%1$s has not reported yet. If this stays, update Minhad on the watch.</string>
     <string name="adhan_device_title">Alerts ring on</string>

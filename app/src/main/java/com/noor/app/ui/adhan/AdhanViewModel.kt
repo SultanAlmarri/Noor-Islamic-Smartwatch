@@ -24,6 +24,7 @@ import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
 import com.noor.app.data.WatchNode
 import com.noor.app.data.DailyConfig
+import com.noor.app.data.PlayServices
 import com.noor.app.data.PrayerProvider
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchReport
@@ -265,6 +266,10 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private val _watches = MutableStateFlow<List<WatchAlertState>>(emptyList())
     val watches: StateFlow<List<WatchAlertState>> = _watches.asStateFlow()
 
+    /** Why "Watch" alone would leave the prayers without a sound; null: nothing known, or not looked yet. */
+    private val _watchGap = MutableStateFlow<WatchGap?>(null)
+    internal val watchGap: StateFlow<WatchGap?> = _watchGap.asStateFlow()
+
     /** What happened at the last alerts on this phone, newest first. */
     private val _history = MutableStateFlow<List<AlertRecord>>(emptyList())
     val history: StateFlow<List<AlertRecord>> = _history.asStateFlow()
@@ -325,8 +330,13 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             _history.value = withContext(Dispatchers.IO) { AlertLog.all(ctx) }
             // (As the alert receivers do, on a background thread: AlarmManager may be called from any.)
             withContext(Dispatchers.Default) { AlertScheduler.reschedule(ctx) }
-            val snap = container.watchSetup.snapshot()
+            var snap = container.watchSetup.snapshot()
+            // (One call to Google's services may fail by itself: "no watch" is said only after a second look. Without Play
+            // services there is nothing to look at again.)
+            if (snap.wearUnavailable && PlayServices.available(ctx))
+                snap = withContext(Dispatchers.Default) { kotlinx.coroutines.delay(2_000); container.watchSetup.snapshot(quiet = true) }
             _watches.value = snap.connected.filter { it.id in snap.withNoor }.map { WatchAlertState(it, snap.reports[it.id]) }
+            _watchGap.value = watchGapOf(snap)
         }
     }
 

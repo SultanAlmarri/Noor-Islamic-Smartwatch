@@ -87,4 +87,21 @@ class EveryPrayerTest {
         val undone = chosen.undo(EveryUndo(EverySetting.SOUND, before))
         assertSame(before, undone)
     }
+
+    /**
+     * (25 December 2026, a defect found here) Undo gave back which sound a prayer played but not that it was the sound's
+     * short version, nor, for a prayer on a notification, the sound its bell on the home screen brings back.
+     */
+    @Test fun undoOfASoundGivesBackItsShortVersionAndTheBellsSound() {
+        val before = alike.with(Prayer.DHUHR, alike.alert(Prayer.DHUHR).copy(mode = AlertMode.SOUND, soundId = "fx.sparrow", shortSound = true))
+            .with(Prayer.ISHA, alike.alert(Prayer.ISHA).copy(mode = AlertMode.ADHAN_SHORT)).bellNext(Prayer.ISHA)
+        assertEquals(AlertMode.NOTIFICATION, before.alert(Prayer.ISHA).mode)
+        // The Adhan of one voice chosen for every prayer, as the picker does, then Undo.
+        val chosen = before.withEach(FIVE_PRAYERS) { p, a -> a.playing(p, Plays.Adhan("adhan.dubai", opening = false), lib, emptyList(), forAll = true) }
+        val undone = chosen.undo(EveryUndo(EverySetting.SOUND, before))
+        assertTrue("Dhuhr's sound is short again", undone.alert(Prayer.DHUHR).shortSound)
+        assertSame(before, undone)
+        // Isha's bell, twice round: the opening of the Adhan, as it was, not the whole of it.
+        assertEquals(AlertMode.ADHAN_SHORT, undone.bellNext(Prayer.ISHA).bellNext(Prayer.ISHA).alert(Prayer.ISHA).mode)
+    }
 }

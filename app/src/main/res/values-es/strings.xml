@@ -191,6 +191,10 @@
     <string name="adhan_warn_watch_notifications">Las notificaciones están desactivadas en %1$s. Abre Minhad en el reloj para permitirlas.</string>
     <!-- long -->
     <string name="adhan_warn_watch_exact">Las alarmas exactas están desactivadas en %1$s, así que allí los avisos pueden llegar unos minutos tarde.</string>
+    <string name="adhan_warn_watch_own">%1$s usa sus propios ajustes y no tiene avisos de oración programados. Actívalos en el reloj o desactiva «Usar los ajustes de este reloj» para seguir a este teléfono.</string>
+    <string name="adhan_warn_no_watch">No se encontró ningún reloj con Minhad, así que los avisos de oración no sonarán. Este teléfono puede avisar en su lugar.</string>
+    <string name="adhan_warn_watch_not_set">Tu reloj está fuera de alcance y aún no tiene avisos de oración programados, así que no sonarán. Este teléfono puede avisar en su lugar.</string>
+    <string name="adhan_action_use_phone">Avisar en este teléfono</string>
     <string name="adhan_watch_ready">%1$s · avisos programados: %2$s</string>
     <string name="adhan_watch_unknown">%1$s aún no ha respondido. Si sigue así, actualiza Minhad en el reloj.</string>
     <!-- long -->

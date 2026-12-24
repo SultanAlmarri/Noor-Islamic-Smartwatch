@@ -51,4 +51,38 @@ class PlayerLimitAfterRecoveryTest {
         assertNotNull(result)
         assertTrue(result!!.report, result!!.report!!.contains("time limit"))
     }
+
+    /**
+     * (25 December 2026, a defect found here) A sound that had begun, was interrupted by an error and was opened again, by a
+     * player that then never became ready: until now it was left "playing" in silence for good (the service, its
+     * notification and the changed alarm volume with it). It is tried again as after an error, then ended as heard.
+     */
+    @Test fun aReopenedPlayerThatNeverBecomesReadyIsNotLeftInSilence() {
+        val file = File("/data/ok/adhan_stuck.ogg")
+        val source = DataSource.toDataSource(file.absolutePath)
+        ShadowMediaPlayer.addMediaInfo(source, ShadowMediaPlayer.MediaInfo(180_000, 0))
+        val player = AlertPlayer(app)
+        var result: PlayResult? = null
+        player.play(SoundSource.LocalFile(file), 80, 0, maxSeconds = 0) { result = it }
+        ShadowLooper.idleMainLooper(5, TimeUnit.SECONDS)
+        assertTrue(player.isPlaying)
+        // (-1: prepareAsync never answers.) The first reopening is stuck; by the next the phone's media service is back.
+        ShadowMediaPlayer.addMediaInfo(source, ShadowMediaPlayer.MediaInfo(180_000, -1))
+        shadowOf(mediaPlayerOf(player)).invokeErrorListener(MediaPlayer.MEDIA_ERROR_SERVER_DIED, 0)
+        val stuck = mediaPlayerOf(player)
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        ShadowMediaPlayer.addMediaInfo(source, ShadowMediaPlayer.MediaInfo(180_000, 0))
+        ShadowLooper.idleMainLooper(10, TimeUnit.SECONDS)
+        assertTrue("another player took over", mediaPlayerOf(player) !== stuck)
+        assertTrue("it sounds again", shadowOf(mediaPlayerOf(player)).state == ShadowMediaPlayer.State.STARTED)
+        assertTrue("from where it was, not from the beginning", mediaPlayerOf(player).currentPosition >= 5_000)
+
+        // Stuck for good: ended after its last try, and what was heard is said.
+        ShadowMediaPlayer.addMediaInfo(source, ShadowMediaPlayer.MediaInfo(180_000, -1))
+        shadowOf(mediaPlayerOf(player)).invokeErrorListener(MediaPlayer.MEDIA_ERROR_SERVER_DIED, 0)
+        ShadowLooper.idleMainLooper(60, TimeUnit.SECONDS)
+        assertFalse("not left in silence for good", player.isPlaying)
+        assertTrue(result!!.played)
+        assertTrue(result!!.report, result!!.report!!.contains("not ready"))
+    }
 }

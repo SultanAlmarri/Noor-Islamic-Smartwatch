@@ -175,6 +175,10 @@
     <string name="adhan_warn_battery">إن تأخر تنبيه، اجعل استخدام منهاد للبطارية «غير مقيّد».</string>
     <string name="adhan_warn_watch_notifications">الإشعارات متوقفة على %1$s. افتح منهاد على الساعة للسماح بها.</string>
     <string name="adhan_warn_watch_exact">المنبّهات الدقيقة متوقفة على %1$s، فقد تتأخر التنبيهات هناك بضع دقائق.</string>
+    <string name="adhan_warn_watch_own">تستخدم %1$s إعداداتها وليس عليها تنبيهات صلاة مضبوطة. شغّلها على الساعة، أو أوقف «استخدام إعدادات هذه الساعة» لتتبع هذا الهاتف.</string>
+    <string name="adhan_warn_no_watch">لم يُعثر على ساعة عليها منهاد، فلن تُسمع تنبيهات الصلاة. يمكن لهذا الهاتف أن ينبّه بدلًا منها.</string>
+    <string name="adhan_warn_watch_not_set">ساعتك بعيدة عن الهاتف ولم تُضبط عليها تنبيهات الصلاة بعد، فلن تُسمع. يمكن لهذا الهاتف أن ينبّه بدلًا منها.</string>
+    <string name="adhan_action_use_phone">التنبيه على هذا الهاتف</string>
     <string name="adhan_watch_ready">%1$s · التنبيهات المضبوطة: %2$s</string>
     <string name="adhan_watch_unknown">لم تُبلغ %1$s بعد. إن استمر ذلك، حدّث منهاد على الساعة.</string>
     <string name="adhan_device_title">التنبيه على</string>

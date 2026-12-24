@@ -204,6 +204,10 @@
     <string name="adhan_warn_battery">Wenn ein Hinweis verspätet kommt, stellen Sie die Akkunutzung von Minhad auf „Nicht eingeschränkt“.</string>
     <string name="adhan_warn_watch_notifications">Benachrichtigungen sind auf %1$s aus. Öffnen Sie Minhad auf der Uhr, um sie zuzulassen.</string>
     <string name="adhan_warn_watch_exact">Genaue Wecker sind auf %1$s aus, daher können Hinweise dort einige Minuten zu spät kommen.</string>
+    <string name="adhan_warn_watch_own">%1$s verwendet eigene Einstellungen und hat keine Gebetserinnerungen eingestellt. Schalten Sie sie dort ein oder schalten Sie „Einstellungen dieser Uhr verwenden“ aus, um diesem Telefon zu folgen.</string>
+    <string name="adhan_warn_no_watch">Keine Uhr mit Minhad gefunden, daher ertönen keine Gebetserinnerungen. Stattdessen kann dieses Telefon erinnern.</string>
+    <string name="adhan_warn_watch_not_set">Ihre Uhr ist nicht erreichbar und hat noch keine Gebetserinnerungen eingestellt, daher ertönen keine. Stattdessen kann dieses Telefon erinnern.</string>
+    <string name="adhan_action_use_phone">Auf diesem Telefon erinnern</string>
     <!-- long -->
     <string name="adhan_watch_ready">%1$s · eingestellte Hinweise: %2$s</string>
     <string name="adhan_watch_unknown">%1$s hat sich noch nicht gemeldet. Wenn das so bleibt, aktualisieren Sie Minhad auf der Uhr.</string>

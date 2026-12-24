@@ -252,11 +252,17 @@ internal object AlertDispatcher {
         return null
     }
 
-    /** True when Do Not Disturb is on in a mode that does not let alarms through. */
+    /**
+     * True when Do Not Disturb is on in a mode that does not let alarms through. (25 December 2026: by the rules in force
+     * now, Android 11 and later. A schedule or a mode (Bedtime, Sleeping) has rules of its own, and until then the
+     * phone's default ones were read: an Adhan was left silent though the mode lets alarms through, or was "played" on
+     * a stream Android had muted.)
+     */
     fun dndBlocksAlarms(nm: NotificationManager): Boolean = when (nm.currentInterruptionFilter) {
         NotificationManager.INTERRUPTION_FILTER_NONE -> true
         NotificationManager.INTERRUPTION_FILTER_PRIORITY -> Build.VERSION.SDK_INT >= 28 && runCatching {
-            nm.notificationPolicy.priorityCategories and NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS == 0
+            val rules = (if (Build.VERSION.SDK_INT >= 30) nm.consolidatedNotificationPolicy else null) ?: nm.notificationPolicy
+            rules.priorityCategories and NotificationManager.Policy.PRIORITY_CATEGORY_ALARMS == 0
         }.getOrDefault(false)
         else -> false
     }
@@ -300,12 +306,17 @@ internal object AlertDispatcher {
         val nextAtMs = if (test) 0L else AlertNotifications.nextPrayerAt(config, at)?.toEpochMilli() ?: 0L
         fun stays() = AlertNotifications.prayerNoteStays(nextAtMs)
 
+        // (25 December 2026) What Android does not show (notifications refused, or this category turned off) is not in the
+        // history as shown.
+        fun shown(channel: String, outcome: AlertOutcome) = if (AlertNotifications.canPost(context, channel)) outcome else AlertOutcome.NO_NOTIFICATIONS
         when (alert.mode) {
             AlertMode.NOTIFICATION -> {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, testNote, stays()); log(AlertOutcome.NOTIFICATION); return
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, testNote, stays())
+                log(shown(AlertNotifications.CHANNEL_NOTIFY, AlertOutcome.NOTIFICATION)); return
             }
             AlertMode.SILENT -> {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, testNote, stays()); log(AlertOutcome.SILENT); return
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, testNote, stays())
+                log(shown(AlertNotifications.CHANNEL_SILENT, AlertOutcome.SILENT)); return
             }
             else -> Unit
         }

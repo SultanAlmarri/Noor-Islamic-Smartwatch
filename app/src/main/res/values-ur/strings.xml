@@ -182,6 +182,10 @@
     <string name="adhan_warn_battery">اگر الرٹ دیر سے آئے تو منہاد کے بیٹری استعمال کو “غیر محدود” کر دیں۔</string>
     <string name="adhan_warn_watch_notifications">%1$s پر اطلاعات بند ہیں۔ اجازت دینے کے لیے گھڑی پر منہاد کھولیں۔</string>
     <string name="adhan_warn_watch_exact">%1$s پر درست وقت کے الارمز بند ہیں، اس لیے وہاں الرٹس چند منٹ دیر سے آ سکتے ہیں۔</string>
+    <string name="adhan_warn_watch_own">%1$s اپنی ترتیبات استعمال کر رہی ہے اور اس پر نماز کا کوئی الرٹ مقرر نہیں۔ الرٹس گھڑی پر آن کریں، یا اس فون کی پیروی کے لیے “اس گھڑی پر مقرر” بند کریں۔</string>
+    <string name="adhan_warn_no_watch">منہاد والی کوئی گھڑی نہیں ملی، اس لیے نماز کے الرٹس نہیں بجیں گے۔ اس کی جگہ یہ فون الرٹ دے سکتا ہے۔</string>
+    <string name="adhan_warn_watch_not_set">آپ کی گھڑی پہنچ سے باہر ہے اور اس پر ابھی نماز کے الرٹس مقرر نہیں، اس لیے وہ نہیں بجیں گے۔ اس کی جگہ یہ فون الرٹ دے سکتا ہے۔</string>
+    <string name="adhan_action_use_phone">اس فون پر الرٹ دیں</string>
     <string name="adhan_watch_ready">%1$s · مقرر الرٹس: %2$s</string>
     <string name="adhan_watch_unknown">%1$s نے ابھی تک اطلاع نہیں دی۔ اگر ایسا ہی رہے تو گھڑی پر منہاد اپ ڈیٹ کریں۔</string>
     <string name="adhan_device_title">الرٹ کہاں بجے</string>
