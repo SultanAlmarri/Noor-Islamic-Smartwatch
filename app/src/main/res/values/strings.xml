@@ -669,6 +669,7 @@
     <string name="welcome_continue">Continue</string>
     <string name="welcome_not_now">Not now</string>
     <string name="welcome_sky_desc">The sky through a day, with the five prayers on the Sun’s path. Drag to move the Sun.</string>
+    <string name="welcome_sky_still_desc">The sky through a day, with the five prayers on the Sun’s path.</string>
     <string name="welcome_finding">Finding your place…</string>
     <string name="welcome_place_next">%1$s. Next prayer: %2$s, %3$s.</string>
     <string name="welcome_listen">Listen to the Adhan</string>

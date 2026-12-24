@@ -473,7 +473,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         // ---- The sky -------------------------------------------------------------------------------------------------
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(spec.skyHeight)) {
             WelcomeSky(
-                clock, spec.scene, page, stringResource(R.string.welcome_sky_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
+                clock, spec.scene, page, stringResource(if (step == COVER) R.string.welcome_sky_desc else R.string.welcome_sky_still_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
                 interactive = step == COVER && !leaving,
                 pathShown = { part(enter.value, 1, 5) }, beacon = { beacon.value * (1f - leave()) }, found = { foundPulse.value }, breath = { breath?.value ?: -1f },
             )
