@@ -59,6 +59,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     /** Night at [t]: the last sunrise before it is older than the last sunset (the forecast's days, whatever clock they are on). */
     fun isNight(t: Instant): Boolean {
         val s = t.epochSecond
+        // (A day with no daylight at all, in the polar night.)
+        if (fc.daily.daylight.getOrElse(fc.daily.indexOf(t.atZone(zone).toLocalDate())) { Float.NaN } == 0f) return true
         val rise = fc.daily.sunrise.filter { it in 1..s }.maxOrNull(); val set = fc.daily.sunset.filter { it in 1..s }.maxOrNull()
         return if (rise == null && set == null) t.atZone(zone).hour !in 6..17 else rise == null || (set != null && set > rise)
     }

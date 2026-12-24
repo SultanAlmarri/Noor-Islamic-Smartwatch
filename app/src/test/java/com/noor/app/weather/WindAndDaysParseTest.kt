@@ -61,6 +61,29 @@ class WindAndDaysParseTest {
         assertEquals((0L..2L).map { first.plusDays(it) }, dates("Asia/Dubai", 14_400, dubai))
     }
 
+    /**
+     * In the polar night Open-Meteo writes both the sunrise and the sunset as the day's midnight, with no daylight (Tromsø's
+     * answer of 25 December 2026). Read as a sunrise, every hour of it was day, with a Sun at midnight, and the Sun's page
+     * had one from midnight to midnight.
+     */
+    @Test fun inThePolarNightItIsNight() {
+        val first = LocalDate.of(2026, 12, 24); val n = 4
+        val days = LongArray(n) { first.plusDays(it.toLong()).toEpochDay() * 86_400L - 3600 }
+        val hours = (0 until n * 24).map { days[0] + it * 3600L }
+        fun answer(rise: (Long) -> Long, set: (Long) -> Long, light: Int) = Forecast.parse("""{"latitude":69.6,"longitude":18.9,"utc_offset_seconds":3600,"timezone":"Europe/Oslo",
+            "hourly":{"time":$hours,"temperature_2m":${hours.map { -4 }},"weather_code":${hours.map { 0 }}},
+            "daily":{"time":${days.toList()},"weather_code":[0,0,0,0],"temperature_2m_max":[1,1,1,1],"temperature_2m_min":[0,0,0,0],
+            "sunrise":${days.map(rise)},"sunset":${days.map(set)},"daylight_duration":[$light,$light,$light,$light]}}""", null, null, days[1])
+        val now = java.time.Instant.ofEpochSecond(days[1] + 10 * 3600)
+        fun reading(f: Forecast) = com.noor.app.ui.weather.WeatherReading(f, now, f.zone, emptyList())
+        val dark = reading(answer({ it }, { it }, 0))
+        for (h in listOf(0, 1, 6, 12, 18, 23)) assertTrue("$h:00 is night", dark.isNight(java.time.Instant.ofEpochSecond(days[1] + h * 3600L)))
+        assertEquals(null, dark.sun.rise); assertEquals(null, dark.sun.set)
+        // A short winter's day (Reykjavik's, 11:23 to 15:32) is as it was.
+        val short = reading(answer({ it + 11 * 3600 + 23 * 60 }, { it + 15 * 3600 + 32 * 60 }, 14_940))
+        assertEquals(listOf(true, false, true), listOf(9, 13, 17).map { short.isNight(java.time.Instant.ofEpochSecond(days[1] + it * 3600L)) })
+    }
+
     private fun dates(zone: String, offset: Int, days: LongArray): List<LocalDate> {
         val n = days.joinToString(",") { "1" }
         val json = """{"latitude":0,"longitude":0,"utc_offset_seconds":$offset,"timezone":"$zone",

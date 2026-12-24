@@ -155,6 +155,10 @@ class Forecast(
             // And a day whose 24 hours are here has their highest wind (as Open-Meteo works it out for its own), so the day's
             // figure is the one its chart reaches: Dubai on 25 December had 20 km/h over a chart reaching 23.
             val windMax = floats(d, "wind_speed_10m_max")
+            // (Night hunt, 25 December 2026) In the polar night both the sunrise and the sunset are written as the day's midnight,
+            // with no daylight: there is none of either (0), not a Sun from midnight to midnight.
+            val daylight = floats(d, "daylight_duration")
+            fun noneInTheDark(v: LongArray) { for (j in v.indices) if (daylight.getOrElse(j) { Float.NaN } == 0f) v[j] = 0L }
             for (j in windMax.indices) {
                 val v = hourly.time.indices.filter { hourly.time[it] - days[j] in 0 until 86_400L && !wind[it].isNaN() }
                 if (v.size == 24) windMax[j] = v.maxOf { wind[it] }
@@ -165,7 +169,7 @@ class Forecast(
                 // before (or 1 AM), and the days were a date out for two weeks before Europe's clocks go back.
                 Array(days.size) { Instant.ofEpochSecond(days[it] + 43_200L).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
                 blend(d, "temperature_2m_max", TEMP_MODELS), blend(d, "temperature_2m_min", TEMP_MODELS), floats(d, "precipitation_probability_max"),
-                floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise"), longs(d, "sunset"), windMax,
+                floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise").also(::noneInTheDark), longs(d, "sunset").also(::noneInTheDark), windMax,
                 floats(d, "sunshine_duration"), floats(d, "daylight_duration"),
             )
             val a = air?.let { s -> runCatching {
