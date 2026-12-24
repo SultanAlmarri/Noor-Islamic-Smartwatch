@@ -2,6 +2,7 @@ package com.noor.app.weather
 
 import com.noor.app.ui.weather.dayRain
 import com.noor.app.ui.weather.signedTenth
+import com.noor.app.ui.weather.uvBand
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -27,5 +28,11 @@ class WeatherFiguresAgreeTest {
     @Test fun aChangeOfNothingHasNoSign() {
         assertEquals("0.0", signedTenth(-0.04f)); assertEquals("0.0", signedTenth(0.04f)); assertEquals("0.0", signedTenth(0f))
         assertEquals("-0.1", signedTenth(-0.06f)); assertEquals("+1.2", signedTenth(1.2f)); assertEquals("-3.4", signedTenth(-3.4f))
+    }
+
+    /** The UV's word is that of the number shown (the index is a whole number): 5.6 is shown as 6, which is "High", not "Moderate". */
+    @Test fun theUvsWordIsItsNumbers() {
+        for (tenths in 0..150) { val uv = tenths / 10f; assertEquals("UV $uv", uvBand(Math.round(uv).toFloat()), uvBand(uv)) }
+        assertEquals(2, uvBand(5.6f)); assertEquals(1, uvBand(2.6f)); assertEquals(0, uvBand(2.4f)); assertEquals(0, uvBand(Float.NaN))
     }
 }

@@ -509,7 +509,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             }
         }
         Detail.UV -> if (full) {
-            val strong = pts.filter { it.second >= 3f }
+            val strong = pts.filter { uvBand(it.second) >= 1 }
             out += if (strong.isEmpty()) res.getString(R.string.wx_sum_uv_low)
                 else res.getString(R.string.wx_sum_uv_strong, at(strong.first().first - 1800), at(strong.last().first + 1800))
         }
@@ -701,7 +701,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
         Detail.UV -> {
             val pts = hours.filter { sp.covered(it) }.map { it to sp.series[0].v(it) }.filter { !it.second.isNaN() }
             val mx = pts.maxByOrNull { it.second }
-            val strong = pts.filter { it.second >= 3f }
+            val strong = pts.filter { uvBand(it.second) >= 1 }
             listOf(Triple(stringResource(R.string.wx_d_high), mx?.let { sp.fmt(it.second) } ?: "–", mx?.let { at(it.first) } ?: ""),
                 Triple(stringResource(R.string.wx_d_strong), if (strong.isEmpty()) stringResource(R.string.wx_d_none)
                     else units.time(Instant.ofEpochSecond(strong.first().first - 1800), zone) + " – " + units.time(Instant.ofEpochSecond(strong.last().first + 1800), zone), ""))

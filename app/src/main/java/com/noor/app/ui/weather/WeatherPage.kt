@@ -1024,7 +1024,9 @@ private fun TileRow(content: @Composable (Modifier) -> Unit) {
 }
 
 internal val UV_COLORS = listOf(Color(0xFF5BD06A), Color(0xFFF2D64B), Color(0xFFF29A3C), Color(0xFFE5484D), Color(0xFF9B59D0))
-internal fun uvBand(uv: Float) = when { uv.isNaN() || uv < 3 -> 0; uv < 6 -> 1; uv < 8 -> 2; uv < 11 -> 3; else -> 4 }
+/** The band of the UV index, a whole number as the WHO gives it and as it is shown (0–2, 3–5, 6–7, 8–10, 11 and up):
+ *  5.6 is shown as 6, and was called "Moderate" beside it. */
+internal fun uvBand(uv: Float) = when (if (uv.isNaN()) 0 else uv.roundToInt()) { in Int.MIN_VALUE..2 -> 0; in 3..5 -> 1; 6, 7 -> 2; in 8..10 -> 3; else -> 4 }
 internal val UV_WORDS = listOf(R.string.wx_uv_0, R.string.wx_uv_1, R.string.wx_uv_2, R.string.wx_uv_3, R.string.wx_uv_4)
 
 /**
@@ -1206,7 +1208,7 @@ private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String
     val h = r.fc.hourly; if (h.size == 0) return null
     val i0 = h.hourOf(r.now.epochSecond)
     var first = -1; var last = -1
-    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (!h.uv[i].isNaN() && h.uv[i] >= 3f) { if (first < 0) first = i; last = i } }
+    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (uvBand(h.uv[i]) >= 1) { if (first < 0) first = i; last = i } }
     return when {
         first < 0 -> stringResource(R.string.wx_uv_rest)
         first == i0 -> stringResource(R.string.wx_uv_until, t(h.time[last] + 3600))
