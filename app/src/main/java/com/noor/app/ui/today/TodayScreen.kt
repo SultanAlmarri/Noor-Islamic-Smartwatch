@@ -1015,6 +1015,9 @@ private fun SkyHeader(
     var textBottom by remember(hero) { mutableStateOf(hero.textBottom) }
     // (0.27 review) Where the Moon stands behind the header's text (its place is exact and stays), the text gets a deeper
     // shade round its letters (SkyText.Shadow): told where the text ends.
+    // (25 December 2026) In a short sky the line "Today, now" stands under the countdown only while another day is listed
+    // ([HeroGeometry.caption]): how tall it is, which the arch is not told, or it sank by 17 dp whenever the day changed.
+    val nowLinePx = remember { intArrayOf(0) }
     val textBottomPx = with(density) { textBottom.toPx() }
     androidx.compose.runtime.SideEffect { SkyText.textBottomPx.floatValue = textBottomPx; SkyText.dp.floatValue = density.density }
     // (0.20) The same horizon and the same arch over every scenery (0.18 lowered the horizon over a high skyline).
@@ -1219,7 +1222,7 @@ private fun SkyHeader(
 
         Column(
             Modifier.fillMaxWidth().padding(top = top + 6.dp - HeroTuning.up(top)).padding(horizontal = 20.dp)
-                .onGloballyPositioned { c -> with(density) { textBottom = c.boundsInParent().bottom.toDp() } }
+                .onGloballyPositioned { c -> with(density) { textBottom = (c.boundsInParent().bottom - if (hero.caption || viewingToday) 0 else nowLinePx[0]).toDp() } }
                 .graphicsLayer {
                 alpha = (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
                 translationY = scroll.value * 0.3f
@@ -1283,7 +1286,8 @@ private fun SkyHeader(
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, letterSpacing = 0.sp, shadow = SkyText.Shadow),
                             color = Sky.OnSkySecondary, maxLines = 1,
-                            modifier = Modifier.offset(y = (-4).dp).arrives(5, Opening.HEADER_AT, lift = 22.dp).clearAndSetSemantics { },
+                            // (There it stands closer under the digits, clear of the arch's top.)
+                            modifier = Modifier.onSizeChanged { nowLinePx[0] = it.height }.offset(y = if (hero.caption) (-4).dp else (-11).dp).arrives(5, Opening.HEADER_AT, lift = 22.dp).clearAndSetSemantics { },
                         )
                     }
                 }
