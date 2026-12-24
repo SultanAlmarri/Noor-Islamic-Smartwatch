@@ -42,6 +42,25 @@ class WindAndDaysParseTest {
         assertTrue("days with all their hours: $checked", checked >= 2)
     }
 
+    /**
+     * Open-Meteo counts every day of an answer from midnight in the one offset the place keeps when it is asked. Sydney's
+     * clocks went forward on 4 October 2026; asked in December, its 1 October starts at 30 September 13:00 UTC, which is
+     * 11 PM on the 30th there. Its days were read a day early, so the date was out and "today" could be missing; and in
+     * Europe, asked in October before the clocks go back, every day after the change. (The answer's own days, as it
+     * writes them when asked for dates: 1 to 6 October.)
+     */
+    @Test fun daysKeepTheirDatesAcrossAChangeOfClocks() {
+        val days = longArrayOf(1790773200, 1790859600, 1790946000, 1791032400, 1791118800, 1791205200)
+        assertEquals((1..6).map { LocalDate.of(2026, 10, it) }, dates("Australia/Sydney", 39_600, days))
+        // London asked on 20 October 2026 (summer time, an hour ahead): the clocks go back on the 25th.
+        val first = LocalDate.of(2026, 10, 19)
+        val london = LongArray(14) { first.plusDays(it.toLong()).toEpochDay() * 86_400L - 3600 }
+        assertEquals((0L..13L).map { first.plusDays(it) }, dates("Europe/London", 3600, london))
+        // Dubai, whose clocks never change.
+        val dubai = LongArray(3) { first.plusDays(it.toLong()).toEpochDay() * 86_400L - 4 * 3600 }
+        assertEquals((0L..2L).map { first.plusDays(it) }, dates("Asia/Dubai", 14_400, dubai))
+    }
+
     private fun dates(zone: String, offset: Int, days: LongArray): List<LocalDate> {
         val n = days.joinToString(",") { "1" }
         val json = """{"latitude":0,"longitude":0,"utc_offset_seconds":$offset,"timezone":"$zone",
