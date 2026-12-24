@@ -17,10 +17,11 @@ object Coordinates {
     fun parse(input: String): GeoPoint? {
         val s = normalize(input)
         if (s.isBlank()) return null
-        Regex("""@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)""").find(s)?.let { return checked(it.groupValues[1].toDouble(), it.groupValues[2].toDouble()) }
-        Regex("""(?:[?&](?:q|query|ll|center)=|geo:)\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)""").find(s)?.let {
-            return checked(it.groupValues[1].toDouble(), it.groupValues[2].toDouble())
-        }
+        // (25 December 2026) A link names the place itself before the middle of the map: "!3d25.1972!4d55.2744" in a Google
+        // place's link before its "@", and Android's own pin "geo:0,0?q=25.2048,55.2708(Dubai)" by its q. The comma of a
+        // link may be written %2C.
+        val link = s.replace("%2C", ",", ignoreCase = true)
+        for (r in LINKS) r.find(link)?.let { return checked(it.groupValues[1].toDouble(), it.groupValues[2].toDouble()) }
         if (s.contains("://")) return null
         // Split into two halves, each a number of up to three parts (degrees, minutes, seconds) and a hemisphere.
         val tokens = Regex("""[NSEW]|-?\d+(?:\.\d+)?""").findAll(s.uppercase().replace(Regex("""[°º'′"″]"""), " ")).map { it.value }.toList()
@@ -38,6 +39,11 @@ object Coordinates {
             else -> a.first to b.first
         }
         return checked(lat, lon)
+    }
+
+    /** The places a link may name, the most telling first: the pin, the map's middle, a search, a geo: address. */
+    private val LINKS: List<Regex> = "(-?\\d+(?:\\.\\d+)?)".let { n ->
+        listOf(Regex("!3d$n!4d$n"), Regex("@$n,$n"), Regex("[?&](?:q|query|ll|center)=\\s*$n\\s*,\\s*$n"), Regex("geo:\\s*$n\\s*,\\s*$n"))
     }
 
     /** Arabic-Indic and Persian digits to ASCII; the Arabic decimal separator to '.', the Arabic comma to ','. */
