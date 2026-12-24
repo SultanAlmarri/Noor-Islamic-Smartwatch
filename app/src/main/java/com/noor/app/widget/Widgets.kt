@@ -75,7 +75,9 @@ object Widgets {
         val pending = receiver.goAsync()
         val app = context.applicationContext
         scope.launch {
-            try { if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) }
+            try {
+                com.noor.app.util.SlowForTest.widgetMs.takeIf { it > 0L }?.let { android.util.Log.i("NoorWidgets", "Update made $it ms slower (debug)"); kotlinx.coroutines.delay(it) }
+                if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) }
             catch (e: Exception) { failed(app, e) }
             finally { pending.finish() }
         }

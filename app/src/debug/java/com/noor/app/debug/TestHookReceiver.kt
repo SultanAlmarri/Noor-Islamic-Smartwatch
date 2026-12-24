@@ -55,6 +55,13 @@ class TestHookReceiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     "com.noor.smartwatch.debug.SETUP" -> setup(app, intent)
+                    "com.noor.smartwatch.debug.SLOW" -> {
+                        // (24 December 2026) The scene's picture (--ei picture ms) and each widget update (--ei widget ms)
+                        // made slower, in this process, for the held-broadcast proofs; 0 (or left out): as always.
+                        com.noor.app.util.SlowForTest.pictureMs = intent.getIntExtra("picture", 0).toLong()
+                        com.noor.app.util.SlowForTest.widgetMs = intent.getIntExtra("widget", 0).toLong()
+                        Log.i(TAG, "SLOW done picture=${com.noor.app.util.SlowForTest.pictureMs} widget=${com.noor.app.util.SlowForTest.widgetMs}")
+                    }
                     "com.noor.smartwatch.debug.RING_SKY" -> {
                         // (0.37) The ringing screen's sky at another hour of today (--es at HH:mm, the phone's zone), to
                         // see each prayer's scene at any time; --es at now: the real sky again.

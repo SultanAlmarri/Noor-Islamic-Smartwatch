@@ -372,6 +372,7 @@ internal object RingPicture {
         val (key, frame) = frameFor(ctx, kind)
             ?: runCatching { withTimeoutOrNull(15_000L) { RingLayoutProbe.measure(app, ctx, kind, s, atMs) } }.onFailure { Log.w(TAG, "Layout ahead failed", it) }.getOrNull()
             ?: return@withContext "no layout for $kind yet (${RingLayoutProbe.lastWhy})"
+        com.noor.app.util.SlowForTest.pictureMs.takeIf { it > 0L }?.let { Log.i(TAG, "Drawing made $it ms slower (debug)"); kotlinx.coroutines.delay(it) }
         val began = SystemClock.uptimeMillis()
         val bmp = withTimeoutOrNull(40_000L) { draw(ctx, place, atMs, frame) } ?: return@withContext "not drawn in time"
         val level = com.noor.app.sky.SkyLevels.resolve(app, place.graphics).name
