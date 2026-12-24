@@ -296,6 +296,11 @@ object Widgets {
     private suspend fun prepare(app: NoorApplication, now: Instant): Prepared? {
         val all = WidgetKind.entries.associateWith { ids(app, it.provider) }
         if (all.values.all { it.isEmpty() }) { cancelRefresh(app); return null }
+        // (25 December 2026) The alarm that brought this update is spent, and the next change's is armed only once the views
+        // are handed over ([armNext]): until then one stands a minute on. A process that Android ended in between (near a
+        // ring nothing holds it any more, HeldBroadcast) left none, and the widgets stood still until Android's own
+        // half-hourly update.
+        if (armedFor <= now.toEpochMilli()) (now.toEpochMilli() + 60_000L).let { armRefresh(app, Instant.ofEpochMilli(it - ALARM_AHEAD_MS), it) }
         val t0 = System.nanoTime()
         val fr = frame(app, now)
         val t1 = System.nanoTime()
@@ -631,9 +636,13 @@ object Widgets {
         PendingIntent.getBroadcast(app, REQUEST, Intent(app, WidgetRefreshReceiver::class.java).setAction(ACTION_REFRESH).putExtra(EXTRA_AT, change),
             flag or PendingIntent.FLAG_IMMUTABLE)
 
+    /** (25 December 2026) When the update alarm last armed is due (wall clock, ms); 0: this process has armed none, or took it back. */
+    @Volatile private var armedFor = 0L
+
     private fun armRefresh(app: Context, at: Instant, change: Long = 0L) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         val pi = pending(app, PendingIntent.FLAG_UPDATE_CURRENT, change) ?: return
+        armedFor = at.toEpochMilli()
         // Non-waking (RTC): delivered at the time if the phone is awake, otherwise as soon as it wakes.
         runCatching {
             if (AlertScheduler.canScheduleExact(app)) am.setExact(AlarmManager.RTC, at.toEpochMilli(), pi)
@@ -644,6 +653,7 @@ object Widgets {
     private fun cancelRefresh(app: Context) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         pending(app, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
+        armedFor = 0L
     }
 }
 
