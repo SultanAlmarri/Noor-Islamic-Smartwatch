@@ -139,20 +139,30 @@ class Forecast(
             val temp = blend(h, "temperature_2m", TEMP_MODELS)
             val dew = blend(h, "dew_point_2m", TEMP_MODELS).also { dp -> for (k in dp.indices) if (dp[k] > temp.getOrElse(k) { Float.NaN }) dp[k] = temp[k] }
             val (wind, windFrom) = blendWind(h)
+            // (Night hunt, 25 December 2026) The gusts are Open-Meteo's own choice beside several models' wind: "Wind 12,
+            // gusts 9 km/h" in 21 of Dubai's 96 hours. A gust is the strongest wind of its hour: at least the wind.
+            val gusts = floats(h, "wind_gusts_10m").also { g -> for (k in g.indices) for (w in listOf(wind.getOrElse(k) { Float.NaN }, wind.getOrElse(k - 1) { Float.NaN })) if (g[k] < w) g[k] = w }
             val hourly = Hourly(
                 longs(h, "time"),
                 temp, blend(h, "apparent_temperature", TEMP_MODELS), humidity(temp, dew, floats(h, "relative_humidity_2m")), dew,
                 floats(h, "precipitation_probability"), floats(h, "precipitation"), ints(h, "weather_code"),
                 floats(h, "cloud_cover"), floats(h, "cloud_cover_low"), floats(h, "cloud_cover_mid"), floats(h, "cloud_cover_high"),
-                floats(h, "visibility"), wind, windFrom, floats(h, "wind_gusts_10m"),
+                floats(h, "visibility"), wind, windFrom, gusts,
                 floats(h, "uv_index"), floats(h, "pressure_msl"),
             )
             require(hourly.size > 0 && hourly.temperature.size == hourly.size) { "no hours" }
             val days = longs(d, "time")
+            // And a day whose 24 hours are here has their highest wind (as Open-Meteo works it out for its own), so the day's
+            // figure is the one its chart reaches: Dubai on 25 December had 20 km/h over a chart reaching 23.
+            val windMax = floats(d, "wind_speed_10m_max")
+            for (j in windMax.indices) {
+                val v = hourly.time.indices.filter { hourly.time[it] - days[j] in 0 until 86_400L && !wind[it].isNaN() }
+                if (v.size == 24) windMax[j] = v.maxOf { wind[it] }
+            }
             val daily = Daily(
                 Array(days.size) { Instant.ofEpochSecond(days[it]).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
                 blend(d, "temperature_2m_max", TEMP_MODELS), blend(d, "temperature_2m_min", TEMP_MODELS), floats(d, "precipitation_probability_max"),
-                floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise"), longs(d, "sunset"), floats(d, "wind_speed_10m_max"),
+                floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise"), longs(d, "sunset"), windMax,
                 floats(d, "sunshine_duration"), floats(d, "daylight_duration"),
             )
             val a = air?.let { s -> runCatching {
