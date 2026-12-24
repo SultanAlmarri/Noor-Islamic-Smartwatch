@@ -33,7 +33,11 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
@@ -62,6 +66,37 @@ internal object RingLayoutProbe {
     /** (Debug builds only, RING_PICTURE --ez layoutFails true) The layout step fails, to prove the ring then goes on as before. */
     @Volatile var failForTest = false
 
+    /** (Debug builds only, RING_PICTURE --ez layoutCrashes true) The hidden screen throws as it is composed: the app ends. */
+    @Volatile var crashForTest = false
+
+    /** (Debug builds only, RING_PICTURE --ez layoutHolds true) The layout never settles (until its time is up): a ring can start meanwhile. */
+    @Volatile var holdForTest = false
+
+    /**
+     * (24 December 2026, the coordinator) A latch against a layout that ends the app: an exception while the hidden
+     * screen is composed, measured or drawn is thrown in its frame on the main thread, outside [measure]'s own coroutine,
+     * and would end the app shortly before an Adhan, and again at each try. So "trying <key> <version>" is written
+     * (synchronously) before the screen is laid out and taken away however [measure] ends with the app alive; if it is
+     * still there, the last try ended the app, and this version does not try again (a new version may).
+     */
+    private const val LATCH = "trying"
+
+    /** Whether the last try of this [version] ended the app (the latch is there); another version's latch is taken away. */
+    internal fun latchBlocks(context: Context, version: Int = com.noor.app.BuildConfig.VERSION_CODE): Boolean {
+        val meta = RingPicture.frameMeta(context)
+        val was = meta.getString(LATCH, null) ?: return false
+        if (was.substringAfterLast(' ').toIntOrNull() == version) return true
+        meta.edit().remove(LATCH).commit()
+        return false
+    }
+
+    /** [block] with the latch on (written before it starts), taken away however it ends with the app alive. */
+    internal suspend fun <T> latched(context: Context, key: String, version: Int = com.noor.app.BuildConfig.VERSION_CODE, block: suspend () -> T): T {
+        val meta = RingPicture.frameMeta(context)
+        meta.edit().putString(LATCH, "$key $version").commit()
+        try { return block() } finally { meta.edit().remove(LATCH).commit() }
+    }
+
     private fun none(why: String): Pair<String, RingPicture.Frame>? { lastWhy = why; Log.i(TAG, "Layout ahead not made: $why"); return null }
 
     /**
@@ -71,6 +106,13 @@ internal object RingLayoutProbe {
     suspend fun measure(app: NoorApplication, ctx: Context, kind: String, s: AppSettings, atMs: Long = System.currentTimeMillis()): Pair<String, RingPicture.Frame>? =
         withContext(Dispatchers.Main) {
             if (failForTest) { lastWhy = "made to fail (debug)"; throw IllegalStateException("layout ahead made to fail (debug)") }
+            // (24 December 2026) Never while a ring is on: the ring has the main thread and the screen to itself.
+            if (AdhanService.nowPlaying.value != null) return@withContext none("a ring is on the screen")
+            // (24 December 2026) Nor when its ring is under a minute away: a picture drawn from the picture's alarm holds that
+            // alarm's broadcast open while it is made, and the app's next broadcasts, the Adhan's own among them, wait for
+            // it (seen on 5558: a ring 5 s late behind a layout held open). The layout is not to add to that wait.
+            if (atMs - System.currentTimeMillis() < 60_000L) return@withContext none("its ring is under a minute away")
+            if (latchBlocks(app)) return@withContext none("the last try ended the app (${RingPicture.frameMeta(app).getString(LATCH, "")})")
             val prayer = runCatching { Prayer.valueOf(kind) }.getOrNull()?.takeIf { it != Prayer.SHURUQ }
                 ?: return@withContext none("only a prayer's Adhan is laid out ahead ($kind)")
             val bars = RingPicture.bars(app) ?: return@withContext none("no ringing window measured yet")
@@ -89,11 +131,12 @@ internal object RingLayoutProbe {
             val place = withContext(Dispatchers.IO) { runCatching { com.noor.alerts.AlertScheduler.lockedConfig(app)?.place(lang) }.getOrNull() }.orEmpty()
             val rtl = android.text.TextUtils.getLayoutDirectionFromLocale(locale) == android.view.View.LAYOUT_DIRECTION_RTL
             val began = SystemClock.uptimeMillis()
-            val laid = layOut(ctx, bars, rtl) { onLaid -> ProbeScreen(prayer, atMs, zone, place, s.numerals, s.timeFormat, shape, bars, onLaid) }
-                ?: return@withContext none("not laid out in time")
             val key = RingPicture.key(kind, ctx)
-            val frame = RingPicture.Frame(bars.w, bars.h, laid.horizon, laid.foot, laid.words, rtl)
-            RingPicture.record(app, key, frame, bars, shape)
+            val frame = latched(app, key) {
+                val laid = layOut(ctx, bars, rtl) { onLaid -> ProbeScreen(prayer, atMs, zone, place, s.numerals, s.timeFormat, shape, bars, onLaid) }
+                    ?: return@latched null
+                RingPicture.Frame(bars.w, bars.h, laid.horizon, laid.foot, laid.words, rtl).also { RingPicture.record(app, key, it, bars, shape) }
+            } ?: return@withContext none(if (AdhanService.nowPlaying.value != null) "a ring began meanwhile" else "not laid out in time")
             lastWhy = ""
             Log.i(TAG, "Laid out ahead: $key ${frame.encode()} in ${SystemClock.uptimeMillis() - began} ms")
             key to frame
@@ -138,16 +181,23 @@ internal object RingLayoutProbe {
             pres.setContentView(view, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             pres.window?.decorView?.let { it.setViewTreeLifecycleOwner(owner); it.setViewTreeSavedStateRegistryOwner(owner); it.setViewTreeViewModelStoreOwner(owner) }
             pres.show()
-            // (Settled: measured, and the same two reads running, a quarter of a second apart.)
-            var last: Laid? = null
-            repeat(40) {
-                delay(250)
-                val now = holder.read()
-                val p = last
-                if (now.foot > 0f && p != null && p.horizon == now.horizon && p.foot == now.foot && p.words == now.words) return now
-                last = now
+            // (Settled: measured, and the same two reads running, a quarter of a second apart. (24 December 2026) Left at
+            // once when a ring begins meanwhile: nothing then, the ring has the main thread.)
+            return coroutineScope {
+                val settled = async {
+                    var last: Laid? = null
+                    repeat(40) {
+                        delay(250)
+                        val now = holder.read()
+                        val p = last
+                        if (!holdForTest && now.foot > 0f && p != null && p.horizon == now.horizon && p.foot == now.foot && p.words == now.words) return@async now
+                        last = now
+                    }
+                    null
+                }
+                val ring = async { AdhanService.nowPlaying.first { it != null } }
+                select<Laid?> { settled.onAwait { it }; ring.onAwait { null } }.also { settled.cancel(); ring.cancel() }
             }
-            return null
         } finally {
             runCatching { shown?.dismiss() }
             owner.destroy()
@@ -165,6 +215,7 @@ internal object RingLayoutProbe {
 @Composable
 internal fun ProbeScreen(prayer: Prayer, atMs: Long, zone: ZoneId, place: String, numerals: Numerals, timeFormat: TimeFormat,
                          shape: RingPicture.Shape, bars: RingPicture.Bars, holder: RingLayoutProbe.Holder) {
+    if (RingLayoutProbe.crashForTest) throw IllegalStateException("the hidden ringing screen throws as it is composed (debug)")
     val context = LocalContext.current
     val arabic = isArabicUi()
     val uiw = com.noor.app.ui.components.uiWords()

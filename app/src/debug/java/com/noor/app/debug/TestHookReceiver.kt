@@ -75,9 +75,27 @@ class TestHookReceiver : BroadcastReceiver() {
                         val at = intent.getStringExtra("at")?.let { java.time.LocalDate.now().atTime(java.time.LocalTime.parse(it)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
                             ?: com.noor.app.adhan.RingDebug.skyAtMs.takeIf { it > 0 } ?: (System.currentTimeMillis() + 60_000L)
                         // (23 December 2026: --ez layoutFails true, the layout ahead fails on purpose, for this drawing only.)
+                        // (24 December 2026: --ez layoutCrashes true, the hidden screen throws as it is composed, the app ends;
+                        // --ez layoutHolds true, the layout does not settle, so a ring can start while it is made.)
                         com.noor.app.adhan.RingLayoutProbe.failForTest = intent.getBooleanExtra("layoutFails", false)
+                        com.noor.app.adhan.RingLayoutProbe.crashForTest = intent.getBooleanExtra("layoutCrashes", false)
+                        com.noor.app.adhan.RingLayoutProbe.holdForTest = intent.getBooleanExtra("layoutHolds", false)
+                        // (--ez detached true: the hook's own broadcast is let go at once and the drawing goes on without it,
+                        // as from a change of settings; a broadcast held open holds the app's next broadcasts, the Adhan's too.)
+                        if (intent.getBooleanExtra("detached", false)) {
+                            val kind = intent.getStringExtra("kind") ?: "FAJR"
+                            CoroutineScope(Dispatchers.Default).launch {
+                                val r = try { runCatching { com.noor.app.adhan.RingPicture.render(app, at, kind) }.getOrElse { "failed: $it" } }
+                                    finally { com.noor.app.adhan.RingLayoutProbe.holdForTest = false }
+                                Log.i(TAG, "RING_PICTURE done $r")
+                            }
+                            return@launch
+                        }
                         val r = try { runCatching { com.noor.app.adhan.RingPicture.render(app, at, intent.getStringExtra("kind") ?: "FAJR") }.getOrElse { "failed: $it" } }
-                            finally { com.noor.app.adhan.RingLayoutProbe.failForTest = false }
+                            finally {
+                                com.noor.app.adhan.RingLayoutProbe.failForTest = false; com.noor.app.adhan.RingLayoutProbe.crashForTest = false
+                                com.noor.app.adhan.RingLayoutProbe.holdForTest = false
+                            }
                         Log.i(TAG, "RING_PICTURE done $r")
                     }
                     "com.noor.smartwatch.debug.HOME_CLOCK" -> {

@@ -160,7 +160,15 @@ internal object RingPicture {
 
     private fun frames(context: Context) = context.getSharedPreferences("ring_frames", Context.MODE_PRIVATE)
     /** (23 December 2026) With each layout: the density it was measured at, and what rang ([Shape]); and the window's [Bars]. */
-    private fun frameMeta(context: Context) = context.getSharedPreferences("ring_frames_meta", Context.MODE_PRIVATE)
+    internal fun frameMeta(context: Context) = context.getSharedPreferences("ring_frames_meta", Context.MODE_PRIVATE)
+
+    /**
+     * (24 December 2026, the coordinator) The system's navigation mode (Settings.Secure "navigation_mode": buttons,
+     * two buttons, gestures; -1 unknown): it changes the bottom bar's height without changing the screen's size, so the
+     * bars and layouts measured under another mode are not used.
+     */
+    fun navMode(context: Context): Int =
+        runCatching { android.provider.Settings.Secure.getInt(context.contentResolver, "navigation_mode", -1) }.getOrDefault(-1)
 
     /**
      * (23 December 2026) The ringing window itself as last measured on the screen: its size (px), the display's density
@@ -197,21 +205,36 @@ internal object RingPicture {
         runCatching {
             frames(context).edit().putString(key, frame.encode()).apply()
             if (bars != null || shape != null) frameMeta(context).edit().apply {
-                if (bars != null) { putString("bars", bars.encode()); putInt("dpi|$key", bars.dpi) }
+                if (bars != null) {
+                    val nav = navMode(context)
+                    putString("bars", bars.encode()); putInt("dpi|$key", bars.dpi); putInt("nav", nav); putInt("nav|$key", nav)
+                }
                 if (shape != null) putString("shape|$key", shape.encode())
             }.apply()
         }
     }
 
     /** (23 December 2026) The ringing window as last measured ([Bars]); null: never yet. */
-    fun bars(context: Context): Bars? = Bars.decode(frameMeta(context).getString("bars", null))
+    fun bars(context: Context): Bars? {
+        val meta = frameMeta(context)
+        // (24 December 2026) Measured under another navigation mode: its bottom bar is not this one's. (None kept: an
+        // older version's, usable as before.)
+        if (meta.getInt("nav", -2).let { it != -2 && it != navMode(context) }) return null
+        return Bars.decode(meta.getString("bars", null))
+    }
 
     /** (23 December 2026) What rang when the layout [key] was measured; null: not known. */
     fun shape(context: Context, key: String): Shape? = Shape.decode(frameMeta(context).getString("shape|$key", null))
 
-    /** (23 December 2026) Whether a layout kept under [key] was measured at another density than the display's now: not to be used. */
-    private fun otherDensity(context: Context, key: String): Boolean =
-        frameMeta(context).getInt("dpi|$key", -1).let { it != -1 && it != context.resources.displayMetrics.densityDpi }
+    /**
+     * (23 December 2026) Whether a layout kept under [key] was measured at another density than the display's now, or
+     * (24 December 2026) under another navigation mode: not to be used. (None kept: an older version's, usable.)
+     */
+    private fun otherDensity(context: Context, key: String): Boolean {
+        val meta = frameMeta(context)
+        return meta.getInt("dpi|$key", -1).let { it != -1 && it != context.resources.displayMetrics.densityDpi } ||
+            meta.getInt("nav|$key", -2).let { it != -2 && it != navMode(context) }
+    }
 
     /** The layout to draw a ring of [kind] with: its own, or (a prayer) another prayer's of the same language and text size. */
     fun frameFor(context: Context, kind: String): Pair<String, Frame>? {
