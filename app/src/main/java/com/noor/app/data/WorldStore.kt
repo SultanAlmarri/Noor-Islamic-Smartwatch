@@ -167,7 +167,8 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
                 .distinct().joinToString(if (arabic) "، " else ", ")
             FoundPlace(GeoPoint(a.latitude, a.longitude), title, sub.ifBlank { null }, a.countryCode, online = true)
         } else photon(q, arabic)
-        found.orEmpty()
+        // (25 December 2026) One row for a place answered twice: "mecca" brought Mecca, Ohio twice at one point.
+        found.orEmpty().distinctBy { Triple(it.point.latitude, it.point.longitude, it.title) }
     }
 
     private fun Address.parts() = AddressParts(subLocality, locality, subAdminArea, adminArea, countryCode, countryName(this))

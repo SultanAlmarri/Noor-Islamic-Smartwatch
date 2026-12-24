@@ -187,24 +187,30 @@ class WorldPlaces private constructor(
     /**
      * Places whose name matches [query]: names that start with it first, then names with a word that starts with it,
      * then names that contain it; within each, towns and cities by size, then neighbourhoods. Latin queries ignore case
-     * and accents; Arabic queries ignore diacritics and the forms of alef, ta marbuta and alef maqsura.
+     * and accents; Arabic queries ignore diacritics and the forms of alef, ta marbuta and alef maqsura. (25 December 2026)
+     * A hyphen is a space and an apostrophe is nothing ("Al-Ain", "Taif", "Sana'a" found nothing), and a place is found by
+     * its other usual spellings too ([PlaceSpellings]: "Mecca" found nothing), as if its name began with them.
      */
     fun search(query: String, limit: Int = 60, countryCode: String? = null): List<Place> {
-        val needle = fold(query.trim())
+        val needle = PlaceSpellings.searchKey(query)
         if (needle.length < 2) return emptyList()
         val arabic = needle.any { it in '؀'..'ۿ' }
         val bytes = if (arabic) namesAr else names
         val starts = if (arabic) nameArStart else nameStart
         val range = countryCode?.let { countryRanges[it] } ?: (0 until size)
         val buf = CharArray(256)
+        /** The letters an apostrophe stood before: they begin a word. */
+        val begins = BooleanArray(256)
         val t = table
         val n0 = needle[0]
         val hits = ArrayList<Long>()
+        fun hit(tier: Int, row: Int) = (tier.toLong() shl 60) or (kind[row].toLong() shl 56) or ((Int.MAX_VALUE - pop[row]).toLong() shl 24) or row.toLong()
         for (row in range) {
             // Fold the row's name (UTF-8) into buf, then look for the needle in it.
             var p = starts[row]; val end = starts[row + 1] - 1
             if (end - p < needle.length) continue
             var len = 0
+            var after = false
             while (p < end && len < buf.size) {
                 val b0 = bytes[p].toInt() and 0xff
                 val cp: Int
@@ -213,7 +219,8 @@ class WorldPlaces private constructor(
                 else if (b0 < 0xF0) { cp = ((b0 and 0x0f) shl 12) or ((bytes[p + 1].toInt() and 0x3f) shl 6) or (bytes[p + 2].toInt() and 0x3f); p += 3 }
                 else { cp = 0xFFFD; p += 4 }
                 val f = t[cp]
-                if (f != DROP) buf[len++] = f
+                if (f == '\'') after = true
+                else if (f != DROP) { begins[len] = after; after = false; buf[len++] = if (f == '-') ' ' else f }
             }
             var tier = 3
             var i = 0
@@ -222,16 +229,34 @@ class WorldPlaces private constructor(
                     var k = 1
                     while (k < needle.length && buf[i + k] == needle[k]) k++
                     if (k == needle.length) {
-                        val tt = if (i == 0 || buf[i - 1] == '|') 0 else if (buf[i - 1] == ' ' || buf[i - 1] == '-' || buf[i - 1] == '\'') 1 else 2
+                        val tt = if (i == 0 || buf[i - 1] == '|') 0 else if (buf[i - 1] == ' ' || begins[i]) 1 else 2
                         if (tt < tier) tier = tt
                     }
                 }
                 i++
             }
-            if (tier < 3) hits += (tier.toLong() shl 60) or (kind[row].toLong() shl 56) or ((Int.MAX_VALUE - pop[row]).toLong() shl 24) or row.toLong()
+            if (tier < 3) hits += hit(tier, row)
+        }
+        val others = spelled.filter { (spelling, row) -> row in range && spelling.startsWith(needle) }.mapTo(HashSet()) { it.second }
+        if (others.isNotEmpty()) {
+            hits.removeAll { (it and 0xFFFFFF).toInt() in others }
+            others.mapTo(hits) { hit(0, it) }
         }
         hits.sort()
         return hits.take(limit).map { place((it and 0xFFFFFF).toInt()) }
+    }
+
+    /** The other spellings of [PlaceSpellings], each with the row of its place (the largest of that name in the country). */
+    private val spelled: List<Pair<String, Int>> by lazy {
+        PlaceSpellings.entries.groupBy { it.countryCode }.flatMap { (cc, entries) ->
+            val wanted = entries.associateBy { it.name }
+            val row = HashMap<String, Int>()
+            for (i in countryRanges[cc] ?: IntRange.EMPTY) {
+                val key = PlaceSpellings.searchKey(text(names, nameStart, i))
+                if (key in wanted && row[key].let { it == null || pop[i] > pop[it] }) row[key] = i
+            }
+            entries.flatMap { e -> row[e.name]?.let { r -> e.spellings.map { it to r } }.orEmpty() }
+        }
     }
 
     companion object {

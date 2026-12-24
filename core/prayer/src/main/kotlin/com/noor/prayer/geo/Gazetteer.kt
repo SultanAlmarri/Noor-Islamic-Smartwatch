@@ -33,9 +33,16 @@ data class GazPlace(
  * since 0.35 the phone, which no longer carries world.bin).
  */
 class Gazetteer(val places: List<GazPlace>) {
-    private val folded: List<String> by lazy { places.map { fold(it.name) } }
+    private val folded: List<String> by lazy { places.map { PlaceSpellings.searchKey(it.name) } }
     /** (0.32 bug hunt) The Arabic names folded as the phone's search folds them ([WorldPlaces.fold]). */
-    private val foldedAr: List<String?> by lazy { places.map { p -> p.nameAr?.let { WorldPlaces.fold(it) } } }
+    private val foldedAr: List<String?> by lazy { places.map { p -> p.nameAr?.let { PlaceSpellings.searchKey(it) } } }
+    /** (25 December 2026) The other usual spellings ([PlaceSpellings]), each with its place, as on the phone. */
+    private val spelled: List<Pair<String, GazPlace>> by lazy {
+        val wanted = PlaceSpellings.entries.associateBy { it.countryCode to it.name }
+        val found = HashMap<PlaceSpellings.Entry, GazPlace>()
+        for (i in places.indices) wanted[places[i].countryCode to folded[i]]?.let { e -> if (places[i].population > (found[e]?.population ?: -1)) found[e] = places[i] }
+        found.flatMap { (e, g) -> e.spellings.map { it to g } }
+    }
 
     /**
      * The place that names [p]. Specific (precise location): the nearest place, and among places about as near
@@ -58,17 +65,18 @@ class Gazetteer(val places: List<GazPlace>) {
 
     /** Places whose name starts with (then contains) [query], accent- and case-insensitive; Arabic names too. */
     fun search(query: String, limit: Int = 30): List<GazPlace> {
-        val q = fold(query.trim())
+        val q = PlaceSpellings.searchKey(query)
         if (q.length < 2) return emptyList()
         // (0.32 bug hunt) Arabic folded as on the phone: until 0.31 the watch's search compared the Arabic names as
         // typed, so «ابوظبي» did not find «أبوظبي», nor «دُبي» «دبي».
-        val qa = WorldPlaces.fold(query.trim())
+        val qa = q
+        val others = spelled.filter { it.first.startsWith(q) }.mapTo(HashSet()) { it.second }
         val starts = ArrayList<GazPlace>(); val contains = ArrayList<GazPlace>()
         for (i in places.indices) {
             val g = places[i]; val f = folded[i]
             val ar = foldedAr[i]
             when {
-                f.startsWith(q) || (ar != null && qa.isNotEmpty() && ar.startsWith(qa)) -> starts += g
+                f.startsWith(q) || (others.isNotEmpty() && g in others) || (ar != null && qa.isNotEmpty() && ar.startsWith(qa)) -> starts += g
                 f.contains(q) || (ar != null && qa.isNotEmpty() && ar.contains(qa)) -> contains += g
             }
         }
