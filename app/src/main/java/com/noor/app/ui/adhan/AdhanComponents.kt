@@ -61,9 +61,12 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -537,6 +540,21 @@ internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, stat
         Spacer(Modifier.width(12.dp))
         if (state == Shared.MIXED) MixedSwitch() else com.noor.app.ui.settings.NoorSwitch(state == Shared.ON, null)
     }
+}
+
+/**
+ * (25 December 2026) A switch that stands beside its row, not in it (the row opens a page): TalkBack reads it by [name],
+ * the words the row shows. Until then it read only "On, switch". What is seen and touched is the switch, unchanged.
+ */
+@Composable
+internal fun NamedSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val change = withTick<Boolean>(onChange)
+    Box(Modifier.clearAndSetSemantics {
+        contentDescription = name
+        role = Role.Switch
+        toggleableState = ToggleableState(checked)
+        onClick { change(!checked); true }
+    }) { com.noor.app.ui.settings.NoorSwitch(checked, onChange) }
 }
 
 /**
