@@ -1,14 +1,21 @@
 package com.noor.wear
 
+import androidx.wear.watchface.complications.data.ComplicationType
+import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import com.noor.prayer.HijriDate
+import com.noor.wear.complication.HijriData
 import com.noor.wear.ui.Progress
 import com.noor.wear.ui.WearViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.time.LocalDate
 
 /** 0.37 (night of 25 December 2026, the watch's hunt): what was found stays fixed. */
 @RunWith(RobolectricTestRunner::class)
@@ -48,5 +55,21 @@ class Wear037Test {
         assertEquals("no answer", Progress.FAILED, WearViewModel.answer(sent = true, tries = 16) { looks++; false })
         assertEquals(16, looks)
         assertEquals("not sent", Progress.FAILED, WearViewModel.answer(sent = false, tries = 16) { error("not looked for") })
+    }
+
+    /** The Hijri complication's short month in the digits chosen: until 0.36 "ربيع ١" beside a Western "24". */
+    @Test fun theShortHijriMonthFollowsTheDigitsChosen() {
+        val ctx = RuntimeEnvironment.getApplication()
+        // A day in each month of the year from 1 Muharram 1448 on.
+        val days = (0L..360L).map { LocalDate.of(2026, 6, 17).plusDays(it) }.distinctBy { HijriDate.of(it, -1).month }
+        assertEquals(12, days.size)
+        for (arabicDigits in listOf(false, true)) for (day in days) {
+            val d = HijriData.data(ctx, TestConfigs.dubai("ar", arabicDigits), ComplicationType.SHORT_TEXT, day) as ShortTextComplicationData
+            val shown = d.title!!.getTextAt(ctx.resources, TestConfigs.afternoon).toString() + d.text.getTextAt(ctx.resources, TestConfigs.afternoon)
+            val arabicIndic = shown.any { it in '\u0660'..'\u0669' }
+            val western = shown.any { it in '0'..'9' }
+            assertTrue("$day \"$shown\"", if (arabicDigits) arabicIndic else western)
+            assertFalse("$day: two kinds of digits in \"$shown\"", arabicIndic && western)
+        }
     }
 }
