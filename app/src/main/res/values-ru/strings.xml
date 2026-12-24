@@ -198,6 +198,10 @@
     <string name="adhan_warn_watch_notifications">Уведомления выключены на часах %1$s. Откройте Minhad на часах, чтобы разрешить их.</string>
     <!-- long -->
     <string name="adhan_warn_watch_exact">Точные будильники выключены на часах %1$s, поэтому оповещения там могут опаздывать на несколько минут.</string>
+    <string name="adhan_warn_watch_own">Часы %1$s используют собственные настройки, и оповещения о намазе на них не заданы. Включите их на часах или выключите «Задано на этих часах», чтобы следовать телефону.</string>
+    <string name="adhan_warn_no_watch">Часы с Minhad не найдены, поэтому оповещения о намазе не прозвучат. Вместо часов может оповещать этот телефон.</string>
+    <string name="adhan_warn_watch_not_set">Часы вне зоны связи, и оповещения о намазе на них ещё не заданы, поэтому они не прозвучат. Вместо часов может оповещать этот телефон.</string>
+    <string name="adhan_action_use_phone">Оповещать на этом телефоне</string>
     <string name="adhan_watch_ready">%1$s · оповещений: %2$s</string>
     <string name="adhan_watch_unknown">%1$s: данных пока нет. Если так и останется, обновите Minhad на часах.</string>
     <!-- long -->

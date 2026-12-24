@@ -178,6 +178,10 @@
     <string name="adhan_warn_battery">অ্যালার্ট দেরিতে এলে Minhad-এর ব্যাটারি ব্যবহার “সীমাহীন” করুন।</string>
     <string name="adhan_warn_watch_notifications">%1$s-এ বিজ্ঞপ্তি বন্ধ। অনুমতি দিতে ঘড়িতে Minhad খুলুন।</string>
     <string name="adhan_warn_watch_exact">%1$s-এ সঠিক সময়ের অ্যালার্ম বন্ধ, তাই সেখানে অ্যালার্ট কয়েক মিনিট দেরিতে আসতে পারে।</string>
+    <string name="adhan_warn_watch_own">%1$s নিজের সেটিংস ব্যবহার করছে এবং সেখানে নামাজের কোনো অ্যালার্ট সেট নেই। ঘড়িতে সেগুলো চালু করুন, অথবা এই ফোন অনুসরণ করতে “এই ঘড়িতে সেট করা” বন্ধ করুন।</string>
+    <string name="adhan_warn_no_watch">Minhad আছে এমন কোনো ঘড়ি পাওয়া যায়নি, তাই নামাজের অ্যালার্ট বাজবে না। এর বদলে এই ফোন অ্যালার্ট দিতে পারে।</string>
+    <string name="adhan_warn_watch_not_set">আপনার ঘড়ি নাগালের বাইরে এবং সেখানে এখনো নামাজের অ্যালার্ট সেট নেই, তাই সেগুলো বাজবে না। এর বদলে এই ফোন অ্যালার্ট দিতে পারে।</string>
+    <string name="adhan_action_use_phone">এই ফোনে অ্যালার্ট দিন</string>
     <string name="adhan_watch_ready">%1$s · সেট করা অ্যালার্ট: %2$s</string>
     <string name="adhan_watch_unknown">%1$s এখনো জানায়নি। এমনই থাকলে ঘড়িতে Minhad আপডেট করুন।</string>
     <string name="adhan_device_title">অ্যালার্ট বাজবে</string>

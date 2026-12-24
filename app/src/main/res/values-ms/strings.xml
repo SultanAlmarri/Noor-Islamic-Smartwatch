@@ -189,6 +189,10 @@
     <string name="adhan_warn_battery">Jika amaran lewat, tetapkan penggunaan bateri Minhad kepada “Tanpa had”.</string>
     <string name="adhan_warn_watch_notifications">Pemberitahuan dimatikan pada %1$s. Buka Minhad pada jam tangan untuk membenarkannya.</string>
     <string name="adhan_warn_watch_exact">Penggera tepat dimatikan pada %1$s, jadi amaran di sana mungkin lewat beberapa minit.</string>
+    <string name="adhan_warn_watch_own">%1$s menggunakan tetapannya sendiri dan tiada amaran solat ditetapkan di sana. Hidupkannya pada jam tangan, atau matikan “Guna tetapan jam ini” untuk mengikut telefon ini.</string>
+    <string name="adhan_warn_no_watch">Tiada jam tangan dengan Minhad ditemui, jadi amaran solat tidak akan berbunyi. Telefon ini boleh berbunyi sebagai ganti.</string>
+    <string name="adhan_warn_watch_not_set">Jam tangan anda di luar jangkauan dan belum ada amaran solat ditetapkan di sana, jadi ia tidak akan berbunyi. Telefon ini boleh berbunyi sebagai ganti.</string>
+    <string name="adhan_action_use_phone">Bunyikan pada telefon ini</string>
     <string name="adhan_watch_ready">%1$s · amaran ditetapkan: %2$s</string>
     <string name="adhan_watch_unknown">%1$s belum melapor. Jika masih begini, kemas kini Minhad pada jam tangan.</string>
     <!-- long -->
