@@ -284,6 +284,29 @@ class AdhanAdversityTest {
         nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
     }
 
+    /**
+     * (25 December 2026, a defect found here) A prayer set to a notification only, or to a silent one, whose notification
+     * Android does not show (Minhad's notifications refused, or that category turned off) was in the history as shown.
+     */
+    @Test fun aNotificationAndroidDoesNotShowIsNotInTheHistoryAsShown() {
+        AlertNotifications.ensureChannels(app)
+        val date = LocalDate.of(2027, 3, 1)
+        val at = SimPhone.DUBAI.day(date).instant(Prayer.ASR)!!
+        fun outcome(mode: AlertMode): AlertOutcome {
+            AlertLog.clear(app); nm.cancelAll()
+            val s = AlertSettings(enabled = true).with(Prayer.ASR, PrayerAlert(true, mode))
+            AlertDispatcher.dispatch(app, SimPhone.DUBAI, s, Prayer.ASR, date, at, s.alert(Prayer.ASR), test = false, firedAtMs = at.toEpochMilli())
+            return AlertLog.all(app).single().outcome
+        }
+        assertEquals(AlertOutcome.NOTIFICATION, outcome(AlertMode.NOTIFICATION))
+        assertEquals(AlertOutcome.SILENT, outcome(AlertMode.SILENT))
+        shadowOf(nm).setNotificationsEnabled(false)
+        assertEquals(AlertOutcome.NO_NOTIFICATIONS, outcome(AlertMode.NOTIFICATION))
+        assertEquals(AlertOutcome.NO_NOTIFICATIONS, outcome(AlertMode.SILENT))
+        shadowOf(nm).setNotificationsEnabled(true)
+        assertEquals(AlertOutcome.NOTIFICATION, outcome(AlertMode.NOTIFICATION))
+    }
+
     @Test fun aMissingOrDeletedRecordingFallsBackToSomethingHeard() {
         // The library as on the phone: the default Adhan whole and short, and one more recording whose whole file is
         // not on this device.

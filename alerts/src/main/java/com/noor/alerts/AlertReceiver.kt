@@ -306,12 +306,17 @@ internal object AlertDispatcher {
         val nextAtMs = if (test) 0L else AlertNotifications.nextPrayerAt(config, at)?.toEpochMilli() ?: 0L
         fun stays() = AlertNotifications.prayerNoteStays(nextAtMs)
 
+        // (25 December 2026) What Android does not show (notifications refused, or this category turned off) is not in the
+        // history as shown.
+        fun shown(channel: String, outcome: AlertOutcome) = if (AlertNotifications.canPost(context, channel)) outcome else AlertOutcome.NO_NOTIFICATIONS
         when (alert.mode) {
             AlertMode.NOTIFICATION -> {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, testNote, stays()); log(AlertOutcome.NOTIFICATION); return
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, testNote, stays())
+                log(shown(AlertNotifications.CHANNEL_NOTIFY, AlertOutcome.NOTIFICATION)); return
             }
             AlertMode.SILENT -> {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, testNote, stays()); log(AlertOutcome.SILENT); return
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, testNote, stays())
+                log(shown(AlertNotifications.CHANNEL_SILENT, AlertOutcome.SILENT)); return
             }
             else -> Unit
         }
