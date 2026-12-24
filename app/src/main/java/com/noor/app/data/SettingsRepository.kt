@@ -173,14 +173,15 @@ class SettingsRepository(
     }
     /**
      * (0.35) The place chosen by hand, named again (its name in another language added): written only if it is still the
-     * place chosen, and the mode is left as it is.
+     * place chosen, and the mode is left as it is. (25 December 2026: compared as it reads, not as it is written. A place
+     * saved by 0.34 or before has a field fewer, never equalled its own new encoding, and kept its English name.)
      */
     suspend fun renameManualPlace(old: KnownLocation, new: KnownLocation) = context.dataStore.edit {
-        if (it[K.manualPlace] == old.encode()) it[K.manualPlace] = new.encode()
+        if (it[K.manualPlace]?.let(KnownLocation::decode) == old) it[K.manualPlace] = new.encode()
     }
     /** (0.35) The last position, named again: written only if no other position was saved meanwhile. */
     suspend fun renameLocation(old: KnownLocation, new: KnownLocation) = context.dataStore.edit {
-        if (it[K.lastFull] == old.encode()) {
+        if (it[K.lastFull]?.let(KnownLocation::decode) == old) {
             if (new.placeName != null) it[K.place] = new.placeName
             it[K.lastFull] = new.encode()
         }
