@@ -197,7 +197,7 @@ internal fun GpuSkyLayer(shaders: SkyShaders, inputs: () -> GpuSkyInputs?, time:
         sh.u("uTextBottom", i.textBottom * s)
         // The real night sky: the celestial and galactic axes for this place and moment, and the catalogue's stars.
         if (look.night > 0f) {
-            val fr = NightSky.frame(i.shownAt, i.scene.latitude, i.scene.longitude, v.rtl)
+            val fr = NightSky.axes(i.scene, v, i.shownAt)
             sh.u3("uCelX", fr.celX); sh.u3("uCelY", fr.celY); sh.u3("uCelZ", fr.celZ); sh.u3("uGalN", fr.galN); sh.u3("uGalC", fr.galC)
         }
         sh.u("uMoonIllum", look.moonIllumination)
