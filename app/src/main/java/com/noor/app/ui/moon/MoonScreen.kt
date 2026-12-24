@@ -114,8 +114,7 @@ fun MoonScreen(contentPadding: PaddingValues, onBack: () -> Unit, at: Instant? =
     val timeFormat = st?.timeFormat ?: com.noor.app.data.TimeFormat.H12
     val uiw = uiWords()
     val f = remember(ar, uiw, numerals, timeFormat) { Formatter(ar, numerals, timeFormat, uiw) }
-    var now by remember(at) { mutableStateOf(at ?: Instant.now()) }
-    if (at == null) LaunchedEffect(Unit) { while (true) { delay(30_000); now = Instant.now() } }
+    val now = at ?: com.noor.app.ui.components.momentNow(30_000)
     val place = st?.let { PrayerProvider.place(it) }
     val scope = rememberCoroutineScope()
     val travel = remember(at, place?.point) { MoonTravel(scope) }

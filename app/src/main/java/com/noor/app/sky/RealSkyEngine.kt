@@ -1050,7 +1050,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
         drain(shown && (busyNow || fade < 1f))
         val dt = if (lastFrame == 0L) 0f else min(1f, (now - lastFrame) / 1000f)
         lastFrame = now
-        f.fill(u, ui, viewW.toFloat(), viewH.toFloat(), (now - epoch) / 1000f, gust)
+        f.fill(u, ui, viewW.toFloat(), viewH.toFloat(), (now - epoch) / 1000f, gust, waves)
 
         if (f.haze != lastHaze) { lastHaze = f.haze; use(progs.getValue("trans"), tTrans); draw(); lightKey = "" }
         val lk = f.lightKey()
@@ -1343,6 +1343,7 @@ internal class RealSkyEngine(private val app: Context) : Runnable {
     private var shownLogged = ""
     private var landBegan = 0L
     private val epoch = SystemClock.uptimeMillis()
+    private val waves = WaveClock()
 
     companion object {
         /** The first byte of each of [n] four-byte pixels of [rgba], moved to its first [n] bytes (in place: i ≤ 4i). */

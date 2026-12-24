@@ -852,14 +852,16 @@ internal class RealSkyFrame(
      * waves' length follows the roughness while their phase runs on the renderer's clock (scene.frag, `waterSlope`:
      * `k·x − t·√(g·k)`, t in thousands of seconds), the swell raced and tumbled for seconds after every tap (the owner,
      * 29 November 2026: "When I tap the screen ... the water goes crazy"). `SkyTouchTest` locks it.
+     * (25 December 2026) And [run], how far the waves have run ([WaveClock]): the weather's own changes throw them on no more.
      */
-    private fun water(rough: Float, clear: Float): FloatArray = floatArrayOf(rough.coerceIn(0f, 1f), clear, 0f, 0f)
+    private fun water(rough: Float, clear: Float, run: Float): FloatArray = floatArrayOf(rough.coerceIn(0f, 1f), clear, run, 0f)
 
     /**
      * Writes the uniforms every pass reads; [time] is the renderer's clock, seconds. [gust] (0..1) is a breath of wind
      * from a touch, fading (the grass and the rain feel it; the water does not, [water]; nor, since 0.33, do the clouds: RealSkyEngine.cloudPlace).
+     * [waves]: the renderer's own, kept from picture to picture.
      */
-    fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f) {
+    fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f, waves: WaveClock = WaveClock()) {
         val t = if (still) 100f else time + lapse
         val s = state
         u["uView"] = floatArrayOf(w, h)
@@ -916,7 +918,8 @@ internal class RealSkyFrame(
         // scene swept the flakes sideways by hundreds of their own widths and raced them on while the breath died away,
         // as the water did until 0.30. SkyTouchTest.aTapDoesNotSweepTheSnow.
         u["uFog"] = floatArrayOf(fogShown ?: s.fog, s.wind, 0f, 0f)
-        u["uWater"] = water(s.waterRough, biome.waterClear)
+        // (Animations off: the clock stands, and the waves where that moment has them, whatever ran before.)
+        u["uWater"] = water(s.waterRough, biome.waterClear, (if (still) WaveClock() else waves).at(t, s.waterRough))
         u["uTouch"] = floatArrayOf(0f, 0f, 1000f, 0f)
         // Life: by day a flock of birds crosses the sky every few minutes (not in rain, nor under a storm); by night
         // a shooting star now and then. Nothing of either when animations are off.
