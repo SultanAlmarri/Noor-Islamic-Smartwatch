@@ -4,6 +4,7 @@ import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import com.noor.prayer.HijriDate
 import com.noor.wear.complication.HijriData
+import com.noor.wear.data.PlayServices
 import com.noor.wear.ui.Progress
 import com.noor.wear.ui.WearViewModel
 import kotlinx.coroutines.runBlocking
@@ -55,6 +56,27 @@ class Wear037Test {
         assertEquals("no answer", Progress.FAILED, WearViewModel.answer(sent = true, tries = 16) { looks++; false })
         assertEquals(16, looks)
         assertEquals("not sent", Progress.FAILED, WearViewModel.answer(sent = false, tries = 16) { error("not looked for") })
+    }
+
+    /**
+     * Another watch face chosen on the watch: the Studio face's service ends, and the phone is told, so that it does not
+     * go on saying "Showing on your watch". Until 0.36 the phone was told only when the face was chosen.
+     */
+    @Test fun thePhoneHearsThatAnotherFaceWasChosen() {
+        val asked = java.util.concurrent.atomic.AtomicInteger()
+        val before = PlayServices.probe
+        // (The report's first question is whether there is a phone link at all: here there is none, so it ends there.)
+        PlayServices.probe = { asked.incrementAndGet(); false }
+        try {
+            PlayServices.forget()
+            val service = org.robolectric.Robolectric.buildService(com.noor.wear.studio.StudioFaceService::class.java).create()
+            Thread.sleep(500)
+            assertEquals("nothing to say yet", 0, asked.get())
+            service.destroy()
+            val until = System.nanoTime() + 10_000_000_000L
+            while (asked.get() == 0 && System.nanoTime() < until) Thread.sleep(50)
+            assertEquals("the phone is told once", 1, asked.get())
+        } finally { PlayServices.probe = before; PlayServices.forget() }
     }
 
     /** The Hijri complication's short month in the digits chosen: until 0.36 "ربيع ١" beside a Western "24". */

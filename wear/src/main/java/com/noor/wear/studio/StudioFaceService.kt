@@ -72,6 +72,17 @@ class StudioFaceService : WatchFaceService() {
         val renderer = StudioRenderer(this, surfaceHolder, watchState, currentUserStyleRepository, complicationSlotsManager) { current = it }
         return WatchFace(WatchFaceType.DIGITAL, renderer).setTapListener(renderer)
     }
+
+    /**
+     * 0.37 (bug hunt): another face was chosen (or the watch is letting this one go): the phone is told how it stands.
+     * Until 0.36 it was told only when this face began, and its Watch page and editor went on saying "Showing on your
+     * watch". (After a moment, so that the watch already names its new face; not on the face's own scope, which has ended.)
+     */
+    override fun onDestroy() {
+        super.onDestroy()
+        val app = applicationContext
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch { kotlinx.coroutines.delay(3_000); com.noor.wear.data.StatusPublisher.publish(app) }
+    }
 }
 
 private class StudioRenderer(
