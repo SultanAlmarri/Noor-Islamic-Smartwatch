@@ -273,13 +273,15 @@ class TestHookReceiver : BroadcastReceiver() {
         val max = intent.getIntExtra("max", 30)
         val seconds = intent.getIntExtra("seconds", 40)
         val scheduled = intent.getBooleanExtra("scheduled", false)
+        // (25 December 2026) --es mode CUSTOM with --es sound custom.<id>: one of the user's own recordings.
+        val mode = intent.getStringExtra("mode")?.let { n -> AlertMode.entries.firstOrNull { it.name == n } } ?: AlertMode.ADHAN
         repo.setOnboardingDone()
         repo.setManualCity("dxb")
         repo.setLocationMode(LocationMode.MANUAL)
         repo.updateAlerts { a ->
             a.copy(enabled = true, device = AlertDevice.PHONE).fullVolumeFromStart().let { s ->
                 val which = if (scheduled) Prayer.entries.filter { it != Prayer.SHURUQ } else listOf(prayer)
-                which.fold(s) { acc, p -> acc.with(p, acc.alert(p).copy(enabled = true, mode = AlertMode.ADHAN, maxSeconds = max, volumePercent = 100).let { x -> intent.getStringExtra("sound")?.let { x.copy(soundId = it) } ?: x }) }
+                which.fold(s) { acc, p -> acc.with(p, acc.alert(p).copy(enabled = true, mode = mode, maxSeconds = max, volumePercent = 100).let { x -> intent.getStringExtra("sound")?.let { x.copy(soundId = it) } ?: x }) }
             }
         }
         if (scheduled) {

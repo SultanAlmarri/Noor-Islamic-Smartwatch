@@ -189,8 +189,17 @@ class AlertPlayer(
                 if (player === done && dur > 0 && pos in 0 until dur - EARLY_END_MS) {
                     if (pos > 0) heard = true
                     // (11 December 2026) Ended at once, nothing having come out: nothing heard, the caller tries the next sound.
-                    if (heard) recover("ended early at ${pos / 1000} of ${dur / 1000} s", pos, maxSeconds)
-                    else finish("ended at once, before any sound came out")
+                    val early = "ended early at ${pos / 1000} of ${dur / 1000} s"
+                    val own = (source as? SoundSource.LocalFile)?.file
+                    if (!heard) finish("ended at once, before any sound came out")
+                    // (25 December 2026) The length of one of the user's own recordings may be a guess of Android's, far too
+                    // long (an mp3 without the header that says it): its end was taken as a cut, and the recording opened
+                    // again, so its last seconds were heard up to three times more. Where its last sound is is looked up first.
+                    else if (own != null) lookUpEnd(own) { end ->
+                        if (player !== done) return@lookUpEnd
+                        if (end != null && pos >= end - EARLY_END_MS) finish(null, reason = "completed") else recover(early, pos, maxSeconds)
+                    }
+                    else recover(early, pos, maxSeconds)
                 } else {
                     // (Run to its end: a sound shorter than [listen]'s first look was heard all the same.)
                     heard = true
@@ -213,6 +222,15 @@ class AlertPlayer(
             if (heard) recover("${e.javaClass.simpleName}: ${e.message}", seekMs, maxSeconds)
             else finish("${e.javaClass.simpleName}: ${e.message}")
         }
+    }
+
+    /** [then], on the main thread, with where the last sound in [file] is ([lastSoundMs]); the phone kept awake meanwhile. */
+    private fun lookUpEnd(file: java.io.File, then: (Long?) -> Unit) {
+        val awake = runCatching { app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "minhad:sound-end").apply { acquire(LOOK_UP_MS) } }.getOrNull()
+        Thread({
+            val end = lastSoundMs(file)
+            main.post { try { then(end) } finally { runCatching { if (awake?.isHeld == true) awake.release() } } }
+        }, "minhad-sound-end").start()
     }
 
     /** Something interrupted a sound that had started: open it again where it stopped (a few times at most). */
@@ -387,7 +405,24 @@ class AlertPlayer(
         private const val SLOW_SOUND_MS = 2_000L
         private const val CALL_CHECK_MS = 1_000L
         private const val EARLY_END_MS = 2_500
+        /** The most the phone is kept awake to look up a recording's end. */
+        private const val LOOK_UP_MS = 15_000L
         private const val MAX_RECOVERIES = 3
+
+        /** When the last sound in one of the user's recordings is (ms), read through from its start; null: unreadable. For tests, replaceable. */
+        @Volatile internal var lastSoundMs: (java.io.File) -> Long? = ::readLastSoundMs
+
+        private fun readLastSoundMs(file: java.io.File): Long? = runCatching {
+            val x = android.media.MediaExtractor()
+            try {
+                x.setDataSource(file.absolutePath)
+                val track = (0 until x.trackCount).first { x.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+                x.selectTrack(track)
+                var last = -1L
+                while (x.sampleTime >= 0) { last = x.sampleTime; if (!x.advance()) break }
+                if (last < 0) null else last / 1000
+            } finally { x.release() }
+        }.getOrNull()
 
         /** Percent to linear gain on a perceptual (square) curve: 50% sounds about half as loud, not barely quieter. */
         fun gain(percent: Int): Float { val p = percent.coerceIn(0, 100) / 100f; return p * p }
