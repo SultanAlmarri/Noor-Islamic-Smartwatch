@@ -8,6 +8,7 @@ import kotlin.math.abs
  * - decimal degrees: "25.2048, 55.2708", "25.2048 55.2708", "-33.8688,151.2093"
  * - with hemispheres: "25.2048° N, 55.2708° E", "N 25.2048 E 55.2708", "33.8688S 151.2093E"
  * - degrees, minutes and seconds: "25°12'17.3\"N 55°16'14.9\"E", "25 12 17.3 N 55 16 14.9 E", degrees and minutes
+ * - decimal commas: "25,2048 55,2708", "25,2048, 55,2708", "25,2048; 55,2708"
  * - map links: "https://maps.google.com/?q=25.2048,55.2708", ".../@25.2048,55.2708,15z", "geo:25.2048,55.2708"
  * - Arabic-Indic digits, the Arabic decimal and thousands separators and the Arabic comma.
  * Latitude comes first unless the hemispheres say otherwise. Anything ambiguous or out of range is refused (null):
@@ -23,10 +24,11 @@ object Coordinates {
         val link = s.replace("%2C", ",", ignoreCase = true)
         for (r in LINKS) r.find(link)?.let { return checked(it.groupValues[1].toDouble(), it.groupValues[2].toDouble()) }
         if (s.contains("://")) return null
+        val typed = decimalCommas(s)
         // Split into two halves, each a number of up to three parts (degrees, minutes, seconds) and a hemisphere.
-        val tokens = Regex("""[NSEW]|-?\d+(?:\.\d+)?""").findAll(s.uppercase().replace(Regex("""[°º'′"″]"""), " ")).map { it.value }.toList()
+        val tokens = Regex("""[NSEW]|-?\d+(?:\.\d+)?""").findAll(typed.uppercase().replace(Regex("""[°º'′"″]"""), " ")).map { it.value }.toList()
         if (tokens.isEmpty()) return null
-        val rest = s.uppercase().replace(Regex("""[NSEW]|-?\d+(?:\.\d+)?|[°º'′"″,;\s]"""), "")
+        val rest = typed.uppercase().replace(Regex("""[NSEW]|-?\d+(?:\.\d+)?|[°º'′"″,;\s]"""), "")
         if (rest.isNotEmpty()) return null
         val halves = split(tokens) ?: return null
         val a = value(halves.first) ?: return null
@@ -39,6 +41,21 @@ object Coordinates {
             else -> a.first to b.first
         }
         return checked(lat, lon)
+    }
+
+    /**
+     * (25 December 2026) [s] with its decimal commas as points. A comma tight between two digits is the decimal mark, as
+     * most of Europe writes it, when it is there in both numbers or the numbers are parted by something else ("52,52 13,40",
+     * "25, 55,27"): read as minutes, 52,52 was 52 degrees 52 minutes, some 40 km from the place typed. "25,55" stays two
+     * numbers and "25,12,17 55,16,14" degrees, minutes and seconds; "25,20,55,27" may be either and is refused.
+     */
+    private fun decimalCommas(s: String): String {
+        if ('.' in s) return s
+        val tight = Regex("""\d,(?=\d)""").findAll(s).count()
+        val parted = Regex(""",\s|;""").containsMatchIn(s)
+        if (tight == 0 || (tight < 2 && !parted)) return s
+        val points = Regex("""(?<=\d),(?=\d)""").replace(s, ".")
+        return if (Regex("""-?\d+(?:\.\d+)?""").findAll(points).count() == 2) points else s
     }
 
     /** The places a link may name, the most telling first: the pin, the map's middle, a search, a geo: address. */
