@@ -151,8 +151,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshIfStale() = viewModelScope.launch {
         val s = container.settings.current()
         if (s.locationMode != LocationMode.AUTO) return@launch
-        val age = System.currentTimeMillis() - (s.lastLocation?.fixedAtEpochMs ?: 0L)
-        if (age > 30 * 60_000L) refresh()
+        if (placeStale(s.lastLocation?.fixedAtEpochMs, System.currentTimeMillis())) refresh()
     }
 
     /**
@@ -215,3 +214,10 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
 /** How long before each second the home screen is given it (TodayViewModel's ticker): about the countdown roll's first half. */
 internal const val TICK_LEAD_MS = 110L
+
+/**
+ * Whether the place on show, fixed at [fixedAt] (null: never), is to be looked for again at [now]: half an hour old.
+ * (25 December 2026) Or from the future: fixed while the phone's clock was ahead, it counted as fresh until the clock
+ * came round to that moment again, days or years of travel later.
+ */
+internal fun placeStale(fixedAt: Long?, now: Long): Boolean = fixedAt == null || kotlin.math.abs(now - fixedAt) > 30 * 60_000L
