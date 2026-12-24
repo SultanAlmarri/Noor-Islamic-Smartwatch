@@ -1,8 +1,5 @@
 package com.noor.wear.ui
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -22,8 +19,6 @@ import com.noor.wear.R
 import com.noor.wear.studio.HealthSlots
 import kotlinx.coroutines.launch
 
-private tailrec fun Context.host(): Activity? = when (this) { is Activity -> this; is ContextWrapper -> baseContext.host(); else -> null }
-
 /**
  * 0.32: on the watch's face page, when the face shows heart rate or steps (Samsung Health's, through complications):
  * whether the face may receive them and, if not, one button that asks (RECEIVE_COMPLICATION_DATA, the standard permission
@@ -34,20 +29,24 @@ private tailrec fun Context.host(): Activity? = when (this) { is Activity -> thi
 @Composable
 internal fun HealthAccess() {
     val context = LocalContext.current
+    // 0.37 (bug hunt): the view's activity, as for the other permissions since 0.32 (Permissions.kt). Until 0.36 it was
+    // looked for in LocalContext, which is the chosen language's and no activity: refused for good, the button did nothing.
+    val activity = currentActivity()
     val scope = rememberCoroutineScope()
     var allowed by remember { mutableStateOf(HealthSlots.allowed(context)) }
-    var asked by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) { allowed = HealthSlots.allowed(context); onPauseOrDispose { } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        asked = true; allowed = ok
+        allowed = ok
+        // (Not when the dialog was only closed the first time: Android gives "no rationale" then as well.)
+        val prefs = context.getSharedPreferences("minhad_permissions", android.content.Context.MODE_PRIVATE)
+        val before = prefs.getBoolean(HealthSlots.PERMISSION, false)
+        if (!ok) prefs.edit().putBoolean(HealthSlots.PERMISSION, true).apply()
+        if (!ok && before && activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, HealthSlots.PERMISSION)) runCatching {
+            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         // (The phone's editor hears of it: its line stops asking.)
         scope.launch { com.noor.wear.data.StatusPublisher.publish(context) }
     }
-    if (!allowed) PrimaryButton(stringResource(R.string.health_allow), {
-        val a = context.host()
-        if (asked && a != null && !ActivityCompat.shouldShowRequestPermissionRationale(a, HealthSlots.PERMISSION)) runCatching {
-            context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } else ask.launch(HealthSlots.PERMISSION)
-    })
+    if (!allowed) PrimaryButton(stringResource(R.string.health_allow), { ask.launch(HealthSlots.PERMISSION) })
     Footnote(stringResource(if (allowed) R.string.health_from_samsung else R.string.health_why))
 }
