@@ -667,7 +667,7 @@ fun TodayContent(
             // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
             // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
             // scene does, its foot melting into the cards (it lay behind the first card until then).
-            wxSkyLift = wxSkyLift, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
+            wxSkyLift = wxSkyLift, wxCovered = { wxMapOpen }, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
@@ -988,6 +988,8 @@ private fun SkyHeader(
     wxSkyLift: Dp = 0.dp,
     /** (16 December 2026) How far out of focus the scene behind the weather's scrolled cards is (0..1), read in layers only. */
     wxBlur: () -> Float = { 0f },
+    /** (25 December 2026) The weather map lies over the whole screen: the sky under it rests ([LivingSky]). */
+    wxCovered: () -> Boolean = { false },
 ) {
     val st = u.state ?: return
     val place = u.place ?: return
@@ -1216,7 +1218,7 @@ private fun SkyHeader(
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,
-                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() },
+                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered,
             )
         }
 

@@ -521,6 +521,8 @@ internal fun LivingSky(
     onWhole: (() -> Unit)? = null,
     /** (16 December 2026) The ringing screen: the medium graphics' painted land reaches the screen's foot (PaintedLandPainter.draw). */
     landToFoot: Boolean = false,
+    /** (25 December 2026) Something opaque lies over the whole screen (the weather map): nothing here moves until it is gone. */
+    covered: () -> Boolean = { false },
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -571,6 +573,10 @@ internal fun LivingSky(
     val clock = remember { mutableFloatStateOf(stillTime ?: 0.13f) }
     // Height of the scene, kept outside the snapshot system: it only tells the clock whether the sky is still on screen.
     val heightPx = remember { floatArrayOf(Float.MAX_VALUE) }
+    val coveredNow = rememberUpdatedState(covered)
+    // (25 December 2026) And not covered: under the weather map the medium sky's clouds, stars and waves went on being
+    // drawn unseen, 16 to 36 times a second (the real sky stops there since 10 December). CoveredSkyRestsTest.
+    val seen: () -> Boolean = { parallax() < heightPx[0] && !coveredNow.value() }
     // (0.35) Under the real sky the renderer moves its own clouds, stars and birds, and this clock is read only by the
     // next prayer's breathing ring and the flock that crosses now and then (AmbientTick): it ticks as often as they
     // need, and not at all while neither is shown (until 0.34, about 30 times a second whatever was on screen, and each
@@ -585,7 +591,7 @@ internal fun LivingSky(
             var wait = AmbientTick.EVERY_MS
             withFrameNanos { t ->
                 // Scrolled out of sight, the sky rests.
-                if (parallax() < heightPx[0]) {
+                if (seen()) {
                     val v = ((offset + (t - origin) / 1e9 / CYCLE_SECONDS) % 1.0).toFloat()
                     if (realNow.value) wait = AmbientTick.realSky(v + OpeningSky.cloudLapse(opening()) / CYCLE_SECONDS.toFloat(), birdsNow.value, ringNow.value)
                     if (wait != AmbientTick.IDLE_MS) clock.floatValue = v
@@ -718,7 +724,7 @@ internal fun LivingSky(
         val start = withFrameNanos { it }
         val base = seaSeconds.floatValue
         while (true) {
-            withFrameNanos { t -> if (parallax() < heightPx[0]) seaSeconds.floatValue = base + (t - start) / 1e9f }
+            withFrameNanos { t -> if (seen()) seaSeconds.floatValue = base + (t - start) / 1e9f }
             delay(28)
         }
     }
@@ -735,7 +741,7 @@ internal fun LivingSky(
         val base = cloudSeconds.floatValue
         while (true) {
             withFrameNanos { t ->
-                if (parallax() < heightPx[0]) {
+                if (seen()) {
                     val sec = base + (t - start) / 1e9f
                     cloudSeconds.floatValue = sec
                     if (starry.value || sec - skySeconds.floatValue >= (if (decked.value) 0.25f else 1f)) skySeconds.floatValue = sec
@@ -990,7 +996,7 @@ internal fun LivingSky(
         })
 
         // Rain falling here (0.9.9), in front of the land.
-        if (real == null && !simple) RainLayer(gpuInputs, ambient) { parallax() < heightPx[0] }
+        if (real == null && !simple) RainLayer(gpuInputs, ambient, seen)
 
         // 4b · The Sun's path (0.20): in front of the land, the same arch over every scenery and at every level. Until
         // 0.19 the land hid it where it stood in front (the owner: "part of it gets hidden behind mountains"). Where the
