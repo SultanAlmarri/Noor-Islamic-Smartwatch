@@ -45,6 +45,7 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.theme.NoorTheme
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -348,7 +349,9 @@ internal object RingPicture {
         // (Never while a ring is on the screen: the two would draw at once. Again in a minute.)
         if (com.noor.alerts.AdhanService.nowPlaying.value != null) { armNext(app, stored(app), notBefore = now + 60_000L); return "a ring is on the screen: again in a minute" }
         val next = stored(app).filter { it.first > now + 3_000L && it.first <= now + 2 * LEAD_MS + 60_000L }.minByOrNull { it.first }
-        val r = if (next == null) "none due" else render(app, next.first, next.second)
+        // (24 December 2026, the coordinator) No drawing for a ring under a minute away: drawn from this alarm, it holds
+        // the alarm's broadcast open, and the Adhan's own broadcast would wait for it. The ring opens as it does without one.
+        val r = if (next == null) "none due" else if (next.first - now < 60_000L) "its ring is under a minute away: no picture" else render(app, next.first, next.second)
         // (21 December 2026) Then the ring after this one: this one, still the next, was asked for again at once (its
         // lead long passed) and drawn again every few seconds until it rang (emulator-5558: 30 times in 3 minutes).
         // A change of what it is drawn from draws it again ([watch]).
@@ -360,7 +363,18 @@ internal object RingPicture {
      * The scene of a ring of [kind] at [atMs], drawn now and kept. Returns what was done, for the log. Runs on the main
      * thread (the scene is composed there, as on the screen); the drawing itself is the GPU's and the renderer's own thread's.
      */
-    suspend fun render(app: NoorApplication, atMs: Long, kind: String): String = withContext(Dispatchers.Main) {
+    suspend fun render(app: NoorApplication, atMs: Long, kind: String): String {
+        // (24 December 2026, the coordinator) Given up as soon as a ring begins: the ring has the main thread to itself.
+        if (com.noor.alerts.AdhanService.nowPlaying.value != null) return "a ring is on the screen"
+        return kotlinx.coroutines.coroutineScope {
+            val work = async { renderNow(app, atMs, kind) }
+            val ring = async { com.noor.alerts.AdhanService.nowPlaying.first { it != null } }
+            kotlinx.coroutines.selects.select<String> { work.onAwait { it }; ring.onAwait { "a ring began: the drawing given up" } }
+                .also { work.cancel(); ring.cancel(); if (it.startsWith("a ring began")) Log.i(TAG, "Ring picture: $it") }
+        }
+    }
+
+    private suspend fun renderNow(app: NoorApplication, atMs: Long, kind: String): String = withContext(Dispatchers.Main) {
         if (!androidx.core.os.UserManagerCompat.isUserUnlocked(app)) return@withContext "locked"
         val s = app.container.settings.settings.first()
         val prefs = RingPrefs.of(s)
@@ -372,7 +386,18 @@ internal object RingPicture {
         val (key, frame) = frameFor(ctx, kind)
             ?: runCatching { withTimeoutOrNull(15_000L) { RingLayoutProbe.measure(app, ctx, kind, s, atMs) } }.onFailure { Log.w(TAG, "Layout ahead failed", it) }.getOrNull()
             ?: return@withContext "no layout for $kind yet (${RingLayoutProbe.lastWhy})"
-        com.noor.app.util.SlowForTest.pictureMs.takeIf { it > 0L }?.let { Log.i(TAG, "Drawing made $it ms slower (debug)"); kotlinx.coroutines.delay(it) }
+        com.noor.app.util.SlowForTest.pictureMs.takeIf { it > 0L }?.let {
+            Log.i(TAG, "Drawing made $it ms slower (debug)")
+            com.noor.app.util.SlowForTest.ringDuringS.takeIf { s -> s > 0 }?.let { s ->
+                com.noor.app.util.SlowForTest.ringDuringS = 0
+                CoroutineScope(Dispatchers.Default).launch {
+                    delay(7_000L)
+                    val ok = com.noor.alerts.AlertScheduler.scheduleTest(app, com.noor.prayer.Prayer.ASR, s)
+                    Log.i(TAG, "A test Adhan set $s s ahead during the drawing (debug): $ok")
+                }
+            }
+            kotlinx.coroutines.delay(it)
+        }
         val began = SystemClock.uptimeMillis()
         val bmp = withTimeoutOrNull(40_000L) { draw(ctx, place, atMs, frame) } ?: return@withContext "not drawn in time"
         val level = com.noor.app.sky.SkyLevels.resolve(app, place.graphics).name
@@ -482,7 +507,8 @@ internal object RingPicture {
 class RingPictureReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as? NoorApplication ?: return
-        val pending = goAsync()
-        RingPicture.onAlarm(app) { pending.finish() }
+        // (24 December 2026) Let go before the next ring, the drawing going on (HeldBroadcast).
+        val done = com.noor.alerts.HeldBroadcast.hold(app, goAsync())
+        RingPicture.onAlarm(app) { done() }
     }
 }

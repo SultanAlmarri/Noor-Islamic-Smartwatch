@@ -289,6 +289,9 @@ object AlertScheduler {
         arm(context, am, at, pi, canScheduleExact(context))
     }
 
+    /** (24 December 2026) When each snooze kept rings (ms), for [HeldBroadcast]. */
+    internal fun snoozedAtMs(context: Context): List<Long> = synchronized(snoozeNotes) { snoozes(context).all.values.mapNotNull { kept(it as? String)?.at } }
+
     /** 0.22: in device-protected storage (a snooze before the first unlock after a restart), moved there once from the app's own. */
     private fun snoozes(context: Context): android.content.SharedPreferences {
         val de = AlertStore.deviceContext(context)
@@ -473,6 +476,8 @@ object AlertScheduler {
         // real prayer's ring is, so its scene's picture is drawn ahead of it too when it is minutes away: test rings had
         // none, and the release videos made from them showed the screen as no real ring does.)
         val ok = runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        // (24 December 2026) Kept, so no broadcast of ours is held open when it is due ([HeldBroadcast]).
+        if (ok) runCatching { AlertStore.setTestAt(context, at) }
         if (ok) runCatching { context.alertHost?.onRingsArmed(context, listOf(RingAhead(at, prayer, false)), more = true) }
         return ok
     }

@@ -176,6 +176,11 @@ internal object AlertStore {
         if (armed(context)[p]?.date == date) prefs(context).edit().remove("a." + p.name).apply()
     }
 
+    // ---- (24 December 2026) a test ring armed ([AlertScheduler.scheduleTest]), for [HeldBroadcast] ----
+
+    fun testAt(context: Context): Long? = prefs(context).getLong("t.at", -1L).takeIf { it > 0L }
+    fun setTestAt(context: Context, atMs: Long) { prefs(context).edit().putLong("t.at", atMs).apply() }
+
     // ---- (0.33) the user's alarms as armed ----
 
     /** Each of the user's alarms armed now, by its id: its prayer's date and the time it rings. */

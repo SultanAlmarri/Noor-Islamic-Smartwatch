@@ -39,9 +39,10 @@ class UpdateResultReceiver : BroadcastReceiver() {
                 ApkUpdate.setState(context, WatchUpdate.FAILED, version)
             }
         }
-        val pending = goAsync()
+        // (24 December 2026) Let go before the next ring, the work going on (HeldBroadcast).
+        val done = com.noor.alerts.HeldBroadcast.hold(context, goAsync())
         CoroutineScope(Dispatchers.Default).launch {
-            try { StatusPublisher.publish(context) } finally { pending.finish() }
+            try { StatusPublisher.publish(context) } finally { done() }
         }
     }
 

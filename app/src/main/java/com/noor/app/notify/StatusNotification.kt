@@ -1123,9 +1123,10 @@ object StatusNotification {
 class StatusRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
-        val pending = goAsync()
+        // (24 December 2026) Let go before the next ring, the rebuild going on (HeldBroadcast).
+        val done = com.noor.alerts.HeldBroadcast.hold(app, goAsync())
         CoroutineScope(Dispatchers.Default).launch {
-            try { StatusNotification.refresh(app) } catch (_: Exception) { } finally { pending.finish() }
+            try { StatusNotification.refresh(app) } catch (_: Exception) { } finally { done() }
         }
     }
 }

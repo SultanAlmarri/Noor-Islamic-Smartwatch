@@ -60,6 +60,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         // made slower, in this process, for the held-broadcast proofs; 0 (or left out): as always.
                         com.noor.app.util.SlowForTest.pictureMs = intent.getIntExtra("picture", 0).toLong()
                         com.noor.app.util.SlowForTest.widgetMs = intent.getIntExtra("widget", 0).toLong()
+                        com.noor.app.util.SlowForTest.ringDuringS = intent.getIntExtra("ringDuring", 0)
                         Log.i(TAG, "SLOW done picture=${com.noor.app.util.SlowForTest.pictureMs} widget=${com.noor.app.util.SlowForTest.widgetMs}")
                     }
                     "com.noor.smartwatch.debug.RING_SKY" -> {

@@ -72,14 +72,16 @@ object Widgets {
     internal var clock: () -> Instant = Instant::now
 
     internal fun refreshFrom(receiver: BroadcastReceiver, context: Context, aheadOf: Long = 0L, systemUpdate: Boolean = false) {
-        val pending = receiver.goAsync()
+        // (24 December 2026) Let go before the next ring, the update going on: the minute's update comes 0.9 s before the
+        // minute and is held until just before it turns (ahead), the very moment an Adhan is due (HeldBroadcast).
+        val done = com.noor.alerts.HeldBroadcast.hold(context, receiver.goAsync())
         val app = context.applicationContext
         scope.launch {
             try {
                 com.noor.app.util.SlowForTest.widgetMs.takeIf { it > 0L }?.let { android.util.Log.i("NoorWidgets", "Update made $it ms slower (debug)"); kotlinx.coroutines.delay(it) }
                 if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) }
             catch (e: Exception) { failed(app, e) }
-            finally { pending.finish() }
+            finally { done() }
         }
     }
 
