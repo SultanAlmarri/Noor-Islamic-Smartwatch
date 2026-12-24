@@ -221,7 +221,7 @@ function updateUniforms() {
   Object.assign(u, {
     uView: [W, H], uTime: P.time, uFrame: G.frame,
     uCam: [P.focal * W, hz() * H, P.eye, P.rtl ? 1 : 0],
-    uWater: [P.waterRough, P.waterClear, 0, 0],
+    uWater: [P.waterRough, P.waterClear, P.time / Math.sqrt(0.35 + 0.65 * P.waterRough), 0],
     uSunDir: drawn, uLightDir: light, uSunTrue: dirAzEl(az, el * DEG), uSunEl: el,
     uMoon: [...moonDir, illum], uMoonLit: [...moonLitV, moonVis],
     uMoonF0: [...face[0], P.moon && P.moon.size ? P.moon.size : 1], uMoonF1: face[1], uMoonF2: face[2],

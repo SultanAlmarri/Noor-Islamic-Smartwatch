@@ -29,7 +29,7 @@ uniform sampler2D tLandK2;    // again where a scenery has no other season), and
 uniform vec4 uSeason;         // how far it has turned, 0..1; how much of its own snow the renderer lays (0: the pictures carry it)
 uniform vec4 uAir;            // mist near the ground, rain here, wind strength, dust
 uniform vec4 uFog;            // fog lying on the ground or the water (0.14): how much, 0..1; the wind without a touch's breath (0.33); -, -
-uniform vec4 uWater;          // roughness of the water (0 glass .. 1 storm), its clearness, -, -
+uniform vec4 uWater;          // roughness of the water (0 glass .. 1 storm), its clearness, how far its waves have run (WaveClock), -
 uniform vec4 uTouch;          // where the scene was last touched (px), seconds since, strength
 uniform vec4 uBirds;          // a flock crossing the sky: how far across (0..1; below 0 = none), its height (of the
                               // view's width above the horizon), its seed, +1 left to right / -1 right to left
@@ -700,7 +700,8 @@ vec2 waterSlope(vec2 q, float t, float depth, out float rough, out float smear) 
     float lost = 0.0, lost2 = 0.0;
     for (int i = 0; i < 7; i++) {
         float fi = float(i);
-        float lambda = mix(38.0, 1.4, pow(fi / 6.0, 0.6)) * mix(0.35, 1.0, uWater.x);
+        float long0 = mix(38.0, 1.4, pow(fi / 6.0, 0.6));
+        float lambda = long0 * mix(0.35, 1.0, uWater.x);
         float k = 2.0 * PI / lambda;
         // Each train comes in from its own quarter of the open sea, so their crests cross and never line up.
         float ang = 1.05 * sin(fi * 2.4 + 0.7) + 0.25 * sin(fi * 5.1);
@@ -711,7 +712,9 @@ vec2 waterSlope(vec2 q, float t, float depth, out float rough, out float smear) 
         float seen = smoothstep(6.0, 15.0, lambda / (px0 * mix(1.0, squash, abs(dot(dir, vdir)))));
         // (No train is endless: each swells and dies away along its crests.)
         float group = 0.55 + 0.45 * sin(dot(q, vec2(dir.y, -dir.x)) * k * 0.13 + fi * 2.1) * sin(dot(q, dir) * k * 0.07 + fi);
-        float ph = dot(q, dir) * k - uTime * sqrt(9.8 * k) + fi * 1.7;
+        // (Its pace is the root of 9.8 k; the roughness's part of it is added up moment by moment in uWater.z, WaveClock:
+        // times the whole clock, a change of the weather threw the waves on by hours of it.)
+        float ph = dot(q, dir) * k - uWater.z * sqrt(9.8 * 2.0 * PI / long0) + fi * 1.7;
         float c = cos(ph), s1 = sin(ph);
         g += dir * (k * amp * c * (1.0 + 0.5 * s1)) * seen * group;
         lost += (1.0 - saturate(lambda / (px0 * mix(1.0, squash, abs(dot(dir, vdir))) * 3.0) - 0.5)) * k * amp;
