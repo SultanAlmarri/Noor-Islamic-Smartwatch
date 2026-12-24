@@ -525,8 +525,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             if (dew.isNotEmpty()) out += res.getString(R.string.wx_sum_dew, units.temp(dew.average().toFloat()))
         }
         Detail.RAIN -> {
-            val i0 = h.hourOf(hours.first()); val i1 = h.hourOf(hours.last())
-            var mm = 0f; if (full) for (i in (i0 + 1)..i1) h.rain.getOrNull(i)?.let { if (!it.isNaN()) mm += it }
+            val mm = if (full) dayRain(r, day, hours) else 0f
             val peak = mx?.takeIf { it.second >= 10f }
             if (full && peak != null) out += res.getString(R.string.wx_sum_rain, res.getString(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), at(peak.first))
             else {
@@ -673,6 +672,19 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
  */
 private fun dayTemp(v: FloatArray, j: Int, units: WxUnits): String? = v.getOrNull(j)?.takeIf { !it.isNaN() }?.let { units.temp(it) }
 
+/**
+ * The rain (mm) of [day], whose hours start at [hours]: the day's own total, the figure in the list of days. (Night hunt,
+ * 25 December 2026: this page added up its hours without the one that ends at midnight, and said less than the list
+ * under it; Bergen, 29 December, 21.1 against 22.6 mm.) What the hours add up to where the day has no total.
+ */
+internal fun dayRain(r: WeatherReading, day: LocalDate, hours: List<Long>): Float {
+    val h = r.fc.hourly; val dl = r.fc.daily
+    dl.rain.getOrNull(dl.indexOf(day))?.let { if (!it.isNaN()) return it }
+    val i0 = h.hourOf(hours.first()); val i1 = h.hourOf(hours.last())
+    var mm = 0f; for (i in (i0 + 1)..i1) h.rain.getOrNull(i)?.let { if (!it.isNaN()) mm += it }
+    return mm
+}
+
 /** The day's highest, lowest and average, or what adds up (the rain, the sunshine, the Sun's day), side by side in one card. */
 @Composable
 private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units: WxUnits, hours: List<Long>) {
@@ -681,8 +693,7 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
     fun at(t: Long) = atFmt.replace("%s", units.time(Instant.ofEpochSecond(t), zone))
     val pairs: List<Triple<String, String, String>> = when (d) {
         Detail.RAIN -> {
-            val i0 = h.hourOf(hours.first()); val i1 = h.hourOf(hours.last())
-            var mm = 0f; for (i in (i0 + 1)..i1) h.rain.getOrNull(i)?.let { if (!it.isNaN()) mm += it }
+            val mm = dayRain(r, day, hours)
             val peak = hours.filter { sp.covered(it) }.maxByOrNull { sp.series[0].v(it).let { v -> if (v.isNaN()) -1f else v } }?.takeIf { sp.series[0].v(it) >= 10f }
             listOf(Triple(stringResource(R.string.wx_d_total), stringResource(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), ""),
                 Triple(stringResource(R.string.wx_d_peak), peak?.let { sp.fmt(sp.series[0].v(it)) } ?: stringResource(R.string.wx_d_none), peak?.let { at(it) } ?: ""))

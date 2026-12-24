@@ -1,0 +1,24 @@
+package com.noor.app.weather
+
+import com.noor.app.ui.weather.dayRain
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** (Night hunt, 25 December 2026) The same thing said the same way wherever the weather says it. Plain JUnit. */
+class WeatherFiguresAgreeTest {
+    /**
+     * A day's rain is Open-Meteo's own total (its values at 00:00 to 23:00), the figure in the list of days. The Rain page
+     * added up only 01:00 to 23:00: in Bergen on 29 December 2026 it would have said 21.1 mm over a list saying 22.6.
+     */
+    @Test fun theRainPagesTotalIsTheDaysOwn() {
+        val x = WxFixture()
+        x.set(x.rain, x.tomorrow(0), 1, 1.5f); x.set(x.rain, x.tomorrow(6), 3, 2f)
+        x.dayRain[2] = 7.5f
+        val day = x.day.plusDays(1)
+        val hours = (0..23).map { x.tomorrow(it).epochSecond }
+        assertEquals(7.5f, dayRain(x.reading(x.today(10)), day, hours), 1e-4f)
+        // A day the forecast gives no total for: what its hours add up to.
+        x.dayRain[2] = Float.NaN
+        assertEquals(6f, dayRain(x.reading(x.today(10)), day, hours), 1e-4f)
+    }
+}
