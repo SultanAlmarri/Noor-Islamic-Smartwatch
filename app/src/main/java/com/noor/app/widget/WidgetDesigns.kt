@@ -131,15 +131,20 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
 
     // ---- Times of the day ----
 
-    /** The day whose prayers are listed: today, or tomorrow once today's last is behind (counting to tomorrow's Fajr). */
-    val listDate: LocalDate get() = countedAt?.atZone(r.zone)?.toLocalDate()?.takeIf { it.isAfter(r.today) } ?: r.today
+    /**
+     * The day whose prayers are listed: the counted prayer's own. Today, or tomorrow once today's last is behind (counting
+     * to tomorrow's Fajr). (25 December 2026) By the day the prayer belongs to, not the clock's date when it comes: an Isha
+     * after midnight (Spain, France and north of them in summer) is still the evening's before, and until then the next
+     * day's times were listed all evening, another day's Isha marked beside the countdown to tonight's.
+     */
+    val listDate: LocalDate get() = c?.eventDate ?: r.today
     fun at(p: Prayer, date: LocalDate = listDate): Instant? = ws?.config?.day(date)?.instant(p)
     /** The prayers listed: Shuruq as chosen (where there is room, by default), the past ones unless hidden. */
     val shown: List<Prayer> get() = Prayer.entries.filter { (it != Prayer.SHURUQ || o.shuruqShown != ShuruqChoice.HIDE) && !(o.past == PastStyle.HIDE && past(it)) }
     /** Whether Shuruq may give way where the room is short (not when it is asked for). */
     val shuruqMayGo: Boolean get() = o.shuruqShown == ShuruqChoice.AUTO
-    /** The prayer marked in lists (the one counted to or from, if it is on the listed day). */
-    val marked: Prayer? get() = counted?.takeIf { countedAt?.atZone(r.zone)?.toLocalDate() == listDate }
+    /** The prayer marked in lists: the one counted to or from (the listed day is its own). */
+    val marked: Prayer? get() = counted
     fun past(p: Prayer): Boolean {
         val m = marked ?: return false
         return p.ordinal < m.ordinal
