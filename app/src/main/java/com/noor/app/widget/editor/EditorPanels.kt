@@ -597,8 +597,15 @@ private fun ColourChoice(value: Int, key: String, onChange: (Int, String?) -> Un
 /** A colour by hue, saturation and brightness, with its swatch. */
 @Composable
 private fun Hsv(value: Int, onChange: (Int) -> Unit) {
-    val hsv = remember(value) { FloatArray(3).also { android.graphics.Color.colorToHSV(value, it) } }
-    fun emit(h: Float = hsv[0], s: Float = hsv[1], v: Float = hsv[2]) = onChange(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
+    // (25 December 2026) The sliders stay where they were put, and are read from the colour only when it is another one
+    // than they make (a swatch, Undo). Read back from it at every step, a slide of the brightness to black, or of the
+    // saturation to grey, and back lost the colour (black has no hue, grey neither), and the hue's far end was its near one.
+    var put by remember { mutableStateOf(floatArrayOf(0f, 0f, 0f)) }
+    val hsv = if (android.graphics.Color.HSVToColor(put) == value) put else FloatArray(3).also { android.graphics.Color.colorToHSV(value, it) }
+    fun emit(h: Float = hsv[0], s: Float = hsv[1], v: Float = hsv[2]) {
+        val to = floatArrayOf(h, s, v)
+        put = to; onChange(android.graphics.Color.HSVToColor(to))
+    }
     val c = NoorTheme.colors
     // (Each track shows the colours it runs through, and the thumb is the colour chosen: 0.33's review, plain gold tracks
     // did not show what was being chosen.)
