@@ -71,7 +71,8 @@ internal fun AlertSettings.undo(u: EveryUndo): AlertSettings {
     val back = withEach(everyTargets(u.what)) { p, now ->
         val old = u.before.alert(p)
         when (u.what) {
-            EverySetting.SOUND -> now.copy(mode = old.mode, soundId = old.soundId)
+            // (25 December 2026: with the sound's short version and the bell's remembered sound, which choosing a sound changes too.)
+            EverySetting.SOUND -> now.copy(mode = old.mode, soundId = old.soundId, shortSound = old.shortSound, soundMode = old.soundMode)
             EverySetting.VOLUME -> now.copy(volumePercent = old.volumePercent)
             EverySetting.SOFT_START -> now.copy(gradualSeconds = old.gradualSeconds)
             EverySetting.VIBRATE -> now.copy(vibrate = old.vibrate)
