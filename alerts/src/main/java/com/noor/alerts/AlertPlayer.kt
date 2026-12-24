@@ -62,6 +62,8 @@ class AlertPlayer(
     private var listenFrom = 0L
     private var source: SoundSource? = null
     private var recoveries = 0
+    /** Where in the sound (ms) the player opened last begins: past 0 after a recovery. */
+    private var openedAt = 0
     /**
      * The play's time limit in seconds (0 = none), as asked of [play]. (0.32 bug hunt: a recovery reopened the player
      * with no limit and passed that on, so after a second recovery an alarm's 10 minutes, or an Adhan's "Stop after",
@@ -152,6 +154,7 @@ class AlertPlayer(
     private fun open(source: SoundSource, seekMs: Int, maxSeconds: Int) {
         val mp = MediaPlayer()
         player = mp
+        openedAt = seekMs
         try {
             mp.setAudioAttributes(attrs)
             mp.setWakeMode(app, PowerManager.PARTIAL_WAKE_LOCK)
@@ -274,7 +277,15 @@ class AlertPlayer(
     }
 
     private val limit = Runnable { events += "time limit"; fadeOutAndStop() }
-    private val watchdog = Runnable { if (!begun) finish("not ready after ${PREPARE_TIMEOUT_MS / 1000} s") }
+    /**
+     * (25 December 2026) Also for a player opened again after an error ([recover]): one that never became ready was left
+     * "playing" in silence for good, with the service, its notification and the changed alarm volume. It is taken as one
+     * more error, from the same place in the sound.
+     */
+    private val watchdog = Runnable {
+        val why = "not ready after ${PREPARE_TIMEOUT_MS / 1000} s"
+        if (!begun) finish(why) else recover(why, openedAt, maxSeconds = 0)
+    }
 
     /**
      * (11 December 2026) Watches for the first sound once the player is told to start: [heard] as soon as its place moves
