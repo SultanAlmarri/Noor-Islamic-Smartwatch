@@ -113,8 +113,12 @@ internal fun StudioStage(
         val w = constraints.maxWidth
         FaceCanvas(design, config, ambient, Modifier.fillMaxSize(), clock = clock, deviceArabic = deviceArabic, description = description)
         if (!editing) return@BoxWithConstraints
-        fun slotAt(o: Offset): Slot? = FaceGeometry.slotAt((o.x - w / 2f) / (w / 2f), (o.y - w / 2f) / (w / 2f), current)
-        fun centre(s: Slot): Offset = FaceGeometry.extent(s, current).let { Offset(w / 2f + it.cx * w / 2f, w / 2f + it.cy * w / 2f) }
+        // (0.37 bug hunt) The width now: the touches are read by one gesture loop for as long as the page is open, and
+        // the picture's size changes when the phone is turned. Until 0.36 the loop kept the first size, and after a turn
+        // a touch on one place opened its neighbour.
+        val side by rememberUpdatedState(w)
+        fun slotAt(o: Offset): Slot? = (side / 2f).let { r -> FaceGeometry.slotAt((o.x - r) / r, (o.y - r) / r, current) }
+        fun centre(s: Slot): Offset = FaceGeometry.extent(s, current).let { Offset(side / 2f * (1f + it.cx), side / 2f * (1f + it.cy)) }
 
         /** The piece comes down: into [to] (the two places swap) or back where it was. */
         fun drop(a: Slot, to: Slot?) {
