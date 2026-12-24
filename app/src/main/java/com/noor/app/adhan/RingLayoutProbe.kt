@@ -111,7 +111,8 @@ internal object RingLayoutProbe {
             // (24 December 2026) Nor when its ring is under a minute away: a picture drawn from the picture's alarm holds that
             // alarm's broadcast open while it is made, and the app's next broadcasts, the Adhan's own among them, wait for
             // it (seen on 5558: a ring 5 s late behind a layout held open). The layout is not to add to that wait.
-            if (atMs - System.currentTimeMillis() < 60_000L) return@withContext none("its ring is under a minute away")
+            // (A moment set by the debug hook RING_SKY is no ring's: not counted.)
+            if (RingDebug.skyAtMs == 0L && atMs - System.currentTimeMillis() < 60_000L) return@withContext none("its ring is under a minute away")
             if (latchBlocks(app)) return@withContext none("the last try ended the app (${RingPicture.frameMeta(app).getString(LATCH, "")})")
             val prayer = runCatching { Prayer.valueOf(kind) }.getOrNull()?.takeIf { it != Prayer.SHURUQ }
                 ?: return@withContext none("only a prayer's Adhan is laid out ahead ($kind)")
