@@ -69,7 +69,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -128,7 +127,6 @@ import com.noor.app.ui.today.TodayScreen
 import com.noor.app.ui.watch.WatchScreen
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.SunPath
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -286,9 +284,7 @@ class MainActivity : AppCompatActivity() {
 @Composable
 fun rememberSun(s: AppSettings): Pair<Double, Boolean>? {
     val place = remember(s) { PrayerProvider.place(s) } ?: return null
-    val minute by produceState(System.currentTimeMillis() / 60_000) {
-        while (true) { delay(60_000 - System.currentTimeMillis() % 60_000); value = System.currentTimeMillis() / 60_000 }
-    }
+    val minute = com.noor.app.ui.components.momentNow(60_000).epochSecond / 60
     return remember(place, minute) {
         runCatching {
             val now = Instant.now()
