@@ -494,6 +494,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     // A page of Settings opens on top of the one it is opened from, as on iOS; Back (the chevron, the system's back) returns.
     androidx.activity.compose.BackHandler(enabled = page != SettingsPage.ROOT) { page = page.parent }
+    // (Journeys, 25 December 2026) A page keeps its place while one it opened is on show: Settings scrolled down to
+    // "Language & numerals" came back at its top, as every page that opens another here did (its scroll went with it).
+    // Only the pages on the way back keep theirs: a page opened again starts at its top.
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    androidx.compose.runtime.LaunchedEffect(page) {
+        val open = generateSequence(page) { p -> p.parent.takeIf { p != SettingsPage.ROOT } }.toSet()
+        for (p in SettingsPage.entries) if (p !in open) places.removeState(p)
+    }
     androidx.compose.animation.AnimatedContent(
         targetState = page, label = "settingsPage",
         transitionSpec = {
@@ -504,7 +512,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(com.noor.app.ui.components.NoorMotion.Quick))
         },
     ) { shown ->
-        when (shown) {
+        places.SaveableStateProvider(shown) { when (shown) {
             SettingsPage.ROOT -> NoorPage(stringResource(R.string.tab_settings), contentPadding) {
                 NoorSearchField(query, { query = it }, stringResource(R.string.settings_search))
                 val q = query.trim()
@@ -585,7 +593,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 Credit(R.string.credits_sounds, stringResource(R.string.credits_sounds_body))
                 Credit(R.string.credits_software, stringResource(R.string.credits_software_body) + "\n" + stringResource(R.string.credits_adb_body))
             }
-        }
+        } }
     }
 
     when (dialog) {
