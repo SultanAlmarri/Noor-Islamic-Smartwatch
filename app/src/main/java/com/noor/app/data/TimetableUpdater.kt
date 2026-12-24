@@ -76,7 +76,7 @@ class TimetableUpdater(
         fun noon(t: String) = norm(t, t.substringBefore(':').trim().toInt() < 11)
         private fun norm(t: String, afternoon: Boolean): String {
             val (h, m) = t.trim().split(':').map { it.toInt() }
-            return "%02d:%02d".format(if (afternoon && h < 12) h + 12 else h, m)
+            return "%02d:%02d".format(java.util.Locale.ROOT, if (afternoon && h < 12) h + 12 else h, m)
         }
     }
 }
