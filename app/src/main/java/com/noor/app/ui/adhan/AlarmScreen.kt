@@ -495,7 +495,9 @@ private fun OptionRow(
         when {
             checked != null -> {
                 if (onOpen != null) Box(Modifier.width(1.dp).height(30.dp).background(c.separator))
-                Box(Modifier.padding(start = 16.dp, end = 16.dp)) { NoorSwitch(checked, if (whole) null else onCheck) }
+                Box(Modifier.padding(start = 16.dp, end = 16.dp)) {
+                    if (whole || onCheck == null) NoorSwitch(checked, null) else NamedSwitch(title, checked, onCheck)
+                }
             }
             onOpen != null -> Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f),
                 modifier = Modifier.padding(end = 14.dp).size(22.dp))
@@ -851,6 +853,9 @@ private fun AlarmCard(
     val skipSaid = if (canSkip && next != null) stringResource(R.string.alarm_skip_desc, ringWhen(next, zone, f)) else ""
     val skippedSaid = skipped?.let { skippedLine(it, next, zone, f) }
     val selectLabel = stringResource(R.string.alarms_select)
+    // What the card shows, for the switch's name: its name, when it rings, what it is.
+    val switchName = listOfNotNull(a.label.ifBlank { null }, next?.let { f.timeAt(it.at, zone) }, alarmRelation(a, f))
+        .joinToString(com.noor.app.ui.weather.listComma(f))
     GlassCard(
         Modifier.fillMaxWidth().clip(shape).combinedClickable(role = Role.Button, onLongClickLabel = selectLabel, onLongClick = onLongPress, onClick = withTick(onOpen)),
         padding = 0.dp, corner = 26.dp, highlighted = picked,
@@ -866,7 +871,7 @@ private fun AlarmCard(
                 Box(Modifier.alpha(dim)) { next?.let { ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary, maxLines = 1) }
                 Box(Modifier.alpha(dim)) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
                 Box(Modifier.alpha(dim)) { DayLetters(a.days, f) }
-                Box { if (!selecting) NoorSwitch(a.enabled, onToggle) }
+                Box { if (!selecting) NamedSwitch(switchName, a.enabled, onToggle) }
                 Box { if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip) }
                 Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
                 Box { if (snoozedAt != null && !selecting) SnoozedStrip(snoozedLine(snoozedAt, zone, f), onDismissSnooze) }

@@ -566,7 +566,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, fac
             androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f),
                 modifier = Modifier.padding(start = if (roomy) 4.dp else 2.dp).size(if (roomy) 20.dp else 18.dp))
         }
-        Box(Modifier.padding(start = 6.dp, end = 14.dp)) { NoorSwitch(on, onToggle) }
+        Box(Modifier.padding(start = 6.dp, end = 14.dp)) { NamedSwitch(name, on, onToggle) }
     }
 }
 
