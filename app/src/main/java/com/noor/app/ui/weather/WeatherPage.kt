@@ -1058,6 +1058,9 @@ private fun AirCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) {
 internal fun beaufort(kmh: Float): Int = when { kmh.isNaN() || kmh < 2 -> 0; kmh < 6 -> 1; kmh < 12 -> 2; kmh < 20 -> 3; kmh < 29 -> 4; kmh < 39 -> 5; kmh < 62 -> 6; else -> 7 }
 internal val BFT = listOf(R.string.wx_bft_0, R.string.wx_bft_1, R.string.wx_bft_2, R.string.wx_bft_3, R.string.wx_bft_4, R.string.wx_bft_5, R.string.wx_bft_6, R.string.wx_bft_7)
 
+/** A change with its sign, to a tenth ("+1.2", "-0.8"); one that rounds to nothing has none (it was "-0.0"). */
+internal fun signedTenth(v: Float): String = String.format(java.util.Locale.ROOT, "%+.1f", v).let { if (it == "-0.0" || it == "+0.0") "0.0" else it }
+
 internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
 
 /**
@@ -1129,7 +1132,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             Tile(stringResource(R.string.wx_pressure), Glyph.GAUGE, stringResource(when { tr.isNaN() || abs(tr) < 0.6f -> R.string.wx_steady; tr > 0 -> R.string.wx_rising; else -> R.string.wx_falling }),
                 null, null, m, { onOpen(Detail.PRESSURE) }, accent = Color(0xFFB59CFF),
                 note = if (tr.isNaN()) null else stringResource(R.string.wx_note_hours,
-                    com.noor.app.util.ltrFigure(f.decimal(String.format(java.util.Locale.ROOT, "%+.1f", tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
+                    com.noor.app.util.ltrFigure(f.decimal(signedTenth(tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
                 PressureDial(r.pressure, tr, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short))
             }
             // Visibility: how far, in words; the distance.

@@ -1,6 +1,7 @@
 package com.noor.app.weather
 
 import com.noor.app.ui.weather.dayRain
+import com.noor.app.ui.weather.signedTenth
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,5 +21,11 @@ class WeatherFiguresAgreeTest {
         // A day the forecast gives no total for: what its hours add up to.
         x.dayRain[2] = Float.NaN
         assertEquals(6f, dayRain(x.reading(x.today(10)), day, hours), 1e-4f)
+    }
+
+    /** "-0.0 hPa" in the pressure's tile: a change that rounds to nothing has no sign. */
+    @Test fun aChangeOfNothingHasNoSign() {
+        assertEquals("0.0", signedTenth(-0.04f)); assertEquals("0.0", signedTenth(0.04f)); assertEquals("0.0", signedTenth(0f))
+        assertEquals("-0.1", signedTenth(-0.06f)); assertEquals("+1.2", signedTenth(1.2f)); assertEquals("-3.4", signedTenth(-3.4f))
     }
 }
