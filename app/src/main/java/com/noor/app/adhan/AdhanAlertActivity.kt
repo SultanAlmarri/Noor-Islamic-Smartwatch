@@ -404,7 +404,8 @@ class AdhanAlertActivity : AppCompatActivity() {
                         // (15 December 2026) The window is shown once the scene is whole ([reveal]).
                         // (16 December 2026) Over the scene's picture when there is one ([RingPicture]).
                         scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); dropOpening(); shown() }, hidden = { !revealed },
-                            picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity)) } },
+                            picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity),
+                            shape = playing?.let { p -> RingPicture.Shape(p.asset, p.file, ui?.sound != null, phrases != null) }) } },
                         live = phrases?.let { w -> { LiveAdhanWords(w, { ring.soundClockAt(System.currentTimeMillis()) }, lang, soundEnd = ring::soundEnd) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f

@@ -159,21 +159,80 @@ internal object RingPicture {
     private const val WEATHER_AT = 10
 
     private fun frames(context: Context) = context.getSharedPreferences("ring_frames", Context.MODE_PRIVATE)
+    /** (23 December 2026) With each layout: the density it was measured at, and what rang ([Shape]); and the window's [Bars]. */
+    private fun frameMeta(context: Context) = context.getSharedPreferences("ring_frames_meta", Context.MODE_PRIVATE)
 
-    /** The screen's layout for [key], as it was last measured on the screen. */
-    fun record(context: Context, key: String, frame: Frame) {
-        runCatching { frames(context).edit().putString(key, frame.encode()).apply() }
+    /**
+     * (23 December 2026) The ringing window itself as last measured on the screen: its size (px), the display's density
+     * (dpi), and what the system's bars and cutouts take at each side (px; the screen's `WindowInsets.safeDrawing`). The
+     * screen is laid out ahead with these ([RingLayoutProbe]) in a language it has not shown yet.
+     */
+    data class Bars(val w: Int, val h: Int, val dpi: Int, val left: Int, val top: Int, val right: Int, val bottom: Int) {
+        fun encode() = "$w,$h,$dpi,$left,$top,$right,$bottom"
+        companion object {
+            fun decode(s: String?): Bars? = runCatching { val f = s!!.split(',').map { it.toInt() }; Bars(f[0], f[1], f[2], f[3], f[4], f[5], f[6]) }.getOrNull()
+        }
     }
+
+    /**
+     * (23 December 2026) What rang when a layout was measured, as far as it moves the screen's words and buttons: the
+     * sound (a bundled [asset] or the user's [file]), whether its name was shown ([named]) and whether the Adhan's words
+     * were ([words]). The same ring is laid out ahead in another language with these.
+     */
+    data class Shape(val asset: String?, val file: String?, val named: Boolean, val words: Boolean) {
+        fun encode() = listOf(asset ?: "", file ?: "", if (named) "1" else "0", if (words) "1" else "0").joinToString("\u001F")
+        companion object {
+            fun decode(s: String?): Shape? = runCatching {
+                val f = s!!.split('\u001F')
+                Shape(f[0].ifEmpty { null }, f[1].ifEmpty { null }, f[2] == "1", f[3] == "1")
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * The screen's layout for [key], as it was last measured on the screen; (23 December 2026) with the window's [bars]
+     * and density, and what rang ([shape]), when known.
+     */
+    fun record(context: Context, key: String, frame: Frame, bars: Bars? = null, shape: Shape? = null) {
+        runCatching {
+            frames(context).edit().putString(key, frame.encode()).apply()
+            if (bars != null || shape != null) frameMeta(context).edit().apply {
+                if (bars != null) { putString("bars", bars.encode()); putInt("dpi|$key", bars.dpi) }
+                if (shape != null) putString("shape|$key", shape.encode())
+            }.apply()
+        }
+    }
+
+    /** (23 December 2026) The ringing window as last measured ([Bars]); null: never yet. */
+    fun bars(context: Context): Bars? = Bars.decode(frameMeta(context).getString("bars", null))
+
+    /** (23 December 2026) What rang when the layout [key] was measured; null: not known. */
+    fun shape(context: Context, key: String): Shape? = Shape.decode(frameMeta(context).getString("shape|$key", null))
+
+    /** (23 December 2026) Whether a layout kept under [key] was measured at another density than the display's now: not to be used. */
+    private fun otherDensity(context: Context, key: String): Boolean =
+        frameMeta(context).getInt("dpi|$key", -1).let { it != -1 && it != context.resources.displayMetrics.densityDpi }
 
     /** The layout to draw a ring of [kind] with: its own, or (a prayer) another prayer's of the same language and text size. */
     fun frameFor(context: Context, kind: String): Pair<String, Frame>? {
         val k = key(kind, context)
         val all = frames(context).all
-        Frame.decode(all[k] as? String)?.let { return k to it }
+        if (!otherDensity(context, k)) Frame.decode(all[k] as? String)?.let { return k to it }
         if (kind == "ALARM") return null
         val tail = k.substringAfter('|')
-        return all.entries.firstOrNull { (key, _) -> key.substringAfter('|') == tail && key.substringBefore('|').let { it != "ALARM" && it != "SHURUQ" } }
+        return all.entries.firstOrNull { (key, _) -> key.substringAfter('|') == tail && key.substringBefore('|').let { it != "ALARM" && it != "SHURUQ" } && !otherDensity(context, key) }
             ?.let { (key, v) -> Frame.decode(v as? String)?.let { key to it } }
+    }
+
+    /**
+     * (23 December 2026) What rang for a ring of [kind] in some language, to lay its screen out ahead in another
+     * ([RingLayoutProbe]): that kind's own, else another prayer's (as [frameFor] takes another prayer's layout).
+     */
+    fun shapeFor(context: Context, kind: String): Shape? {
+        val all = frameMeta(context).all.filterKeys { it.startsWith("shape|") }.mapKeys { it.key.removePrefix("shape|") }
+        fun of(k: String) = Shape.decode(all[k] as? String)
+        return all.keys.filter { it.substringBefore('|') == kind }.firstNotNullOfOrNull { of(it) }
+            ?: all.keys.filter { it.substringBefore('|').let { p -> p != "ALARM" && p != "SHURUQ" } }.firstNotNullOfOrNull { of(it) }
     }
 
     /** (21 December 2026) The horizon (a share of the height) the screen last laid its scene out at on a window of this size. */
@@ -285,7 +344,11 @@ internal object RingPicture {
         val place = prefs.scene ?: return@withContext "no place"
         if (s.realWeather) withTimeoutOrNull(3_000L) { runCatching { ringWeather(app, place) } }
         val ctx = ringContext(app, s.language)
-        val (key, frame) = frameFor(ctx, kind) ?: return@withContext "no layout for $kind yet (one ring of it on the screen first)"
+        // (23 December 2026) None for this language or text size yet: the screen laid out now, out of sight, as it will
+        // stand ([RingLayoutProbe]); if that cannot be trusted or fails, no picture, as before.
+        val (key, frame) = frameFor(ctx, kind)
+            ?: runCatching { withTimeoutOrNull(15_000L) { RingLayoutProbe.measure(app, ctx, kind, s, atMs) } }.onFailure { Log.w(TAG, "Layout ahead failed", it) }.getOrNull()
+            ?: return@withContext "no layout for $kind yet (${RingLayoutProbe.lastWhy})"
         val began = SystemClock.uptimeMillis()
         val bmp = withTimeoutOrNull(40_000L) { draw(ctx, place, atMs, frame) } ?: return@withContext "not drawn in time"
         val level = com.noor.app.sky.SkyLevels.resolve(app, place.graphics).name
@@ -347,7 +410,7 @@ internal object RingPicture {
     }
 
     /** What a composition out of any activity needs: a lifecycle (resumed while it draws), saved state and view models. */
-    private class Owner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+    internal class Owner : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
         private val registry = LifecycleRegistry(this)
         private val saved = SavedStateRegistryController.create(this)
         override val lifecycle: Lifecycle get() = registry

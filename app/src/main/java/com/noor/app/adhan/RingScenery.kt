@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,7 +108,9 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                          /** (16 December 2026) The layout to draw with, in place of the screen's (the picture is drawn with the one kept). */
                          fixed: RingPicture.Frame? = null,
                          /** (16 December 2026) The live scene may be composed (the day's weather has been read); until then only the picture. */
-                         liveReady: Boolean = true) {
+                         liveReady: Boolean = true,
+                         /** (23 December 2026) What rings, kept with the layout ([RingPicture.Shape]) so the screen can be laid out ahead in another language. */
+                         shape: RingPicture.Shape? = null) {
     val context = LocalContext.current
     @Suppress("UNUSED_VARIABLE") val autoNow = SkyLevels.autoLevel.value   // (read: a step down recomposes, as on the home screen)
     val level = SkyLevels.resolve(context, place.graphics)
@@ -206,8 +209,12 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             val late = remember { RingDebug.lateSkyMs }
             LaunchedEffect(whole) { if (whole) { if (late > 0) delay(late); ready = true } }
             // (16 December 2026) Where this screen laid its scene out, kept for this kind of ring ([RingPicture.record]).
+            // (23 December 2026) With the window's own bars and density, read where the screen reads them (its insets).
+            val safe = androidx.compose.foundation.layout.WindowInsets.safeDrawing
             if (frameKey != null && fixed == null) LaunchedEffect(ready) {
-                if (ready && w > 0f && h > 0f) RingPicture.record(context, frameKey, RingPicture.Frame(w.toInt(), h.toInt(), liveHorizon, liveFoot, liveWords, rtl))
+                if (ready && w > 0f && h > 0f) RingPicture.record(context, frameKey, RingPicture.Frame(w.toInt(), h.toInt(), liveHorizon, liveFoot, liveWords, rtl),
+                    RingPicture.Bars(w.toInt(), h.toInt(), context.resources.displayMetrics.densityDpi, safe.getLeft(density, androidx.compose.ui.unit.LayoutDirection.Ltr),
+                        safe.getTop(density), safe.getRight(density, androidx.compose.ui.unit.LayoutDirection.Ltr), safe.getBottom(density)), shape)
             }
             LaunchedEffect(ready) {
                 if (!ready) return@LaunchedEffect

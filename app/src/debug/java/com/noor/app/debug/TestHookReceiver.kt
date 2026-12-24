@@ -74,7 +74,10 @@ class TestHookReceiver : BroadcastReceiver() {
                         // (ALARM or a prayer's name, FAJR by default). Logs RING_PICTURE done <what was done>.
                         val at = intent.getStringExtra("at")?.let { java.time.LocalDate.now().atTime(java.time.LocalTime.parse(it)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
                             ?: com.noor.app.adhan.RingDebug.skyAtMs.takeIf { it > 0 } ?: (System.currentTimeMillis() + 60_000L)
-                        val r = runCatching { com.noor.app.adhan.RingPicture.render(app, at, intent.getStringExtra("kind") ?: "FAJR") }.getOrElse { "failed: $it" }
+                        // (23 December 2026: --ez layoutFails true, the layout ahead fails on purpose, for this drawing only.)
+                        com.noor.app.adhan.RingLayoutProbe.failForTest = intent.getBooleanExtra("layoutFails", false)
+                        val r = try { runCatching { com.noor.app.adhan.RingPicture.render(app, at, intent.getStringExtra("kind") ?: "FAJR") }.getOrElse { "failed: $it" } }
+                            finally { com.noor.app.adhan.RingLayoutProbe.failForTest = false }
                         Log.i(TAG, "RING_PICTURE done $r")
                     }
                     "com.noor.smartwatch.debug.HOME_CLOCK" -> {
@@ -172,10 +175,12 @@ class TestHookReceiver : BroadcastReceiver() {
                     }
                     "com.noor.smartwatch.debug.LANG" -> {
                         val repo = app.container.settings
-                        repo.setLanguage(when (intent.getStringExtra("lang")) { "ar" -> com.noor.app.data.Language.ARABIC; "en" -> com.noor.app.data.Language.ENGLISH; else -> com.noor.app.data.Language.SYSTEM })
+                        // (23 December 2026: any of the eleven, by its tag; anything else, the phone's own.)
+                        val chosen = com.noor.app.data.Language.entries.firstOrNull { it.tag.isNotEmpty() && it.tag == intent.getStringExtra("lang") } ?: com.noor.app.data.Language.SYSTEM
+                        repo.setLanguage(chosen)
                         repo.setNumerals(if (intent.getStringExtra("numerals") == "arabic") com.noor.app.data.Numerals.ARABIC_INDIC else com.noor.app.data.Numerals.WESTERN)
                         // As Settings does it: the app's own language for its screens (per-app language).
-                        val tags = when (intent.getStringExtra("lang")) { "ar" -> "ar"; "en" -> "en"; else -> "" }
+                        val tags = chosen.tag
                         kotlinx.coroutines.withContext(Dispatchers.Main) {
                             // (Android 13+: straight to the system. AppCompat finds the system's LocaleManager through an
                             // open activity, and from this receiver, with none open, its call did nothing.)
