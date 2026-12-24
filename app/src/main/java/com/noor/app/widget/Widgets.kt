@@ -158,7 +158,18 @@ object Widgets {
         }
     }
 
-    internal fun forget(ids: IntArray) { for (id in ids) { built.remove(id); handed.remove(id) } }
+    internal fun forget(ids: IntArray) { for (id in ids) { built.remove(id); handed.remove(id); rooms.remove(id) } }
+
+    /**
+     * (25 December 2026) The part of the room for a widget's pictures ([viewsFor]) that Android really gives it here, where
+     * it is less than all. Android works its limit out once, from the screen as the phone starts; Minhad from the screen as
+     * it is now. On a foldable started folded, or a phone whose screen resolution was raised since (Samsung's setting), the
+     * limit is the smaller screen's, and a large widget was refused at every update and stood still. A refusal makes the
+     * widget again with less ([push]), for as long as the process lives.
+     */
+    private val rooms = java.util.concurrent.ConcurrentHashMap<Int, Double>()
+    /** Under this part of the room only a widget's first size is left (it always is): no use in trying with less. */
+    private const val LEAST_ROOM = 0.1
 
     /**
      * (0.33) What each widget was last handed to the home screen with ([Fingerprint]: every picture's pixels, their
@@ -299,7 +310,9 @@ object Widgets {
                              * (Bug hunt, 11 December 2026) A Weather widget is placed: it names the next prayer and its
                              * forecast, so it changes at each prayer too, not only each quarter hour ([nextChange]).
                              */
-                            val nextPrayer: Boolean = false)
+                            val nextPrayer: Boolean = false,
+                            /** (25 December 2026) A widget's views made again, for a part of the room ([rooms]). */
+                            val remake: Map<Int, (Double) -> RemoteViews> = emptyMap())
 
     private suspend fun prepare(app: NoorApplication, now: Instant): Prepared? {
         val all = WidgetKind.entries.associateWith { ids(app, it.provider) }
@@ -314,6 +327,7 @@ object Widgets {
         val t1 = System.nanoTime()
         val manager = AppWidgetManager.getInstance(app)
         val views = HashMap<Int, RemoteViews>(); val builtNow = HashMap<Int, Built>(); val prints = HashMap<Int, Long>()
+        val remake = HashMap<Int, (Double) -> RemoteViews>()
         var follows = false
         for ((kind, ids) in all) for (id in ids) runCatching {
             val o = withLayout(app, manager, id, kind, WidgetOptionsStore.load(app, id, kind))
@@ -321,7 +335,9 @@ object Widgets {
             // (0.36 glance) The weather now and the next prayer's forecast move on through the hour: redrawn each quarter.
             if (kind == WidgetKind.WEATHER) follows = true
             val print = Fingerprint()
-            views[id] = viewsFor(fr, kind, o, sizesDp(manager, id, kind), print) { builtNow[id] = it }
+            val sizes = sizesDp(manager, id, kind)
+            views[id] = viewsFor(fr, kind, o, sizes, print, rooms[id] ?: 1.0) { builtNow[id] = it }
+            remake[id] = { room -> viewsFor(fr, kind, o, sizes, room = room) }
             prints[id] = print.value
         }
         lastTimings = "frame ${(t1 - t0) / 1_000_000} ms, views ${(System.nanoTime() - t1) / 1_000_000} ms"
@@ -329,7 +345,7 @@ object Widgets {
         val prayers = all.any { (k, ids) -> k.prayers && ids.isNotEmpty() }
         val contents = builtNow.values.mapNotNull { it.content }.distinctBy { listOf(it.event, it.countAt, it.elapsed, it.refreshAt) }
         return Prepared(now, fr.c, views, builtNow, prayers, all.any { (k, ids) -> !k.prayers && ids.isNotEmpty() }, fr.zone, follows, prints, contents,
-            nextPrayer = all[WidgetKind.WEATHER]?.isNotEmpty() == true)
+            nextPrayer = all[WidgetKind.WEATHER]?.isNotEmpty() == true, remake = remake)
     }
 
     private fun push(app: Context, p: Prepared) {
@@ -341,7 +357,15 @@ object Widgets {
             val print = p.prints[id]
             if (keepSame && print != null && handed[id] == print) { kept++; continue }
             // (One that could not be handed over is tried again at the next update.)
-            if (runCatching { manager.updateAppWidget(id, v) }.isSuccess && print != null) handed[id] = print else handed.remove(id)
+            var handing = runCatching { manager.updateAppWidget(id, v) }
+            // (25 December 2026) Refused as too large: made again with fewer sizes until Android takes it ([rooms]).
+            while (handing.exceptionOrNull() is IllegalArgumentException && (rooms[id] ?: 1.0) > LEAST_ROOM) {
+                val room = (rooms[id] ?: 1.0) * 0.6
+                rooms[id] = room
+                android.util.Log.w("NoorWidgets", "widget $id refused, made again with ${(room * 100).toInt()} % of the room: ${handing.exceptionOrNull()?.message}")
+                handing = runCatching { manager.updateAppWidget(id, p.remake.getValue(id)(room)) }
+            }
+            if (handing.isSuccess && print != null) handed[id] = print else handed.remove(id)
             given++
         }
         lastHanded = given; lastKept = kept
@@ -354,7 +378,7 @@ object Widgets {
      * really gives the widget, and each is also made a little shorter, for home screens that give less than they say:
      * Samsung's 4×1 cut its bottom row), or for the first size alone before Android 12. [built] gets the first's design.
      */
-    internal fun viewsFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, sizes: List<Pair<Int, Int>>, print: Fingerprint? = null, built: (Built) -> Unit = {}): RemoteViews {
+    internal fun viewsFor(fr: Frame, kind: WidgetKind, o: WidgetOptions, sizes: List<Pair<Int, Int>>, print: Fingerprint? = null, room: Double = 1.0, built: (Built) -> Unit = {}): RemoteViews {
         val first = sizes.first()
         val composed = WidgetRender.Composed()
         // (0.35 bug hunt C4) Before Android 12 a widget is handed one layout for portrait and one for landscape (until 0.34
@@ -378,8 +402,9 @@ object Widgets {
         // (0.33 bug hunt) Android refuses a widget's update whose pictures together take more than a screen and a half of
         // pixels (6 bytes for each pixel of the screen: AppWidgetService), and says so only in its log: the widget then
         // stops changing. A large widget on a home screen that asks for many sizes could come near it. The sizes are
-        // added in the home screen's order while they fit in three quarters of that; the first always is.
-        val allowed = fr.app.resources.displayMetrics.let { 6L * it.widthPixels * it.heightPixels } * 3 / 4
+        // added in the home screen's order while they fit in three quarters of that; the first always is. (25 December
+        // 2026: or in the [room] Android left this widget, [rooms].)
+        val allowed = (fr.app.resources.displayMetrics.let { 6L * it.widthPixels * it.heightPixels } * 3 / 4 * room).toLong()
         val pictures = java.util.IdentityHashMap<android.graphics.Bitmap, Boolean>()
         var bytes = 0L
         lastLeftOut = 0
