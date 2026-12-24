@@ -211,6 +211,10 @@ object StatusNotification {
         // (Testing only) The tester's notification test, through the same builders, in place of the real one.
         test?.let { t -> val now = Instant.now(); show(app, t.context(app), t.content(now), t.formatter(), t.live(app), t.numerals, now, t.onShown); return }
         val s = app.container.settings.current()
+        // (25 December 2026) The alarm that brought this rebuild is spent, and the next is armed only at its end ([show]):
+        // until then one stands a minute on. A rebuild that failed, or whose process Android ended, left none, and nothing
+        // else rebuilds the notification before the next Adhan.
+        if (s.statusNotification) System.currentTimeMillis().let { if (armedFor <= it) armRefresh(app, Instant.ofEpochMilli(it + 60_000L)) }
         afterRead?.invoke()
         val nm = NotificationManagerCompat.from(app)
         val config = if (s.statusNotification) WearSync.configFor(s, System.currentTimeMillis(), app.container.timetables) else null
@@ -1088,9 +1092,13 @@ object StatusNotification {
     private fun pending(app: Context, flag: Int): PendingIntent? =
         PendingIntent.getBroadcast(app, REQUEST, Intent(app, StatusRefreshReceiver::class.java).setAction(ACTION_REFRESH), flag or PendingIntent.FLAG_IMMUTABLE)
 
+    /** (25 December 2026) When the rebuild's alarm last armed is due (wall clock, ms); 0: this process has armed none, or took it back (a test: spent). */
+    @Volatile internal var armedFor = 0L
+
     private fun armRefresh(app: Context, at: Instant) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         val pi = pending(app, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
+        armedFor = at.toEpochMilli()
         // Non-waking (RTC): delivered at the time if the phone is awake, otherwise as soon as it wakes.
         // (0.32 bug hunt) Without "Alarms & reminders" (off for a new install since Android 14, and Minhad asks for it
         // only with the Adhan), a plain set() may come up to three quarters of the wait late: the notification counted
@@ -1105,6 +1113,7 @@ object StatusNotification {
     private fun cancelRefresh(app: Context) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         pending(app, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
+        armedFor = 0L
     }
 
     /** Whether Android shows Minhad's notifications, this category included. */
