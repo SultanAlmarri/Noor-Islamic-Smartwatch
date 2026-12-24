@@ -125,8 +125,10 @@ internal object WeatherWidgets {
 
     fun glance(r: WidgetCtx): Glance {
         val cfg = r.ws?.config
-        val prayers = if (cfg == null) emptyList() else listOf(r.today, r.today.plusDays(1)).flatMap { d ->
-            Prayer.entries.filter { it.isPrayer }.mapNotNull { p -> cfg.day(d).instant(p)?.let { p to it } }
+        // (25 December 2026) And yesterday's Isha where it is still to come (after midnight, in a northern summer): until
+        // then Fajr was named as the next prayer from midnight on.
+        val prayers = if (cfg == null) emptyList() else listOf(r.today.minusDays(1), r.today, r.today.plusDays(1)).flatMap { d ->
+            Prayer.entries.filter { it.isPrayer }.mapNotNull { p -> cfg.day(d).instant(p)?.takeIf { d >= r.today || it > r.now }?.let { p to it } }
         }.sortedBy { it.second }
         val place = r.ws?.place
         return glance(r.ctx, r.f, r.s.realWeather, r.s.fahrenheit, if (r.s.realWeather) forecast(r.app) else null, r.now, r.zone, prayers,
