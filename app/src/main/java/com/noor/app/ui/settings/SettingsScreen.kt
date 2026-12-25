@@ -20,6 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Email
@@ -119,6 +123,8 @@ private data class SettingRow(
     val choices: (@Composable () -> Unit)? = null,
     /** (0.27) Shown under the row, inside its card (the status-bar countdown's picture). */
     val below: (@Composable () -> Unit)? = null,
+    /** The name of the page it stands on, where that is not one of Settings' own (Home screen, Watch, Adhan): said in a search's answer. */
+    val where: String? = null,
 )
 
 /** Groups with no title (a row whose name says it all), by number. */
@@ -426,6 +432,35 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.support_kw), { onOpenRoute(Routes.SUPPORT) }))
         add(SettingRow(UNTITLED_3, Icons.Rounded.Lock, stringResource(R.string.privacy_title), null, stringResource(R.string.kw_privacy), { onOpenRoute(Routes.PRIVACY) }, page = SettingsPage.ABOUT))
 
+        // ---- (Journeys, 25 December 2026) For search alone: what stands on the pages opened from here, by the words those
+        // pages show; a touch opens the page. ("weather" said "No setting matches": its switch is on the page Home screen.)
+        run {
+            val home = stringResource(R.string.scenery_title); val open = { onOpenRoute(Routes.SCENERY) }
+            val on = stringResource(R.string.settings_on); val off = stringResource(R.string.settings_off)
+            @Composable fun there(icon: ImageVector, title: Int, detail: String?, keywords: String = "") =
+                add(SettingRow(R.string.settings_appearance, icon, stringResource(title), null, keywords, open, detail = detail, listed = false, where = home))
+            there(Icons.Rounded.Landscape, R.string.sky_graphics_title, stringResource(graphicsName(s.skyGraphics)),
+                com.noor.app.data.SkyGraphics.entries.map { stringResource(graphicsName(it)) }.joinToString(" "))
+            there(Icons.Rounded.LightMode, R.string.sun_path_switch, if (s.sunPathShown) on else off)
+            there(Icons.Rounded.Park, R.string.scenery_seasons_title, if (s.seasons) on else off)
+            there(Icons.Rounded.AutoAwesome, R.string.scenery_stars_title, if (s.trueStars) on else off)
+            // The degrees and the weather alerts stand on their page while the weather is on: until then its switch answers for them.
+            val degrees = stringResource(R.string.wx_celsius) + " " + stringResource(R.string.wx_fahrenheit)
+            val alerts = com.noor.app.weather.AlertKind.entries.joinToString(" ") { com.noor.app.weather.WeatherAlertWords.kindName(context, it) }
+            there(Icons.Rounded.Cloud, R.string.wx_switch, if (s.realWeather) on else off, stringResource(R.string.wx_switch_desc) + " " + stringResource(R.string.wx_open) +
+                if (s.realWeather) "" else " " + stringResource(R.string.wx_units) + " " + degrees + " " + stringResource(R.string.wxa_switch) + " " + alerts)
+            if (s.realWeather) {
+                there(Icons.Rounded.Thermostat, R.string.wx_units, stringResource(if (s.fahrenheit) R.string.wx_fahrenheit else R.string.wx_celsius), degrees)
+                there(Icons.Rounded.NotificationsActive, R.string.wxa_switch, null, alerts)
+            }
+            val adhan = stringResource(R.string.adhan_title)
+            add(SettingRow(R.string.settings_alerts, Icons.Rounded.NotificationsActive, stringResource(R.string.a026_devices), null, stringResource(R.string.adhan_dnd),
+                { onOpenRoute(Routes.ADHAN_DEVICES) }, listed = false, where = adhan))
+            add(SettingRow(R.string.settings_alerts, Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_my_sounds), null, "", { onOpenRoute(Routes.ADHAN_SOUNDS) }, listed = false, where = adhan))
+            add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Watch, stringResource(R.string.studio_title), null, stringResource(R.string.kw_watch), { onOpenRoute(Routes.WATCH) },
+                listed = false, where = stringResource(R.string.watch_title)))
+        }
+
         // ---- Prayer times: how they are worked out, and the Hijri date (0.27: it was under Language and region).
         // Set once by most people, so a page of its own (progressive disclosure), opened from the first page.
         val times = SettingsPage.TIMES
@@ -525,7 +560,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     val pageName = mapOf(SettingsPage.TIMES to stringResource(R.string.settings_calculation), SettingsPage.LANGUAGE to stringResource(R.string.settings_language),
                         SettingsPage.STATUS to stringResource(R.string.status_setting), SettingsPage.ABOUT to stringResource(R.string.about_title))
                     val found = rows.filter { r ->
-                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").let(MethodSearch::fold)
+                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.where.orEmpty(), r.keywords).joinToString(" ").let(MethodSearch::fold)
                         words.all { it in hay }
                     }
                     if (found.isEmpty()) Text(stringResource(R.string.settings_no_results, q), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
@@ -533,7 +568,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     else SettingsSection(stringResource(R.string.settings_results)) {
                         found.forEachIndexed { i, r ->
                             if (i > 0) SettingsDivider()
-                            val where = pageName[r.page]
+                            val where = r.where ?: pageName[r.page]
                             // (A row of choices in sight is the control itself: where it lives is said by the page's
                             // name in its keywords; the others carry the breadcrumb under their title.)
                             item(if (where == null || r.choices != null) r else r.copy(value = listOfNotNull(stringResource(R.string.settings_found_in, where), r.value).joinToString(" · ")))
