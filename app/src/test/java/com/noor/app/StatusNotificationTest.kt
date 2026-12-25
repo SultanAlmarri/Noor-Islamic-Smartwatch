@@ -194,8 +194,8 @@ class StatusNotificationTest {
         // usual and a very long place name: collapsed, the date and the place shrink to fit within Android's 48dp;
         // expanded, they wrap and are read in full. The width is the content area of a notification on a narrow phone
         // (about 270dp).
-        val long = config.copy(placeEn = "Al Barsha South Third, Dubai, United Arab Emirates", placeAr = "البرشاء جنوب الثالثة، دبي، الإمارات العربية المتحدة")
-        val usual = config.copy(placeEn = "Al Barsha South, Dubai", placeAr = "البرشاء جنوب، دبي")
+        val long = config.copy(placeEn = "Al Barsha South Third, Dubai, United Arab Emirates", placeAr = "البرشاء جنوب الثالثة، دبي، الإمارات العربية المتحدة", placeNames = emptyMap())
+        val usual = config.copy(placeEn = "Al Barsha South, Dubai", placeAr = "البرشاء جنوب، دبي", placeNames = emptyMap())
         // (0.22) And the owner's own case: Dhuhr, the longest time (12:07 PM), 2:27:44 away, the countdown in hours drawn by
         // Noor (his phone's digits differ from the app's), in the shade of a phone whose system is in Arabic (right to
         // left): the prayer's time was cut to "12:0…".

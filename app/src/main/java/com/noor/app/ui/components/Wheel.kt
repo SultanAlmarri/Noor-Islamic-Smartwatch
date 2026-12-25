@@ -36,6 +36,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -125,6 +126,8 @@ fun Wheel(
                 Box(
                     Modifier.fillMaxWidth().height(rowHeight)
                         .clickable(remember { MutableInteractionSource() }, null, role = Role.Button) { scope.launch { state.animateScrollToItem(i) } }
+                        // (25 December 2026) TalkBack goes from row to row: each says whether it is the chosen one.
+                        .semantics { this.selected = on }
                         .graphicsLayer { alpha = when { away == 0 -> 1f; rows <= 3 -> 0.42f; away == 1 -> 0.55f; else -> 0.25f } },
                     contentAlignment = Alignment.Center,
                 ) {

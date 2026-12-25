@@ -277,8 +277,8 @@ internal object CountdownFit {
      * the place whole and the date ("Zaa’beel First, Dubai · 19 Jumada al-Akhirah 1448") where they fit at the line's
      * size; else at [LINE_MIN_SP], the place by its own name ("Zaa’beel First"), with the date, then with the date without
      * its year ("19 Jumada al-Akhirah"); then the place's own name alone; and only where even that does not fit (a place too
-     * long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy), the date alone. The expanded view has
-     * both whole.
+     * long for this row, "Mohammed Bin Rashid Al Maktoum City" on a narrow Galaxy), the date alone, without its year where
+     * it must be. The expanded view has both whole. Whichever it is, it is whole in a shade a fifth narrower than estimated.
      *
      * The line's size is a step under the prayer's above it ([LINE_SP] at most, [LINE_STEP] of the prayer's planned size):
      * its share of the row is its width at that size, so a short line (the date alone) is not drawn larger than the
@@ -290,23 +290,28 @@ internal object CountdownFit {
         val size = minOf(LINE_SP * sd, prayerPx * LINE_STEP)
         val small = minOf(size, LINE_MIN_SP * sd)
         val room = roomPx * LINE_CAUTION
-        fun fits(t: String, px: Float) = width(t, paint, px) <= room
+        // (25 December 2026) Whole in the narrower shade too, at the view's least size. That size is in dp: in sp it grew with
+        // the text, the line was planned near it already, and nothing was left to shrink ("Zaa’beel First · 24 Jumada al-Ula"
+        // ended in dots on a Galaxy of 360 dp at 1.3x, its shade a fifth narrower than estimated).
+        val floor = LINE_FLOOR_DP * ctx.resources.displayMetrics.density
+        fun fits(t: String, px: Float) = width(t, paint, px) <= room && width(t, paint, floor) * LINE_EASE <= roomPx * LINE_NARROWER
         val name = short ?: place
         val day = withoutYear(hijri)
+        val date = if (fits(hijri, small)) hijri else day
         val rtl = rightToLeft(hijri)
         fun two(a: String, b: String) = joined(listOf(a, b), " · ", rtl)
         val text = when {
-            place == null || name == null -> hijri
+            place == null || name == null -> date
             fits(two(place, hijri), size) -> two(place, hijri)
             fits(two(name, hijri), small) -> two(name, hijri)
             day != hijri && fits(two(name, day), small) -> two(name, day)
             fits(name, small) -> name
-            else -> hijri
+            else -> date
         }
-        // (Never so narrow a share that a shade a fifth narrower than estimated would need less than the line's least
-        // size, 7 sp: there the line stands at that size.)
-        val need = maxOf(width(text, paint, size), width(text, paint, LINE_FLOOR_SP * sd) / 0.8f)
-        return Line(text, (need / roomPx * 1.01f).coerceAtMost(1f))
+        // (Never so narrow a share that a shade a fifth narrower than estimated would need less than 7 sp, while the row has
+        // the room; where it has not, the letters give way there down to the line's least size, 7 dp.)
+        val need = maxOf(width(text, paint, size), width(text, paint, maxOf(floor, LINE_SMALL_SP * sd)) / LINE_NARROWER)
+        return Line(text, (need / roomPx * LINE_EASE).coerceAtMost(1f))
     }
 
     /**
@@ -344,8 +349,14 @@ internal object CountdownFit {
     /** The expanded view's place and date against the prayer's planned size (about 85 %, the 0.33 review). */
     const val DETAIL_STEP = 0.85f
 
-    /** The second line's least size (its layout's autosizing floor). */
-    const val LINE_FLOOR_SP = 7f
+    /** The size the second line keeps in a shade narrower than estimated, as long as its row has the room. */
+    private const val LINE_SMALL_SP = 7f
+    /** The second line's least size (its layout's autosizing floor), as large at every text size. */
+    const val LINE_FLOOR_DP = 7f
+    /** How much narrower than estimated a shade may be and still draw the second line whole (at [LINE_FLOOR_DP]). */
+    private const val LINE_NARROWER = 0.8f
+    /** A hair more than the second line's measured width. */
+    private const val LINE_EASE = 1.01f
     /** The second line's size against the prayer's planned size above it. */
     const val LINE_STEP = 0.85f
     /** The share of the estimated room the second line's form is chosen for (a narrower shade still draws it readable). */

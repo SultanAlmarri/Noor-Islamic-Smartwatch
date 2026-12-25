@@ -171,6 +171,51 @@ object PlaceNaming {
     fun arabicStandsIn(lang: com.noor.prayer.text.Lang): Boolean =
         lang != com.noor.prayer.text.Langs.AR && lang.script == com.noor.prayer.text.Script.ARABIC
 
+    /** Where GeoNames' names are romanised from the Arabic script: the Arab League's members, Iran and Afghanistan. */
+    private val ROMANISED = setOf(
+        "AE", "SA", "QA", "BH", "KW", "OM", "YE", "IQ", "SY", "JO", "LB", "PS", "IL", "EG", "LY", "TN", "DZ", "MA", "MR", "SD",
+        "SO", "DJ", "KM", "IR", "AF",
+    )
+
+    /** The marks of the romanisation that stand for letters English does not write: ‘ (ayn) and ’ (hamza), and kin. */
+    private val TRANSLITERATION_MARKS = charArrayOf('‘', '’', 'ʿ', 'ʾ', 'ʼ', 'ʻ', '`', '´')
+
+    /** Those of [ROMANISED] whose towns the list spells the French way ("Béni Mellal", "Zahlé"), and French's own letters. */
+    private val FRENCH_SPELT = setOf("DZ", "TN", "MA", "MR", "LB", "KM", "DJ")
+    private const val FRENCH_LETTERS = "éèêëàâçîïôûùüœÉÈÊËÀÂÇÎÏÔÛÙÜŒ"
+    private val COMBINING = Regex("\\p{M}+")
+    private val SPACES = Regex(" {2,}")
+    /** The scripts of a romanised name's letters: Latin, and the marks for ayn and hamza, which belong to none. */
+    private val LATIN = setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED)
+
+    /**
+     * The list's (English) name as it is shown in [lang]: in plain letters where it is a romanisation of Arabic script
+     * ("Al Buraymī" is "Al Buraymi"), else as it is. (25 December 2026: here for the phone and the watch alike. It was the
+     * location page's and Settings' own, and every other screen, the widgets and the watch wrote the list's letters.) Only
+     * for showing: what is saved, sent and compared keeps the list's name. A place known only by its name in another script
+     * keeps every letter (the marks taken off were an Arabic name's hamzas too: "الأندلس"). A French page keeps French
+     * accents where towns are spelt the French way ("Béni Mellal"), and a word cut short its apostrophe in every language
+     * ("Cité d’Urgence", "M’Lila": it is no hamza).
+     */
+    fun plain(name: String, countryCode: String?, lang: com.noor.prayer.text.Lang): String {
+        fun latin(s: String) = s.none { it.isLetter() && Character.UnicodeScript.of(it.code) !in LATIN }
+        val country = countryCode?.uppercase()
+        if (country !in ROMANISED || name.all { it.code < 128 } || !latin(name)) return name
+        val frenchSpelt = country in FRENCH_SPELT
+        val accents = frenchSpelt && lang == com.noor.prayer.text.Langs.FR
+        val n = java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC)
+        /** The apostrophe at [i] stands after a single letter that begins a word, and before another letter. */
+        fun cutShort(i: Int) = frenchSpelt && n[i] == '’' && i > 0 && n[i - 1].isLetter() && n.getOrNull(i - 2)?.isLetter() != true && n.getOrNull(i + 1)?.isLetter() == true
+        val letters = buildString {
+            for ((i, ch) in n.withIndex()) when {
+                ch in TRANSLITERATION_MARKS -> if (cutShort(i)) append(ch)
+                ch.code < 128 || (accents && ch in FRENCH_LETTERS) -> append(ch)
+                else -> append(COMBINING.replace(java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD), ""))
+            }
+        }
+        return java.text.Normalizer.normalize(letters.replace(SPACES, " ").trim(), java.text.Normalizer.Form.NFC).ifBlank { name }
+    }
+
     fun shown(lang: com.noor.prayer.text.Lang, own: String?, ownContext: String?, en: String, enContext: String?): PlaceLabel {
         if (lang != com.noor.prayer.text.Langs.EN) {
             own?.trim()?.takeIf { PlaceScript.fits(it, lang) }?.let { o ->

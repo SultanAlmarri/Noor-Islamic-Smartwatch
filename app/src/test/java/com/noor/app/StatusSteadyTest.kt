@@ -219,7 +219,7 @@ abstract class StatusSteadyTest(part: Int) {
         }
         val s = AppSettings(onboardingDone = true, locationMode = LocationMode.MANUAL, manualCityId = "dxb")
         val dubai = ZoneId.of("Asia/Dubai")
-        val dxb = WearSync.configFor(s, 0L, app.container.timetables)!!.copy(placeEn = "Umm Suqeim Second, Dubai", placeAr = "أم سقيم الثانية، دبي")
+        val dxb = WearSync.configFor(s, 0L, app.container.timetables)!!.copy(placeEn = "Umm Suqeim Second, Dubai", placeAr = "أم سقيم الثانية، دبي", placeNames = emptyMap())
         val ls = s.copy(manualCityId = "lon")
         val lon = WearSync.configFor(ls, 0L, app.container.timetables)!!
         val london = ZoneId.of("Europe/London")

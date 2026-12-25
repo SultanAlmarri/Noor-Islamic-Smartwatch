@@ -53,14 +53,22 @@ abstract class PlaceNameWhole(private val dp: Int) {
             val now = case; SideEffect { shown = now }
             key(now) { NoorWearTheme(now) { t -> NoorScaffold { HomeScreen(now, t, { TestConfigs.afternoon }, HomeExtras()) } } }
         }
-        val ring = dp - 2 * (4 + 5 + 2); val wrong = linkedSetOf<String>(); val sizes = mutableListOf<String>(); var missing = 0
+        val ring = dp - 2 * (4 + 5 + 2); val wrong = linkedSetOf<String>(); val sizes = mutableListOf<String>(); var missing = 0; var respelt = 0
         for (c in cases) {
             case = c; Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(300); check(shown == c)
-            val name = if (c.language == "en") c.placeEn else c.placeAr!!
+            // (As the watch spells it: its letters plain, [PlaceNaming.plain].)
+            val listed = if (c.language == "en") c.placeEn else c.placeAr!!
+            val name = if (c.language == "en") com.noor.prayer.geo.PlaceNaming.plain(listed, c.countryCode, com.noor.prayer.text.Langs.EN) else listed
             val texts = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
                 mutableListOf<TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.singleOrNull()?.let { n to it }
             }
             val flat = { s: String -> s.replace(Regex("(?<=[^ ][-–])\n"), "").replace('\n', ' ') }
+            // No word of the list's own spelling that the watch writes otherwise ("Zubaydīyah") is anywhere on the screen.
+            val raw = listed.split(' ', '-', '–').filter { it.isNotEmpty() && it !in name }
+            if (raw.isNotEmpty()) {
+                respelt++
+                for ((_, q) in texts) raw.filter { it in flat(q.layoutInput.text.text) }.forEach { wrong += "in the list's spelling: $it of $listed" }
+            }
             val part = name.split('،', ',', '/', '(').first().trim()
             val found = texts.singleOrNull { flat(it.second.layoutInput.text.text).let { s -> part in s || s.endsWith("…") } }
             if (found == null) { wrong += "not shown: ${c.language}: $name"; continue }
@@ -93,10 +101,11 @@ abstract class PlaceNameWhole(private val dp: Int) {
                 for ((o, w) in texts) if (o.id != m.id && w.layoutInput.text.text.isNotBlank() && o.boundsInRoot.top < m.boundsInRoot.top && kotlin.math.abs(m.boundsInRoot.center.x - dp) < 6 && kotlin.math.abs(o.boundsInRoot.center.x - dp) < 6 &&
                     high < o.boundsInRoot.top + w.getLineBaseline(w.lineCount - 1) + 4f) wrong += "the date nearer than 2 dp to ${w.layoutInput.text.text}: $what"
             }
-            if (name in listOf("Dubai International Financial Centre", "مركز دبي المالي العالمي", "Dubai", latin[0], arabic[0])) Shots.save(Shots.drawView(rule.activity.window.decorView), "placename_${dp}_${c.language}_${sizes.size}")
+            if (listed in listOf("Dubai International Financial Centre", "مركز دبي المالي العالمي", "Dubai", latin[0], arabic[0])) Shots.save(Shots.drawView(rule.activity.window.decorView), "placename_${dp}_${c.language}_${sizes.size}")
         }
         File("build/screenshots").apply { mkdirs() }.resolve("place_name_$dp.txt").writeText("${wrong.size} wrong, $missing of ${cases.size} not whole\n" + wrong.joinToString("\n") + "\n\n" + sizes.joinToString("\n"))
         assertTrue(sizes.size > 100)
+        assertTrue("only $respelt names the watch spells otherwise than the list", respelt >= 40)
         assertEquals(wrong.take(40).joinToString("\n") + "\n", 0, wrong.size)
     }
 }

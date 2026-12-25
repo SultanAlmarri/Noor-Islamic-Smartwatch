@@ -62,6 +62,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -79,6 +80,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.noor.app.R
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.scaleForWords
 import com.noor.app.ui.components.scaled
@@ -359,12 +361,13 @@ fun BarAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, 
     }
 }
 
-/** Round play/stop button for previews. */
+/** Round play/stop button for previews. (25 December 2026: while it plays, its name for TalkBack is what the touch does, "Stop".) */
 @Composable
 fun PreviewButton(playing: Boolean, label: String, onClick: () -> Unit) {
     val c = NoorTheme.colors
+    val said = if (playing) stringResource(R.string.adhan_screen_stop) else label
     Box(
-        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = withTick(onClick)).semantics { contentDescription = label },
+        Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = withTick(onClick)).semantics { contentDescription = said },
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(if (playing) c.goldFill else c.gold.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {

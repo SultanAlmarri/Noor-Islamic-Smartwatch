@@ -1000,7 +1000,7 @@ private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = t
                       showKind: Boolean = true, onClick: () -> Unit) {
     val lang = com.noor.app.ui.components.uiLang()
     val region = if (ar) p.regionNameAr else (if (lang != com.noor.prayer.text.Langs.EN) p.regionNameIn(lang) else null)
-        ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
+        ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.latin(it, p.countryCode, lang) }
     val sub = listOfNotNull(
         if (p.neighbourhood && showKind) stringResource(R.string.loc_neighbourhood) else null,
         region.takeIf { showRegion }, WorldStore.countryName(p.countryCode, lang).takeIf { showRegion && !inCountry },
@@ -1012,7 +1012,7 @@ private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = t
 @Composable
 internal fun PlaceRow(flag: String? = null, icon: ImageVector? = null, title: String, subtitle: String?, chevron: Boolean = false, busy: Boolean = false, onClick: () -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Noor.RowRadius)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Noor.RowRadius)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         when {
             icon != null -> Icon(icon, null, tint = c.goldText, modifier = Modifier.width(36.dp).size(22.dp))
