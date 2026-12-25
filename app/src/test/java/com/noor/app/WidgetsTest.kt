@@ -201,18 +201,28 @@ class WidgetsTest {
         // due at that instant, in one look, clearly: one right answer instead of every second the looks took.
         val clockField = AnalogClock::class.java.getDeclaredField("mClock").apply { isAccessible = true }
         val readClock = AnalogClock::class.java.getDeclaredMethod("onTimeChanged").apply { isAccessible = true }
+        // (25 December 2026, GitHub run 51695493587: 53 shown, 52 expected.) Noor's own update, half a second after a change of
+        // settings, came between the setting of the clock and the look on a slow machine, and set the wheel's clock anew to the
+        // real time (made to happen here on purpose: the same failure). Such a look says nothing and is taken again; one with
+        // the clock as it was set must show the second due.
         fun checkSeconds(id: Int, arabicDigits: Boolean, c: StatusNotification.Content) {
-            val wheel = shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)
-            // Set again, as a home screen does on showing it: the clock is made anew in the zone Noor chose.
-            wheel.timeZone = wheel.timeZone
-            val zone = (clockField.get(wheel) as java.time.Clock).zone
-            // Between two ticks, 0.3 s past a second: Android rounds the reading to the nearest second (its hand moves
-            // once a second), so the second shown is the one the clock has just passed.
-            val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusMillis(300)
-            clockField.set(wheel, java.time.Clock.fixed(now, zone))
-            readClock.invoke(wheel)
-            val shown = secondShown(id, arabicDigits)
-            assertEquals("seconds shown at $now", expected(now, c.countAt, c.elapsed), shown)
+            for (look in 1..10) {
+                val wheel = shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)
+                // Set again, as a home screen does on showing it: the clock is made anew in the zone Noor chose.
+                wheel.timeZone = wheel.timeZone
+                val zone = (clockField.get(wheel) as java.time.Clock).zone
+                // Between two ticks, 0.3 s past a second: Android rounds the reading to the nearest second (its hand moves
+                // once a second), so the second shown is the one the clock has just passed.
+                val now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusMillis(300)
+                val still = java.time.Clock.fixed(now, zone)
+                clockField.set(wheel, still)
+                readClock.invoke(wheel)
+                val shown = runCatching { secondShown(id, arabicDigits) }
+                if (clockField.get(shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)) !== still) { println("look $look: updated by Noor meanwhile, taken again"); continue }
+                assertEquals("seconds shown at $now", expected(now, c.countAt, c.elapsed), shown.getOrThrow())
+                return
+            }
+            throw AssertionError("the widget was updated during each of ten looks")
         }
         // Since Asr, counting up.
         checkSeconds(today, false, content(at))
