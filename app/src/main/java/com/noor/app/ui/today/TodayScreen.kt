@@ -904,6 +904,7 @@ fun TodayContent(
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
                         onOpenDay = { daySheet = it },
                         onComing = { scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false; comingOpen = true } },
+                        moonAt = u.place?.let { it.point to it.zone },
                     )
                 }
             }
