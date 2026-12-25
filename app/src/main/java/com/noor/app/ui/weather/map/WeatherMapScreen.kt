@@ -655,6 +655,11 @@ fun WeatherMapScreen(
         val c = canvas; val v = idleView
         if (c == null || tileKey == null || v == null) kotlinx.coroutines.flow.flowOf(null) else MapTileLooks.bare(c.loaded, tileKey, tileLook!!.family, v).distinctUntilChanged()
     }.collectAsState(null)
+    // (26 December 2026) And parts of it: the loading line went with the first tile, over a map half empty still.
+    val parts by remember(canvas, tileKey, idleView) {
+        val c = canvas; val v = idleView
+        if (c == null || tileKey == null || v == null || !tileLook!!.world) kotlinx.coroutines.flow.flowOf(false) else MapTileLooks.partsMissing(c.loaded, tileKey, tileLook.family, v).distinctUntilChanged()
+    }.collectAsState(false)
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {
         !online -> MapTileLooks.Failure.OFFLINE
@@ -667,11 +672,9 @@ fun WeatherMapScreen(
     }
     // (Map round 17: not while the moment moves, Play's or a finger's: the map then shows what it has, and Play's own
     // gathering is on its button.)
-    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || bare == MapStatus.LOADING || (step.seen && seenBusy) ||
+    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || bare == MapStatus.LOADING || parts || (step.seen && seenBusy) ||
         (usesGrid && gridTime != null && worldGrid == null && fineGrid == null) || (set != null && !worldTried && frames == null))
-    // (Not for the first quarter of a second: stepping through hours already loaded does not flicker.)
-    var loadingShown by remember { mutableStateOf(false) }
-    LaunchedEffect(loadingNow) { if (loadingNow) { delay(LOADING_SHOWN_MS); loadingShown = true } else loadingShown = false }
+    val loadingShown = steadyLoading(loadingNow)
     val status = when (failure) {
         MapTileLooks.Failure.OFFLINE -> MapStatus.OFFLINE
         MapTileLooks.Failure.REFUSED -> MapStatus.BUSY
@@ -1041,8 +1044,6 @@ internal fun AskAgainOnline(online: Boolean, lacking: () -> Boolean, again: () -
 private const val SEEN_RECENT_S = 3600L
 /** (Map round 17) While the moment moves, a picture is cross-faded in once its layer has been loading this long unseen. */
 private const val READY_MS = 120L
-/** Loading shown only after this long (stepping through what is loaded does not flicker). */
-private const val LOADING_SHOWN_MS = 250L
 
 /** A place's point on the screen, for a view [v] drawn over [w]×[h] (Mercator, north up); null off the screen. */
 private fun screenOf(v: View, w: Float, h: Float, lat: Double, lon0: Double): Offset? {
