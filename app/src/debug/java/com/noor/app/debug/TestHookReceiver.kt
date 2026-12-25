@@ -55,6 +55,7 @@ class TestHookReceiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     "com.noor.smartwatch.debug.SETUP" -> setup(app, intent)
+                    "com.noor.smartwatch.debug.MEASURE" -> measure(app)
                     "com.noor.smartwatch.debug.SLOW" -> {
                         // (24 December 2026) The scene's picture (--ei picture ms) and each widget update (--ei widget ms)
                         // made slower, in this process, for the held-broadcast proofs; 0 (or left out): as always.
@@ -265,6 +266,30 @@ class TestHookReceiver : BroadcastReceiver() {
                 pending.finish()
             }
         }
+    }
+
+    private suspend fun measure(app: NoorApplication) {
+        val base = app.container.settings.current(); val tables = app.container.timetables
+        val main = Dispatchers.Main
+        val vm = kotlinx.coroutines.withContext(main) { com.noor.app.ui.adhan.AdhanViewModel(app) }
+        val north = com.noor.app.data.KnownLocation(com.noor.prayer.GeoPoint(69.6492, 18.9553, 10.0), "Europe/Oslo", "Tromso", "NO", null, 0L)
+        suspend fun time(what: String, times: Int, f: () -> Any?) = kotlinx.coroutines.withContext(main) {
+            val cpu = LongArray(times); val wall = LongArray(times); var none = false
+            for (i in 0 until times) { val c = android.os.Debug.threadCpuTimeNanos(); val w = System.nanoTime(); none = f() == null; wall[i] = System.nanoTime() - w; cpu[i] = android.os.Debug.threadCpuTimeNanos() - c }
+            Log.i(TAG, "MEASURE $what: processor " + cpu.joinToString(" ") { "%.2f".format(it / 1e6) } + " ms; clock " + wall.joinToString(" ") { "%.2f".format(it / 1e6) } + " ms" + if (none) " (no answer)" else "")
+        }
+        for ((name, place) in listOf("Dubai" to base, "Tromso" to base.copy(manualPlace = north))) for (n in listOf(0, 10)) {
+            val s = place.copy(alerts = place.alerts.copy(alarms = (1..n).map { com.noor.prayer.alerts.PrayerAlarm(it, Prayer.entries[it % 6], 5 + it, it % 2 == 0) }))
+            val what = "$name, $n alarms"
+            time("$what, room", 5) { vm.roomFor(s) }
+            val c = android.os.SystemClock.elapsedRealtime(); com.noor.app.data.DailyConfig.get(s, tables); Log.i(TAG, "MEASURE $what, the weeks ahead (not on the main thread): ${android.os.SystemClock.elapsedRealtime() - c} ms")
+            time("$what, next", 5) { vm.nextIfReady(s) }
+            time("$what, rings", 5) { vm.ringsIfReady(s) }
+            val touched = s.copy(alerts = s.alerts.copy(gradualSeconds = s.alerts.gradualSeconds + 7))
+            time("$what, a switch touched: next", 5) { vm.nextIfReady(touched) }
+            time("$what, a switch touched: rings", 5) { vm.ringsIfReady(touched) }
+        }
+        Log.i(TAG, "MEASURE done")
     }
 
     private suspend fun setup(app: NoorApplication, intent: Intent) {
