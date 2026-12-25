@@ -430,8 +430,8 @@ internal object WidgetRender {
         if (!r.kind.prayers) {
             val today = r.today
             val h = HijriDate.of(today, r.s.hijriAdjust)
-            val said = listOf(r.f.weekday(today), "${r.f.number(h.day)} ${r.f.hijriMonth(h.month)} ${r.f.digits(h.year.toString())}",
-                "${r.f.number(today.dayOfMonth)} ${r.f.monthName(today.month)} ${r.f.digits(today.year.toString())}").joinToString(r.f.listComma)
+            val said = listOf(r.f.weekday(today), r.f.other?.hijriDate(r.f.number(h.day), r.f.hijriMonth(h.month), r.f.number(h.year), era = false) ?: "${r.f.number(h.day)} ${r.f.hijriMonth(h.month)} ${r.f.digits(h.year.toString())}",
+                r.f.gregorianDate(today)).joinToString(r.f.listComma)
             v.setContentDescription(android.R.id.background, said)
             return said
         }

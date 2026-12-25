@@ -224,6 +224,17 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun gregorianDate(date: LocalDate): String = other?.let { w -> w.date(number(date.dayOfMonth), w.month(date.month, inDate = true), number(date.year)) } ?:
         "${digits(date.dayOfMonth.toString())} ${monthName(date.month)} ${digits(date.year.toString())}"
 
+    /**
+     * (25 December 2026) A date with the short month, in the language's own order and marks: "8 Feb", German "8. Feb."; with
+     * [weekday] "Mon 8 Feb", "Mo., 8. Feb.", Turkish "8 Şub Pzt"; with [year] "8 Feb 2027", Russian "8 февр. 2027 г.". The
+     * screens each put it together as English does ("Mo. 8 Feb.").
+     */
+    fun shortDate(date: LocalDate, weekday: Boolean = false, year: Boolean = false): String {
+        val day = number(date.dayOfMonth); val month = monthShort(date.month); val y = if (year) digits(date.year.toString()) else null
+        val core = other?.shortDate(day, month, y) ?: listOfNotNull(day, month, y).joinToString(" ")
+        return if (!weekday) core else other?.weekdayDate(weekdayShort(date.dayOfWeek), core) ?: "${weekdayShort(date.dayOfWeek)} $core"
+    }
+
     fun monthYear(ym: YearMonth): String = other?.monthYear(monthName(ym.month), number(ym.year)) ?: "${monthName(ym.month)} ${digits(ym.year.toString())}"
 
     private companion object { const val LRM = "\u200E" }

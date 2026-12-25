@@ -301,10 +301,12 @@ abstract class WidgetEditorTest(private val part: Int) {
                         val texts = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                             listOfNotNull(n.config.getOrNull(SemanticsProperties.StateDescription))
                         for (t in texts) {
-                            // (The language's own name is written in it, the digits' in themselves: 0.35, as the sample "٠١٢٣"
-                            // of the Arabic-Indic choice, as ScreenshotTest allows it in Settings.)
-                            if (lang == "en" && arabicLetters.containsMatchIn(t.replace("العربية", "").replace("٠١٢٣", "").replace("١٢٣", ""))) problems += "$lang ${kind.name} $page: Arabic on the English page: \"$t\""
-                            if (lang == "ar" && latinLetters.containsMatchIn(t.replace("English", ""))) problems += "$lang ${kind.name} $page: English on the Arabic page: \"$t\""
+                            // (The languages' own names are written in themselves, as LanguageScreensTest allows them, the
+                            // digits' in themselves: 0.35, as the sample "٠١٢٣" of the Arabic-Indic choice, as ScreenshotTest
+                            // allows it in Settings.)
+                            val said = com.noor.prayer.text.Langs.shipped.fold(t) { s, l -> s.replace(l.autonym, "") }
+                            if (lang == "en" && arabicLetters.containsMatchIn(said.replace("٠١٢٣", "").replace("١٢٣", ""))) problems += "$lang ${kind.name} $page: Arabic on the English page: \"$t\""
+                            if (lang == "ar" && latinLetters.containsMatchIn(said)) problems += "$lang ${kind.name} $page: English on the Arabic page: \"$t\""
                         }
                     }
                     // What can be touched: named, and large enough.

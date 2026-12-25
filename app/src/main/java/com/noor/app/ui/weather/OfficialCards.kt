@@ -309,7 +309,7 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
         // not only in the small credit line at the bottom.
         val issuedOn = o.issued?.toLocalDate()
         if (issuedOn != null && issuedOn.isBefore(today.minusDays(1)))
-            Text(stringResource(R.string.wxo_stale, f.number(issuedOn.dayOfMonth) + " " + f.monthShort(issuedOn.month)),
+            Text(stringResource(R.string.wxo_stale, f.shortDate(issuedOn)),
                 style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium), color = Color(0xFFF1D58A),
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
         o.days.take(7).forEach { d ->
@@ -323,7 +323,7 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
                     style = TextStyle(fontSize = 14.5.sp).merge(Tabular), color = Value)
             }
         }
-        val issued = o.issued?.let { stringResource(R.string.wxo_issued, f.number(it.dayOfMonth) + " " + f.monthShort(it.month) + f.listComma + f.timeText(it.hour * 60 + it.minute)) }
+        val issued = o.issued?.let { stringResource(R.string.wxo_issued, f.shortDate(it.toLocalDate()) + f.listComma + f.timeText(it.hour * 60 + it.minute)) }
         val near = if (o.distanceKm >= 5) stringResource(R.string.wxo_near, cityName, f.number(o.distanceKm.toInt())) else null
         val inEnglish = if (english) stringResource(R.string.wxo_english_only) else null
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl

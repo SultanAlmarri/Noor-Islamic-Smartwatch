@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">لائسنس یافتہ ریکارڈنگ</string>
+    <string name="library_reciter_dubai">عبد الرحمن الہندی</string>
+    <string name="library_place_sparrow">ایک گھریلو چڑیا، کریمیا</string>
+    <string name="library_note_sparrow">ایک گھریلو چڑیا: ”چوں، چوں“؛ مکمل ورژن میں چہچہاتی رہتی ہے۔</string>
+    <string name="library_place_wren">ایک گھریلو رین چڑیا، راکی ماؤنٹین نیشنل پارک</string>
+    <string name="library_note_wren">گھریلو رین چڑیا کا رواں نغمہ: پہلے مختصر، پھر پورا نغمہ بار بار۔</string>
+    <string name="library_place_handbell">ہاتھ کی ایک چھوٹی گھنٹی</string>
+    <string name="library_note_handbell">ہاتھ سے چند بار بجائی گئی ایک چھوٹی گھنٹی۔</string>
+    <string name="library_place_chime">شہد کے چھتے کی شکل کی گھنٹی، ایک ضرب</string>
+    <string name="library_note_chime">گھنٹی پر ایک ہلکی ضرب، جو مدھم ہونے تک گونجتی ہے۔</string>
+    <string name="library_place_digital_alarm">بستر کے پاس رکھی ڈیجیٹل الارم گھڑی</string>
+    <string name="library_note_digital_alarm">اصلی ڈیجیٹل الارم گھڑی کی بیپ: لگاتار چار، دو بار، پھر مسلسل۔</string>
+</resources>

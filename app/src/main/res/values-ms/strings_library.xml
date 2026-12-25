@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Rakaman berlesen</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Burung pipit rumah, Crimea</string>
+    <string name="library_note_sparrow">Burung pipit rumah: “cip, cip”; versi penuhnya terus berkicau.</string>
+    <string name="library_place_wren">Burung wren rumah, Taman Negara Rocky Mountain</string>
+    <string name="library_note_wren">Kicauan riang burung wren rumah: mula-mula ringkas, kemudian lagu penuhnya berulang-ulang.</string>
+    <string name="library_place_handbell">Loceng tangan kecil yang dibunyikan</string>
+    <string name="library_note_handbell">Loceng kecil yang dibunyikan dengan tangan beberapa kali.</string>
+    <string name="library_place_chime">Loceng berbentuk sarang lebah, dipukul sekali</string>
+    <string name="library_note_chime">Satu pukulan lembut pada loceng, dibiarkan bergema hingga hilang.</string>
+    <string name="library_place_digital_alarm">Jam penggera digital di sisi katil</string>
+    <string name="library_note_digital_alarm">Bunyi bip jam penggera digital sebenar: empat kali, diulang dua kali, kemudian berterusan.</string>
+</resources>

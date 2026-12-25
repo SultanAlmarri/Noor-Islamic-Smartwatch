@@ -262,7 +262,7 @@ internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Bo
 internal fun dayText(d: LocalDate, today: LocalDate, f: Formatter): String = when (d) {
     today -> stringResource(R.string.today)
     today.plusDays(1) -> stringResource(R.string.tomorrow)
-    else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}" + if (d.year != today.year) " ${f.digits(d.year.toString())}" else ""
+    else -> f.shortDate(d, weekday = true, year = d.year != today.year)
 }
 
 /** A window's name, with the night of Ramadan's last ten. */

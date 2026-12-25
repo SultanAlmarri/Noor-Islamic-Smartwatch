@@ -143,7 +143,7 @@ private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolea
                 }
             }
             val len = if (e.hasFullRecording) f.duration(e.seconds) else stringResource(R.string.adhan_opening_only) + " · " + f.duration(e.shortSeconds ?: 0.0)
-            Text(listOfNotNull(e.place(ar)?.let(f::digits), len).joinToString(" · "), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary,
+            Text(listOfNotNull(soundPlace(e, ar)?.let(f::digits), len).joinToString(" · "), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textSecondary,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f), modifier = Modifier.padding(end = 8.dp).size(22.dp))
@@ -159,7 +159,7 @@ private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: Preview
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(soundTitle(e, ar), style = MaterialTheme.typography.titleLarge, color = c.textPrimary)
-                e.place(ar)?.let { Text(f.digits(it), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
+                soundPlace(e, ar)?.let { Text(f.digits(it), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -179,7 +179,7 @@ private fun AdhanCard(e: SoundEntry, f: Formatter, ar: Boolean, preview: Preview
                 }
             }
         }
-        e.note(ar)?.let { Spacer(Modifier.height(12.dp)); Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
+        soundNote(e, ar)?.let { Spacer(Modifier.height(12.dp)); Text(it, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary) }
         e.credit?.let { cr ->
             Spacer(Modifier.height(14.dp))
             Text(stringResource(R.string.lib_credit_title).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp), color = c.textMuted)

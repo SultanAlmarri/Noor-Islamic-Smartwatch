@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Lisanslı kayıt</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Bir ev serçesi, Kırım</string>
+    <string name="library_note_sparrow">Bir ev serçesi: “cik, cik”; tam sürümde cıvıldamayı sürdürür.</string>
+    <string name="library_place_wren">Bir ev çit kuşu, Rocky Dağları Ulusal Parkı</string>
+    <string name="library_note_wren">Bir ev çit kuşunun coşkulu ötüşü: önce kısa, sonra bütün şarkı tekrar tekrar.</string>
+    <string name="library_place_handbell">Küçük bir el çanı</string>
+    <string name="library_note_handbell">Elle birkaç kez çalınan küçük bir çan.</string>
+    <string name="library_place_chime">Arı kovanı biçiminde bir çan, tek vuruş</string>
+    <string name="library_note_chime">Bir çana tek ve yumuşak bir vuruş; ses sönene kadar çınlar.</string>
+    <string name="library_place_digital_alarm">Başucunda bir dijital çalar saat</string>
+    <string name="library_note_digital_alarm">Gerçek bir dijital çalar saatin bipleri: art arda dört bip, iki kez, sonra aralıksız.</string>
+</resources>
