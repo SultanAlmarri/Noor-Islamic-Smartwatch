@@ -41,7 +41,6 @@ import java.time.ZonedDateTime
  * - the same texts at every size of a layout (a widget resized is the same widget);
  * - it fills the widget: no empty band at both sides of a pair (as WidgetFillTest);
  * - a tap opens the weather page, or with Real weather off its switch;
- * - the widget picker's picture (build/weather036/widget_preview_weather.png; tools/widget/previews.py makes the webp).
  * Software renders (Robolectric), not a launcher on a phone. One test method (DataStore: one per process).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -132,21 +131,6 @@ class WeatherWidgetRenderTest {
             return shadowOf(app).nextStartedActivity?.getStringExtra(Widgets.EXTRA_OPEN)
         }
         tapOpens().let { if (it != "WEATHER") problems += "a tap with the weather opens $it" }
-
-        // The picker's picture: the 2×2 over the sky, by day.
-        run {
-            val views = Widgets.preview(app, kind, kind.defaults, 176, 176, at)!!
-            val pw = (176 * d).toInt(); val ph = (176 * d).toInt()
-            val frame = WidgetChecks.lay(app, views, pw, ph)
-            val alone = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888)
-            val c = Canvas(alone)
-            c.clipPath(android.graphics.Path().apply { addRoundRect(RectF(0f, 0f, pw.toFloat(), ph.toFloat()), 24f * d, 24f * d, android.graphics.Path.Direction.CW) })
-            frame.draw(c)
-            File(out, "widget_preview_weather.png").outputStream().use { alone.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            // As tools/widget/previews.py makes them (two thirds of the 3x render, WebP), for res/drawable-nodpi.
-            val small = Bitmap.createScaledBitmap(alone, pw * 2 / 3, ph * 2 / 3, true)
-            File(out, "widget_preview_weather.webp").outputStream().use { small.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it) }
-        }
 
         // The other states, in both languages: the forecast of another place (waiting), an old one, the switch off.
         for ((state, set) in listOf<Pair<String, suspend () -> Unit>>(
