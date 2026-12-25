@@ -420,8 +420,13 @@ private fun PickBlock(m: EditorModel, c: WidgetControl, open: Boolean, onToggle:
         }
     }
     when (c) {
-        WidgetControl.LANGUAGE -> row(R.string.w_language, listOf(LanguageChoice.APP to stringResource(R.string.w_as_app), LanguageChoice.ENGLISH to stringResource(R.string.w_lang_en),
-            LanguageChoice.ARABIC to stringResource(R.string.w_lang_ar)), o.language) { m.set(o.copy(language = it)) }
+        // (25 December 2026) Each by its own name, as Settings lists them.
+        WidgetControl.LANGUAGE -> row(R.string.w_language, LanguageChoice.entries.map { l -> l to when (l) {
+            LanguageChoice.APP -> stringResource(R.string.w_as_app)
+            LanguageChoice.ENGLISH -> stringResource(R.string.w_lang_en)
+            LanguageChoice.ARABIC -> stringResource(R.string.w_lang_ar)
+            else -> l.language?.lang?.autonym ?: l.name
+        } }, o.language) { m.set(o.copy(language = it)) }
         // (0.35) The digits as samples of themselves, as Settings and Minhad Studio show them; their names for TalkBack.
         WidgetControl.DIGITS -> row(R.string.w033_numbers, listOf(DigitChoice.APP to stringResource(R.string.w_as_app), DigitChoice.WESTERN to stringResource(R.string.w_digits_western),
             DigitChoice.ARABIC_INDIC to stringResource(R.string.w_digits_indic)), o.digits, signs = listOf(null, Sign.Sample(DigitSamples.WESTERN), Sign.Sample(DigitSamples.ARABIC_INDIC))) { m.set(o.copy(digits = it)) }
