@@ -269,6 +269,28 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
     private fun fitTo(l: Line, w: Float, atLeast: Float = floor): Line = d.fit(l, w, atLeast) ?: d.fit(l, maxOf(1f, w), 0f) ?: l
     private fun wOf(l: Line) = sheet.width(l)
 
+    /**
+     * (25 December 2026) The place's name at [size] in [w]: smaller where it is too long, but never under [floor]; then it ends
+     * in "…", cut between whole letters. ("Umm Suqeim Second" was written at 10.6 dp, a longer name as small as it took.)
+     */
+    private fun placeIn(name: String, size: Float, w: Float): Line {
+        d.fit(ln(name, size, Weight.SEMIBOLD, ink), w, floor)?.let { return it }
+        // Measured at [floor] itself: letters this small run a little narrower than large ones made smaller.
+        ln(name, floor, Weight.SEMIBOLD, ink).let { if (wOf(it) <= w) return it }
+        val letters = java.text.BreakIterator.getCharacterInstance().apply { setText(name) }
+        var end = letters.last()
+        while (end > 0) {
+            val l = ln(name.substring(0, end).trimEnd(' ', ',', '،', '-') + "…", floor, Weight.SEMIBOLD, ink)
+            if (wOf(l) <= w) return l
+            end = letters.previous()
+        }
+        return ln("…", floor, Weight.SEMIBOLD, ink)
+    }
+
+    /** The width of the sign beside the place's name in [room], [gap] apart: [size], or as much as a quarter less where the name needs it. */
+    private fun signBeside(name: String?, size: Float, room: Float, gap: Float): Float =
+        if (name == null) size else (room - gap - wOf(ln(name, floor, Weight.SEMIBOLD, ink)) * 1.01f).coerceIn(size * 0.75f, size)
+
     /** The sign of the sky (drawn inside the block being made). */
     private fun sign(kind: SkyKind, night: Boolean, x: Float, top: Float, size: Float, alpha: Float = 1f) {
         sheet.shape(x, top, size, size, role = "wx_sign") { c, b -> WeatherSignArt.draw(c, kind, night, b, light, sheet.density, alpha) }
@@ -321,13 +343,13 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
         val foot = listOfNotNull(13f, g.highLow?.let { 12f }, g.next?.let { 12f }, g.updated?.let { SMALLEST })
         val headNeed = (if (g.place != null) 13f * 1.3f else 0f) + capH(52f)
         val t = fitScale(k * grow(1.3f), H - 2 * p - 6f, stackH(foot) + headNeed)
-        val sz = 36f * t
+        val sz = signBeside(g.place, 36f * t, W - 2 * p, 6f)
         val topW = W - 2 * p - sz - 6f
         sheet.block {
             sign(g.kind, g.night, W - p - sz, p, sz)
             var y = p
             g.place?.let { pl ->
-                val l = fitTo(ln(pl, 13f * t, Weight.SEMIBOLD, ink), topW)
+                val l = placeIn(pl, 13f * t, topW)
                 sheet.text(l, p, y + l.maxSize * 0.95f, topW, Align.START, "wx_place")
                 y += 13f * t * 1.3f
             }
@@ -360,7 +382,7 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
         sheet.block {
             var y = p
             g.place?.let { pl ->
-                val l = fitTo(ln(pl, 13f * t, Weight.SEMIBOLD, ink), half)
+                val l = placeIn(pl, 13f * t, half)
                 sheet.text(l, p, y + l.maxSize * 0.95f, half, Align.START, "wx_place")
                 y += 13f * t * 1.3f
             }
@@ -496,7 +518,7 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
         val sizes = titles.map { titleS } + actions.map { actS }
         val head = if (!short && g.place != null) 13f * 1.3f else 0f
         val t = fitScale(k * grow(1.25f), H - 2 * p - (if (short) 0f else signBase * 0.6f), stackH(sizes) + head)
-        val sz = signBase * t
+        val sz = if (short) signBase * t else signBeside(g.place, signBase * t, W - 2 * p, 8f)
         val lines = titles.mapIndexed { i, s -> ln(s, titleS * t, Weight.SEMIBOLD, ink) to (if (i == 0) "wx_title" else "wx_title$i") } +
             actions.mapIndexed { i, s -> ln(s, actS * t, Weight.REGULAR, sec) to (if (i == 0) "wx_action" else "wx_action$i") }
         if (short) {
@@ -513,7 +535,7 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
             sign(g.kind, g.night, W - p - sz, p, sz, alpha)
             g.place?.let { pl ->
                 val topW = W - 2 * p - sz - 8f
-                val l = fitTo(ln(pl, 13f * t, Weight.SEMIBOLD, ink), topW)
+                val l = placeIn(pl, 13f * t, topW)
                 sheet.text(l, p, p + l.maxSize * 0.95f, topW, Align.START, "wx_place")
             }
         }
