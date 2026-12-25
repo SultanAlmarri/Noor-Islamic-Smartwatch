@@ -142,10 +142,18 @@ class AlertSchedulerTest {
         app.config = dubai.copy(alerts = AlertSettings(enabled = true))
         AlertScheduler.reschedule(app)
         app.unread = 1; app.asked = 0
-        val waiting = launch(Dispatchers.Default) { AlertScheduler.reschedule(app) }
-        while (app.asked == 0) Thread.sleep(1)
-        assertEquals("let in between the two looks", 1, AlertScheduler.exclusive { app.asked })
-        waiting.join()
+        val asIs = AlertScheduler.beforeAskingAgain
+        val waits = kotlinx.coroutines.CompletableDeferred<Unit>(); val goOn = kotlinx.coroutines.CompletableDeferred<Unit>()
+        AlertScheduler.beforeAskingAgain = { waits.complete(Unit); goOn.await() }
+        try {
+            val waiting = launch(Dispatchers.Default) { AlertScheduler.reschedule(app) }
+            kotlinx.coroutines.withTimeout(30_000) {
+                waits.await()
+                assertEquals("let in between the two looks", 1, AlertScheduler.exclusive { app.asked })
+            }
+            goOn.complete(Unit)
+            waiting.join()
+        } finally { goOn.complete(Unit); AlertScheduler.beforeAskingAgain = asIs }
         assertEquals(2, app.asked)
         assertEquals(5, am.scheduledAlarms.size)
     }
