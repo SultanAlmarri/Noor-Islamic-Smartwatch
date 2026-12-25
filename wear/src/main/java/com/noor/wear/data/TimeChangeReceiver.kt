@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 /**
  * The day's times are recalculated by whoever draws them; this asks complications and tiles to redraw, and when the
  * watch was set up with its own location, follows the new time zone (travel) like the phone's automatic mode does.
+ * (25 December 2026) Its place is then to be looked for again ([ConfigRepository.placeDue]): that is done when the app is
+ * next opened, as Android gives no position to an app that is closed.
  */
 class TimeChangeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
