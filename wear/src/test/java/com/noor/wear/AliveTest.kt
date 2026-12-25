@@ -124,11 +124,11 @@ class AliveTest {
         }
         rule.mainClock.advanceTimeBy(800); val before = shot()
         val click = android.view.ViewConfiguration.get(rule.activity).scaledVerticalScrollFactor * 0.9f
-        rule.onRoot().performRotaryScrollInput { rotateToScrollVertically(click * 0.5f) }
+        rule.onNode(androidx.compose.ui.test.isFocused()).performRotaryScrollInput { rotateToScrollVertically(click * 0.5f) }; Snapshot.sendApplyNotifications()
         rule.mainClock.advanceTimeBy(250); assertNotEquals("the bead goes with the crown", 0, differ(before, shot()))
         rule.mainClock.advanceTimeBy(1_500); assertEquals("the bead is back", 0, differ(before, shot()))
         // A count: over in less than half a second, and still after it.
-        rule.onRoot().performTouchInput { click() }
+        rule.onRoot().performTouchInput { click() }; Snapshot.sendApplyNotifications()
         rule.mainClock.advanceTimeBy(1_500); val counted = shot()
         assertNotEquals(0, differ(before, counted))
         rule.mainClock.advanceTimeBy(3_000); assertEquals("at rest", 0, differ(counted, shot()))
