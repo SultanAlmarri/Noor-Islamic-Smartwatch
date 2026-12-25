@@ -23,6 +23,7 @@ SA|Hafar Al-Batin|Hafr al Batin,حفر الباطن
 SA|Khamis Mushait|Khamis Mushayt
 SA|Jizan|Jazan,Gizan,جيزان
 AE|Abu Dhabi|Abudhabi,أبو ظبي
+AE|Al Ain City|Al Ain
 AE|Sharjah|Al Sharjah,Ash Shariqah
 AE|Ras Al Khaimah|Ras Al Khaymah
 AE|Fujairah|Al Fujairah
