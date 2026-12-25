@@ -81,6 +81,7 @@ import com.noor.app.R
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.app.util.hourString
 import com.noor.prayer.GeoPoint
@@ -347,7 +348,8 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         // those words to the high and low 40 dp; the high and low and the feel 17 sp, 27 dp apart. Until then the digits
         // were 100 sp and the words some 40 dp under them: "why is partly cloudy having such a big gap".) The lines
         // are trimmed to their glyphs ([Tight]) so that the spaces here are the spaces seen.
-        SkyLine(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, letterSpacing = (-1.5).sp, shadow = shadow).merge(Tabular).merge(Tight),
+        val degrees = units.temp(r.temperatureAt(at))
+        SkyLine(degrees, style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, shadow = shadow).tight(degrees, (-1.5).sp).merge(Tabular).merge(Tight),
             // (Measured on the emulator: Plex's line keeps a third of an em of room under the digits even trimmed; it is
             // given back, so the words stand 11 dp under the digits, as Samsung's.)
             modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })

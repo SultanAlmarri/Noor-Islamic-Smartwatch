@@ -90,6 +90,7 @@ import com.noor.app.ui.settings.IconTile
 import com.noor.app.ui.settings.Tints
 import com.noor.app.ui.theme.NoorColors
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.alive.glideStop
@@ -336,9 +337,11 @@ fun ClockText(
     time: Pair<String, String?>, style: TextStyle, color: Color, modifier: Modifier = Modifier,
     markerStyle: TextStyle = style.copy(fontSize = style.fontSize * 0.5f, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
     markerColor: Color = NoorTheme.colors.textSecondary,
+    /** How much closer together its digits are drawn (below nothing), where they can be ([com.noor.app.ui.theme.tight]). */
+    tight: androidx.compose.ui.unit.TextUnit = 0.sp,
 ) {
     Row(modifier.semantics(mergeDescendants = true) { }) {
-        Text(time.first, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
+        Text(time.first, style = style.tight(time.first, tight), color = color, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline())
         time.second?.let { Text(" $it", style = markerStyle, color = markerColor, maxLines = 1, softWrap = false, modifier = Modifier.alignByBaseline()) }
     }
 }

@@ -88,6 +88,7 @@ import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.IconTile
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -231,7 +232,7 @@ private fun Words(headline: String, body: String, modifier: Modifier = Modifier)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(headline, color = c.textPrimary, textAlign = TextAlign.Center,
             style = MaterialTheme.typography.headlineLarge.copy(fontSize = 30.sp * limitedGrowth(1.3f), lineHeight = 38.sp * limitedGrowth(1.3f), fontWeight = FontWeight.Bold,
-                letterSpacing = if (arabic) 0.sp else (-0.5).sp, lineBreak = Balanced),
+                lineBreak = Balanced).tight(headline, (-0.5).sp),
             modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(10.dp))
         Text(body, color = SupportInk.sentence(c), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge.copy(lineHeight = if (arabic) 28.sp else 24.sp, lineBreak = Balanced),
