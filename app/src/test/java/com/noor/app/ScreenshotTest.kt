@@ -173,7 +173,7 @@ class ScreenshotTest {
                                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(NoorTheme.colors.surface)) {
                                     CalendarPicker(LocalDate.of(2026, 12, 18), u.today!!, s.hijriAdjust,
                                         Formatter(arabic, Numerals.WESTERN, TimeFormat.H12), {}, Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
-                                        startHijri = hijriCalendar)
+                                        startHijri = hijriCalendar, moonAt = u.place?.let { it.point to it.zone })
                                 }
                             } }
                             Screen.QIBLA -> {

@@ -159,7 +159,7 @@ class LanguageScreensTest {
                             Screen.CALENDAR -> androidx.compose.runtime.key(hijriCalendar) { Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.BottomCenter) {
                                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(NoorTheme.colors.surface)) {
                                     CalendarPicker(LocalDate.of(2026, 12, 18), u.today!!, s.hijriAdjust, f, {}, Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
-                                        startHijri = hijriCalendar)
+                                        startHijri = hijriCalendar, moonAt = u.place?.let { it.point to it.zone })
                                 }
                             } }
                             Screen.SETTINGS -> SettingsScreen(pad, {})
