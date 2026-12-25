@@ -221,7 +221,7 @@ fun rememberWxPlaces(on: Boolean, open: Boolean, place: ResolvedPlace, settings:
                     waiting.value = waiting.value - sp.id
                     runCatching { store.refreshConfidence(sp.id, sp.point, sp.zone()) }
                     // (12 Dec 2026) Sooner when Open-Meteo's refusal ends sooner.
-                    delay(store.repository(sp).nextAskInMs(10 * 60_000L))
+                    store.repository(sp).nextAsk(10 * 60_000L)
                 }
                 else -> while (true) {
                     runCatching { store.refreshConfidence(PlaceForecasts.PRAYER, place.point, place.zone) }

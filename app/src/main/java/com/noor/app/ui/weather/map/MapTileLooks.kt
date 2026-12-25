@@ -126,6 +126,12 @@ object MapTileLooks {
                 else -> null
             }
         }
+    /**
+     * (26 December 2026) Whether parts of the view [v] have no tile yet of a layer on show ([key]) while some of its [family] are on their way. (Not
+     * where a blurred one of a zoom out stands in for them: there is something to see, and a pinch would light the line each time.)
+     */
+    internal fun partsMissing(loaded: kotlinx.coroutines.flow.Flow<Map<String, Set<MapPrefetch.Tile>>>, key: String, family: Family, v: View): kotlinx.coroutines.flow.Flow<Boolean> =
+        kotlinx.coroutines.flow.combine(net, loaded) { n, l -> l[key]?.let { n.busy(family) && !MapPrefetch.coversAll(it, v) } ?: false }
     private const val AGAIN_MS = 30_000L
 
     private fun count(f: Family, d: Int, failure: Failure? = null, ok: Boolean = false) = synchronized(net) {

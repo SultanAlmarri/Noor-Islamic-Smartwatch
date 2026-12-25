@@ -8,6 +8,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -41,6 +42,8 @@ import kotlin.math.sin
  * The Sun's path and the prayers are drawn over it by [LivingSky], as on every level (its Sun is not: the Sun is drawn
  * here, behind the land). The sky lags behind when the page scrolls, as the 0.9 sky does; the land and the Sun stay with
  * the page (the path does too). In Arabic the scene is mirrored, as [SkyGeometry] mirrors the Sun's path.
+ *
+ * [starless]: a piece of the sky (in its own pixels) that is left without stars, for small words standing in it.
  */
 @Composable
 internal fun SimpleSkyLayer(
@@ -51,6 +54,7 @@ internal fun SimpleSkyLayer(
     rtl: Boolean,
     parallax: () -> Float,
     modifier: Modifier = Modifier,
+    starless: () -> Rect = { Rect.Zero },
 ) {
     // The scene changes once a minute (its "now"); what is built here depends only on the day, the place and the
     // scenery, so it is built once a day, not once a minute.
@@ -69,7 +73,7 @@ internal fun SimpleSkyLayer(
             val w = size.width; val h = size.height
             val hy = h * layout.horizon
             val g = geometry(day, layout, w, h, rtl, density)
-            val stars = SimpleStars(w, hy, density)
+            val stars = SimpleStars(w, hy, density, starless())
             val moon = SkyMoonPainter()
             val moonR = SkyMoon.radiusPx(w)
             val gradient = BrushMemo()
@@ -163,7 +167,7 @@ internal class BrushMemo {
 // Stars, the moon, the Sun
 
 /** A modest, fixed set of stars (the same every night, no twinkling), fewer and fainter towards the horizon. */
-private class SimpleStars(w: Float, horizonY: Float, density: Float) {
+private class SimpleStars(w: Float, horizonY: Float, density: Float, starless: Rect) {
     private val groups: List<List<Offset>>
     private val widths = floatArrayOf(1.1f * density, 1.7f * density, 2.6f * density)
     private val bright = floatArrayOf(0.45f, 0.7f, 0.95f)
@@ -179,7 +183,7 @@ private class SimpleStars(w: Float, horizonY: Float, density: Float) {
             val k = when { r < 0.08f -> 2; r < 0.35f -> 1; else -> 0 }
             // The faint ones keep to the upper sky.
             if (k == 0 && v > 0.7f) return@repeat
-            g[k] += Offset(u * w, v * horizonY)
+            Offset(u * w, v * horizonY).let { if (!starless.contains(it)) g[k] += it }
         }
         groups = g
     }
