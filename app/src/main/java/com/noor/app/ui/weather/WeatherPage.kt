@@ -217,7 +217,7 @@ internal object HeroGap {
 }
 
 @Composable
-fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier) {
+fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier, room: Dp? = null) {
     val zone = r.zone
     val day = at.atZone(zone).toLocalDate()
     val i = r.fc.daily.indexOf(day)
@@ -241,10 +241,12 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     val wordsSize = if (arabicScript) HeroGap.words else HeroGap.wordsLatin
     val digitsToWords = if (arabicScript) HeroGap.digitsToWords else HeroGap.digitsToWordsLatin
     val wordsToRange = if (arabicScript) HeroGap.wordsToRange else HeroGap.wordsToRangeLatin
-    Column(modifier.drawBehind {
+    // (Night hunt, 25 December 2026) At the largest text the header is shorter, and the land's melt into the cards lay over the two
+    // small lines: "Feels like 13°" was half gone. The space over them ([wordsToRange]) gives way by what is missing of the [room].
+    androidx.compose.ui.layout.Layout(modifier = modifier.drawBehind {
         val c = Offset(size.width * 0.32f, size.height * 0.55f); val r = size.maxDimension * 0.85f
         drawCircle(Brush.radialGradient(0f to Color(0x47081530), 0.55f to Color(0x24081530), 1f to Color(0x00081530), center = c, radius = r), radius = r, center = c)
-    }) {
+    }, content = {
         // (10 December 2026, the owner: "take heavier inspiration from the Samsung app ... where the temperature is, what's
         // written and where") Samsung's hero, start-aligned: the temperature huge and light, the sky in words under it, and
         // lower down, towards the scene's foot, the day's high and low on one line and the feel on the next, small. No
@@ -261,7 +263,6 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
             modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
         Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = wordsSize, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
             modifier = Modifier.padding(top = digitsToWords))
-        Spacer(Modifier.height(wordsToRange))
         // (10 December 2026, the owner: "when I scroll through the scenery to look at the weather throughout the day, the
         // return to now button is partially hidden behind some data".) The way back to now takes the place of the high
         // and low and the feel while the sky is away from now, in their own room, so nothing under the hero is ever
@@ -291,6 +292,12 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
                 }
             }
         }
+    }) { parts, c ->
+        // (The degrees, the sky's word, and the two small lines in one box.)
+        val p = parts.map { it.measure(c.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)) }
+        val tall = p.sumOf { it.height }; val whole = wordsToRange.roundToPx()
+        val gap = if (room == null) whole else (room.roundToPx() - tall).coerceIn(0, whole)
+        layout(p.maxOf { it.width }, tall + gap) { var y = 0; p.forEachIndexed { i, b -> if (i == 2) y += gap; b.placeRelative(0, y); y += b.height } }
     }
 }
 
