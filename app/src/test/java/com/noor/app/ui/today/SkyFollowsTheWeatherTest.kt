@@ -2,9 +2,9 @@ package com.noor.app.ui.today
 
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.sky.Observed
 import com.noor.app.weather.Forecast
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -22,7 +22,7 @@ import java.time.ZoneId
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class SkyFollowsTheWeatherTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theNewDayHasItsWeatherAtOnce() {
         val zone = ZoneId.of("Asia/Dubai"); val first = LocalDate.of(2026, 12, 25)

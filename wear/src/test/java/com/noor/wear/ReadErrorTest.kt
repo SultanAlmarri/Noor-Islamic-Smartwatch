@@ -7,7 +7,6 @@ import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
@@ -29,6 +28,7 @@ import com.noor.prayer.SetupPlace
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.shared.settingsStoreIn
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.alert.WatchAdhanActivity
 import com.noor.wear.complication.NextPrayerComplicationService
 import com.noor.wear.complication.TasbihComplicationService
@@ -82,7 +82,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class ReadErrorTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private val app get() = RuntimeEnvironment.getApplication() as NoorWearApp
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())

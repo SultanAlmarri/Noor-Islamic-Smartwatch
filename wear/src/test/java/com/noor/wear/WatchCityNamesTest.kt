@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -13,6 +12,7 @@ import com.noor.prayer.LocalSetup
 import com.noor.prayer.Places
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.text.Langs
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.LocateStatus
 import com.noor.wear.ui.LocationScreen
 import com.noor.wear.ui.NoorWearTheme
@@ -37,7 +37,7 @@ import java.time.ZoneId
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class WatchCityNamesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val latin = Regex("[A-Za-z]")
     private fun has(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

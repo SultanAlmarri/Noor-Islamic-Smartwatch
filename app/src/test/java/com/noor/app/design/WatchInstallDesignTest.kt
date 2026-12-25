@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
@@ -29,6 +28,7 @@ import com.noor.app.watchinstall.HostPort
 import com.noor.app.watchinstall.WifiInstaller
 import com.noor.prayer.WatchReport
 import com.noor.prayer.WatchUpdate
+import com.noor.testing.steadyComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +44,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class WatchInstallDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun installAndUpdate() {
         val app = CarriedWatchApp("com.noor.smartwatch", 42, "0.35.0", 12_400_000, "ab".repeat(32))

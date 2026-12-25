@@ -4,7 +4,6 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -20,6 +19,7 @@ import com.noor.app.support.SupportAsk
 import com.noor.app.support.SupportRecord
 import com.noor.app.support.SupportSettler
 import com.noor.prayer.Prayer
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -54,7 +54,7 @@ private const val CARD = "If it helps you, you can support its development."
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1500dp-xhdpi")
 class SupportInSettingsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun idle() { for (i in 0 until 6) { shadowOf(Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(15) } }
     private fun until(what: String, ok: () -> Boolean) {

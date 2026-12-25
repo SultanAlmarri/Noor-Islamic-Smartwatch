@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.noor.app.data.KnownLocation
 import com.noor.app.data.LocationMode
@@ -39,6 +38,7 @@ import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.face.FaceData
 import com.noor.prayer.face.FaceDesign
 import com.noor.prayer.geo.KnownZones
+import com.noor.testing.steadyComposeRule
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
@@ -66,7 +66,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class SuchDaysEverywhereTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val before = java.util.TimeZone.getDefault()
     @After fun back() { java.util.TimeZone.setDefault(before); KnownZones.knows = { runCatching { ZoneId.of(it) }.isSuccess } }
 

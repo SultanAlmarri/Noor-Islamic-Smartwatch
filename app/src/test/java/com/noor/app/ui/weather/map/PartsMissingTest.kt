@@ -5,10 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.ui.weather.map.MapPrefetch.Tile
 import com.noor.app.ui.weather.map.MapTileLooks.Family
 import com.noor.app.ui.weather.map.MapTileLooks.Net
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PartsMissingTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val wind = "wx-t-yw1-1798221600"; private val gulf = View(17.0, 49.0, 33.0, 62.0)
     private val all = MapPrefetch.cover(gulf, 5.0, 512, 5f, parents = 0)
     private fun missing(tiles: Collection<Tile>, v: View = gulf, busy: Int = 3, family: Family = Family.WIND): Boolean {
