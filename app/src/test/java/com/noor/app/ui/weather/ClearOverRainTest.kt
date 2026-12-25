@@ -42,7 +42,10 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-420dpi")
 class ClearOverRainTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then,
+    // and a step taken there is not drawn, or the view refuses it. LocationFlowTest had the same.)
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val rainy = WxFixture().apply { set(rainChance, today(22), 2, 70f); set(rainChance, tomorrow(14), 2, 70f) }   // (From 9 PM, and from 1 PM: a value is of the hour before it.)
     private val cloudy = WxFixture().apply { set(rainChance, today(22), 2, 70f); set(cloud, today(0), 48, 95f); set(code, today(0), 48, 3); set(cloudHigh, today(0), 48, 100f) }
     private val dry = WxFixture()
@@ -71,8 +74,8 @@ class ClearOverRainTest {
         val wrong = mutableListOf<String>()
         fun says(what: String, want: String) { val s = sentence(); println("$lang, $what: $s"); if (s != want) wrong += "$lang, $what: \"$s\", not \"$want\"" }
         now = rainy.today(20)
-        says("rain from 9 PM", "Clear tonight, 25° by Fajr. Rain likely after Isha.")
-        lang = "ar"; says("rain from 9 PM", "صافٍ الليلة، ونحو 25° عند الفجر. مطر محتمل بعد العشاء.")
+        says("rain from 9 PM", "Clear tonight, 25° by Fajr. Rain likely from 9:00 PM.")
+        lang = "ar"; says("rain from 9 PM", "صافٍ الليلة، ونحو 25° عند الفجر. مطر محتمل ابتداءً من 9:00 م.")
         lang = "en"; now = rainy.tomorrow(9); says("rain from 1 PM", "Sunny, 25° around Dhuhr. Rain likely after Dhuhr.")
         now = rainy.today(20); x = dry; says("no rain", "Clear tonight, 25° by Fajr.")
         // (A cloudy night promises nothing: the rain is the note's to say, as before.)

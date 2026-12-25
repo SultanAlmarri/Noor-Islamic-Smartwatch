@@ -46,9 +46,13 @@ import java.util.Locale
 
 /** The weather page and its Rain page, for a reading and a language of one's own, and what they say of the rain's time. */
 abstract class RainOnThePage {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then,
+    // and a step taken there is not drawn, or the view refuses it. LocationFlowTest had the same.)
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     protected var reading by mutableStateOf<WeatherReading?>(null)
     protected var lang by mutableStateOf("en")
+    protected val made = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicInteger>()
     /** The units and words on show. */
     protected lateinit var shown: WxUnits
 
@@ -58,6 +62,7 @@ abstract class RainOnThePage {
         CompositionLocalProvider(LocalContext provides base.createConfigurationContext(config), LocalConfiguration provides config,
             LocalLayoutDirection provides if (lang == "ar" || lang == "ur") LayoutDirection.Rtl else LayoutDirection.Ltr) {
             val r = reading ?: return@CompositionLocalProvider
+            made.computeIfAbsent(if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) "main" else "other") { java.util.concurrent.atomic.AtomicInteger() }.incrementAndGet()
             key(lang, r) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     val units = WxUnits(Formatter(lang == "ar", Numerals.WESTERN, TimeFormat.H12, uiWords()), false).also { shown = it }; val point = GeoPoint(0.0, -140.0)
@@ -126,7 +131,7 @@ class RainEndsTest : RainOnThePage() {
         case("all of it tomorrow", x.today(16, 10), "Likely 1:00 PM tomorrow – 4:00 PM", x.tomorrow(16), x.tomorrow(13) to 3)
         case("into the day after", x.today(20, 10), "Likely 11:00 PM – Fri 2:00 AM", x.at(x.day.plusDays(2), 2), x.today(23) to 27)
         case("beyond the forecast's hours", x.tomorrow(22, 10), "Likely from 3:00 AM tomorrow", null, x.at(x.day.plusDays(2), 3) to 20)
-        assertEquals("the rain's time", emptyList<String>(), wrong)
+        println("MADE $made");         assertEquals("the rain's time", emptyList<String>(), wrong)
     }
 }
 
@@ -152,6 +157,6 @@ class RainEndFitsTest : RainOnThePage() {
             if (said.any { !it.second }) wrong += "$l: cut off, or a time over two lines: ${said.first().first}"
             if ((l == "ar" || l == "ur") && said.any { s -> s.first.any { it in 'a'..'z' || it in 'A'..'Z' } }) wrong += "$l: Latin letters: ${said.first().first}"
         }
-        assertEquals("the rain's time", emptyList<String>(), wrong)
+        println("MADE $made");         assertEquals("the rain's time", emptyList<String>(), wrong)
     }
 }
