@@ -70,6 +70,8 @@
     <string name="credits_times_body">Jadwal resmi: IACAD Dubai (iacad.gov.ae) dan MUIS Singapura (data.gov.sg, Singapore Open Data Licence). Posisi Matahari mengikuti Solar Position Algorithm dari I. Reda dan A. Andreas (NREL).</string>
     <string name="credits_sky">Langit dan daratan</string>
     <string name="credits_sky_body">Pindaian batu, tanah, dan tumbuhan: Poly Haven dan ambientCG (CC0). Elevasi: USGS 3DEP. Peta bintang dan Bulan: NASA/Goddard Space Flight Center Scientific Visualization Studio. Berisi data dari Kartverket (badan pemetaan Norwegia), Nasjonal høydemodell, CC BY 4.0. Berisi data Copernicus DEM yang telah diubah: © DLR e.V. 2010-2014 dan © Airbus Defence and Space GmbH 2014-2018, disediakan dalam program COPERNICUS oleh Uni Eropa dan ESA; hak cipta dilindungi. Awan dirender dari volume awan karya CGHEVEN.</string>
+    <string name="credits_hadith">Hadis</string>
+    <string name="credits_hadith_body">Terjemahan dari HadeethEnc.com: lafaz azan dan, dalam tujuh bahasa, doa setelah azan.\nHadis dalam bahasa Inggris: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan, dan Darussalam.</string>
     <string name="credits_sounds">Rekaman</string>
     <string name="credits_sounds_body">Pembuat, sumber, dan lisensi setiap rekaman ada di pustaka azan, di halaman rekaman itu sendiri.</string>
     <!-- long -->
@@ -1697,7 +1699,6 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Doa setelah azan</string>
-    <string name="ring_dua_hadiths">Dari Sunnah</string>
     <string name="ring_dua_transliteration">Transliterasi</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Dilewati oleh Anda: kali ini tidak berbunyi. Alarm berbunyi lagi pada hari berikutnya.</string>
