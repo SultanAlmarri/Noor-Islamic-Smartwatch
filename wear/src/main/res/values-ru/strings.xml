@@ -118,7 +118,7 @@
     <!-- long -->
     <string name="asr_hanafi">Ханафитский</string>
     <!-- long -->
-    <string name="alerts_on_watch">Оповещения о намазе</string>
+    <string name="alerts_on_watch">Опове&#173;щения о намазе</string>
     <string name="alert_sound">Звук</string>
     <string name="alert_style_adhan">Начало азана</string>
     <string name="alert_style_chime">Мягкий сигнал</string>
