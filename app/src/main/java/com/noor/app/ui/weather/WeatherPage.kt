@@ -78,6 +78,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
+import com.noor.app.ui.components.alive.FirstSight
+import com.noor.app.ui.components.alive.firstSight
+import com.noor.app.ui.components.alive.rememberFirstSight
+import com.noor.app.ui.components.alive.turnOf
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
@@ -1102,13 +1106,15 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
                   *  shows and how much: a soft light from its top corner, and its little drawing in it. */
                  accent: Color? = null,
                  /** Drawn across the whole tile, behind its words (the humidity's water). */
-                 fill: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null,
+                 fill: (androidx.compose.ui.graphics.drawscope.DrawScope.(Float) -> Unit)? = null,
                  /** How many lines the [verdict] may take at the usual text size. */
                  verdictLines: Int = 2,
-                 visual: (@Composable BoxScope.() -> Unit)? = null) {
+                 /** (Its drawing sets itself when it first comes into sight: [FirstSight].) */
+                 visual: (@Composable BoxScope.(FirstSight) -> Unit)? = null) {
+    val sight = rememberFirstSight()
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val glow: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = if (accent == null && fill == null) null else ({
-        fill?.invoke(this)
+        fill?.invoke(this, sight.now)
         if (accent != null) drawRect(Brush.radialGradient(listOf(accent.copy(alpha = 0.34f), accent.copy(alpha = 0.09f), Color.Transparent),
             center = Offset(if (rtl) 0f else size.width, 0f), radius = size.maxDimension * 0.9f))
     })
@@ -1133,8 +1139,8 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
         // temperature's scale...) is a picture: its words grow with the font size up to 1.3 and no further, or at 2.0
         // they ran into each other and out of it ("6:00 AM7:00", "W 2…", "Actual temperatur").
         val drawing = if (density.fontScale > 1.3f) androidx.compose.ui.unit.Density(density.density, 1.3f) else density
-        Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (visual != null) 56.dp else 36.dp).padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides drawing) { visual?.invoke(this) }
+        Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = if (visual != null) 56.dp else 36.dp).padding(vertical = 10.dp).firstSight(sight), contentAlignment = Alignment.Center) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides drawing) { visual?.invoke(this, sight) }
         }
         if (value != null) Row {
             androidx.compose.foundation.text.BasicText(value, style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = Value).merge(Tabular),
@@ -1150,6 +1156,9 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
         if (under != null) { Spacer(Modifier.height(10.dp)); under() }
     }
 }
+
+/** An instrument that stands as it is. */
+private val STILL = FirstSight(still = true)
 
 /** A grey track filled from the start to [fraction] (Samsung's humidity bar). */
 @Composable
@@ -1242,12 +1251,12 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val uv = r.uv
             Tile(stringResource(R.string.wx_uv), Glyph.SUN, stringResource(R.string.wx_word_now, stringResource(UV_WORDS[uvBand(uv)])),
                 if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, m, { onOpen(Detail.UV) },
-                accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = {
+                accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = { sight ->
                     // (10 December 2026, the owner: "more informative, not only more text") Today's UV through the day, where it is now.
                     val from = today.atTime(6, 0).atZone(zone).toEpochSecond(); val to = today.atTime(19, 0).atZone(zone).toEpochSecond()
                     val day = (0..13).map { h.at(h.uv, from + it * 3600L) }
-                    if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f)
-                    else Column(Modifier.fillMaxHeight().heightIn(max = 150.dp)) { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat()), Modifier.weight(1f).heightIn(min = 58.dp)); AxisLabels(t(from), t(to)) }
+                    if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f, sight)
+                    else Column(Modifier.fillMaxHeight().heightIn(max = 150.dp)) { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat()), Modifier.weight(1f).heightIn(min = 58.dp), sight); AxisLabels(t(from), t(to)) }
                 })
             // Humidity: against the same hour yesterday (Samsung's "Similar to yesterday"); a bar filled to it.
             val hum = r.humidity; val before = h.at(h.humidity, now - 86_400L)
@@ -1258,7 +1267,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 fill = if (hum.isNaN()) null else {
                     // The water's surface is the next day's humidity, hour by hour, from now at the start.
                     val next = (0..24).map { h.at(h.humidity, now + it * 3600L).let { v -> if (v.isNaN()) hum else v } / 100f };
-                    { waterCurve(next, rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) } })
+                    { p -> waterCurve(if (p >= 1f) next else next.map { it * p }, rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) } })
         }
         TileRow { m ->
             // Wind: in words; the compass with the way it comes from and its speed in the middle (no number under it).
@@ -1268,7 +1277,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 // in the middle the point and bearing, then the speed in the units chosen.
                 val pt = windPointShort(r.windFrom); val deg = windDegrees(units.f, r.windFrom)
                 WindCompass(r.windFrom, 120.dp, units.f, centre = listOf(if (pt.length <= 3) "$pt $deg" else deg, units.speed(r.wind), stringResource(speedUnit(units))),
-                    sway = swayDeg(r.wind, r.gusts), description = stringResource(R.string.wx_wind_from, compassWord(r.windFrom)) + listComma(units.f) + deg)
+                    sway = swayDeg(r.wind, r.gusts), sight = it, description = stringResource(R.string.wx_wind_from, compassWord(r.windFrom)) + listComma(units.f) + deg)
             }
             // Dew point: how the air feels by it (Samsung's "Noticeably humid"); the value.
             val dp = r.dewPoint
@@ -1279,7 +1288,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 note = dayRange(h.dewPoint)?.let { (lo, hi) -> stringResource(R.string.wx_note_range, units.temp(lo), units.temp(hi)) }, visual = if (dp.isNaN()) null else ({
                     // (A day's dew point line was tried and read as a flat stripe: the drop and where it stands among the bands say more.)
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        DewDrop(dp, Modifier.height(62.dp)); Spacer(Modifier.height(10.dp)); ComfortScale(dp) } }))
+                        DewDrop(dp, Modifier.height(62.dp), it); Spacer(Modifier.height(10.dp)); ComfortScale(dp, it) } }))
         }
         TileRow { m ->
             // Pressure: the trend in words; the ring gauge with the value and unit inside.
@@ -1288,7 +1297,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 null, null, m, { onOpen(Detail.PRESSURE) }, accent = Color(0xFFB59CFF),
                 note = if (tr.isNaN()) null else stringResource(R.string.wx_note_hours,
                     com.noor.app.util.ltrFigure(f.decimal(signedTenth(tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
-                PressureDial(r.pressure, tr, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short))
+                PressureDial(r.pressure, tr, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short), it)
             }
             // Visibility: how far, in words; the distance.
             val vis = r.visibilityKm
@@ -1298,7 +1307,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
                 accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
                 note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
-                    ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight()) })
+                    ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight(), it) })
         }
         TileRow { m ->
             // Feels like: warmer, cooler or close to the actual; the value.
@@ -1313,7 +1322,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     // Why it feels so (Apple's "Wind is making it feel cooler"), the actual temperature with it.
                     d <= -1.5f && r.wind >= 10f -> R.string.wx_feels_why_wind
                     d >= 1.5f && r.humidity >= 50f -> R.string.wx_feels_why_humid
-                    else -> R.string.wx_feels_actual }, units.temp(r.temperature))) }))
+                    else -> R.string.wx_feels_actual }, units.temp(r.temperature)), it) }))
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
             // (Where both times have their day, "Likely 9:00 PM tomorrow – Fri 3:00 AM", a third line: Spanish was cut in two.)
@@ -1321,8 +1330,8 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) }
             Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) rainWhen(next, r, units) else stringResource(R.string.wx_rain_none),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF),
-                verdictLines = if (days) 3 else 2) {
-                Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
+                verdictLines = if (days) 3 else 2) { sight ->
+                Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L), sight) }
             }
         }
         TileRow { m ->
@@ -1340,7 +1349,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 accent = Color(0xFFFFC94A),
                 note = if (!sun.isNaN() && !light.isNaN()) stringResource(R.string.wx_daylight, hours(light))
                     else r.fc.daily.sunset.getOrNull(r.todayIndex)?.takeIf { it > 0 }?.let { stringResource(R.string.wx_sunset) + " " + t(it) },
-                visual = if (frac.isNaN()) null else ({ SunRing(frac, Modifier.size(84.dp)) }))
+                visual = if (frac.isNaN()) null else ({ SunRing(frac, Modifier.size(84.dp), it) }))
             // (Round 13) Clouds: the sky covered as it is seen, in a word and a bar (the owner: "clouds don't get enough credit").
             val c = r.coverAt(now)
             Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), f.percentSign, m, { onOpen(Detail.CLOUDS) },
@@ -1349,7 +1358,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),
                 visual = if (c.isNaN()) null else ({
                     // The next twelve hours of sky, two hours a step, from now at the start.
-                    Column(Modifier.fillMaxHeight().heightIn(max = 140.dp)) { CloudStrip((0..6).map { r.coverAt(hour0 + it * 7200L).let { v -> if (v.isNaN()) c else v } }, Modifier.weight(1f).heightIn(min = 52.dp)); AxisLabels(stringResource(R.string.wx_now), t(hour0 + 12 * 3600L)) } }))
+                    Column(Modifier.fillMaxHeight().heightIn(max = 140.dp)) { CloudStrip((0..6).map { r.coverAt(hour0 + it * 7200L).let { v -> if (v.isNaN()) c else v } }, Modifier.weight(1f).heightIn(min = 52.dp), it); AxisLabels(stringResource(R.string.wx_now), t(hour0 + 12 * 3600L)) } }))
         }
         // (Round 8) The sea across the page, not a lone tile beside a gap.
         r.fc.sea?.let { sea -> SeaCard(sea, units) { onOpen(Detail.SEA) } }
@@ -1399,7 +1408,7 @@ private fun humBand(dp: Float) = when { dp.isNaN() -> 1; dp < 10f -> 0; dp < 16f
 
 /** The coming day's chance of rain, hour by hour, as bars standing in faint tracks (the Rain tile's picture). */
 @Composable
-private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endLabel: String) {
+private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endLabel: String, sight: FirstSight = STILL) {
     val v = (0 until 24).map { r.rainChanceAt(Instant.ofEpochSecond(r.hourStart + it * 3600L)).let { c -> if (c.isNaN()) 0f else c } }
     Column(Modifier.fillMaxSize()) {
         // (Round 9) A dry day (every hour under 10%): not 24 empty tracks (they read as a barcode) but the next chance of rain in the days
@@ -1425,9 +1434,13 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
         // (Bug hunt, 10 December 2026) Not mirrored: a Row already runs from the right in Arabic, and mirroring it too put
         // "now" on the left under the far end's label.
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-            v.forEach { c ->
+            v.forEachIndexed { i, c ->
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(2.dp)).background(Color(0x14FFFFFF)), contentAlignment = Alignment.BottomCenter) {
-                    if (c >= 1f) Box(Modifier.fillMaxWidth().fillMaxHeight((c / 100f).coerceIn(0.06f, 1f)).background(if (c >= 40f) RainBlue else RainBlue.copy(alpha = 0.45f)))
+                    if (c >= 1f) Box(Modifier.fillMaxWidth().fillMaxHeight((c / 100f).coerceIn(0.06f, 1f)).drawBehind {
+                        // (They grow from now on, one hour after the other.)
+                        val up = size.height * turnOf(sight.now, i, v.size)
+                        if (up > 0f) drawRect(if (c >= 40f) RainBlue else RainBlue.copy(alpha = 0.45f), Offset(0f, size.height - up), androidx.compose.ui.geometry.Size(size.width, up))
+                    })
                 }
             }
         }
@@ -1442,7 +1455,7 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
 /** The felt temperature against the actual one: a track from cool to warm, 8° either side of the actual (a ring in its
  *  middle; 5° either side since 10 December 2026, so the two marks and their numbers stand apart), the felt one a white dot; [caption] (the actual temperature) under it. */
 @Composable
-private fun FeelsScale(diff: Float, feels: String, actual: String, caption: String) {
+private fun FeelsScale(diff: Float, feels: String, actual: String, caption: String, sight: FirstSight = STILL) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // (10 December 2026, the owner: "I don't like empty space") Each temperature over its mark: the felt one bold over
         // the dot, the actual one over the ring (alone when they are too close to tell apart).
@@ -1456,7 +1469,7 @@ private fun FeelsScale(diff: Float, feels: String, actual: String, caption: Stri
             drawLine(Brush.horizontalGradient(listOf(Color(0xFF6FB7FF), Color(0x55FFFFFF), Color(0xFFFFB35C))), Offset(h / 2, y), Offset(w - h / 2, y), h, StrokeCap.Round)
             val mid = w / 2
             drawCircle(Color(0xFF1B2B44), 7.5.dp.toPx(), Offset(mid, y)); drawCircle(Color.White.copy(alpha = 0.85f), 7.5.dp.toPx(), Offset(mid, y), style = Stroke(2.5.dp.toPx()))
-            val x = (mid + (diff / 5f).coerceIn(-1f, 1f) * (w / 2 - 9.dp.toPx()))
+            val x = (mid + (diff / 5f).coerceIn(-1f, 1f) * (w / 2 - 9.dp.toPx()) * sight.now)   // (From the actual to the felt.)
             drawCircle(Color.White, 8.dp.toPx(), Offset(x, y)); drawCircle(Color(0xFF1B2B44), 3.dp.toPx(), Offset(x, y))
         }
         Text(caption, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp), color = Label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -1476,21 +1489,21 @@ private fun AtFraction(fraction: Float, content: @Composable () -> Unit) {
 
 /** The dew point from dry to muggy (0 to 26 °C): four segments, the bands of [humBand], and a dot where it stands. */
 @Composable
-private fun ComfortScale(dewC: Float) {
+private fun ComfortScale(dewC: Float, sight: FirstSight = STILL) {
     val bands = COMFORT
     Canvas(Modifier.fillMaxWidth().height(20.dp).mirrorRtl()) {
         val y = size.height / 2; val h = 10.dp.toPx(); val gap = 3.dp.toPx()
         val edges = listOf(0f, 10f, 16f, 21f, 26f).map { it / 26f * size.width }
         for (k in 0..3) drawLine(bands[k].copy(alpha = if (humBand(dewC) == k) 1f else 0.35f),
             Offset(edges[k] + (if (k == 0) h / 2 else gap / 2), y), Offset(edges[k + 1] - (if (k == 3) h / 2 else gap / 2), y), h, StrokeCap.Round)
-        val x = (dewC.coerceIn(0f, 26f) / 26f * size.width).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
+        val x = (dewC.coerceIn(0f, 26f) / 26f * size.width * sight.now).coerceIn(7.dp.toPx(), size.width - 7.dp.toPx())
         drawCircle(Color.White, 8.dp.toPx(), Offset(x, y)); drawCircle(Color(0xFF1B2B44), 3.dp.toPx(), Offset(x, y))
     }
 }
 
 /** (10 December 2026) A drop, filled as far as the dew point stands from dry to muggy (0 to 26 °C), in its band's colour. */
 @Composable
-private fun DewDrop(dewC: Float, modifier: Modifier = Modifier.height(52.dp)) {
+private fun DewDrop(dewC: Float, modifier: Modifier = Modifier.height(52.dp), sight: FirstSight = STILL) {
     val col = COMFORT[humBand(dewC)]
     Canvas(modifier.aspectRatio(40f / 52f)) {
         val w = size.width; val h = size.height
@@ -1502,7 +1515,7 @@ private fun DewDrop(dewC: Float, modifier: Modifier = Modifier.height(52.dp)) {
             cubicTo(0f, h * 0.45f, w * 0.38f, h * 0.22f, w / 2, 0f); close()
         }
         drawPath(drop, Color(0x1FFFFFFF))
-        val level = h * (1f - (dewC / 26f).coerceIn(0.12f, 0.95f))
+        val level = h * (1f - (dewC / 26f).coerceIn(0.12f, 0.95f) * sight.now)
         clipPath(drop) { drawRect(Brush.verticalGradient(listOf(col.copy(alpha = 0.95f), col.copy(alpha = 0.55f)), startY = level, endY = h), Offset(0f, level)) }
         drawPath(drop, Color.White.copy(alpha = 0.55f), style = Stroke(1.5.dp.toPx()))
         drawOval(Color.White.copy(alpha = 0.55f), Offset(w * 0.26f, h * 0.52f), androidx.compose.ui.geometry.Size(w * 0.12f, h * 0.2f))
@@ -1549,7 +1562,7 @@ private fun smoothPath(ys: List<Float>, w: Float, p: Path = Path(), start: Boole
 
 /** (10 December 2026) Today's UV from 6 to 19 hours as a hill coloured green to violet by its height; a dot where it is now. */
 @Composable
-private fun UvDay(uv: List<Float>, nowFrac: Float, modifier: Modifier = Modifier.height(58.dp)) {
+private fun UvDay(uv: List<Float>, nowFrac: Float, modifier: Modifier = Modifier.height(58.dp), sight: FirstSight = STILL) {
     Canvas(modifier.fillMaxWidth().mirrorRtl()) {
         // Scaled to the day's peak (at least 8), so a winter's low day still reads as a hill.
         val w = size.width; val hgt = size.height; val top = 4.dp.toPx(); val maxU = maxOf(8f, (uv.maxOrNull() ?: 0f) * 1.3f)
@@ -1557,11 +1570,14 @@ private fun UvDay(uv: List<Float>, nowFrac: Float, modifier: Modifier = Modifier
         val ys = uv.map { y(it) }
         val area = smoothPath(ys, w, Path().apply { moveTo(0f, hgt) }, start = false).apply { lineTo(w, hgt); close() }
         val stops = listOf(11f to 4, 8f to 3, 6f to 2, 3f to 1, 0f to 0).map { (u, k) -> (1f - u / maxU).coerceIn(0f, 1f) to UV_COLORS[k] }.toTypedArray()
-        drawPath(area, Brush.verticalGradient(*stops, startY = top, endY = hgt), alpha = 0.85f)
-        drawPath(smoothPath(ys, w), Color.White.copy(alpha = 0.9f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        // (The day is drawn from the morning on; the dot goes with it as far as now.)
+        val p = sight.now
+        val hill = { drawPath(area, Brush.verticalGradient(*stops, startY = top, endY = hgt), alpha = 0.85f)
+            drawPath(smoothPath(ys, w), Color.White.copy(alpha = 0.9f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)) }
+        if (p >= 1f) hill() else clipRect(right = w * p) { hill() }
         drawLine(Color.White.copy(alpha = 0.3f), Offset(0f, hgt - 0.5f), Offset(w, hgt - 0.5f), 1.dp.toPx())
         if (nowFrac in 0f..1f) {
-            val x = nowFrac * w; val k = nowFrac * (uv.size - 1); val i = k.toInt().coerceAtMost(uv.size - 2)
+            val at = minOf(nowFrac, p); val x = at * w; val k = at * (uv.size - 1); val i = k.toInt().coerceAtMost(uv.size - 2)
             val yy = y(uv[i] + (uv[i + 1] - uv[i]) * (k - i))
             drawLine(Color.White.copy(alpha = 0.55f), Offset(x, yy), Offset(x, hgt), 1.2.dp.toPx())
             drawCircle(Color.White, 6.dp.toPx(), Offset(x, yy)); drawCircle(Color(0xFF1B2B44), 2.5.dp.toPx(), Offset(x, yy))
@@ -1579,7 +1595,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.waterCurve(levels: 
 
 /** (10 December 2026) The next twelve hours of sky in steps: bluer and clearer, or greyer with more clouds, as forecast. */
 @Composable
-private fun CloudStrip(covers: List<Float>, modifier: Modifier = Modifier.height(52.dp)) {
+private fun CloudStrip(covers: List<Float>, modifier: Modifier = Modifier.height(52.dp), sight: FirstSight = STILL) {
     Canvas(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).mirrorRtl()) {
         val w = size.width; val hgt = size.height; val n = covers.size
         val fr = covers.map { (it / 100f).coerceIn(0f, 1f) }
@@ -1590,9 +1606,11 @@ private fun CloudStrip(covers: List<Float>, modifier: Modifier = Modifier.height
         val sw = w / n
         for (i in 0 until n) {
             val f = fr[i]; val count = (f * 3.4f).toInt().coerceAtMost(3); if (count == 0) continue
-            val tone = androidx.compose.ui.graphics.lerp(Color.White, Color(0xFFD5DCE6), f)
+            // (They come into the strip from its near side, those of now first.)
+            val q = turnOf(sight.now, i, n); if (q <= 0f) continue
+            val tone = androidx.compose.ui.graphics.lerp(Color.White, Color(0xFFD5DCE6), f).copy(alpha = q)
             for (j in 0 until count) {
-                val (sx, sy) = spots[i % 3][j]; val r = hgt * (0.10f + 0.05f * f) * (if ((i + j) % 2 == 0) 1f else 0.82f); val c = Offset((i + sx) * sw, sy * hgt)
+                val (sx, sy) = spots[i % 3][j]; val r = hgt * (0.10f + 0.05f * f) * (if ((i + j) % 2 == 0) 1f else 0.82f); val c = Offset((i + sx) * sw - (1f - q) * 12.dp.toPx(), sy * hgt)
                 drawCircle(tone, r, c); drawCircle(tone, r * 0.72f, c + Offset(-r * 0.85f, r * 0.3f)); drawCircle(tone, r * 0.78f, c + Offset(r * 0.9f, r * 0.25f))
             }
         }
@@ -1606,14 +1624,14 @@ internal val COMFORT = listOf(Color(0xFFBFE3FF), Color(0xFF8FD9B6), Color(0xFFF3
 
 /** (10 December 2026) The UV index on a half ring, green to violet (0 to 11+), a knob at the value. */
 @Composable
-private fun UvArc(fraction: Float) {
+private fun UvArc(fraction: Float, sight: FirstSight = STILL) {
     Canvas(Modifier.size(width = 118.dp, height = 64.dp).mirrorRtl()) {
         val st = 10.dp.toPx(); val r = minOf(size.width / 2, size.height) - st / 2 - 2.dp.toPx()
         val c = Offset(size.width / 2, size.height - 2.dp.toPx())
         val tl = Offset(c.x - r, c.y - r); val sz = androidx.compose.ui.geometry.Size(r * 2, r * 2)
         val stops = arrayOf(0f to UV_COLORS.last(), 0.5f to UV_COLORS[0], 0.625f to UV_COLORS[1], 0.75f to UV_COLORS[2], 0.875f to UV_COLORS[3], 1f to UV_COLORS[4])
         drawArc(Brush.sweepGradient(*stops, center = c), 180f, 180f, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
-        val a = Math.toRadians(180.0 + 180.0 * fraction.coerceIn(0f, 1f))
+        val a = Math.toRadians(180.0 + 180.0 * (fraction.coerceIn(0f, 1f) * sight.now))
         val k = Offset(c.x + r * kotlin.math.cos(a).toFloat(), c.y + r * kotlin.math.sin(a).toFloat())
         drawCircle(Color.White, st * 0.75f, k); drawCircle(Color(0xFF1B2B44), st * 0.3f, k)
     }
@@ -1641,7 +1659,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWater(p: Path, 
 /** How far one sees: three ridges, near to far; the far ones fade into the haze as the visibility falls (all clear from
  *  20 km, the nearest alone under 2 km), sand-coloured in dust. */
 @Composable
-private fun HazeHills(km: Float, dusty: Boolean, modifier: Modifier = Modifier.height(52.dp)) {
+private fun HazeHills(km: Float, dusty: Boolean, modifier: Modifier = Modifier.height(52.dp), sight: FirstSight = STILL) {
     val v = if (km.isNaN()) 20f else km
     val haze = if (dusty) Color(0xFFD9B98A) else Color(0xFFC9D6E8)
     Canvas(modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).mirrorRtl()) {
@@ -1652,6 +1670,8 @@ private fun HazeHills(km: Float, dusty: Boolean, modifier: Modifier = Modifier.h
         val pi = Math.PI.toFloat()
         ridges.forEachIndexed { k, (top, waves, clearAt) ->
             val seen = (v / clearAt).coerceIn(0.08f, 1f)
+            // (The view opens from the nearest ridge to the farthest.)
+            val q = turnOf(sight.now, ridges.size - 1 - k, ridges.size); if (q <= 0f) return@forEachIndexed
             val p = Path(); p.moveTo(0f, hgt)
             var x = 0f
             while (x <= w + 4f) {
@@ -1661,21 +1681,21 @@ private fun HazeHills(km: Float, dusty: Boolean, modifier: Modifier = Modifier.h
             }
             p.lineTo(w, hgt); p.close()
             val base = listOf(Color(0xFF7FA3C9), Color(0xFF4F7AA6), Color(0xFF2B5079))[k]
-            drawPath(p, androidx.compose.ui.graphics.lerp(haze.copy(alpha = 0.5f), base, seen).copy(alpha = 0.35f + 0.65f * seen))
+            drawPath(p, androidx.compose.ui.graphics.lerp(haze.copy(alpha = 0.5f), base, seen).copy(alpha = (0.35f + 0.65f * seen) * q))
         }
     }
 }
 
 /** The day's sunshine as part of its daylight: a ring filled in the Sun's gold. */
 @Composable
-private fun SunRing(frac: Float, modifier: Modifier = Modifier.size(68.dp)) {
+private fun SunRing(frac: Float, modifier: Modifier = Modifier.size(68.dp), sight: FirstSight = STILL) {
     Canvas(modifier) {
         val st = 9.dp.toPx(); val tl = Offset(st / 2, st / 2); val sz = androidx.compose.ui.geometry.Size(size.width - st, size.height - st)
         // (10 December 2026) The Sun in the ring's middle, its glow as strong as the day is sunny.
         drawCircle(Brush.radialGradient(listOf(Color(0xFFFFE28A).copy(alpha = 0.25f + 0.5f * frac), Color.Transparent), center = center, radius = size.width * 0.32f), size.width * 0.32f)
         drawCircle(Color(0xFFFFD45E), size.width * 0.11f, center)
         drawArc(Color(0x26FFFFFF), 0f, 360f, false, tl, sz, style = Stroke(st))
-        drawArc(Brush.sweepGradient(listOf(Color(0xFFFFB23F), Color(0xFFFFE28A), Color(0xFFFFB23F))), -90f, 360f * frac, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
+        drawArc(Brush.sweepGradient(listOf(Color(0xFFFFB23F), Color(0xFFFFE28A), Color(0xFFFFB23F))), -90f, 360f * frac * sight.now, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
     }
 }
 
@@ -1723,7 +1743,7 @@ private fun SeaCard(sea: com.noor.app.weather.Forecast.Sea, units: WxUnits, onCl
 
 /** The pressure's dial (Samsung's, Google's): 960 to 1060 hPa round three quarters of a circle, the value in the middle, an arrow for the trend. */
 @Composable
-private fun PressureDial(hpa: Float, trend: Float, value: String, unit: String) {
+private fun PressureDial(hpa: Float, trend: Float, value: String, unit: String, sight: FirstSight = STILL) {
     // (10 December 2026, with the other squares' new pictures) A barometer's face: fine ticks round the outside, the
     // track filled in lavender from the low end to the reading, a bolder knob.
     Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
@@ -1737,7 +1757,7 @@ private fun PressureDial(hpa: Float, trend: Float, value: String, unit: String) 
             }
             drawArc(Color(0x2EFFFFFF), 135f, 270f, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
             if (!hpa.isNaN()) {
-                val frac = ((hpa - 960f) / 100f).coerceIn(0f, 1f)
+                val frac = ((hpa - 960f) / 100f).coerceIn(0f, 1f) * sight.now
                 drawArc(Brush.sweepGradient(0f to Color(0xFF7A5CFF), 0.375f to Color(0xFF7A5CFF), 1f to Color(0xFFD9CCFF), center = c), 135f, 270f * frac, false, tl, sz, style = Stroke(st, cap = StrokeCap.Round))
                 val ang = (135f + 270f * frac) * PI.toFloat() / 180f
                 drawCircle(Color.White, st * 0.78f, Offset(c.x + rad * cos(ang), c.y + rad * sin(ang)))
