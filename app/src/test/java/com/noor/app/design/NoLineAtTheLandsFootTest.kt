@@ -90,7 +90,7 @@ class NoLineAtTheLandsFootTest {
             val told = "$name: a line of ${"%.1f".format(java.util.Locale.US, line)} of 255 at row $row of ${bmp.height}"
             seen += told; if (line > LIMIT) wrong += told
         }
-        File("build/design/lands_foot.txt").writeText(seen.joinToString("\n"))
+        File(File("build/design").apply { mkdirs() }, "lands_foot.txt").writeText(seen.joinToString("\n"))
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }
 

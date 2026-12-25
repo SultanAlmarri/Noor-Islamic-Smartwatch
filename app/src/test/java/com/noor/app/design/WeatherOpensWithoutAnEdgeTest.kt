@@ -152,7 +152,7 @@ class WeatherOpensWithoutAnEdgeTest {
                     rule.mainClock.advanceTimeBy(32)
                     if (i !in 2..17) continue // (At rest before and after.)
                     seenOnTheWay += i * 32 to picture()
-                    if (i == 7) File("build/design/weather_opens_${name}_$way.png".replace(", ", "_").replace(' ', '_')).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    if (i == 7) File(File("build/design").apply { mkdirs() }, "weather_opens_${name}_$way.png".replace(", ", "_").replace(' ', '_')).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
                 // The passage follows its own curve; when it began (some frames after the touch, by what is drawn first) the land's outlines tell.
                 fun risen(ms: Int, begun: Int): Int { val o = WxMotion.Ease.transform(((ms - begun) / WxMotion.MS.toFloat()).coerceIn(0f, 1f)); return (lift * (if (way == "opening") o else 1f - o)).roundToInt() }
@@ -166,7 +166,7 @@ class WeatherOpensWithoutAnEdgeTest {
                 assertTrue("$way done", WeatherNav.open.value == (way == "opening"))
             }
         }
-        File("build/design/weather_opens.txt").writeText(seen.joinToString("\n"))
+        File(File("build/design").apply { mkdirs() }, "weather_opens.txt").writeText(seen.joinToString("\n"))
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
     }
 
