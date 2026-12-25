@@ -692,7 +692,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
         selectNow.value(r)
     } }
     val index = Routes.bar.indexOf(route).coerceAtLeast(0)
-    val lens by animateFloatAsState(index.toFloat(), TabMotion, visibilityThreshold = 0.002f, label = "tabLens")
+    val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
     val shape = RoundedCornerShape(50)
     Box(
         Modifier.fillMaxWidth()
@@ -738,12 +738,6 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
     }
 }
 
-/**
- * How the pane goes to the tab chosen and its sign grows: straight there and to rest within 300 ms, without swinging past (what
- * is touched many times a day moves least: reports/alive-1225/best-apps.md). The next touch takes it up where it stands.
- */
-private val TabMotion = spring<Float>(dampingRatio = 1f, stiffness = 1400f)
-
 /** (0.35) The tab names' sizes: at most this much larger with Android's text size; never smaller than this (dp). */
 internal object TabLabel {
     const val MOST_GROWTH = 1.5f
@@ -775,7 +769,7 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
     // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
     val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
     val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
-    val lift by animateFloatAsState(if (selected) 1f else 0f, TabMotion, label = "tabLift")
+    val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
         Modifier.weight(1f).fillMaxHeight().then(if (side < TabLabel.SIDE) Modifier else Modifier.clip(RoundedCornerShape(50))).pressScale(source, 0.92f)
