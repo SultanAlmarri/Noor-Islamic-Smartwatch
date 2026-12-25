@@ -82,7 +82,8 @@ class AlarmsAtOpeningTest {
     private fun opened(seconds: Int, done: () -> Boolean): Boolean {
         ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use {
             val until = System.nanoTime() + seconds * 1_000_000_000L
-            while (System.nanoTime() < until) { shadowOf(Looper.getMainLooper()).idle(); rule.waitForIdle(); if (done()) return true; Thread.sleep(50) }
+            // (The screen's clock goes on with the real one: the app waits a second on it after the first picture.)
+            while (System.nanoTime() < until) { shadowOf(Looper.getMainLooper()).idleFor(50, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle(); if (done()) return true; Thread.sleep(50) }
         }
         return done()
     }
