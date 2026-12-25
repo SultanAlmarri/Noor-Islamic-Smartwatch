@@ -172,6 +172,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThrowStart.begin(this)
         val splash = installSplashScreen()
         // The bars start as over the dusk of the launch screen (light icons); the app's frame sets them per page after.
         enableEdgeToEdge(SystemBarStyle.dark(AndroidColor.TRANSPARENT), SystemBarStyle.dark(AndroidColor.TRANSPARENT))
@@ -192,7 +193,7 @@ class MainActivity : AppCompatActivity() {
         // (25 December 2026) A real frame of the home screen, too: it was let go for one with only the waiting circle under
         // the veil, and the home screen was made after it, inside the 2 seconds Android gives (see [LaunchScreenStays]).
         opening.cover()
-        splash.setKeepOnScreenCondition { (first == null || opening.waitsForPage(SystemClock.uptimeMillis())).also { stays -> if (!stays) firstFrame() } }
+        splash.setKeepOnScreenCondition { (first == null || (!ThrowStart.old && opening.waitsForPage(SystemClock.uptimeMillis()))).also { stays -> if (!stays) firstFrame() } }
         splash.setOnExitAnimationListener { provider -> launchScreenGone(provider) }
         lifecycleScope.launch {
             val s = settingsFlow.first()
@@ -235,25 +236,28 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        ThrowStart.watch(this)
+        lifecycleScope.launch { com.noor.app.ui.opening.sayOver(opening) }
     }
 
     /** (25 December 2026) The first real frame is let onto the screen; the opening is told, and told again once it is there. */
     private fun firstFrame() {
         val told = android.os.Build.VERSION.SDK_INT >= 29
-        if (told) window.decorView.viewTreeObserver.registerFrameCommitCallback { opening.firstFrameShown() }
+        if (told) window.decorView.viewTreeObserver.registerFrameCommitCallback { opening.firstFrameShown(); ThrowStart.say("first frame on the screen") }
         opening.uncover(shown = !told)
+        ThrowStart.firstFrame(this)
     }
 
     /** Android hands the launch screen over: its mark's place to the opening, whose clock starts; then it is taken away. */
     internal fun launchScreenGone(provider: androidx.core.splashscreen.SplashScreenViewProvider) {
+        ThrowStart.handover()
         opening.mark = runCatching {
             val v = provider.iconView
             val at = IntArray(2).also(v::getLocationInWindow)
             if (v.width > 0 && v.height > 0) Rect(at[0].toFloat(), at[1].toFloat(), (at[0] + v.width).toFloat(), (at[1] + v.height).toFloat()) else null
         }.getOrNull()
         opening.start()
-        provider.remove()
-        launchGone = true
+        if (ThrowStart.remove > 0) android.os.Handler(mainLooper).postDelayed({ provider.remove(); launchGone = true }, ThrowStart.remove.toLong()) else { provider.remove(); launchGone = true }
     }
 
     /**
@@ -816,3 +820,32 @@ internal const val PHONE_BELOW = 600
 internal fun orientationFor(smallestWidthDp: Int): Int =
     if (smallestWidthDp in 1 until PHONE_BELOW) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+/** THROWAWAY: measures the launch screen's hand-over (log tag NOORL). */
+internal object ThrowStart {
+    @Volatile var old = false
+    @Volatile var draw = false
+    var remove = 0
+    private var still = 0; private var until = 0; private var stillTo = 0L; private var from = 0L; private var drawn = 0L; private var copy = false
+    fun say(what: String) { android.util.Log.i("NOORL", "+${SystemClock.uptimeMillis() - from} $what") }
+    fun begin(a: android.app.Activity) {
+        fun n(k: String) = a.intent?.getIntExtra(k, 0) ?: 0
+        from = android.os.Process.getStartUptimeMillis(); if (SystemClock.uptimeMillis() - from > 20_000) from = SystemClock.uptimeMillis()
+        old = n("noor.old") == 1; draw = old || n("noor.draw") == 1; remove = n("noor.remove"); still = n("noor.still"); until = n("noor.until"); stillTo = 0L; copy = false
+        say("onCreate")
+    }
+    fun watch(a: android.app.Activity) {
+        val d = a.window.decorView as android.view.ViewGroup
+        d.viewTreeObserver.addOnPreDrawListener {
+            val there = (0 until d.childCount).any { d.getChildAt(it).javaClass.name.contains("SplashScreenView") }
+            if (there != copy) { copy = there; say(if (there) "copy there" else "copy gone") }
+            if (SystemClock.uptimeMillis() < stillTo) { d.postInvalidateOnAnimation(); false } else true
+        }
+        d.viewTreeObserver.addOnDrawListener { val now = SystemClock.uptimeMillis(); if (now - drawn > 200 || copy) say(if (copy) "draws with the copy" else "draws"); drawn = now }
+    }
+    fun firstFrame(a: android.app.Activity) {
+        say("first frame drawn")
+        a.window.decorView.handler?.postAtFrontOfQueue { say("first frame done"); if (until > 0) { SystemClock.sleep(until.toLong()); say("block over") } }
+    }
+    fun handover() { say("handover"); if (still > 0 && stillTo == 0L) stillTo = SystemClock.uptimeMillis() + still }
+}

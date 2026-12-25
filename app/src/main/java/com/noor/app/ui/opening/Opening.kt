@@ -259,7 +259,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     fun begin(mode: OpeningMode, veil: Boolean = true, now: Boolean = false) {
         this.mode = mode; this.veil = veil
         elapsed.floatValue = 0f; starClock.floatValue = 0f; skipped = false; started = now
-        drawsBehind = now || !covered || !veil || mode == OpeningMode.NONE
+        drawsBehind = com.noor.app.ThrowStart.draw || now || !covered || !veil || mode == OpeningMode.NONE
         run++
     }
 
@@ -287,7 +287,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
         // The system hands the launch screen over a moment after the first frame; if it never says so, go anyway.
         // (25 December 2026) The first frame on the screen, that is: the wait began with the first composition, and where the
         // home screen took longer than this to be made, the star was born under the launch screen.
-        if (!started) handedOver()
+        if (!started) { if (com.noor.app.ThrowStart.old) withTimeoutOrNull(450) { snapshotFlow { started }.first { it } } else handedOver() }
         start()
         var last = withFrameNanos { it }
         var held = 0f
@@ -335,7 +335,7 @@ private const val FIRST_FRAME_AT_MOST_MS = 1_000L
 @Composable
 fun LaunchScreenStays() {
     val opening = LocalOpening.current
-    DisposableEffect(opening) { opening.pending++; onDispose { opening.pending-- } }
+    DisposableEffect(opening) { opening.pending++; onDispose { opening.pending--; com.noor.app.ThrowStart.say("home made") } }
 }
 
 /** (25 December 2026) Behind the veil of a start: made and laid out, but drawn only once the launch screen is handed over ([OpeningState.drawsBehind]). */
@@ -523,3 +523,5 @@ fun OpeningVeil(state: OpeningState, modifier: Modifier = Modifier) {
         }
     }
 }
+
+internal suspend fun sayOver(o: OpeningState) { snapshotFlow { o.active }.first { it }; snapshotFlow { o.active }.first { !it }; com.noor.app.ThrowStart.say("opening over") }
