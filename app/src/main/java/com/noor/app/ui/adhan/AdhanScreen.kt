@@ -96,6 +96,7 @@ import com.noor.app.ui.settings.SettingsSection
 import com.noor.app.ui.settings.SettingsSwitch
 import com.noor.app.ui.settings.Tints
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlarmSound
@@ -308,7 +309,7 @@ fun AdhanScreen(
                 fun wide(s: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width
                 // (What a row holds besides them: the disc and its gaps, the arrow, the switch and its gaps.)
                 val room = constraints.maxWidth - with(density) { (14 + 38 + 12 + 24 + 4 + 6 + 52 + 14).dp.roundToPx() }
-                names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
+                names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle.tight(t.first, RowTight)) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
             }
             LaunchedEffect(dayLight) { dayLight?.pass() }
             Column {
@@ -623,7 +624,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
                 NameAndTime(timeUnder) {
                     WholeWords(name, nameStyle, ink, asOneLine = true)
                     // (The time as the home screen writes it: light figures, the AM or PM small beside them.)
-                    if (time != null) Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }) { ClockText(time, timeStyle, ink, markerStyle = markStyle) }
+                    if (time != null) Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }) { ClockText(time, timeStyle, ink, tight = RowTight, markerStyle = markStyle) }
                 }
                 FactsLine(facts, FootnoteStyle, if (on) c.textSecondary else c.textMuted)
             }
@@ -646,6 +647,9 @@ private class Coming(val prayer: Prayer, val date: java.time.LocalDate, val at: 
 private fun likelyNext(rings: Rings, a: AlertSettings): Coming? =
     rings.upcoming.filterKeys { a.alert(it).enabled }.minByOrNull { it.value }?.let { (p, at) -> Coming(p, at.atZone(rings.zone).toLocalDate(), at, rings.zone) }
 
+/** How much closer together the digits of a row's time stand. */
+private val RowTight = (-0.2).sp
+
 /** How a prayer's row writes its name, its time, and the time's AM or PM. */
 @Composable
 private fun rowStyles(): Triple<androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle> {
@@ -654,7 +658,7 @@ private fun rowStyles(): Triple<androidx.compose.ui.text.TextStyle, androidx.com
     val grow = com.noor.app.ui.components.limitedGrowth(1.1f)
     return Triple(
         MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
-        MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light, letterSpacing = (-0.2).sp),
+        MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light),
         MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp * grow, letterSpacing = 0.sp),
     )
 }

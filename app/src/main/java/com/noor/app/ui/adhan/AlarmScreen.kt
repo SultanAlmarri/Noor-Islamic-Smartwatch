@@ -208,8 +208,8 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
                 val answer by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft)?.let { listOf(it) } }, draftText, rings) { value = listOfNotNull(vm.nextRing(draft)) }
                 val next = answer?.firstOrNull()
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
-                    .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
-                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, c.textPrimary) } ?: Text(if (answer == null) NBSP.toString() else "–", style = big, color = c.textPrimary)
+                    .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light)
+                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, c.textPrimary, tight = (-1).sp) } ?: Text(if (answer == null) NBSP.toString() else "–", style = big, color = c.textPrimary)
                 val said = next ?: if (answer == null) likelyRing(draft, rings) else null
                 FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else said?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(draft, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
                     MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp), if (total == 0) c.danger else c.textSecondary,
@@ -898,7 +898,7 @@ private fun AlarmCard(
         Modifier.fillMaxWidth().clip(shape).combinedClickable(role = Role.Button, onLongClickLabel = selectLabel, onLongClick = onLongPress, onClick = withTick(onOpen)),
         padding = 0.dp, corner = 26.dp, highlighted = picked,
     ) {
-        val big = MaterialTheme.typography.displaySmall.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.5).sp)
+        val big = MaterialTheme.typography.displaySmall.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light)
         val small = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp)
         Layout(
             content = {
@@ -906,7 +906,7 @@ private fun AlarmCard(
                 Box(Modifier.alpha(dim)) {
                     if (a.label.isNotBlank()) Text(a.label, style = small.copy(fontWeight = FontWeight.Medium), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.alpha(dim)) { next?.let { ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text(if (known) "–" else NBSP.toString(), style = big, color = c.textPrimary, maxLines = 1) }
+                Box(Modifier.alpha(dim)) { next?.let { ClockText(f.clockAt(it.at, zone), big, c.textPrimary, tight = (-0.5).sp) } ?: Text(if (known) "–" else NBSP.toString(), style = big, color = c.textPrimary, maxLines = 1) }
                 Box(Modifier.alpha(dim)) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
                 Box(Modifier.alpha(dim)) { DayLetters(a.days, f) }
                 Box { if (!selecting) NamedSwitch(switchName, a.enabled, onToggle) }

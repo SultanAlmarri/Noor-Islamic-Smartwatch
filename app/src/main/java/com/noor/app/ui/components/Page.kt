@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.tight
 
 /**
  * The measures every page shares (0.14): an 8-point grid, one margin, one width for reading. Lists and cards never
@@ -160,10 +161,9 @@ fun NoorPage(
 /** The large title of a tab's page. Arabic is joined writing, so only Latin titles have their letters tightened. */
 @Composable
 fun LargeTitle(title: String, modifier: Modifier = Modifier) {
-    val arabic = title.any { it in '؀'..'ۿ' || it in '\u0980'..'\u09FF' } // (0.34: Bengali's stacked letters too)
     Text(
         title, color = NoorTheme.colors.textPrimary,
-        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = if (arabic) 0.sp else (-0.8).sp),
+        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 36.sp, lineHeight = 44.sp, fontWeight = FontWeight.Bold).tight(title, (-0.8).sp),
         modifier = modifier.padding(start = 4.dp, top = 16.dp).semantics { heading() },
     )
 }

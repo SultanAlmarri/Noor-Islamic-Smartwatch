@@ -158,6 +158,7 @@ import com.noor.app.ui.theme.Kufi
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
@@ -1494,7 +1495,7 @@ private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String
         if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(comma)
     }) {
         SkyWords(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
-            else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
+            else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold).tight(name, (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
         if (time != null) {
             SkyWords("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -1539,8 +1540,8 @@ private fun ScrubReadout(
         val size = (countdownMax * if (tight) 0.64f else 0.86f).sp
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // (0.30) Of one width whatever the time, so it does not slide sideways as the Sun is dragged (SteadyTime).
-            SteadyTime(at, zone, f, MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, lineHeight = size * 1.1f, letterSpacing = (-2).sp,
-                fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky))
+            SteadyTime(at, zone, f, MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, lineHeight = size * 1.1f,
+                fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky), tight = (-2).sp)
         }
         val d = scrubOffset(now, at)
         SkyWords(
@@ -1714,8 +1715,9 @@ internal fun Countdown(text: String, maxSp: Float) {
         val fit = (maxWidth.value / (digits * 0.58f)).coerceAtMost(maxSp)
         val scale = LocalDensity.current.fontScale
         val size = (fit / scale.coerceAtLeast(1f)).coerceAtLeast(40f).sp
-        val style = MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, letterSpacing = (-2.5).sp, fontWeight = FontWeight.Light,
+        val style = MaterialTheme.typography.displayLarge.merge(Tabular).copy(fontSize = size, fontWeight = FontWeight.Light,
             lineHeight = size * 1.1f, shadow = SkyText.Shadow)
+        val tight = (-2.5).sp
         // Numbers read left to right in Arabic too; only the block's position follows the layout direction.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // (One thing for TalkBack, read as a time: its digits are drawn one by one only so that they can roll.)
@@ -1730,11 +1732,11 @@ internal fun Countdown(text: String, maxSp: Float) {
                 // start of theirs. The block's edges never move (HomeSteadyDesignTest); when a digit rolls to one of
                 // another width, the digits before it ease over (AnimatedContent's SizeTransform), within the box.
                 // Western digits are all 600 units: nothing changes for them.
-                val slot = digitSlot(style, text)
-                Box(Modifier.width(slotsWidth(style, main, slot)), contentAlignment = Alignment.BottomEnd) {
-                    RollingText(main, style.copy(color = Sky.OnSky), null)
+                val slot = digitSlot(style, text, tight)
+                Box(Modifier.width(slotsWidth(style, main, slot, tight)), contentAlignment = Alignment.BottomEnd) {
+                    RollingText(main, style.copy(color = Sky.OnSky), null, tight)
                 }
-                RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)), slot)
+                RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)), slot, tight)
             } }
         }
     }
@@ -1753,27 +1755,27 @@ private class Roll(private var text: String) {
  * Plex's Western digits are all 600 units; its Arabic-Indic ones run from 254 (١) to 617 (٣).
  */
 @Composable
-private fun digitSlot(style: androidx.compose.ui.text.TextStyle, text: String): androidx.compose.ui.unit.Dp {
+private fun digitSlot(style: androidx.compose.ui.text.TextStyle, text: String, tight: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.Dp {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = LocalDensity.current
     val plain = style.copy(shadow = null, color = Color.White)
     val arabicIndic = text.any { it in '\u0660'..'\u0669' }
-    return remember(plain, density, arabicIndic) {
+    return remember(plain, density, arabicIndic, tight) {
         val digits = if (arabicIndic) "\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669" else "0123456789"
-        with(density) { digits.maxOf { measurer.measure(it.toString(), plain, maxLines = 1).size.width }.toDp() }
+        with(density) { digits.maxOf { measurer.measure(it.toString(), plain.tight(it.toString(), tight), maxLines = 1).size.width }.toDp() }
     }
 }
 
 /** How wide [text] is with each digit as wide as [slot] (the widest digit) and the rest as they are: the same for any digits. */
 @Composable
-private fun slotsWidth(style: androidx.compose.ui.text.TextStyle, text: String, slot: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp {
+private fun slotsWidth(style: androidx.compose.ui.text.TextStyle, text: String, slot: androidx.compose.ui.unit.Dp, tight: androidx.compose.ui.unit.TextUnit): androidx.compose.ui.unit.Dp {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = LocalDensity.current
     val plain = style.copy(shadow = null, color = Color.White)
     val others = text.filterNot(::isDigitChar)
     val digits = text.count(::isDigitChar)
-    val rest = remember(plain, density, others) {
-        with(density) { others.sumOf { measurer.measure(it.toString(), plain, maxLines = 1).size.width }.toDp() }
+    val rest = remember(plain, density, others, tight) {
+        with(density) { others.sumOf { measurer.measure(it.toString(), plain.tight(it.toString(), tight), maxLines = 1).size.width }.toDp() }
     }
     return rest + slot * digits
 }
@@ -1782,7 +1784,7 @@ private fun slotsWidth(style: androidx.compose.ui.text.TextStyle, text: String, 
 private fun isDigitChar(ch: Char) = ch in '0'..'9' || ch in '\u0660'..'\u0669' || ch in '\u06F0'..'\u06F9'
 
 @Composable
-private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, slot: androidx.compose.ui.unit.Dp?) {
+private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle, slot: androidx.compose.ui.unit.Dp?, tight: androidx.compose.ui.unit.TextUnit) {
     // (Polish hunt, 16 December 2026) The seconds (given a [slot]): their digits stand close together straight after the
     // colon, as they are written, in a box as wide as that many of the widest digit, so the block's width still never
     // changes with the digits. In slots of their own the narrow Arabic-Indic digits stood apart, ":  ٤١", "٢   ٠"
@@ -1791,10 +1793,10 @@ private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle,
     // ten seconds), eased. Western digits are all 600 units: nothing changes for them.
     val run = if (slot == null) 0 else text.takeLastWhile(::isDigitChar).length
     Row(verticalAlignment = Alignment.Bottom) {
-        text.substring(0, text.length - run).forEachIndexed { i, ch -> RollingChar(ch, style, i) }
+        text.substring(0, text.length - run).forEachIndexed { i, ch -> RollingChar(ch, style, i, tight) }
         if (run > 0 && slot != null) Box(Modifier.width(slot * run), contentAlignment = Alignment.BottomStart) {
             Row(verticalAlignment = Alignment.Bottom) {
-                text.takeLast(run).forEachIndexed { i, ch -> RollingChar(ch, style, text.length - run + i) }
+                text.takeLast(run).forEachIndexed { i, ch -> RollingChar(ch, style, text.length - run + i, tight) }
             }
         }
     }
@@ -1802,11 +1804,11 @@ private fun RollingText(text: String, style: androidx.compose.ui.text.TextStyle,
 
 /** One character that rolls to its next value; its width eases to the new one (AnimatedContent's SizeTransform). */
 @Composable
-private fun RollingChar(ch: Char, style: androidx.compose.ui.text.TextStyle, i: Int) {
+private fun RollingChar(ch: Char, style: androidx.compose.ui.text.TextStyle, i: Int, tight: androidx.compose.ui.unit.TextUnit) {
     AnimatedContent(ch, contentAlignment = Alignment.BottomCenter, transitionSpec = {
         (slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -it / 3 } + fadeIn(tween(NoorMotion.Standard))) togetherWith
             (slideOutVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 } + fadeOut(tween(NoorMotion.Quick))) using SizeTransform(clip = false)
-    }, label = "digit$i") { d -> SkyWords(d.toString(), style = style, maxLines = 1, softWrap = false, share = if (style.color.alpha < 0.6f) 0.5f else 1f) }
+    }, label = "digit$i") { d -> SkyWords(d.toString(), style = style.tight(d.toString(), tight), maxLines = 1, softWrap = false, share = if (style.color.alpha < 0.6f) 0.5f else 1f) }
 }
 
 /**
@@ -1829,13 +1831,13 @@ private fun RollingChar(ch: Char, style: androidx.compose.ui.text.TextStyle, i: 
  * dragged. `HomeSteadyDesignTest` measures both, on the drawn pixels, in every combination of language and digits.
  */
 @Composable
-private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatter, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier) {
+private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatter, style: androidx.compose.ui.text.TextStyle, tight: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
     val z = at.atZone(zone)
     val (t, suffix) = f.time(z.hour * 60 + z.minute)
-    val slot = digitSlot(style, t)
+    val slot = digitSlot(style, t, tight)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = LocalDensity.current
-    val plain = style.copy(shadow = null, color = Color.White)
+    val plain = style.copy(shadow = null, color = Color.White).tight(t, tight)
     val small = style.copy(fontSize = style.fontSize * STEADY_SUFFIX, lineHeight = style.lineHeight * STEADY_SUFFIX, letterSpacing = 0.sp, fontWeight = FontWeight.Normal)
     val arabicIndic = t.any { it in '٠'..'٩' }
     val twelve = suffix != null
@@ -1851,7 +1853,7 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
         val am = f.time(0).second; val pm = f.time(12 * 60).second
         val wa = am?.let { w(it, small) } ?: 0f; val wp = pm?.let { w(it, small) } ?: 0f
         val suffixW = maxOf(wa, wp)
-        val gap = if (twelve) w(" ", plain) * 0.6f else 0f
+        val gap = if (twelve) w(" ", plain.tight(" ", tight)) * 0.6f else 0f
         // How far off the middle what is drawn stands, for each form: (room unused on the left - on the right) / 2, measured
         // to the letters' own ink, not their boxes (a glyph's side bearings are room unused too; balanced on the boxes, the
         // time still stood 3% off the middle in Arabic with Western digits, HomeSteadyDesignTest). On the left: the hour's
@@ -1879,12 +1881,12 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
         Row(modifier.offset(x = fit[3].toDp()).clearAndSetSemantics { contentDescription = if (suffix == null) t else "$t $suffix"; semanticsTag = "scrub_time" }) {
             // (Every part on the digits' line, the small AM/PM too.)
             @Composable fun ch(c: Char, width: androidx.compose.ui.unit.Dp? = if (isDigitChar(c)) slot else null) =
-                SkyWords(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                SkyWords(c.toString(), style = style.tight(c.toString(), tight), maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                     modifier = Modifier.alignByBaseline().then(if (width != null) Modifier.width(width) else Modifier))
             // (The hour's first slot is narrower than the digit's advance: a Text given less than its width is laid out from
             // its start and clipped at the slot's end. Centred over the slot, unbounded, its ink stands where `fit` reckons.)
             if (hour.length >= 2) Box(Modifier.alignByBaseline().width(fit[0].toDp())) {
-                SkyWords(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
+                SkyWords(hour[0].toString(), style = style.tight(hour[0].toString(), tight), maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
             }
             else Spacer(Modifier.width(fit[0].toDp()))
             hour.lastOrNull()?.let { ch(it) }
@@ -2141,7 +2143,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             val minor = p == Prayer.SHURUQ
             val n = measurer.measure(f.prayerName(p, date), (if (minor) typo.bodyLarge else typo.titleMedium).copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width
             val t = day.clock[p]?.let { f.time(it) }
-            val tw = if (t == null) 0 else measurer.measure(t.first, rowTimeStyle(typo, minor, bold = true), maxLines = 1).size.width +
+            val tw = if (t == null) 0 else measurer.measure(t.first, rowTimeStyle(typo, minor, bold = true, t.first), maxLines = 1).size.width +
                 (t.second?.let { measurer.measure(" " + it, typo.labelMedium, maxLines = 1).size.width } ?: 0)
             n + tw
         }
@@ -2232,8 +2234,8 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
 }
 
 /** A row's time ("5:40", without its AM/PM): the next and current prayers' a little heavier. */
-private fun rowTimeStyle(typo: androidx.compose.material3.Typography, minor: Boolean, bold: Boolean) =
-    typo.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Light)
+private fun rowTimeStyle(typo: androidx.compose.material3.Typography, minor: Boolean, bold: Boolean, time: String) =
+    typo.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Light).tight(time, (-0.3).sp)
 
 /** (25 December 2026) The time left to the next prayer as the countdown has it, a second at least: in the last second its row said "in 0 min". */
 internal fun timeLeft(now: java.time.Instant, at: java.time.Instant): Duration =
@@ -2305,7 +2307,7 @@ private fun TimelineRow(
         val timeText: @Composable () -> Unit = {
             if (time == null) Text("—", color = c.textMuted)
             else Row(verticalAlignment = Alignment.Bottom) {
-                Text(time.first, style = rowTimeStyle(MaterialTheme.typography, minor, bold = isNext || isCurrent),
+                Text(time.first, style = rowTimeStyle(MaterialTheme.typography, minor, bold = isNext || isCurrent, time.first),
                     color = if (isNext) c.goldText else fg)
                 if (time.second != null) Text(" " + time.second, style = MaterialTheme.typography.labelMedium, color = if (passed) c.textMuted else c.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
             }
