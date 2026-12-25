@@ -1,6 +1,7 @@
 package com.noor.app
 
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
@@ -692,7 +693,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
         selectNow.value(r)
     } }
     val index = Routes.bar.indexOf(route).coerceAtLeast(0)
-    val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
+    val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 1f, stiffness = 900f), label = "tabLens")
     val shape = RoundedCornerShape(50)
     Box(
         Modifier.fillMaxWidth()
@@ -749,6 +750,9 @@ internal object TabLabel {
     val LINE = (16f / 10.5f).em
 }
 
+/** (A3) How long a tab's sign takes the light, and gives it back. */
+internal object TabLight { const val RISE_MS = 260; const val SET_MS = 180 }
+
 @Composable
 private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val c = NoorTheme.colors
@@ -767,9 +771,11 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
     // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
     // the new page is being made). The icon is drawn as Material's Icon draws it, with the tint of the moment, and the
     // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
-    val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
+    // (A3) The tab's sign takes the light from below, as the land does at sunrise, and gives it back the same way; the next touch
+    // turns it round where it stands. At rest it is one colour, drawn as before.
+    val rise = animateFloatAsState(if (selected) 1f else 0f, tween(if (selected) TabLight.RISE_MS else TabLight.SET_MS, easing = NoorMotion.Ease), label = "tabRise")
     val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
-    val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
+    val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 1f, stiffness = 900f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
         Modifier.weight(1f).fillMaxHeight().then(if (side < TabLabel.SIDE) Modifier else Modifier.clip(RoundedCornerShape(50))).pressScale(source, 0.92f)
@@ -779,7 +785,23 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
     ) {
         // (As Material's Icon draws its painter, in a box of the icon's own 24 dp: the painter over the whole box, tinted.)
         Box(Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k }
-            .drawBehind { with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) } })
+            .drawWithCache {
+                val quiet = androidx.compose.ui.graphics.ColorFilter.tint(c.textSecondary); val gold = androidx.compose.ui.graphics.ColorFilter.tint(c.gold)
+                val layer = androidx.compose.ui.graphics.Paint()
+                onDrawBehind {
+                    val up = rise.value
+                    if (up <= 0f || up >= 1f) with(icon) { draw(size, colorFilter = if (up <= 0f) quiet else gold) }
+                    else drawContext.canvas.let { canvas ->
+                        // The light's edge, soft, from under the sign to over it.
+                        val edge = size.height * 0.45f; val y = size.height + edge - (size.height + 2 * edge) * up
+                        canvas.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), layer)
+                        with(icon) { draw(size, colorFilter = gold) }
+                        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.textSecondary, c.gold), startY = y - edge, endY = y + edge),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn)
+                        canvas.restore()
+                    }
+                }
+            })
         Spacer(Modifier.height(2.dp))
         // (0.35 bug hunt) Whole in every language: "Einstellungen" was cut to "Einstellun…" on a 360 dp phone at 130 %
         // text, "Aujourd'hui" and "Настройки" at 200 %. The name grows with Android's text size up to half as large

@@ -298,6 +298,7 @@ fun AdhanScreen(
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
             // (Journeys, 25 December 2026) Where one prayer's name and time have no room beside each other (a 320 dp screen,
             // Android's largest display size, or large text), the time stands under the name in all six rows.
+            val light = com.noor.app.ui.components.alive.rememberDayLight()
             val names = Prayer.entries.map { f.prayerName(it) }
             val times = Prayer.entries.map { p -> rings.today[p]?.let { f.clockAt(it, rings.zone) } }
             val under = remember(names, times, nameStyle, timeStyle, markStyle, constraints.maxWidth, density) {
@@ -315,7 +316,7 @@ fun AdhanScreen(
                 // does not vanish behind six "Off"s; a prayer switched off says Off.)
                 val facts = if (!x.enabled) listOf(stringResource(R.string.adhan_off))
                     else prayerFacts(p, x, vm.library, custom, ar) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
-                PrayerRow(p, names[i], times[i], under, facts, on = on, live = a.enabled,
+                PrayerRow(p, names[i], times[i], under, facts, on = on, live = a.enabled, light = light,
                     onOpen = { onOpenPrayer(p) }, onToggle = { v ->
                         if (v && !a.enabled) {
                             vm.enableOnly(p)
@@ -579,7 +580,7 @@ internal fun RowDivider(start: androidx.compose.ui.unit.Dp) =
  * the words grey, so the prayers that will sound stand out.
  */
 @Composable
-private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, light: com.noor.app.ui.components.alive.DayLight, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val ink = if (on) c.textPrimary else c.textSecondary
     val (nameStyle, timeStyle, markStyle) = rowStyles()
@@ -589,7 +590,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
             Modifier.weight(1f).heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onOpen)).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on)
+            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on, light = light)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
