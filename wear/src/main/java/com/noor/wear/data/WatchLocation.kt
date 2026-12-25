@@ -63,7 +63,7 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
             val cts = CancellationTokenSource()
             val request = CurrentLocationRequest.Builder()
                 .setPriority(priority)
-                .setMaxUpdateAgeMillis(10 * 60_000L)
+                .setMaxUpdateAgeMillis(FRESH_MS)
                 .setDurationMillis(seconds * 1000L)
                 .build()
             fix = try {
@@ -81,6 +81,20 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
 
     companion object {
         private const val HOUR_MS = 60 * 60_000L
+
+        /** A position of now: what Google's service may give as fresh ([fused]). An hour ago can be before a flight. */
+        const val FRESH_MS = 10 * 60_000L
+
+        /** A place found by the watch itself is looked for again after a day ([due]). */
+        private const val DAY_MS = 24 * 60 * 60_000L
+
+        /**
+         * (25 December 2026) Whether [place] is to be looked for again: found by the watch itself, and either its clock
+         * has moved to another zone since ([zoneId] is the watch's now) or it was found more than a day ago. (Or in the
+         * future: found while the watch's clock ran ahead.) A place chosen by hand never is.
+         */
+        fun due(place: SetupPlace, zoneId: String, now: Long): Boolean = place.fromGps &&
+            (place.zoneId != zoneId || place.fixedAtEpochMs.let { it == null || kotlin.math.abs(now - it) > DAY_MS })
 
         /**
          * What is asked of the fused provider, in turn: (priority, seconds). City-level accuracy is plenty for prayer
