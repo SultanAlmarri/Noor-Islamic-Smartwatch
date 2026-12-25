@@ -156,6 +156,9 @@ fun AdhanScreen(
     val context = LocalContext.current
 
 
+    // (The living app, A2) The day's light, once through the six signs as the tab is opened.
+    val dayLight = com.noor.app.ui.components.alive.rememberDayLight(contentPadding.calculateBottomPadding() - com.noor.app.TabBarClear)
+
     // (Not twice on entry: the view model has just done it; once each time the page comes back.)
     LifecycleResumeEffect(Unit) { vm.onShown(); onPauseOrDispose { } }
     // (Messages from the page's actions, such as the test's "in 10 seconds", or that it could not be set.)
@@ -314,6 +317,7 @@ fun AdhanScreen(
                 val room = constraints.maxWidth - with(density) { (14 + 38 + 12 + 24 + 4 + 6 + 52 + 14).dp.roundToPx() }
                 names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
             }
+            LaunchedEffect(dayLight) { dayLight?.pass() }
             Column {
             Prayer.entries.forEachIndexed { i, p ->
                 if (i > 0) RowDivider(66.dp)
@@ -323,7 +327,7 @@ fun AdhanScreen(
                 // does not vanish behind six "Off"s; a prayer switched off says Off.)
                 val facts = if (!x.enabled) listOf(stringResource(R.string.adhan_off))
                     else prayerFacts(p, x, vm.library, custom, ar) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
-                PrayerRow(p, names[i], times[i], known, under, facts, on = on, live = a.enabled,
+                PrayerRow(p, names[i], times[i], known, under, facts, on = on, live = a.enabled, dayLight = dayLight,
                     onOpen = { onOpenPrayer(p) }, onToggle = { v ->
                         if (v && !a.enabled) {
                             vm.enableOnly(p)
@@ -587,7 +591,7 @@ internal fun RowDivider(start: androidx.compose.ui.unit.Dp) =
  * the words grey, so the prayers that will sound stand out.
  */
 @Composable
-private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeKnown: Boolean, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeKnown: Boolean, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, dayLight: com.noor.app.ui.components.alive.DayLight?, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val ink = if (on) c.textPrimary else c.textSecondary
     val (nameStyle, timeStyle, markStyle) = rowStyles()
@@ -597,7 +601,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
             Modifier.weight(1f).heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onOpen)).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on)
+            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on, light = dayLight, soft = true)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
