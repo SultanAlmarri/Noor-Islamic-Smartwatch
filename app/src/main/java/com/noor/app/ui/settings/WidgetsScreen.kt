@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.noor.app.R
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.theme.NoorTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.noor.app.widget.WidgetConfigActivity
 import com.noor.app.widget.WidgetKind
 import com.noor.app.widget.WidgetOptionsStore
@@ -59,13 +60,16 @@ fun WidgetsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     // Back from a widget's page, or from the home screen after adding one: the list again, and the pictures redrawn.
     var visit by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) { placed = placedWidgets(context); visit++; onPauseOrDispose { } }
+    // (26 December 2026) And once more when a look that a full phone did not take has been put back: that is known only
+    // after this page is on show again.
+    val back by WidgetOptionsStore.putBack.collectAsStateWithLifecycle()
     NoorPage(stringResource(R.string.w_widgets_title), contentPadding, onBack = onBack) {
         com.noor.app.widget.editor.ExactAlarmsNote()
         if (placed.isNotEmpty()) SettingsSection(stringResource(R.string.w_widgets_placed)) {
             Column {
                 placed.forEachIndexed { i, (kind, id) ->
                     if (i > 0) SettingsDivider()
-                    WidgetRow(kind, id, visit) {
+                    WidgetRow(kind, id, visit + back) {
                         context.startActivity(Intent(context, WidgetConfigActivity::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
                     }
                 }
@@ -78,7 +82,7 @@ fun WidgetsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
                 // (0.36 glance) The Weather widget only once Real weather has been turned on (WeatherWidgets.reveal).
                 WidgetKind.entries.filter { it != WidgetKind.WEATHER || com.noor.app.widget.WeatherWidgets.revealed(context) }.forEachIndexed { i, kind ->
                     if (i > 0) SettingsDivider()
-                    WidgetRow(kind, null, visit) {
+                    WidgetRow(kind, null, visit + back) {
                         context.startActivity(Intent(context, WidgetConfigActivity::class.java).putExtra(WidgetConfigActivity.EXTRA_DEFAULTS_KIND, kind.name))
                     }
                 }
