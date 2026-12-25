@@ -23,8 +23,7 @@ class LocationWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (s.locationMode != LocationMode.AUTO) return Result.success()
         val periodic = tags.contains(TAG_PERIODIC)
         if (periodic && (!s.backgroundUpdates || !app.container.location.hasBackgroundPermission())) return Result.success()
-        // (Not saved, the phone's storage full: the next time round.)
-        try { app.container.location.refresh() } catch (e: NotSaved) { }
+        app.container.location.refresh()
         return Result.success()
     }
 

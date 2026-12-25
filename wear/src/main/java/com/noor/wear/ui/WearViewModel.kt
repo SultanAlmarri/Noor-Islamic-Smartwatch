@@ -14,7 +14,6 @@ import com.noor.prayer.dhikr.TasbihState
 import com.noor.prayer.geo.GazPlace
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
-import com.noor.wear.data.PhoneItems
 import com.noor.wear.data.PhoneLink
 import com.noor.wear.data.WatchLocation
 import com.noor.wear.data.WatchState
@@ -93,7 +92,6 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
             _sync.value = try {
                 val before = noor.config.receivedAt.first()
                 val sent = noor.phone.requestSync()
-                viewModelScope.launch { PhoneItems.pull(noor) }
                 var refused = false
                 val answer = answer(sent) { delay(500); refused = !noor.config.pullFromDataLayer(); refused || noor.config.receivedAt.first() != before }
                 // (The phone was reached: "Can't reach phone" would be the wrong word.)
