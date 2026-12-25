@@ -66,6 +66,8 @@
     <string name="credits_times_body">سرکاری نظام الاوقات: ⁦IACAD Dubai (iacad.gov.ae)⁩ اور ⁦MUIS Singapore (data.gov.sg, Singapore Open Data Licence)⁩۔ سورج کا مقام ⁦I. Reda⁩ اور ⁦A. Andreas (NREL)⁩ کے ⁦Solar Position Algorithm⁩ کے مطابق ہے۔</string>
     <string name="credits_sky">آسمان اور زمین</string>
     <string name="credits_sky_body">چٹان، زمین اور پودوں کے اسکین: ⁦Poly Haven⁩ اور ⁦ambientCG (CC0)⁩۔ بلندی: ⁦USGS 3DEP⁩۔ ستاروں اور چاند کے نقشے: ⁦NASA/Goddard Space Flight Center Scientific Visualization Studio⁩۔ اس میں ⁦Kartverket⁩ (ناروے کا نقشہ سازی کا ادارہ) کا ڈیٹا شامل ہے، ⁦Nasjonal høydemodell, CC BY 4.0⁩۔ اس میں ⁦Copernicus DEM⁩ کا ترمیم شدہ ڈیٹا شامل ہے: ⁦© DLR e.V. 2010-2014⁩ اور ⁦© Airbus Defence and Space GmbH 2014-2018⁩، جو یورپی یونین اور ⁦ESA⁩ نے ⁦COPERNICUS⁩ کے تحت فراہم کیا؛ جملہ حقوق محفوظ ہیں۔ بادل ⁦CGHEVEN⁩ کے بادلوں کے حجمی ماڈلز سے بنائے گئے۔</string>
+    <string name="credits_hadith">احادیث</string>
+    <string name="credits_hadith_body">⁦HadeethEnc.com⁩ سے لیے گئے تراجم: اذان کے کلمات، اور سات زبانوں میں اذان کے بعد کی دعا۔\nاحادیث کا انگریزی ترجمہ: محسن خان، عبد الحمید صدیقی، ⁦Ahmad Hasan⁩ اور دار السلام۔</string>
     <string name="credits_sounds">ریکارڈنگز</string>
     <string name="credits_sounds_body">ہر ریکارڈنگ کا مصنف، ماخذ اور لائسنس اذان کی لائبریری میں، اسی ریکارڈنگ کے صفحے پر درج ہے۔</string>
     <string name="credits_software">سافٹ ویئر</string>
@@ -1642,7 +1644,6 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">اذان کے بعد کی دعا</string>
-    <string name="ring_dua_hadiths">سنت سے</string>
     <string name="ring_dua_transliteration">رومن حروف میں</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">آپ نے چھوڑ دیا: اس بار نہیں بجے گا۔ اگلے دن پھر بجے گا۔</string>
