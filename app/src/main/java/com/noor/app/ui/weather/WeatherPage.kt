@@ -564,7 +564,12 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
             } ?: 58.dp)
         }
     }
-    var picked by remember(r) { mutableStateOf<Int?>(null) }
+    // (Night hunt, 25 December 2026) The hour opened is kept as itself (its kind and its time), not as a place in the row
+    // of one reading: the page makes a new reading every minute, and an hour touched closed by itself as it turned. "Now"
+    // stays "Now" as it moves; an hour stays that hour as the row moves on, until it has gone.
+    fun ofColumn(c: WeatherReading.Column) = c.kind to (if (c.kind == WeatherReading.Column.Kind.NOW) null else c.at)
+    var opened by remember(r.fc.latitude to r.fc.longitude) { mutableStateOf<Pair<WeatherReading.Column.Kind, Instant?>?>(null) }
+    val picked = opened?.let { o -> cols.indexOfFirst { ofColumn(it) == o } }?.takeIf { it >= 0 }
     val shownIdx = cols.indexOfLast { it.at <= at }.coerceAtLeast(0)
     val band = hoursBand(r, cols)   // (Plan 036 places) the forecast's confidence, ConfidenceUi.kt
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -593,7 +598,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                     Column(
                         Modifier.width(colW)
                             .then(if (isPrayer || picked == i) Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (picked == i) Color(0x38FFFFFF) else Color(0x1FFFFFFF)) else Modifier)
-                            .clickable { picked = if (picked == i) null else i }.padding(vertical = 8.dp),
+                            .clickable { opened = if (picked == i) null else ofColumn(c) }.padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(label, style = TextStyle(fontSize = 13.sp, fontWeight = if (isPrayer) FontWeight.SemiBold else FontWeight.Normal), color = if (isPrayer) Value else Label, maxLines = 1)
