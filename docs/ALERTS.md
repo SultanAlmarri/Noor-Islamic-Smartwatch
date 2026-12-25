@@ -708,7 +708,14 @@ that is Android's rule.
   once more after 300 ms and changes nothing meanwhile (`AlertScheduler.reschedule`, `AlertSchedulerTest`). At the moment
   of a ring the Adhan, the user's alarm and the reminder come from the same copy (`AlertReceiver.configAtRing`,
   `NoSettingsAtTheRingTest`), and the Adhan's entry in the shared history says so; until then that prayer passed in
-  silence. Settings that are there decide alone. Still open: when they stay away, the alarms after that ring are gone.
+  silence. Settings that are there decide alone.
+- **The phone's settings file damaged on the disk** (25 December 2026; after 0.37). It is replaced by an exact copy of itself
+  (`SettingsCopy`, `DamagedPhoneSettingsTest`), so the place, the method and whether it was chosen, the times to the second and
+  every alarm are as before; until then by an empty file, and all alarms were taken away. Not made from the alarms' copy: that
+  has the automatic choices worked out already and does not say which they were. The copy is written 2 s after a change has
+  settled, never for the notification, the widgets or a prayer (`SettingsCopyDayTest`), inside the settings store's own write
+  lock, only from settings read whole and only once Minhad is set up. It has a length and a checksum, and lies in the folder
+  Android leaves out of backups. No copy, or a damaged one: the settings begin anew, as before.
 
 ## Sounds
 

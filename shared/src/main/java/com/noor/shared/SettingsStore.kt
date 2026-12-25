@@ -1,8 +1,10 @@
 package com.noor.shared
 
 import android.content.Context
+import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.core.okio.OkioSerializer
 import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
@@ -12,6 +14,7 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okio.BufferedSource
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import java.io.File
@@ -33,23 +36,29 @@ import kotlin.reflect.KProperty
  *
  * A file that cannot be read (damaged on the disk) is replaced by what [whenDamaged] says, else by an empty one. Always:
  * without it DataStore's CorruptionException escapes, and the app closes at every start until its data is cleared (the phone
- * until 0.32, the watch until 0.37).
+ * until 0.32, the watch until 0.37). A file of no bytes at all, as a disk's own repair may leave one, reads as empty
+ * settings, without an error; with [noBytesIsDamage] it is a damaged one.
  */
-fun settingsStore(name: String, whenDamaged: (Context) -> Preferences = { emptyPreferences() }): ReadOnlyProperty<Context, DataStore<Preferences>> =
-    SettingsStore(name, whenDamaged)
+fun settingsStore(name: String, noBytesIsDamage: Boolean = false, whenDamaged: (Context) -> Preferences = { emptyPreferences() }): ReadOnlyProperty<Context, DataStore<Preferences>> =
+    SettingsStore(name, noBytesIsDamage, whenDamaged)
 
 /** The same for a [file] of the caller's own; one at a time for each file. */
-fun settingsStoreIn(corruptionHandler: ReplaceFileCorruptionHandler<Preferences>? = null, scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()), file: () -> File): DataStore<Preferences> =
-    PreferenceDataStoreFactory.create(storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { file().absoluteFile.toOkioPath() }, corruptionHandler = corruptionHandler, scope = scope)
+fun settingsStoreIn(corruptionHandler: ReplaceFileCorruptionHandler<Preferences>? = null, scope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob()), noBytesIsDamage: Boolean = false, file: () -> File): DataStore<Preferences> =
+    PreferenceDataStoreFactory.create(storage = OkioStorage(FileSystem.SYSTEM, if (noBytesIsDamage) NeverWithoutBytes else PreferencesSerializer) { file().absoluteFile.toOkioPath() }, corruptionHandler = corruptionHandler, scope = scope)
 
-private class SettingsStore(private val name: String, private val whenDamaged: (Context) -> Preferences) : ReadOnlyProperty<Context, DataStore<Preferences>> {
+private object NeverWithoutBytes : OkioSerializer<Preferences> by PreferencesSerializer {
+    override suspend fun readFrom(source: BufferedSource): Preferences =
+        if (source.exhausted()) throw CorruptionException("a settings file of no bytes") else PreferencesSerializer.readFrom(source)
+}
+
+private class SettingsStore(private val name: String, private val noBytesIsDamage: Boolean, private val whenDamaged: (Context) -> Preferences) : ReadOnlyProperty<Context, DataStore<Preferences>> {
     // (Named as androidx's is: tests forget it between two Applications.)
     @Volatile private var INSTANCE: DataStore<Preferences>? = null
 
     override fun getValue(thisRef: Context, property: KProperty<*>): DataStore<Preferences> = INSTANCE ?: synchronized(this) {
         INSTANCE ?: run {
             val app = thisRef.applicationContext
-            settingsStoreIn(ReplaceFileCorruptionHandler { whenDamaged(app) }) { app.preferencesDataStoreFile(name) }.also { INSTANCE = it }
+            settingsStoreIn(ReplaceFileCorruptionHandler { whenDamaged(app) }, noBytesIsDamage = noBytesIsDamage) { app.preferencesDataStoreFile(name) }.also { INSTANCE = it }
         }
     }
 }
