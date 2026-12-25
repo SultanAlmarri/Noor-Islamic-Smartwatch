@@ -287,6 +287,7 @@
     <string name="history_o_no_notifications">نہ کچھ دکھایا جا سکا نہ بجایا جا سکا: منہاد کی اطلاعات بند ہیں۔</string>
     <string name="history_o_late">فون سویا ہوا تھا: دس منٹ سے زیادہ تاخیر ہوئی، اس لیے اس کے بجائے خاموش اطلاع دی گئی۔</string>
     <string name="history_o_alarm_missed">الارم چھوٹ گیا: فون بند تھا یا سویا ہوا تھا، دس منٹ سے زیادہ تاخیر ہوئی، اس لیے اس کے بجائے خاموش اطلاع دی گئی۔</string>
+    <string name="history_o_moved">نہیں بجا: اس کا وقت بدل گیا، اور نیا وقت دس منٹ سے زیادہ پہلے گزر چکا تھا۔</string>
     <string name="history_o_no_settings">منہاد کے پاس ابھی مقام یا ترتیبات نہیں تھیں، اس لیے وہ نہیں بتا سکا کہ کون سی نماز کا وقت ہے۔</string>
     <plurals name="history_late">
         <item quantity="one">%1$s منٹ تاخیر</item>

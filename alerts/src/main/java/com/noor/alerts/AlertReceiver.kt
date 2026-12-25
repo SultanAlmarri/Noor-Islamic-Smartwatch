@@ -55,7 +55,8 @@ class AlertReceiver : BroadcastReceiver() {
         val ringing = if (intent.action == AlertScheduler.ACTION_ALARM && !intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false) &&
             !intent.hasExtra(AlertScheduler.EXTRA_ALARM_TEXT)) intent.getIntExtra(AlertScheduler.EXTRA_ALARM, 0).takeIf { it != 0 } else null
         // (Marked at once, as the prayer's: a ring delivered a second time, armed again in the moment it was due, is not rung again.)
-        val again = ringing != null && runCatching { !AlertStore.claimAlarm(app, ringing, intent.getStringExtra(AlertScheduler.EXTRA_DATE), intent.getLongExtra(AlertScheduler.EXTRA_AT, 0L)) }.getOrDefault(false)
+        val again = ringing != null && runCatching { !AlertStore.claimAlarm(app, ringing, intent.getStringExtra(AlertScheduler.EXTRA_DATE), intent.getLongExtra(AlertScheduler.EXTRA_AT, 0L),
+            intent.getStringExtra(AlertScheduler.EXTRA_RULE), intent.getStringExtra(AlertScheduler.EXTRA_PLACE)) }.getOrDefault(false)
         // (0.35 bug hunt) A snooze too, here, before anything else can run: one that is not the snooze kept for its slot
         // (dismissed, replaced, or delivered a second time by a re-arming in this moment) does not ring.
         val staleSnooze = intent.action == AlertScheduler.ACTION_ALARM && intent.getBooleanExtra(AlertScheduler.EXTRA_SNOOZE, false) &&
@@ -98,10 +99,13 @@ class AlertReceiver : BroadcastReceiver() {
         val config = AlertScheduler.configFor(context) ?: return
         val alerts = config.alerts ?: return
         // 0.16: or a reminder after it (the iqamah).
-        val due = if (intent.getBooleanExtra(AlertScheduler.EXTRA_AFTER, false))
-            AlertPlanner.onAfter(config, alerts, host.alertDevice, prayer, date, Instant.ofEpochMilli(firedAt))
-        else AlertPlanner.onRemind(config, alerts, host.alertDevice, prayer, date, Instant.ofEpochMilli(firedAt))
-        AlertNotifications.postReminder(context, config, due ?: return)
+        val after = intent.getBooleanExtra(AlertScheduler.EXTRA_AFTER, false)
+        val due = (if (after) AlertPlanner.onAfter(config, alerts, host.alertDevice, prayer, date, Instant.ofEpochMilli(firedAt))
+        else AlertPlanner.onRemind(config, alerts, host.alertDevice, prayer, date, Instant.ofEpochMilli(firedAt))) ?: return
+        // (25 December 2026) Shown, so not again when the prayer's time then moves later ([AlertStore.hasReminded]).
+        val lead = (if (after) alerts.alert(prayer).afterMinutes else alerts.beforeOf(prayer)).toLong()
+        runCatching { AlertStore.reminded(context, prayer, after, date, due.at.plusSeconds((if (after) lead else -lead) * 60), lead, AlertStore.placeKey(config)) }
+        AlertNotifications.postReminder(context, config, due)
     }
 
     /**
@@ -143,7 +147,10 @@ class AlertReceiver : BroadcastReceiver() {
             else -> AlarmPlanner.onFire(config, alerts, id, date, now) ?: run {
                 // (0.36) More than ten minutes late (the phone off or asleep, an inexact alarm): not rung, but said, with
                 // the history, as a prayer's late alarm is. Until 0.35 it vanished without a word.
-                AlarmPlanner.missed(config, alerts, id, date, now)?.let { AlarmDispatcher.missed(context, config, it, firedAt) }
+                val missed = AlarmPlanner.missed(config, alerts, id, date, now)
+                if (missed != null) AlarmDispatcher.missed(context, config, missed, firedAt)
+                // (25 December 2026) Its prayer moved later in that very moment: it is armed again for its new time.
+                else runCatching { AlertStore.unclaimAlarm(context, id) }
                 null
             }
         } ?: return

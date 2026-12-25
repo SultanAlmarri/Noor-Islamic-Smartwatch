@@ -286,6 +286,7 @@
     <string name="history_o_no_notifications">Hiçbir şey gösterilemedi veya çalınamadı: Minhad’ın bildirimleri kapalı.</string>
     <string name="history_o_late">Telefon uykudaydı: on dakikadan fazla gecikti, bu yüzden yalnızca sessiz bir bildirim verildi.</string>
     <string name="history_o_alarm_missed">Alarm kaçırıldı: telefon kapalı veya uykudaydı, on dakikadan fazla gecikti, bu yüzden yalnızca sessiz bir bildirim verildi.</string>
+    <string name="history_o_moved">Çalmadı: vakti değişti ve yeni vakit on dakikadan fazla geçmişti.</string>
     <string name="history_o_no_settings">Minhad’da henüz konum veya ayar yoktu; hangi vaktin geldiğini bilemedi.</string>
     <plurals name="history_late">
         <item quantity="one">%1$s dk geç</item>

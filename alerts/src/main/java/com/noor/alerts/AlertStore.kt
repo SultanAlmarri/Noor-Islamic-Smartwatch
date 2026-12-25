@@ -141,8 +141,9 @@ internal object AlertStore {
         }
         // (25 December 2026) The user's alarms too: a ring delivered by the clock that ran ahead ([claimAlarm]) made the real
         // ring, the same day and time, look like a second delivery of it, and it never rang.
-        for ((k, v) in prefs(context).all) if (k.startsWith("ar.")) {
-            val at = (v as? String)?.substringAfterLast('|')?.toLongOrNull() ?: continue
+        // (And the reminders shown, the same way.)
+        for ((k, v) in prefs(context).all) if (k.startsWith("ar.") || k.startsWith("rr.")) {
+            val at = (v as? String)?.split('|')?.getOrNull(1)?.toLongOrNull() ?: continue
             if (at > nowMs + SAME_PRAYER_MS) { edit.remove(k); forgot++ }
         }
         if (forgot > 0) { edit.apply(); android.util.Log.i("NoorAlert", "forgot $forgot prayer(s) or alarm(s) dealt with ahead of the clock") }
@@ -196,25 +197,70 @@ internal object AlertStore {
         runCatching { k.removePrefix("am.").toInt() to Armed(LocalDate.parse(f[0]), Instant.ofEpochMilli(f[1].toLong())) }.getOrNull()
     }.toMap()
 
-    fun setArmedAlarms(context: Context, alarms: List<com.noor.prayer.alerts.PlannedAlarm>) = synchronized(this) {
+    /** [on]: the user's alarms that are on (null: not known): what is kept of one turned off is forgotten, so that turned on again it rings. */
+    fun setArmedAlarms(context: Context, alarms: List<com.noor.prayer.alerts.PlannedAlarm>, on: Set<Int>? = null) = synchronized(this) {
         val p = prefs(context)
         val e = p.edit()
-        for (k in p.all.keys) if (k.startsWith("am.")) e.remove(k)
-        for (a in alarms) e.putString("am." + a.alarm.id, a.date.toString() + "|" + a.at.toEpochMilli())
+        for (k in p.all.keys) if (k.startsWith("am.") || on != null && k.startsWith("ar.") && k.removePrefix("ar.").toIntOrNull() !in on) e.remove(k)
+        for (a in alarms) e.putString("am." + a.alarm.id, a.date.toString() + "|" + a.at.toEpochMilli() + "|" + ruleOf(a.alarm))
         e.apply()
     }
+
+    /** What the person set of an alarm's time ("FAJR-10"): another of these is another alarm; its prayer's own time moving is not. */
+    fun ruleOf(a: com.noor.prayer.alerts.PrayerAlarm): String = a.prayer.name + (if (a.after) "+" else "-") + a.minutes
+
+    /** The [ruleOf] each alarm was armed with, by its id (none for one armed by an earlier version). */
+    fun armedRules(context: Context): Map<Int, String> = prefs(context).all.mapNotNull { (k, v) ->
+        if (!k.startsWith("am.")) return@mapNotNull null
+        (k.removePrefix("am.").toIntOrNull() ?: return@mapNotNull null) to ((v as? String)?.split('|')?.getOrNull(2) ?: return@mapNotNull null)
+    }.toMap()
 
     /**
      * The alarm [id] of [date] at [atMs] is being delivered: it is no longer waiting to be (a re-arming plans its next
      * ring). False when this very ring was delivered before (armed twice in the moment it was due): it rings once.
+     * [rule], [place]: as it was armed ([ruleOf], [placeKey]), kept with it for [hasRung].
      */
-    fun claimAlarm(context: Context, id: Int, date: String?, atMs: Long): Boolean = synchronized(this) {
+    fun claimAlarm(context: Context, id: Int, date: String?, atMs: Long, rule: String? = null, place: String? = null): Boolean = synchronized(this) {
         val p = prefs(context)
         val ring = "$date|$atMs"
-        val again = p.getString("ar.$id", null) == ring
-        p.edit().remove("am.$id").putString("ar.$id", ring).apply()
+        val again = p.getString("ar.$id", null)?.split('|')?.take(2)?.joinToString("|") == ring
+        p.edit().remove("am.$id").putString("ar.$id", ring + "|" + (rule ?: "") + "|" + (place ?: "")).apply()
         !again
     }
+
+    /** The alarm [id] was delivered but did not ring (its prayer had moved later meanwhile): its ring of that day is still to come. */
+    fun unclaimAlarm(context: Context, id: Int) = synchronized(this) { prefs(context).edit().remove("ar.$id").apply() }
+
+    /**
+     * (25 December 2026) Whether [ring] has rung already, its prayer's time having moved since: the same alarm, set the same
+     * way, for the same prayer date, by the prayers' own rule ([same]: only a much later time at another place is another
+     * ring). Until then only the very same moment counted: "10 minutes before Fajr" rang at 5:20, Fajr moved a minute
+     * later (Minhad opened, a new position), and it rang again at 5:21.
+     */
+    fun hasRung(context: Context, ring: com.noor.prayer.alerts.PlannedAlarm, place: String?): Boolean =
+        done(prefs(context).getString("ar." + ring.alarm.id, null), ring.date, ruleOf(ring.alarm), ring.at, place)
+
+    /** [kept] ("date|at|rule|place", the last two empty where not known) is this [date]'s, by the same [rule]. */
+    private fun done(kept: String?, date: LocalDate, rule: String, at: Instant, place: String?): Boolean {
+        val f = kept?.split('|') ?: return false
+        if (f[0] != date.toString()) return false
+        if (!f.getOrNull(2).isNullOrEmpty() && f[2] != rule) return false
+        return same(Dealt(f.getOrNull(1)?.toLongOrNull(), f.getOrNull(3)?.ifEmpty { null }), at, place)
+    }
+
+    /** As [hasRung], for a reminder before or after a prayer ([reminded]). */
+    fun hasReminded(context: Context, r: com.noor.prayer.alerts.PlannedReminder, place: String?): Boolean =
+        done(prefs(context).getString(shownKey(r.prayer, r.after), null), r.date, leadOf(r).toString(), r.remindAt, place)
+
+    /** The reminder of [p] ([after]) of [date], [lead] minutes from the prayer, is shown now for [remindAt]. */
+    fun reminded(context: Context, p: Prayer, after: Boolean, date: LocalDate, remindAt: Instant, lead: Long, place: String?) = synchronized(this) {
+        prefs(context).edit().putString(shownKey(p, after), listOf(date, remindAt.toEpochMilli(), lead, place ?: "").joinToString("|")).apply()
+    }
+
+    private fun shownKey(p: Prayer, after: Boolean) = "rr." + p.name + if (after) ".A" else ".B"
+
+    /** How many minutes from its prayer [r] shows. */
+    fun leadOf(r: com.noor.prayer.alerts.PlannedReminder): Long = java.time.Duration.between(r.at, r.remindAt).abs().toMinutes()
 
     // ---- (0.36) the reminders before and after the prayers, as armed ----
 
