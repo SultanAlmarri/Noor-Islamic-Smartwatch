@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.text.format.DateFormat
 import android.util.Log
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -33,9 +34,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import java.io.IOException
 import java.time.ZoneId
 
 /**
@@ -46,9 +50,13 @@ import java.time.ZoneId
 private val Context.store by settingsStore("noor_watch") { app ->
     Log.w("NoorConfig", "the settings' file was damaged; taken from the alarms' copy")
     (app as? NoorWearApp)?.let { CoroutineScope(Dispatchers.Default).launch { it.config.pullFromDataLayer() } }
-    AlertScheduler.lockedConfig(app)?.let { preferencesOf(storedConfig to it.encode()) } ?: emptyPreferences()
+    alarmsCopy(app)
 }
 private val storedConfig = stringPreferencesKey("config")
+
+/** The settings as the alarms' copy has them (none: as on the first day). */
+private fun alarmsCopy(context: Context): Preferences =
+    AlertScheduler.lockedConfig(context)?.let { preferencesOf(storedConfig to it.encode()) } ?: emptyPreferences()
 
 /** Where the times on the watch come from. */
 enum class ConfigSource {
@@ -82,7 +90,17 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     private val keyLocal = stringPreferencesKey("local_config")
     private val keyPreferWatch = booleanPreferencesKey("prefer_watch")
 
-    val state: Flow<WatchState> = context.store.data.map { p ->
+    /** What is stored. A reading that fails says so (an IOException): for whoever writes after it, or tells the phone. */
+    private val stored: Flow<Preferences> = flow { emitAll(context.store.data) }
+
+    /**
+     * For whoever shows it. (25 December 2026) When it cannot be read, the alarms' copy stands in and it is asked for again
+     * ([readAgain]): until 0.37 the exception ended the app wherever it was not caught, under the Adhan's screen the Adhan
+     * with it.
+     */
+    val state: Flow<WatchState> = stored.readAgain { emit(alarmsCopy(context)) }.map(::toState)
+
+    private fun toState(p: Preferences): WatchState {
         val phone = p[keyConfig]?.let(WatchConfig::decode)
         val local = p[keyLocal]?.let(WatchConfig::decode)
         val preferWatch = p[keyPreferWatch] == true
@@ -91,13 +109,14 @@ class ConfigRepository(private val context: Context, private val timetables: Off
             local != null -> local to ConfigSource.WATCH
             else -> null to ConfigSource.NONE
         }
-        WatchState(config, source, LocalSetup.decode(p[keySetup]), phone != null, p[keyReceived])
+        return WatchState(config, source, LocalSetup.decode(p[keySetup]), phone != null, p[keyReceived])
     }
 
     /** (0.33: only when it changed: a write of anything else in the store (the time of a sync, the watch's own setup
      *  while the phone's settings are used) no longer redraws the face and the screens with the same configuration.) */
     val config: Flow<WatchConfig?> = state.map { it.config }.distinctUntilChanged()
-    val receivedAt: Flow<Long?> = context.store.data.map { it[keyReceived] }
+    /** (Throws when it cannot be read: "never" would be another answer.) */
+    val receivedAt: Flow<Long?> = stored.map { it[keyReceived] }
 
     suspend fun current(): WatchConfig? = config.first()
 
@@ -105,7 +124,10 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     suspend fun currentOrPull(): WatchConfig? = current() ?: run { pullFromDataLayer(); current() }
 
     /** Stores a configuration from the phone. Returns true when it changed anything the watch shows. */
-    suspend fun save(encoded: String): Boolean = store(encoded) { true }
+    suspend fun save(encoded: String): Boolean = try { store(encoded) { true } } catch (e: IOException) {
+        // (Not stored; the phone's item stays in the Data Layer, and [pullFromDataLayer] takes it when the app next opens.)
+        Log.w(TAG, "the phone's settings could not be stored", e); false
+    }
 
     /** Stores [encoded] if [still] holds of what is stored at the moment of writing. */
     private suspend fun store(encoded: String, still: (stored: String?) -> Boolean): Boolean = seenThrough { storeNow(encoded, still) }
@@ -116,8 +138,10 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         // waits), is not a new arrival. Until then it stamped "received" with the time of reading: Settings said
         // "Updated just now" and the phone's Watch page "received just now" though the phone had sent nothing for days,
         // and "Sync now" stopped waiting for the phone's answer at its first look.
-        if (context.store.data.first()[keyConfig] == encoded) return false
-        val before = current()
+        // (Both read what is stored, never what stands in for it: nothing is written after a reading that failed.)
+        val old = stored.first()
+        if (old[keyConfig] == encoded) return false
+        val before = toState(old).config
         var written = false
         context.store.edit { p ->
             written = still(p[keyConfig])
@@ -165,12 +189,15 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * Recalculates the watch's own configuration when something it depends on moved: the watch's time zone (own
      * location follows it), its 12/24-hour setting, or the window of official times running short.
      */
-    suspend fun refreshLocal(force: Boolean = false) = seenThrough { refreshNow(force) }
+    suspend fun refreshLocal(force: Boolean = false) = seenThrough {
+        try { refreshNow(force) } catch (e: IOException) { Log.w(TAG, "the watch's own settings could not be read", e) }
+    }
 
     private suspend fun refreshNow(force: Boolean) {
-        val s = state.first()
+        val p = stored.first()
+        val s = toState(p)
         val setup = s.setup ?: return
-        val old = context.store.data.first()[keyLocal]?.let(WatchConfig::decode)
+        val old = p[keyLocal]?.let(WatchConfig::decode)
         val ageDays = old?.let { (System.currentTimeMillis() - it.updatedAtEpochMs) / 86_400_000L } ?: Long.MAX_VALUE
         val zoneMoved = old != null && setup.place?.fromGps == true && old.zoneId != ZoneId.systemDefault().id
         val clockMoved = old != null && setup.use24h == null && old.use24h != DateFormat.is24HourFormat(context)
@@ -233,7 +260,7 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * before, until the phone sent again or the app was next opened.
      */
     internal suspend fun pull(read: suspend () -> String?) {
-        val before = context.store.data.first()[keyConfig]
+        val before = stored.first()[keyConfig]
         val found = read() ?: return
         store(found) { it == before }
     }
