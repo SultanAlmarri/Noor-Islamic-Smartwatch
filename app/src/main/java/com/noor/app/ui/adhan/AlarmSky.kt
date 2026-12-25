@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -29,7 +30,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -38,7 +42,9 @@ import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
@@ -46,8 +52,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.adhan.RingPlace
 import com.noor.app.adhan.RingSkyPlan
@@ -121,6 +130,15 @@ internal object AlarmSky {
         val foot = h - BELOW * density
         return SceneLayout(cloudTop = 0.08f, arcTop = (foot + ARC * density) / h, horizon = (foot + HORIZON * density) / h, ground = 1f)
     }
+
+    /**
+     * A card of the list ([AlarmSkyStrip]), as high as it was without: its sky goes on this far under the time's own line (dp);
+     * under the figures themselves there is air to the horizon and the land's foot.
+     */
+    const val STRIP_FOOT = 2f
+    const val STRIP_BELOW = 11f
+    private const val STRIP_LAND = 8f
+    fun stripLayout(h: Float, density: Float) = SceneLayout(cloudTop = 0.08f, arcTop = 0.12f, horizon = (h - STRIP_LAND * density) / h, ground = 1f)
 
     /** Where the Moon stands at the zenith (px), in a window with its horizon at [horizonY]. */
     fun moonTop(horizonY: Float, density: Float): Float = horizonY - (HORIZON - ZENITH) * density
@@ -278,21 +296,16 @@ internal class AlarmSkies(private val place: RingPlace, private val sun: SunTime
 }
 
 /** What stays the same while the hours turn: the day, the window's size, the land's shapes. */
-private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density: Float) {
-    val view = SkyView(scene, w, h, density, AlarmSky.layout(h, density), rtl = false, sunR = SunDisc.LOW_DP * density)
+private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density: Float, /** A card of the list: [AlarmSkyStrip]. */ val strip: Boolean = false) {
+    val view = SkyView(scene, w, h, density, if (strip) AlarmSky.stripLayout(h, density) else AlarmSky.layout(h, density), rtl = false, sunR = SunDisc.LOW_DP * density)
     val land = SimpleLand.build(scene.terrain, scene.landSeed, scene, view.geometry, w, view.horizonY, h, density, rtl = false)
     /** Where the words end (px). */
-    val wordsFoot = h - AlarmSky.BELOW * density
+    val wordsFoot = h - (if (strip) AlarmSky.STRIP_BELOW else AlarmSky.BELOW) * density
     /**
      * The window's lower edge: the card itself is the nearest dune. (A melting edge was tried: dark land at night fading into
      * the light theme's white card looked like smoke.)
      */
-    val front = Path().apply {
-        moveTo(0f, h - 13f * density)
-        cubicTo(w * 0.22f, h - 19f * density, w * 0.40f, h - 3f * density, w * 0.62f, h - 4f * density)
-        cubicTo(w * 0.80f, h - 5f * density, w * 0.90f, h - 13f * density, w, h - 11f * density)
-        lineTo(w, h + 1f); lineTo(0f, h + 1f); close()
-    }
+    val front = nearestDune(w, h, density * if (strip) 0.38f else 1f)
 
     /**
      * How strongly a star at [x], [y] ([alt] degrees high) shines (0..[DIM] steps): fainter behind the words, so no point is read
@@ -300,6 +313,8 @@ private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density
      * before the Moon, which is drawn larger than it is.
      */
     fun starStep(x: Float, y: Float, alt: Double, moonX: Float, moonY: Float): Int {
+        // (In the list the words stand at both ends: a few stars, faint alike, none beside a letter.)
+        if (strip) return if (y > view.horizonY - 4f * density || (y > wordsFoot - 34f * density && (x < 0.44f * w || x > 0.56f * w))) 0 else DIM / 2
         val mid = (AlarmSky.TOP * density + wordsFoot) / 2
         val off = kotlin.math.hypot((x - w / 2) / (0.36f * w), (y - mid) / (wordsFoot - mid))
         val words = 0.25f + 0.75f * SkyLook.smooth(0.6f, 1.7f, off)
@@ -428,10 +443,10 @@ private class Air(
             // The land in the light of the same air: its haze and its shade take the colours the sky really has here.
             val light = lightAt(el, s.eveningShare(f)).copy(zenith = mean(0), mid = mean((ROWS * 0.58f).toInt()), horizon = mean(ROWS - 1))
             val moon = MoonLook.of(Moon.at(at, s.latitude, s.longitude), view.geometry, look.night)
-            val moonY = stage.moonY(moon, at)
+            val moonY = if (stage.strip) view.horizonY + 4 * stage.moonR else stage.moonY(moon, at)
             val starLight = SkyLook.smooth(0.35f, 1f, look.night)
             return Air(Bitmap.createBitmap(px, Atmosphere.NX, ROWS, Bitmap.Config.ARGB_8888).asImageBitmap(), look, light,
-                if (starLight > 0.01f) stars(stage, at, moon, moonY, res) else emptyList(), starLight, moon, moonY,
+                if (starLight > 0.01f || stage.strip) stars(stage, at, moon, moonY, res) else emptyList(), starLight, moon, moonY,
                 sun, sunGlowShown(el) * SunSink.glow(stage.sunSeen(f)), sunDiscShown(el))
         }
 
@@ -474,13 +489,13 @@ private class Air(
         }
 
         private fun stars(stage: Stage, at: Double, moon: MoonLook, moonY: Float, res: Resources): List<FloatArray> {
-            val moonX = if (moon.visibility > 0f) moon.x else -1e6f
+            val moonX = if (moon.visibility > 0f && !stage.strip) moon.x else -1e6f
             val view = stage.view
             val axes = NightSky.axes(stage.scene, view, Instant.ofEpochMilli((at * 1000).toLong()))
             val x = axes.celX; val y = axes.celY; val z = axes.celZ
             val out = List(TO.size * (Stage.DIM + 1)) { ArrayList<Float>(32) }
             for (star in NightSky.stars(res)) {
-                if (star.mag > FAINTEST) continue
+                if (star.mag > if (stage.strip) TO[2] else FAINTEST) continue
                 val ra = Math.toRadians(star.ra); val de = Math.toRadians(star.dec)
                 val a = (kotlin.math.cos(de) * kotlin.math.cos(ra)).toFloat(); val b = (kotlin.math.cos(de) * kotlin.math.sin(ra)).toFloat(); val c = kotlin.math.sin(de).toFloat()
                 val up = a * x[1] + b * y[1] + c * z[1]
@@ -546,14 +561,7 @@ private fun SkyPaneDrawn(pane: SkyPane, w: Float, h: Float) {
             val hy = st.view.horizonY
             drawImage(a.picture, IntOffset.Zero, IntSize(a.picture.width, a.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
             drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, cut - hy))
-            if (a.starLight > 0.01f) drawIntoCanvas { c ->
-                for (i in a.stars.indices) {
-                    if (a.stars[i].isEmpty() || i % (Stage.DIM + 1) == 0) continue
-                    val k = i / (Stage.DIM + 1)
-                    dots.color = Color.White.copy(alpha = a.starLight * Air.STRENGTH[k] * (i % (Stage.DIM + 1)) / Stage.DIM); dots.strokeWidth = Air.SIZES[k] * this.density
-                    c.drawRawPoints(PointMode.Points, a.stars[i], dots)
-                }
-            }
+            drawStars(a.stars, dots, a.starLight)
             // (Down to the strip only: their light went on under the dune's edge, onto the card. In the strip the land lies over it.)
             clipRect(bottom = cut) {
                 translate(0f, a.moonY - a.moon.y) {
@@ -575,6 +583,91 @@ private fun SkyPaneDrawn(pane: SkyPane, w: Float, h: Float) {
             }
         }
     })
+}
+
+/** [stars] (their places, grouped by size and strength: [Air]) at [light], 0..1. */
+private fun DrawScope.drawStars(stars: List<FloatArray>, dots: Paint, light: Float) {
+    if (light > 0.01f) drawIntoCanvas { c ->
+        for (i in stars.indices) {
+            if (stars[i].isEmpty() || i % (Stage.DIM + 1) == 0) continue
+            val k = i / (Stage.DIM + 1)
+            dots.color = Color.White.copy(alpha = light * Air.STRENGTH[k] * (i % (Stage.DIM + 1)) / Stage.DIM); dots.strokeWidth = Air.SIZES[k] * this.density
+            c.drawRawPoints(PointMode.Points, stars[i], dots)
+        }
+    }
+}
+
+/** The sky of one card of the list, whole in one picture, drawn once; its [stars] shine again over an alarm that is off. */
+private class SkyStrip(val picture: ImageBitmap, val stars: List<FloatArray>) {
+    companion object {
+        /** Kept while the app runs, some eight million bytes of them: a card back in sight has its sky in its first frame. */
+        private val kept = object : android.util.LruCache<Any, SkyStrip>(8 shl 20) {
+            override fun sizeOf(key: Any, value: SkyStrip) = value.picture.width * value.picture.height * 4
+        }
+        fun ready(key: Any): SkyStrip? = kept.get(key)
+
+        fun of(key: Any, place: RingPlace, at: Instant, sun: SunTimes?, w: Int, h: Int, density: Float, res: Resources): SkyStrip {
+            kept.get(key)?.let { return it }
+            val st = Stage(AlarmSky.scene(place, at.atZone(place.zone).toLocalDate(), sun), w.toFloat(), h.toFloat(), density, strip = true)
+            val a = Air.of(st, at.epochSecond.toDouble(), res)
+            val picture = ImageBitmap(w, h); val hy = st.view.horizonY
+            CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, Canvas(picture), Size(w.toFloat(), h.toFloat())) {
+                drawImage(a.picture, IntOffset.Zero, IntSize(a.picture.width, a.picture.height), IntOffset.Zero, IntSize(w, hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
+                drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
+                drawStars(a.stars, Paint().apply { strokeCap = StrokeCap.Round }, a.starLight)
+                st.land.draw(this, a.light, landFoot(a.light), BrushMemo(), BrushMemo(), BrushMemo(), a.sun.x, 0f, a.moon.x, 0f)
+                drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
+            }
+            return SkyStrip(picture, a.stars).also { kept.put(key, it) }
+        }
+    }
+}
+
+/**
+ * (26 December 2026) The sky of an alarm's own time at the head of its card in the list, quieter than the editor's: the light
+ * of the hour, a few stars, the land's line; no Sun or Moon, which would pass behind the time and the switch. [dark]: how much
+ * of its night has fallen, 0..1: an alarm that is off lies in it. Each sky is worked out aside and kept as one picture; until it
+ * is there the card has the night, and then its hour comes up. At rest nothing is drawn.
+ */
+@Composable
+internal fun AlarmSkyStrip(place: RingPlace, at: Instant, sun: SunTimes?, dark: () -> Float, modifier: Modifier = Modifier) {
+    val motion = LocalAmbientMotion.current
+    val res = LocalContext.current.resources
+    val density = LocalDensity.current.density
+    BoxWithConstraints(modifier.clearAndSetSemantics { testTag = "alarm_sky" }) {
+        val w = constraints.maxWidth; val h = constraints.maxHeight
+        if (w <= 0 || h <= 0) return@BoxWithConstraints
+        val key = listOf(place, at, sun?.of(at.atZone(place.zone).toLocalDate()), w, h, density)
+        val sky by produceState(remember { SkyStrip.ready(key) }, key) {
+            value = SkyStrip.ready(key) ?: withContext(Dispatchers.Default) { SkyStrip.of(key, place, at, sun, w, h, density, res) }
+        }
+        val shown = remember { Animatable(if (sky != null) 1f else 0f) }
+        LaunchedEffect(sky != null, motion) { if (sky != null) { if (motion) shown.animateTo(1f, tween(AlarmSkies.CHANGE_MS)) else shown.snapTo(1f) } }
+        Spacer(Modifier.fillMaxSize().drawWithCache {
+            val dots = Paint().apply { strokeCap = StrokeCap.Round }
+            val land = nearestDune(size.width, size.height, 0.38f * this.density)
+            onDrawBehind {
+                val there = shown.value; val night = dark()
+                if (there < 1f) clipPath(land, ClipOp.Difference) { drawRect(NIGHT) }
+                val s = sky ?: return@onDrawBehind
+                // (Its night is laid into the picture itself, which keeps the land's edge as it is cut.)
+                drawImage(s.picture, IntOffset.Zero, IntSize(s.picture.width, s.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = there,
+                    colorFilter = if (night > 0f) ColorFilter.tint(NIGHT.copy(alpha = NIGHT_DEPTH * night), BlendMode.SrcAtop) else null, filterQuality = FilterQuality.None)
+                if (night > 0f) drawStars(s.stars, dots, night * there)
+            }
+        })
+    }
+}
+/** The night an alarm that is off lies in, and how deep. */
+private val NIGHT = Color(0xFF0B1226)
+private const val NIGHT_DEPTH = 0.80f
+
+/** The nearest dune, which is the card itself: its edge over a window [w] x [h] (px), [u] px to a dp of the editor's. */
+private fun nearestDune(w: Float, h: Float, u: Float) = Path().apply {
+    moveTo(0f, h - 13f * u)
+    cubicTo(w * 0.22f, h - 19f * u, w * 0.40f, h - 3f * u, w * 0.62f, h - 4f * u)
+    cubicTo(w * 0.80f, h - 5f * u, w * 0.90f, h - 13f * u, w, h - 11f * u)
+    lineTo(w, h + 1f); lineTo(0f, h + 1f); close()
 }
 
 /**
