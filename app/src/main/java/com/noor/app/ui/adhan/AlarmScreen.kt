@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -119,7 +120,7 @@ import com.noor.app.ui.components.feel
 fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: AdhanViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val custom by vm.custom.collectAsStateWithLifecycle()
-    val rings by vm.rings.collectAsStateWithLifecycle()
+    val rings = vm.ringsNow(s)
     val message by vm.message.collectAsStateWithLifecycle()
     val ready by vm.readiness.collectAsStateWithLifecycle()
     val ar = isArabicUi()
@@ -203,11 +204,13 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
                 // When it rings, very large, where Samsung's card shows the time being set: the answer to every turn
                 // of the wheels below, at once. (Worked out off the main thread, so the wheels turn smoothly; the
                 // answer before stays until the new one.)
-                val next by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft) }, draftText, rings) { value = vm.nextRing(draft) }
+                // (25 December 2026: until the first answer nothing is said, "Does not ring" least of all.)
+                val answer by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft)?.let { listOf(it) } }, draftText, rings) { value = listOfNotNull(vm.nextRing(draft)) }
+                val next = answer?.firstOrNull()
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
                     .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
-                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary)
-                FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else next?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(draft, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
+                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, c.textPrimary) } ?: Text(if (answer == null) NBSP.toString() else "–", style = big, color = c.textPrimary)
+                FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else next?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(draft, f)) } ?: listOf(if (answer == null) NBSP.toString() else stringResource(R.string.alarm_none_week)),
                     MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp), if (total == 0) c.danger else c.textSecondary,
                     Modifier.fillMaxWidth().padding(top = 2.dp, start = 8.dp, end = 8.dp), center = true)
                 Spacer(Modifier.height(12.dp))
@@ -700,6 +703,7 @@ internal fun AlarmsList(
         // (15 December 2026) A snooze to come counts: it is the ring heard next when it is sooner.
         val now = minuteNow()
         val next = nextHeard(a.alarms, rings.next, snoozed, now, rings.zone)
+        val known = rings.knowsAlarmsOf(a)
         val title: String
         var under: List<String> = emptyList()
         when {
@@ -720,7 +724,9 @@ internal fun AlarmsList(
                 under = listOf(ringWhen(next, rings.zone, f), next.alarm.label.ifBlank { alarmRelation(next.alarm, f) })
             }
             a.alarms.none { it.enabled } -> title = stringResource(R.string.alarms_all_off)
-            else -> title = stringResource(R.string.alarm_none_week)
+            known -> title = stringResource(R.string.alarm_none_week)
+            // (25 December 2026) Not worked out yet: nothing is said, and the place of the heading and its line is held.
+            else -> { title = NBSP.toString(); under = listOf(title) }
         }
         // (0.27 review) The heading on one line, and "+" beside it at its end (it floated alone on a row of its own):
         // the heading and what is under it at the start, as the app's other pages head their lists.
@@ -776,7 +782,7 @@ internal fun AlarmsList(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         sorted.forEach { al ->
             val mine = al.id in picked
-            AlarmCard(al, rings.next[al.id], rings.zone, f, selecting, mine,
+            AlarmCard(al, rings.next[al.id], rings.knowsAlarmsOf(a), rings.zone, f, selecting, mine,
                 onOpen = { if (selecting) choice.chosen = if (mine) picked - al.id else picked + al.id else onOpen(al.id) },
                 onLongPress = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -847,7 +853,10 @@ private fun PickMark(on: Boolean) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AlarmCard(
-    a: PrayerAlarm, next: PlannedAlarm?, zone: ZoneId, f: Formatter, selecting: Boolean, picked: Boolean,
+    a: PrayerAlarm, next: PlannedAlarm?,
+    /** (25 December 2026) Whether no [next] means that it does not ring; else its next ring is still being worked out. */
+    known: Boolean,
+    zone: ZoneId, f: Formatter, selecting: Boolean, picked: Boolean,
     onOpen: () -> Unit, onLongPress: () -> Unit, onToggle: (Boolean) -> Unit,
     /** 0.35: the ring skipped ("Off for today"), while it is still to come; null when none is. */
     skipped: PlannedAlarm? = null, onSkip: () -> Unit = {}, onUndo: () -> Unit = {},
@@ -880,11 +889,16 @@ private fun AlarmCard(
                 Box(Modifier.alpha(dim)) {
                     if (a.label.isNotBlank()) Text(a.label, style = small.copy(fontWeight = FontWeight.Medium), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.alpha(dim)) { next?.let { ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary, maxLines = 1) }
+                Box(Modifier.alpha(dim)) { next?.let { ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text(if (known) "–" else NBSP.toString(), style = big, color = c.textPrimary, maxLines = 1) }
                 Box(Modifier.alpha(dim)) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
                 Box(Modifier.alpha(dim)) { DayLetters(a.days, f) }
                 Box { if (!selecting) NamedSwitch(switchName, a.enabled, onToggle) }
-                Box { if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip) }
+                Box {
+                    if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip)
+                    // (Its place, while the ring it would skip is worked out.)
+                    else if (!known && next == null && a.enabled && !selecting && skipped == null)
+                        Box(Modifier.alpha(0f).clearAndSetSemantics { }) { CardPill(stringResource(R.string.alarm_skip), "", {}) }
+                }
                 Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
                 Box { if (snoozedAt != null && !selecting) SnoozedStrip(snoozedLine(snoozedAt, zone, f), onDismissSnooze) }
             },
