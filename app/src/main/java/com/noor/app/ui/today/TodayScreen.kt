@@ -819,8 +819,10 @@ fun TodayContent(
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
         Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             val shown = DateWindow.dateOf(pager.currentPage)
-            androidx.compose.runtime.SideEffect { viewingToday = shown == today }
             val todayPage = DateWindow.pageOf(today)
+            // (25 December 2026) At 00:00 the list follows a frame after the new day has come (just below): still on the day
+            // it took for today, it is not on another day, and the header's line read "Today, now" for that moment.
+            androidx.compose.runtime.SideEffect { viewingToday = shown == today || (todayPage != lastTodayPage && pager.currentPage == lastTodayPage) }
 
             // Follow the calendar over midnight when the user was looking at "today".
             LaunchedEffect(todayPage) {
@@ -1190,6 +1192,10 @@ private fun SkyHeader(
     val elevation = scene.sunElevation.roundToInt()
     val desc = stringResource(if (elevation >= 0) R.string.sky_desc_up else R.string.sky_desc_down, f.number(abs(elevation))) + " " + stringResource(R.string.sky_scrub_hint)
     val totalPx = with(density) { height.toPx() }
+    // (25 December 2026) The moment shown is a share of its day, and is told the new day's a frame after the new day's path
+    // has come: at 00:00 the end of the day was drawn on the new path, and the Moon hopped to the next night's place and
+    // back. What `shown` still has from before is not drawn on another day's path.
+    val before = remember(today) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
 
     Box(
         Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }
@@ -1219,7 +1225,9 @@ private fun SkyHeader(
     ) {
         // (0.18) The moment is read inside its own scope: a drag or the opening's sweep recomposes the sky, not the
         // whole header with its text at every frame.
-        AtMoment(shown) { display ->
+        AtMoment(shown) { at ->
+            val display = if (at.toFloat() == before && !scrubbing && !intro && !held && !shown.isRunning)
+                androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { nowShown() }.toDouble() else at
             androidx.compose.runtime.SideEffect { OpeningSky.shownForTests = display }
             LivingSky(
                 scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
