@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.isSpecified
  * on one line. (Android does not end a line after a word's own hyphen either: [breakable].)
  */
 internal fun TextMeasurer.scaleForWords(text: String, style: TextStyle, room: Int, asOneLine: Boolean = false): Float {
-    val parts = if (asOneLine) listOf(text) else text.split(Regex("(?<=\u200B)|\\s+")).filter { it.isNotEmpty() }
+    val parts = if (asOneLine) listOf(text) else text.split(LineEnds).filter { it.isNotEmpty() }
     var k = 1f
     // (Measured again at the size found: with the phone's text large, Android 14 lets small letters grow more than large ones,
     // so letters written at half the size are more than half as wide.)
@@ -34,6 +34,14 @@ internal fun TextMeasurer.scaleForWords(text: String, style: TextStyle, room: In
     }
     return k
 }
+
+/**
+ * Where a line may end: at an ordinary space, and after the mark [breakable] puts. The spaces are named one by one and not
+ * by the pattern's "s" class: on Android that class has the no-break space in it too, on a PC's Java (where the tests run)
+ * it has not. (25 December 2026: "Isha 6:59 PM", one piece by its no-break spaces, passed for three short words on every
+ * phone; two pixels too wide for its place at 320 dp and text 1.3, it read "Isha 6:59 P / M".)
+ */
+internal val LineEnds = Regex("(?<=\u200B)|[ \\t\\n\\r]+")
 
 /**
  * Where a compound word has a hyphen a line may end after it: "Countdown- / Benachrichtigung", not "Countdown-Benachricht /
