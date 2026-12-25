@@ -2,8 +2,10 @@ package com.noor.app
 
 import android.app.Activity
 import android.content.Context
+import android.view.FrameMetrics
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.FrameLayout
 import com.noor.app.ui.opening.LaunchHandOver
 import com.noor.app.ui.opening.OpeningState
@@ -25,7 +27,7 @@ class LaunchHandOverTest {
     private var now = 10_000L
     private val activity: Activity = Robolectric.buildActivity(Activity::class.java).setup().get()
     private val decor = FrameLayout(activity)
-    private val handOver = LaunchHandOver(decor) { now }
+    private val handOver = LaunchHandOver(decor, activity.window) { now }
 
     private fun copy(): View {
         val builder = Class.forName("android.window.SplashScreenView\$Builder")
@@ -56,6 +58,26 @@ class LaunchHandOverTest {
         assertEquals(2_300L, LaunchHandOver.held(now = 2_000, began = 0, done = 1_500))
         assertEquals(1L, LaunchHandOver.held(now = 4_299, began = 0, done = 1_500))
         assertEquals(0L, LaunchHandOver.held(now = 4_300, began = 0, done = 1_500))
+    }
+
+    /** (Measured: a first frame begun at 0 was drawn at 1.0 s and the main thread was free again only at 2.2 s.) */
+    @Test fun androidCountsFromWhereTheFirstFrameWasDrawn() {
+        assertEquals("in time, though 2.5 s after it began", 0L, LaunchHandOver.held(now = 2_500, began = 0, done = 2_200, drawn = 1_000))
+        assertEquals(1_000L, LaunchHandOver.held(now = 2_800, began = 0, done = 2_200, drawn = 1_000))
+        assertEquals(0L, LaunchHandOver.held(now = 3_800, began = 0, done = 2_200, drawn = 1_000))
+    }
+
+    /** What Android's account of that frame says is what counts. */
+    @Test fun theFirstFramesOwnAccountIsHeard() {
+        handOver.firstFrame(); decor.addView(copy())
+        assertEquals("not told yet: from where it began", false, drawnAt(1_800))
+        val told = LaunchHandOver::class.java.getDeclaredField("metrics").apply { isAccessible = true }.get(handOver) as Window.OnFrameMetricsAvailableListener
+        val metrics = org.robolectric.shadows.FrameMetricsBuilder()
+            .setMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP, 9_990 * 1_000_000L).setMetric(FrameMetrics.TOTAL_DURATION, 1_010 * 1_000_000L).build()
+        told.onFrameMetricsAvailable(activity.window, metrics, 0)
+        for (ms in longArrayOf(1_800, 2_700)) assertEquals("drawn at 1000 ms, at $ms ms", true, drawnAt(ms))
+        for (ms in longArrayOf(2_800, 3_700)) assertEquals("drawn at 1000 ms, at $ms ms", false, drawnAt(ms))
+        assertEquals(true, drawnAt(3_800))
     }
 
     /** The launch screen stays for a page that is still being made, but never for good. */

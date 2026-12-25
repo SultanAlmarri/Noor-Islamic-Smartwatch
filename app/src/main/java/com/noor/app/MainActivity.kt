@@ -147,7 +147,7 @@ class MainActivity : AppCompatActivity() {
      * stayed white on a light page until another page was opened. So the page sets its own once more.
      */
     private var launchGone by mutableStateOf(false)
-    internal val handOver by lazy { LaunchHandOver(window.decorView as android.view.ViewGroup) }
+    internal val handOver by lazy { LaunchHandOver(window.decorView as android.view.ViewGroup, window) }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
