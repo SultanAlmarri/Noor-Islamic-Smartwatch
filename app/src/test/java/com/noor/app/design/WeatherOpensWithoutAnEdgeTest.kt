@@ -37,6 +37,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 /**
  * (25 December 2026) From the prayers to the weather and back, over a light page at night: the land's foot stays melted into
@@ -78,17 +79,24 @@ class WeatherOpensWithoutAnEdgeTest {
         val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); val canvas = Canvas(bmp)
         val dp = root.width / 412f
         val line = IntArray(bmp.width)
+        fun light(c: Int) = 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)
+        /** Of a picture, how far the screen's own side stands off from the page 8 dp further in, where no card has begun, under the land. */
+        val sides = java.util.IdentityHashMap<Array<DoubleArray>, Double>()
         /** The screen as it is now: light (0..255) at [ACROSS] places of every row about the land. */
         fun picture(): Array<DoubleArray> {
             root.draw(canvas)
-            val about = bmp.height * 30 / 100..bmp.height * 57 / 100
-            return Array(bmp.height) { y ->
+            val about = bmp.height * 26 / 100..bmp.height * 60 / 100
+            val beside = ArrayList<Double>()
+            val p = Array(bmp.height) { y ->
                 if (y in about) bmp.getPixels(line, 0, bmp.width, 0, y, bmp.width, 1)
-                DoubleArray(ACROSS) { i -> val c = line[(i * 2 + 1) * bmp.width / (2 * ACROSS)]; if (y in about) 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c) else 0.0 }
+                if (y in bmp.height * 52 / 100..about.last) beside += maxOf(abs(light(line[1]) - light(line[(8 * dp).toInt()])), abs(light(line[bmp.width - 2]) - light(line[bmp.width - 1 - (8 * dp).toInt()])))
+                DoubleArray(ACROSS) { i -> if (y in about) light(line[(i * 2 + 1) * bmp.width / (2 * ACROSS)]) else 0.0 }
             }
+            sides[p] = beside.sorted()[beside.size / 2]
+            return p
         }
         fun middle(v: DoubleArray) = v.sorted()[v.size / 2]
-        /** What seven of ten places across the screen have at least: a line of the Sun's path or a word is no edge. */
+        /** What seven of ten places across the screen have at least: the flat line of the Sun's path and the pill over the land, which together cross half of it, are no edge. */
         fun wide(v: DoubleArray) = v.sorted()[v.size * 3 / 10]
         val seen = ArrayList<String>(); val wrong = ArrayList<String>()
         var foot = 0
@@ -104,9 +112,9 @@ class WeatherOpensWithoutAnEdgeTest {
             if (theme == ThemeMode.LIGHT) foot = (bmp.height * 42 / 100..bmp.height * 55 / 100).first { y -> (1..8).all { abs(middle(home[y]) - middle(home[y + it])) < 1.0 } && middle(home[y]) > 200 }
             val lift = foot - ((bmp.height / dp * 0.385f - 20f) * dp).toInt()
             assertTrue("$name: the header's foot at $foot, $lift rows higher in the weather", lift in (60 * dp).toInt()..(130 * dp).toInt())
-            fun look(moment: String, risen: Float): Array<DoubleArray> {
-                val p = picture()
-                val at = foot - risen.roundToInt()
+            val onTheWay = ArrayList<Pair<Double, String>>()
+            fun look(moment: String, p: Array<DoubleArray>, risen: Int) {
+                val at = foot - risen
                 // (To 2 dp under it: the top edge of the weather's own cards comes to within 4 dp on the way.)
                 val rows = at - (36 * dp).toInt()..at + (2 * dp).toInt()
                 val (step, row) = rows.map { y -> wide(DoubleArray(ACROSS) { abs(p[y + 2][it] - p[y][it]) }) to y }.maxByOrNull { it.first }!!
@@ -114,27 +122,47 @@ class WeatherOpensWithoutAnEdgeTest {
                 val (hair, thin) = rows.map { y ->
                     wide(DoubleArray(ACROSS) { val over = p[y][it] - p[y - 1][it]; val under = p[y][it] - p[y + 1][it]; if (over * under > 0) minOf(abs(over), abs(under)) else 0.0 }) to y
                 }.maxByOrNull { it.first }!!
-                val told = "$name, $moment: a step of ${step.toInt()} of 255 at row $row, a hairline of ${hair.toInt()} at row $thin, the land's foot at $at"
+                // (The prayers' light page, still seen between the land and the cards when the cards are whole: a pale band across the screen.)
+                val pale = (at - (8 * dp).toInt()..at + (2 * dp).toInt()).maxOf { y -> middle(p[y]) }
+                // Under the foot, to 103 dp under where it is at home (the weather's own bars and curves stand lower): five rows
+                // against five others a little further down, so that thin lines do not count.
+                val (shelf, under) = (at + (2 * dp).toInt() + 8..foot + (103 * dp).toInt() step 2).map { y ->
+                    wide(DoubleArray(ACROSS) { i -> abs((4..8).sumOf { p[y + it][i] - p[y - it][i] }) / 5 }) to y
+                }.maxByOrNull { it.first }!!
+                val told = "$name, $moment: a step of ${step.toInt()} of 255 at row $row, a hairline of ${hair.toInt()} at row $thin, light ${pale.toInt()} at the land's foot, row $at, an edge of ${shelf.toInt()} under it at row $under, the screen's sides off by ${sides.getValue(p).toInt()}"
                 seen += told
-                if (step > LIMIT || hair > HAIR) wrong += told
-                if (moment.endsWith(" 192 ms")) File("build/design/weather_opens_${name}_$moment.png".replace(", ", "_").replace(' ', '_')).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                return p
+                if (step > LIMIT || hair > HAIR || shelf > SHELF || sides.getValue(p) > SIDE) wrong += told
+                if (risen >= lift * 0.4) onTheWay += pale to told
             }
-            look("the prayers", 0f)
+            look("the prayers", home, 0)
+            /** How alike the land's outlines are to those at home, [risen] rows higher (1: the same); at the sides, for the pill between them does not rise. */
+            fun alike(p: Array<DoubleArray>, risen: Int): Double {
+                var both = 0.0; var a = 0.0; var b = 0.0
+                for (y in foot - (84 * dp).toInt()..foot - (32 * dp).toInt() step 2) for (i in 0 until ACROSS) if (i < ACROSS * 3 / 10 || i >= ACROSS - ACROSS * 3 / 10) {
+                    val g = home[y + 4][i] - home[y][i]; val q = p[y - risen + 4][i] - p[y - risen][i]; both += g * q; a += g * g; b += q * q
+                }
+                return if (a > 0 && b > 0) both / sqrt(a * b) else 0.0
+            }
+            var ground = 0.0
             rule.mainClock.autoAdvance = false
             for (way in listOf("opening", "closing")) {
                 rule.onNode(hasContentDescription(if (way == "opening") "Opens the weather" else "Back to the prayer times", substring = true)).performClick()
+                val seenOnTheWay = ArrayList<Pair<Int, Array<DoubleArray>>>()
                 for (i in 1..PICTURES) {
                     rule.mainClock.advanceTimeBy(32)
-                    if (i !in 2..14) continue // (At rest before and after.)
-                    val o = WxMotion.Ease.transform(((i * 32 - BEGINS) / WxMotion.MS.toFloat()).coerceIn(0f, 1f))
-                    val p = look("$way, ${i * 32} ms", lift * (if (way == "opening") o else 1f - o))
-                    // (The passage begins when it is thought to: else the land's foot would be looked for in the wrong place.)
-                    if (way == "opening" && i in 2..4) {
-                        val moved = (foot - (28 * dp).toInt()..foot).maxOf { y -> abs(middle(p[y]) - middle(home[y])) }
-                        assertTrue("$name: ${i * 32} ms after the touch the land's foot has changed by $moved", if (i == 2) moved < 4.0 else i == 3 || moved > 8.0)
-                    }
+                    if (i !in 2..17) continue // (At rest before and after.)
+                    seenOnTheWay += i * 32 to picture()
+                    if (i == 7) File("build/design/weather_opens_${name}_$way.png".replace(", ", "_").replace(' ', '_')).outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 }
+                // The passage follows its own curve; when it began (some frames after the touch, by what is drawn first) the land's outlines tell.
+                fun risen(ms: Int, begun: Int): Int { val o = WxMotion.Ease.transform(((ms - begun) / WxMotion.MS.toFloat()).coerceIn(0f, 1f)); return (lift * (if (way == "opening") o else 1f - o)).roundToInt() }
+                val (ms, p) = seenOnTheWay.first { it.first == 224 }
+                val (like, begun) = (40..180).map { alike(p, risen(ms, it)) to it }.maxByOrNull { it.first }!!
+                assertTrue("$name, $way: the land is not where it is looked for (alike by $like, begun after $begun ms)", like > 0.6)
+                for ((at, q) in seenOnTheWay) look("$way, $at ms", q, risen(at, begun))
+                // (Weather whole, as the opening ends: the ground's own light.)
+                if (way == "opening") ground = onTheWay.last().first
+                wrong += onTheWay.filter { it.first > ground + PALE }.map { "a pale band (${ground.toInt()} when the weather is open): " + it.second }; onTheWay.clear()
                 assertTrue("$way done", WeatherNav.open.value == (way == "opening"))
             }
         }
@@ -143,13 +171,20 @@ class WeatherOpensWithoutAnEdgeTest {
     }
 
     private companion object {
-        /** Of 255, over two rows: at rest 5 to 6, on the way at most 9; two melts of which neither covers the land: 88 (42 over the dark page). */
+        /** Of 255, over two rows: at rest 5 to 6, on the way at most 7; two melts of which neither covers the land: 44 to 49 over the light page. */
         const val LIMIT = 12.0
-        /** Of 255: at most 2; a melt that ends where the land does: 88 (42 over the dark page). */
+        /** Of 255: at most 2; a melt that ends where the land does, on a scene that does not rise by whole pixels: 83 to 88 (42 over the dark page). */
         const val HAIR = 5.0
+        /** Of 255, how much lighter than with the weather open the land's foot may be once the cards are whole (40% of the way). */
+        const val PALE = 25.0
+        /**
+         * Of 255: the cards' own tops 21 to 25. With the cards cut off at their layer's box and the weather's ground ending 100 dp
+         * under the header: 70 to 104.
+         */
+        const val SHELF = 30.0
+        /** Of 255, at the screen's left and right: 1 at every moment. */
+        const val SIDE = 10.0
         const val ACROSS = 42
-        /** The passage's first own frame, in ms after the touch on the test's clock (found by where the edge stood in the old way's pictures). */
-        const val BEGINS = 80
-        const val PICTURES = 18
+        const val PICTURES = 20
     }
 }
