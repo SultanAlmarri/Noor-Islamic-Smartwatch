@@ -72,8 +72,9 @@ class LaunchHandOverTest {
         handOver.firstFrame(); decor.addView(copy())
         assertEquals("not told yet: from where it began", false, drawnAt(1_800))
         val told = LaunchHandOver::class.java.getDeclaredField("metrics").apply { isAccessible = true }.get(handOver) as Window.OnFrameMetricsAvailableListener
+        // (The whole time is the sum of its parts here: it cannot be set itself.)
         val metrics = org.robolectric.shadows.FrameMetricsBuilder()
-            .setMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP, 9_990 * 1_000_000L).setMetric(FrameMetrics.TOTAL_DURATION, 1_010 * 1_000_000L).build()
+            .setMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP, 9_990 * 1_000_000L).setMetric(FrameMetrics.UNKNOWN_DELAY_DURATION, 1_010 * 1_000_000L).build()
         told.onFrameMetricsAvailable(activity.window, metrics, 0)
         for (ms in longArrayOf(1_800, 2_700)) assertEquals("drawn at 1000 ms, at $ms ms", true, drawnAt(ms))
         for (ms in longArrayOf(2_800, 3_700)) assertEquals("drawn at 1000 ms, at $ms ms", false, drawnAt(ms))
