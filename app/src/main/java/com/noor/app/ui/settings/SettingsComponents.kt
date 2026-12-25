@@ -372,9 +372,12 @@ fun <T> ChoiceDialog(title: String, options: List<Pair<T, String>>, selected: T,
     }
 }
 
-/** A value with − and + beside it, as one capsule; each half is a full target and is named for TalkBack. */
+/**
+ * A value with − and + beside it, as one capsule; each half is a full target and is named for TalkBack, with what it changes
+ * ([name]; Journeys, 25 December 2026: the twelve of "Personal adjustments" were called just "Decrease" and "Increase").
+ */
 @Composable
-fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, widest: List<String> = emptyList()) {
+fun Stepper(name: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit, widest: List<String> = emptyList()) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
     val less = stringResource(R.string.decrease)
@@ -393,10 +396,10 @@ fun Stepper(value: String, onMinus: () -> Unit, onPlus: () -> Unit, widest: List
             modifier = if (widest.isEmpty()) Modifier.widthIn(min = 36.dp).padding(end = 10.dp) else Modifier.padding(end = 10.dp).widthIn(min = maxOf(26.dp, room)), textAlign = TextAlign.Center, maxLines = 1)
         Row(Modifier.clip(RoundedCornerShape(12.dp)).background(c.textMuted.copy(alpha = if (c.isDark) 0.20f else 0.14f)), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = less) { haptics.feel(Feel.TICK); onMinus() }
-                .semantics { contentDescription = less }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }
+                .semantics { contentDescription = "$name: $less" }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Remove, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }
             Box(Modifier.size(width = 0.5.dp, height = 20.dp).background(c.textMuted.copy(alpha = 0.4f)))
             Box(Modifier.size(width = 48.dp, height = 44.dp).clickable(role = Role.Button, onClickLabel = more) { haptics.feel(Feel.TICK); onPlus() }
-                .semantics { contentDescription = more }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }
+                .semantics { contentDescription = "$name: $more" }, contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Add, null, tint = c.textPrimary, modifier = Modifier.size(20.dp)) }
         }
     }
 }

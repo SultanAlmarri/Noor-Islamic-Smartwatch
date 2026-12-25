@@ -279,10 +279,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val methodAsr = basis?.second?.asrSchool ?: AsrSchool.STANDARD
     val asrName: @Composable (AsrSchool) -> String = { a -> stringResource(if (a == AsrSchool.HANAFI) R.string.asr_hanafi else R.string.asr_standard) }
     val asrShort = stringResource(if ((s.asrSchool ?: methodAsr) == AsrSchool.HANAFI) R.string.asr_hanafi else R.string.r027_asr_standard_short)
-    val adj = s.offsets.entries.joinToString("  ") { (p, m) -> "${f.prayerName(p)} ${f.digits(if (m > 0) "+$m" else "$m")}" }
+    val adj = s.offsets.entries.joinToString("  ") { (p, m) -> "${f.prayerName(p)} ${f.signed(m)}" }
     // (0.25: "+1 day", "0 days": a bare "0" beside the stepper said nothing.)
-    @Composable fun hijriText(d: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.days_signed, kotlin.math.abs(d),
-        f.digits(when { d > 0 -> "+$d"; d < 0 -> "−${-d}"; else -> "0" }))
+    @Composable fun hijriText(d: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.days_signed, kotlin.math.abs(d), f.signed(d))
     val hijriValue = hijriText(s.hijriAdjust)
     // (Every value the stepper can show, so that it keeps the room of the widest and its buttons stay put.)
     val hijriAll = (-2..2).map { hijriText(it) }
@@ -471,7 +470,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.kw_hijri) + " " + stringResource(R.string.kw_adjust), null, page = times,
             below = {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp)) {
-                    Stepper(hijriValue, { vm.stepHijriAdjust(-1) }, { vm.stepHijriAdjust(+1) }, widest = hijriAll)
+                    Stepper(stringResource(R.string.hijri_adjust), hijriValue, { vm.stepHijriAdjust(-1) }, { vm.stepHijriAdjust(+1) }, widest = hijriAll)
                 }
             }))
         // (Only where it can matter, 45° and beyond, or once it has been changed; search finds it anywhere.)
@@ -770,7 +769,7 @@ private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onStep: (Praye
                 val m = offsets[p] ?: 0
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
-                    Stepper(f.digits(if (m > 0) "+$m" else "$m"), { onStep(p, -1) }, { onStep(p, +1) })
+                    Stepper(f.prayerName(p), f.signed(m), { onStep(p, -1) }, { onStep(p, +1) })
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

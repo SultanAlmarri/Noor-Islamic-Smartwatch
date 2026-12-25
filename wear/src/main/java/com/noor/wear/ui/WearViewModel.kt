@@ -106,12 +106,16 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useWatchSettings(watch: Boolean) { viewModelScope.launch { noor.config.useWatchSettings(watch) } }
 
+    private var searchJob: Job? = null
+    /** (25 December 2026) A new search gives up the one before it, which else wrote its places over the newer answer. */
     fun search(query: String) {
         val q = query.trim()
-        if (q.length < 2) { _results.value = emptyList(); return }
-        viewModelScope.launch {
+        searchJob?.cancel()
+        if (q.length < 2) { _results.value = emptyList(); _searching.value = false; return }
+        searchJob = viewModelScope.launch {
             _searching.value = true
-            _results.value = runCatching { noor.gazetteer.get().search(q, limit = 12) }.getOrDefault(emptyList())
+            val found = try { noor.gazetteer.get().search(q, limit = 12) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
+            _results.value = found
             _searching.value = false
         }
     }
