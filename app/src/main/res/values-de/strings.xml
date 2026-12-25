@@ -1097,7 +1097,7 @@
     <string name="feedback_topic_other">Sonstiges</string>
     <string name="feedback_hint">Schreiben Sie Ihre Nachricht …</string>
     <string name="feedback_details">App-Details mitsenden</string>
-    <string name="feedback_details_note">Sie helfen uns, ein Problem zu finden. Nie Ihr Standort.</string>
+    <string name="feedback_details_note">Sie helfen uns, ein Problem zu finden. Der Name Ihres Ortes, nie Ihr genauer Standort.</string>
     <string name="feedback_send">Weiter in der E-Mail</string>
     <string name="feedback_how">Ihre E-Mail-App öffnet sich mit der Nachricht an %1$s: Tippen Sie dort auf Senden. Minhad selbst sendet nichts.</string>
     <string name="feedback_no_mail">Keine E-Mail-App auf diesem Telefon. Schreiben Sie uns an %1$s</string>
