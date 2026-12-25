@@ -5,14 +5,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
 import com.noor.app.data.WatchSetupState
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
 /** An action the user started on the phone that finishes on the watch. */
 data class Pending(val startedAtMs: Long, val reached: Boolean)
@@ -95,6 +101,14 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
         _syncing.value = false
     }
 
+    /** The configuration worked out for [settings] (null: no place, or not worked out yet). */
+    data class Worked(val settings: com.noor.app.data.AppSettings, val config: com.noor.prayer.WatchConfig?)
+
+    private val ground = com.noor.app.ui.today.Ground.flow(settings, viewModelScope)
+    /** As the settings change, whether the page is looked at or not: the app has the result ready for its alerts. */
+    private val bySettings = ground.filterNotNull().map { Worked(it.settings, com.noor.app.data.DailyConfig.get(it.settings, container.timetables)) }
+        .stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, null)
+
     /**
      * The configuration the page's preview and its Studio card are drawn from: WearSync.configFor(s, 0L), worked out
      * off the main thread once for each settings value and day at the place, not every second (it calculates eight
@@ -102,8 +116,14 @@ class WatchViewModel(app: Application) : AndroidViewModel(app) {
      * without them, so where the authority publishes its times, Dubai's IACAD among them, the preview showed the
      * calculated minutes, which can differ by one from what the watch shows.)
      */
-    val config: StateFlow<com.noor.prayer.WatchConfig?> = com.noor.app.data.DailyConfig.flow(settings, container.timetables)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val config: StateFlow<Worked?> = com.noor.app.ui.today.NowState(viewModelScope,
+        ground.filterNotNull().flatMapLatest { g -> com.noor.app.data.DailyConfig.flow(flowOf(g.settings), container.timetables).map { Worked(g.settings, it) } }) { w ->
+        // (26 December 2026) Back on the page: never the place, the method or the time zone it was left with.
+        val g = ground.value; val new = bySettings.value
+        val mine = if (new != null && g != null && w.settings != g.settings && new.settings == g.settings) new else w
+        if (g != null && mine.config != null && (mine.settings != g.settings || mine.config.zoneId != g.place?.zone?.id)) Worked(g.settings, null) else mine
+    }
 
     /** Whether the phone has a configuration to send: configFor is null exactly when the settings give no place. */
     fun configAvailable(s: com.noor.app.data.AppSettings?) = s?.let { com.noor.app.data.PrayerProvider.place(it) } != null
