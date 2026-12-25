@@ -778,7 +778,10 @@ private fun lineText(r: WeatherReading, units: WxUnits): String {
     }
     val spell = when (line) { is WeatherReading.Line.Day -> line.spell; is WeatherReading.Line.Night -> line.spell }
     val said = remember(r) { r.insights().any { it.urgent() } }
-    val more = spell?.takeIf { !said }?.let { s ->
+    // (Night hunt, 25 December 2026) The note under it says the rain; but a sentence that says "clear" or "sunny" may not leave it at that:
+    // "Clear tonight, 13° by Fajr." stood over 70% of rain at 9 PM.
+    val promises = when (line) { is WeatherReading.Line.Day -> line.kind; is WeatherReading.Line.Night -> line.kind } == SkyKind.CLEAR
+    val more = spell?.takeIf { !said || promises }?.let { s ->
         val whenText = s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
         stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText)
     }
