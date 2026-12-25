@@ -97,19 +97,22 @@ internal fun upcomingTimes(today: Map<Prayer, Instant>, tomorrow: Map<Prayer, In
 
 /**
  * (25 December 2026) [AdhanViewModel.next] and [AdhanViewModel.rings] as a page shows them: worked out for the settings [s] as
- * they are, from the first frame where that is possible; else the last answer there is ([NextAnswer.of], [Rings.of] tell), and
- * before the first the times' room alone ([AdhanViewModel.roomFor]).
+ * they are, in the page's first frame already where the times are worked out; else the last answer there is ([NextAnswer.of],
+ * [Rings.of] tell), and before the first the times' room alone ([AdhanViewModel.roomFor]). (26 December: only the first frame
+ * asks at once. It is the main thread's work: a switch touched waits for the flow, with the last answer meanwhile.)
  */
 @Composable
 internal fun AdhanViewModel.nextNow(s: AppSettings): NextAnswer? {
     val n by next.collectAsStateWithLifecycle()
-    return if (n?.of == s) n else remember(s) { nextIfReady(s) } ?: n
+    val first = remember { if (next.value?.of == s) null else nextIfReady(s) }
+    return n?.takeIf { it.of == s } ?: first?.takeIf { it.of == s } ?: n
 }
 
 @Composable
 internal fun AdhanViewModel.ringsNow(s: AppSettings): Rings {
     val r by rings.collectAsStateWithLifecycle()
-    return if (r.of == s) r else remember(s) { ringsIfReady(s) ?: if (rings.value.of == null) roomFor(s) else null } ?: r
+    val first = remember { if (rings.value.of == s) null else ringsIfReady(s) ?: if (rings.value.of == null) roomFor(s) else null }
+    return if (first != null && r.of != s && (first.of == s || r.of == null)) first else r
 }
 
 /** The next alert this phone will give. */
@@ -198,16 +201,21 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     internal fun ringsIfReady(s: AppSettings): Rings? = DailyConfig.peek(s, container.timetables)?.let { ringsOf(s, it, Instant.now()) }
 
     /**
-     * Where they are not: today's times and the next ones for [s] by themselves, without the alerts and the weeks ahead. Only
-     * for the room they will take ([Rings.of] is null: not to be shown), so that nothing moves when the answer comes.
+     * Where they are not: times about as wide and as near as today's will be, only for the room they will take ([Rings.of] is
+     * null: not to be shown), so that nothing moves when the answer comes. No prayer time is worked out for it: it is the main
+     * thread's work, and the first one after a start took 80 to 115 ms of a fast PC (26 December 2026). A prayer that alerts
+     * has the alert Android is armed with, the others an hour of as many digits. (Nor is the place looked up, but its zone read
+     * from the settings: its names in every language, or the city nearest to it, were as much again the first time.)
      */
     internal fun roomFor(s: AppSettings): Rings {
-        val place = PrayerProvider.place(s) ?: return Rings()
-        val profile = PrayerProvider.profile(s, place)
-        fun timesOn(date: java.time.LocalDate) = PrayerProvider.resolve(date, place, profile, s, container.timetables).day.let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } }.toMap() }
-        val date = java.time.LocalDate.now(place.zone)
-        val today = timesOn(date)
-        return Rings(today = today, zone = place.zone, upcoming = upcomingTimes(today, timesOn(date.plusDays(1)), Instant.now()))
+        val zone = (if (s.locationMode != com.noor.app.data.LocationMode.MANUAL) s.lastLocation?.let { ZoneId.systemDefault() }
+            else s.manualPlace?.let { runCatching { ZoneId.of(it.zoneId) }.getOrDefault(ZoneId.systemDefault()) }
+                ?: s.manualCityId?.let { com.noor.prayer.Places.byId(it) }?.let { ZoneId.of(it.zoneId) }) ?: return Rings()
+        val now = Instant.now()
+        val armed = AlertScheduler.armedPrayers(getApplication())
+        val tomorrow = java.time.LocalDate.now(zone).plusDays(1)
+        val about = Prayer.entries.associateWith { p -> armed[p]?.takeIf { it > now } ?: tomorrow.atTime(if (p == Prayer.DHUHR) 12 else 6, 0).atZone(zone).toInstant() }
+        return Rings(today = about, zone = zone, upcoming = about)
     }
 
     /**
