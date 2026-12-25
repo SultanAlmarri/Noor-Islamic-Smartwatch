@@ -32,6 +32,11 @@ class Forecast(
     val askedLat: Double = Double.NaN,
     val askedLon: Double = Double.NaN,
     val askedZone: String? = null,
+    /**
+     * (25 December 2026) Parts of it (the models' blend, the air, the sea) are still on their way ([WeatherRepository.refresh]):
+     * shown as it is, but not looked at for alerts yet, nor handed to the widgets and the watch.
+     */
+    val partial: Boolean = false,
 ) {
     class Hourly(
         val time: LongArray,
@@ -117,8 +122,8 @@ class Forecast(
     }
 
     /** (Bug hunt) The same forecast, marked with the place and time zone it was asked for. */
-    fun askedFor(lat: Double, lon: Double, zone: String?): Forecast =
-        Forecast(latitude, longitude, this.zone, fetchedAt, hourly, daily, air, sea, lat, lon, zone)
+    fun askedFor(lat: Double, lon: Double, zone: String?, partial: Boolean = false): Forecast =
+        Forecast(latitude, longitude, this.zone, fetchedAt, hourly, daily, air, sea, lat, lon, zone, partial)
 
     companion object {
         /** (Bug hunt) A forecast older than this (minutes) is marked "not up to date" on the weather page. */
