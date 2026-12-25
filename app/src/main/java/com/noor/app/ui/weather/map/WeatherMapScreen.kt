@@ -161,6 +161,10 @@ fun WeatherMapScreen(
     var screen by remember { mutableStateOf(IntSize.Zero) }
     // What is drawn now and what is wanted (a picture's key): the map is loading while they differ.
     var drawnKey by remember { mutableStateOf<String?>(null) }
+    // Whether the tiles were last looked at without a connection.
+    val cutOff = remember { booleanArrayOf(false) }
+    // The layer put on the map before its first tile came: still empty, also when the time bar was touched meanwhile.
+    val emptyKey = remember { arrayOf<String?>(null) }
     val pictures = remember { PictureCache() }
 
     // ---- The world forecast's tiles, the three sets asked for at once.
@@ -257,6 +261,9 @@ fun WeatherMapScreen(
             m.addOnCameraIdleListener { moving = false; readView(); idleView = view }
             m.addOnMapClickListener { ll -> picked = ll; true }
             mapView.addOnDidFinishRenderingFrameListener { fully, _, _ -> MapTrace.rendered(fully) }
+            mapView.addOnTileActionListener { what, x, y, z, _, _, source ->
+                if (what == org.maplibre.android.tile.TileOperation.EndParse && source.startsWith("wx-t-")) canvas?.tileIn(source, MapPrefetch.Tile(z, x, y))
+            }
             m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s ->
                 style = s; canvas = MapCanvas(s, motion); readView(); idleView = view
                 MapTrace.note("style")
@@ -406,14 +413,22 @@ fun WeatherMapScreen(
     }
 
     // Tiles: loaded unseen, then cross-faded in over what is shown.
-    LaunchedEffect(canvas, tileKey, inMotion) {
+    // (Night hunt, 25 December 2026: and again when the connection goes or comes. A map left empty without one loads anew.)
+    val online = rememberMapOnline(context)
+    LaunchedEffect(canvas, tileKey, inMotion, online) {
         val c = canvas ?: return@LaunchedEffect
         val key = tileKey
         // (None wanted: what is shown stays until another picture takes its place, or the next effect takes it away.)
         if (key == null || inMotion) return@LaunchedEffect
         val had = MapTileLooks.given.get(); val lost = MapTileLooks.failed.get()
+        val back = online && cutOff[0]; cutOff[0] = !online
+        if (back) MapTileLooks.backOnline()
         c.ensureTiles(key, frames!!.url(tileIdx, tileLook!!), frames.maxZoom)
-        if (!c.showing(key)) {
+        if (!c.showing(key) || emptyKey[0] == key) {
+            if (back && emptyKey[0] == key) {
+                drawnKey = null
+                if (key !in c.loaded.value) c.again(key, frames.url(tileIdx, tileLook), frames.maxZoom)
+            }
             // (Map round 17) Its tiles: from the phone at once if they were fetched ahead; else as they come, for at most
             // [TILE_WAIT_MS], then shown as they are, the rest coming in place (before: up to 8 s, all or nothing).
             withTimeoutOrNull(150) { MapTileLooks.net.first { it.busy(tileLook.family) } }
@@ -423,12 +438,16 @@ fun WeatherMapScreen(
             // says why not, until one comes. After this second and a half it called an empty layer the forecast.
             c.showTiles(key, WORLD_OPACITY)
             c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
-            MapTileLooks.firstTile(tileLook.family, had, lost) {
+            emptyKey[0] = key
+            val held = c.loaded.map { key in it }
+            MapTileLooks.asked(tileLook.family, had, lost, held, online)
+            MapTileLooks.firstTile(tileLook.family, had, lost, online = online, held = held) {
                 // (Only on the screen, and not while the phone is offline: MapLibre then waits for the connection itself.)
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && org.maplibre.android.net.ConnectivityReceiver.instance(context.applicationContext).isConnected) {
                     c.again(key, frames.url(tileIdx, tileLook), frames.maxZoom); c.showTiles(key, WORLD_OPACITY)
                 }
             }
+            if (online) emptyKey[0] = null
             if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
         }
         c.showTiles(key, WORLD_OPACITY)
@@ -633,19 +652,25 @@ fun WeatherMapScreen(
     // ---- What the map says over itself.
     // (Night hunt, 25 December 2026) Without a connection MapLibre asks for nothing, so nothing fails: the wind and the rain
     // were an empty dark map called "Now, forecast". Its own word on the connection is asked instead.
-    val online = rememberMapOnline(context)
     AskAgainOnline(online, { gridFailure == MapTileLooks.Failure.OFFLINE }) { gridRetry++ }
+    // (Night hunt, 25 December 2026) The layer is on the map, but nothing of it where one looks.
+    val bare by remember(canvas, tileKey, idleView) {
+        val c = canvas; val v = idleView
+        if (c == null || tileKey == null || v == null) kotlinx.coroutines.flow.flowOf(null) else MapTileLooks.bare(c.loaded, tileKey, tileLook!!.family, v).distinctUntilChanged()
+    }.collectAsState(null)
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {
         !online -> MapTileLooks.Failure.OFFLINE
         tilesFor && netFailure != null && drawnKey != wantedKey -> netFailure
+        bare == MapStatus.OFFLINE -> MapTileLooks.Failure.OFFLINE
+        bare == MapStatus.BUSY -> MapTileLooks.Failure.REFUSED
         tilesFailed && usesGrid && world == null && fine == null -> gridFailure ?: worldFailure
         usesGrid && world == null && fine == null && gridBusy == 0 && gridFailure != null -> gridFailure
         else -> null
     }
     // (Map round 17: not while the moment moves, Play's or a finger's: the map then shows what it has, and Play's own
     // gathering is on its button.)
-    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || (step.seen && seenBusy) ||
+    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || bare == MapStatus.LOADING || (step.seen && seenBusy) ||
         (usesGrid && gridTime != null && worldGrid == null && fineGrid == null) || (set != null && !worldTried && frames == null))
     // (Not for the first quarter of a second: stepping through hours already loaded does not flicker.)
     var loadingShown by remember { mutableStateOf(false) }
