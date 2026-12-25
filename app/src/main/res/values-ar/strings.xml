@@ -1676,4 +1676,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">تخطّيتَه، فلا يرنّ هذه المرة، ويرنّ مجددًا في يومه التالي.</string>
     <string name="history_o_alarm_skip_undone">تخطّيتَه ثم تراجعت قبل موعده، فيرنّ كما ضُبط.</string>
+    <string name="not_saved">تعذّر الحفظ.</string>
 </resources>
