@@ -401,7 +401,10 @@ fun EvidenceTexts(evidence: List<Evidence>, f: Formatter) {
         }
         val english = e.english
         if (!f.arabic && english != null) {
-            Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(english) + (if (e.englishTrails) " …" else ""), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
+            // (25 December 2026) Laid out left to right in Urdu too, as the Arabic above is right to left in every language: on that
+            // right-to-left screen the English had its full stop at its start and ﷺ on the wrong side of the words around it.
+            Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(english) + (if (e.englishTrails) " …" else ""), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp, textDirection = TextDirection.Ltr, textAlign = TextAlign.Start),
+                color = c.textSecondary, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("dua_english"))
         }
         Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp).testTag("dua_reference"))
     }
