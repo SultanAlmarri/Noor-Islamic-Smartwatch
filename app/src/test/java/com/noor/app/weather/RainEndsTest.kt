@@ -46,7 +46,10 @@ import java.util.Locale
 
 /** The weather page and its Rain page, for a reading and a language of one's own, and what they say of the rain's time. */
 abstract class RainOnThePage {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then,
+    // and a step taken there is not drawn, or the view refuses it. LocationFlowTest had the same.)
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     protected var reading by mutableStateOf<WeatherReading?>(null)
     protected var lang by mutableStateOf("en")
     /** The units and words on show. */
