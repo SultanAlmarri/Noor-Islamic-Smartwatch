@@ -32,6 +32,7 @@
     <string name="method">Kaedah</string>
     <string name="face_permission_settings">Kebenaran ditolak. Untuk menggunakan Minhad sebagai muka jam, tekan lama muka jam semasa dan pilih Minhad, atau benarkannya dalam Tetapan › Apl › Minhad.</string>
     <string name="try_again">Cuba lagi</string>
+    <string name="not_saved">Tidak dapat disimpan.</string>
     <string name="face_setup_title">Muka jam Minhad</string>
     <string name="alerts_title">Amaran solat</string>
     <string name="alerts_need_notifications">Benarkan pemberitahuan supaya amaran solat boleh berbunyi pada jam ini.</string>

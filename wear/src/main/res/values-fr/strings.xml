@@ -33,6 +33,7 @@
     <string name="method">Méthode</string>
     <string name="face_permission_settings">Autorisation refusée. Pour utiliser Minhad comme cadran, faites un appui long sur le cadran actuel et choisissez Minhad, ou autorisez-le dans Paramètres › Applications › Minhad.</string>
     <string name="try_again">Réessayer</string>
+    <string name="not_saved">Non enregistré.</string>
     <string name="face_setup_title">Cadran Minhad</string>
     <string name="alerts_title">Alertes de prière</string>
     <string name="alerts_need_notifications">Autorisez les notifications pour que les alertes de prière sonnent sur cette montre.</string>

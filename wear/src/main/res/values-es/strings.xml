@@ -29,6 +29,7 @@
     <string name="method">Método</string>
     <string name="face_permission_settings">Permiso denegado. Para usar Minhad como esfera, mantén pulsada la esfera actual y elige Minhad, o permítelo en Ajustes › Aplicaciones › Minhad.</string>
     <string name="try_again">Reintentar</string>
+    <string name="not_saved">No se pudo guardar.</string>
     <string name="face_setup_title">Esfera de Minhad</string>
     <string name="alerts_title">Avisos de oración</string>
     <string name="alerts_need_notifications">Permite las notificaciones para que los avisos de oración suenen en este reloj.</string>

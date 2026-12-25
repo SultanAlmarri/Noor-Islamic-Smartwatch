@@ -29,6 +29,7 @@
     <string name="face_permission_settings">İzin reddedildi. Minhad’ı kadran olarak kullanmak için geçerli kadrana uzun basıp Minhad’ı seçin ya da Ayarlar › Uygulamalar › Minhad bölümünden izin verin.</string>
     <!-- long -->
     <string name="try_again">Tekrar deneyin</string>
+    <string name="not_saved">Kaydedilemedi.</string>
     <string name="face_setup_title">Minhad saat kadranı</string>
     <string name="alerts_title">Namaz uyarıları</string>
     <string name="alerts_need_notifications">Namaz uyarılarının bu saatte çalabilmesi için bildirimlere izin verin.</string>

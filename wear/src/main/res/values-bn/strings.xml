@@ -31,6 +31,7 @@
     <string name="face_permission_settings">অনুমতি দেওয়া হয়নি। Minhad-কে ওয়াচ ফেস করতে বর্তমান ফেস চেপে ধরে Minhad বেছে নিন, অথবা সেটিংস › অ্যাপ › Minhad-এ অনুমতি দিন।</string>
     <!-- long -->
     <string name="try_again">আবার চেষ্টা করুন</string>
+    <string name="not_saved">সংরক্ষণ করা যায়নি।</string>
     <string name="face_setup_title">Minhad ওয়াচ ফেস</string>
     <string name="alerts_title">নামাজের অ্যালার্ট</string>
     <string name="alerts_need_notifications">এই ঘড়িতে নামাজের অ্যালার্ট বাজাতে বিজ্ঞপ্তির অনুমতি দিন।</string>
