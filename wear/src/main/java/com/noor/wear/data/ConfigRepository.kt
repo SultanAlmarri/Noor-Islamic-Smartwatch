@@ -13,6 +13,7 @@ import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import com.noor.alerts.AlertScheduler
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.WatchConfig
 import com.noor.shared.geo.OfficialTimetables
@@ -22,6 +23,7 @@ import com.noor.wear.complication.QiblaComplicationService
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.PrayerTileService
 import com.noor.wear.tile.ToolsTileService
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
@@ -186,8 +188,19 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     /** What follows from the settings, once more: a permission was given. */
     suspend fun followAgain() = seenThrough { afterChange() }
 
+    /**
+     * (25 December 2026) The Adhan's alarms by the settings of now, whatever became of those armed: when the app is opened,
+     * and when the tile or the next prayer's complication is made anew (every six hours at the latest). Until then alarms
+     * once lost stayed so until a setting, the clock or the watch's own restart set them again. The same alarms at the same
+     * times are simply set once more ([AlertScheduler.reschedule]); away from the screen's thread.
+     */
+    suspend fun alarmsRight() = seenThrough {
+        withContext(Dispatchers.Default) { runCatching { AlertScheduler.reschedule(context) }.onFailure { Log.w(TAG, "alarms not looked at", it) } }
+        Unit
+    }
+
     private suspend fun afterChange() {
-        com.noor.alerts.AlertScheduler.reschedule(context)
+        AlertScheduler.reschedule(context)
         StatusPublisher.publish(context)
     }
 
