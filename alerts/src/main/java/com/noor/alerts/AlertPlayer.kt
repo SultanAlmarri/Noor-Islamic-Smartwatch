@@ -122,9 +122,10 @@ class AlertPlayer(
     /**
      * @param volumePercent Minhad's volume, percent of the alarm stream's full loudness (perceptual curve): since 0.35
      *   whatever the phone's alarm volume is ([AlarmVolume]), except on a phone whose volume is fixed.
+     * @param fromMs where in the sound to begin (a ring that goes on, [RingNet]); 0: its beginning.
      * @param onEnd called once on the main thread with how it ended.
      */
-    fun play(source: SoundSource, volumePercent: Int, gradualSeconds: Int, maxSeconds: Int, loop: Boolean = false, onEnd: (PlayResult) -> Unit) {
+    fun play(source: SoundSource, volumePercent: Int, gradualSeconds: Int, maxSeconds: Int, loop: Boolean = false, fromMs: Int = 0, onEnd: (PlayResult) -> Unit) {
         stop(notify = false)
         this.loop = loop
         this.onEnd = onEnd
@@ -146,7 +147,7 @@ class AlertPlayer(
             AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> "delayed"
             else -> "refused"
         }
-        open(source, seekMs = 0, maxSeconds = maxSeconds)
+        open(source, seekMs = fromMs, maxSeconds = maxSeconds)
         main.postDelayed(callWatch, CALL_CHECK_MS)
     }
 
@@ -316,7 +317,8 @@ class AlertPlayer(
             if (heard) return
             val now = SystemClock.elapsedRealtime()
             if (paused) { listenFrom = now; main.postDelayed(this, LISTEN_MS); return }
-            if ((runCatching { mp.currentPosition }.getOrNull() ?: 0) > 0) {
+            // (Past where it was opened: a ring that goes on begins there, before any sound has come out.)
+            if ((runCatching { mp.currentPosition }.getOrNull() ?: 0) > openedAt) {
                 heard = true
                 // (Slow to come out: noted for the history, which helps to tell a starved device.)
                 if (now - startedAt >= SLOW_SOUND_MS) events += "sound came out after ${(now - startedAt) / 1000} s"

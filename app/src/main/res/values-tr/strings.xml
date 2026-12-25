@@ -273,6 +273,8 @@
     <string name="history_g_differed">Farklı çalıştı</string>
     <string name="history_g_failed">Çalışmadı</string>
     <string name="history_o_starting">Çalmaya başladı; Android, bitişi kaydedilemeden Minhad’ı kapattı.</string>
+    <string name="history_o_closed">Android, %1$s sonra Minhad’ı kapattı ve ses durdu.</string>
+    <string name="history_o_went_on">Android, %1$s sonra Minhad’ı kapattı; ses, o ana kadar geleceği yerden devam etti.</string>
     <string name="history_o_played">%1$s çaldı.</string>
     <string name="history_o_stopped">Siz durdurana kadar %1$s çaldı.</string>
     <string name="history_o_fallback">Seçilen ses çalınamadı, bu yüzden Minhad’ın varsayılan ezanı %1$s çaldı.</string>

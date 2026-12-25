@@ -124,6 +124,8 @@ object AlertScheduler {
         // (Alerts audit, 16 December 2026) A prayer marked as dealt with by a clock that ran ahead is forgotten first.
         runCatching { AlertStore.forgetImpossible(context, config, now.toEpochMilli()) }
         val alerts = config?.alerts
+        // (25 December 2026) A prayer or an alarm turned off while it sounds is not brought back should Android end Minhad.
+        RingNet.settingsChanged(context, config)
         // (0.22: a prayer of a day already dealt with is never planned again; one armed and due but not yet delivered is
         // kept, not replaced by the next day's.)
         val place = AlertStore.placeKey(config)

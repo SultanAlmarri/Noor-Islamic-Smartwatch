@@ -258,6 +258,8 @@
     <string name="history_g_differed">Worked differently</string>
     <string name="history_g_failed">Did not work</string>
     <string name="history_o_starting">Started playing; Android closed Minhad before the end could be recorded.</string>
+    <string name="history_o_closed">Android closed Minhad after %1$s, and the sound stopped.</string>
+    <string name="history_o_went_on">Android closed Minhad after %1$s; the sound went on from where it would have been.</string>
     <string name="history_o_played">Played for %1$s.</string>
     <string name="history_o_stopped">Played for %1$s, until you stopped it.</string>
     <string name="history_o_fallback">The chosen sound could not be played, so Minhad’s default Adhan played for %1$s.</string>

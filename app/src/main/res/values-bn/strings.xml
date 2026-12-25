@@ -270,6 +270,8 @@
     <string name="history_g_differed">অন্যভাবে কাজ করেছে</string>
     <string name="history_g_failed">কাজ করেনি</string>
     <string name="history_o_starting">বাজা শুরু হয়েছিল; শেষ রেকর্ড হওয়ার আগেই Android, Minhad বন্ধ করে দেয়।</string>
+    <string name="history_o_closed">%1$s পরে Android, Minhad বন্ধ করে দেয়, তাই শব্দ থেমে যায়।</string>
+    <string name="history_o_went_on">%1$s পরে Android, Minhad বন্ধ করে দেয়; এতক্ষণে শব্দ যেখানে পৌঁছাত, সেখান থেকে আবার চলেছে।</string>
     <string name="history_o_played">%1$s বেজেছে।</string>
     <string name="history_o_stopped">%1$s বেজেছে, যতক্ষণ না আপনি থামিয়েছেন।</string>
     <string name="history_o_fallback">বেছে নেওয়া সাউন্ড চালানো যায়নি, তাই Minhad-এর ডিফল্ট আজান %1$s বেজেছে।</string>

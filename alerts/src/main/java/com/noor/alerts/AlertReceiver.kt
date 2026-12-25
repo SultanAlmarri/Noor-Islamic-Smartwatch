@@ -36,6 +36,8 @@ class AlertReceiver : BroadcastReceiver() {
         val firedAt = AlertClock.nowMs()
         // (0.35) Nothing of Minhad's sounds in a process that is only now receiving: an alarm volume left changed is put back.
         runCatching { AlarmVolume.recover(app) }
+        // (25 December 2026) The spare alarm under a ring that Android cut short, not a ring of its own: nothing is armed again.
+        if (intent.action == RingNet.ACTION) { RingNet.fired(app, intent); return }
         val pending = goAsync()
         // (0.17: the user's alarms are neither a prayer alert nor in its history, like the reminders.)
         val alarm = intent.action == AlertScheduler.ACTION_ALARM || intent.action == AlertScheduler.ACTION_ALARM_DISMISS

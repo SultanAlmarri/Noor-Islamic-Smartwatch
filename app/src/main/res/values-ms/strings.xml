@@ -287,6 +287,8 @@
     <string name="history_g_differed">Berfungsi secara berbeza</string>
     <string name="history_g_failed">Tidak berfungsi</string>
     <string name="history_o_starting">Mula dimainkan; Android menutup Minhad sebelum penghujungnya dapat direkodkan.</string>
+    <string name="history_o_closed">Android menutup Minhad selepas %1$s, dan bunyinya terhenti.</string>
+    <string name="history_o_went_on">Android menutup Minhad selepas %1$s; bunyinya bersambung dari tempat yang sepatutnya telah dicapai.</string>
     <string name="history_o_played">Dimainkan selama %1$s.</string>
     <string name="history_o_stopped">Dimainkan selama %1$s, sehingga anda menghentikannya.</string>
     <string name="history_o_fallback">Bunyi pilihan tidak dapat dimainkan, jadi azan lalai Minhad dimainkan selama %1$s.</string>

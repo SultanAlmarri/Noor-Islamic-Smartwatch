@@ -72,6 +72,12 @@ internal data class PlayRequest(
      * instead of stopping, while its repeats last ([com.noor.prayer.alerts.PrayerAlarm.snoozesByItself]).
      */
     val snoozeByItself: Boolean = false,
+    /** (25 December 2026) A ring that goes on after Android ended Minhad in the middle of it ([RingNet]): where in the sound it goes on. */
+    val fromMs: Long = 0L,
+    /** With it: how long it had sounded when Minhad was ended; 0: an ordinary ring. */
+    val closedMs: Long = 0L,
+    /** With it: [source] is the sound that was played in the chosen one's place. */
+    val onFallback: Boolean = false,
     /** (25 December 2026) The line the ringing screen reads, where the notification's own ([body]) says more (a test's); null: the same. */
     val screenBody: String? = null,
 ) {
@@ -89,6 +95,7 @@ internal data class PlayRequest(
         .putExtra("fbAsset", (fallback as? SoundSource.Asset)?.path).putExtra("fbFile", (fallback as? SoundSource.LocalFile)?.file?.absolutePath)
         .putExtra("fbNote", fallbackNote).putExtra("failNote", failedNote).putExtra("nextAt", nextPrayerAtMs).putExtra("callUntil", callSnoozeUntilMs)
         .putExtra("snoozeCount", snoozeCount).putExtra("snoozeAuto", snoozeByItself).putExtra("screenBody", screenBody)
+        .putExtra("from", fromMs).putExtra("closed", closedMs).putExtra("onFb", onFallback)
 
     companion object {
         fun from(i: Intent): PlayRequest? {
@@ -106,7 +113,8 @@ internal data class PlayRequest(
                 alarmId = i.getIntExtra("alarm", 0), snoozeMinutes = i.getIntExtra("snooze", 0), loop = i.getBooleanExtra("loop", false),
                 alarmDate = i.getStringExtra("alarmDate"), snoozeLabel = i.getStringExtra("snoozeLabel"),
                 alarmText = i.getStringExtra("alarmText"), nextPrayerAtMs = i.getLongExtra("nextAt", 0L), callSnoozeUntilMs = i.getLongExtra("callUntil", 0L),
-                snoozeCount = i.getIntExtra("snoozeCount", 0), snoozeByItself = i.getBooleanExtra("snoozeAuto", false), screenBody = i.getStringExtra("screenBody"))
+                snoozeCount = i.getIntExtra("snoozeCount", 0), snoozeByItself = i.getBooleanExtra("snoozeAuto", false), screenBody = i.getStringExtra("screenBody"),
+                fromMs = i.getLongExtra("from", 0L), closedMs = i.getLongExtra("closed", 0L), onFallback = i.getBooleanExtra("onFb", false))
         }
     }
 }
@@ -251,9 +259,10 @@ class AdhanService : Service() {
                 // notification was up. In a message of its own it starts a moment later, once onStartCommand has
                 // returned. ([current] === [req]: a Stop or another alert that came first is not undone.)
                 val since = SystemClock.elapsedRealtime()
-                main.post { whenForeground(since) { if (current === req) start(req, req.source, usingFallback = false) } }
+                main.post { whenForeground(since) { if (current === req) start(req, req.source, usingFallback = req.onFallback) } }
             }
             ACTION_STOP -> {
+                RingNet.end(this)
                 val req = current
                 when {
                     player.isPlaying && sounding === req -> player.stop()
@@ -301,7 +310,22 @@ class AdhanService : Service() {
     private fun start(req: PlayRequest, source: SoundSource, usingFallback: Boolean) {
         currentFallback = usingFallback
         sounding = req
-        player.play(source, req.volumePercent, req.gradualSeconds, req.maxSeconds, req.loop) { result -> ended(req, result, usingFallback) }
+        // (From here on the ring is brought back should Android end Minhad before its end: [RingNet].)
+        RingNet.begin(this, req, usingFallback)
+        main.removeCallbacks(netStep)
+        main.postDelayed(netStep, NET_FIRST_MS)
+        player.play(source, req.volumePercent, req.gradualSeconds, req.maxSeconds, req.loop, fromMs = req.fromMs.toInt()) { result ->
+            ended(req, if (req.closedMs > 0 && result.played) result.copy(playedMs = req.closedMs + result.playedMs) else result, usingFallback)
+        }
+    }
+
+    /** While a ring sounds, its spare alarm is moved on ([RingNet.step]): first soon, when the sound's length is known. */
+    private val netStep = object : Runnable {
+        override fun run() {
+            val req = current ?: return
+            if (sounding === req && player.isPlaying) RingNet.step(this@AdhanService, req, player.positionMs.toLong(), player.durationMs.toLong())
+            main.postDelayed(this, RingNet.STEP_MS)
+        }
     }
 
     private fun whenForeground(since: Long, action: () -> Unit) {
@@ -430,6 +454,8 @@ class AdhanService : Service() {
     }
 
     private fun shutdown() {
+        main.removeCallbacks(netStep)
+        RingNet.end(this)
         current = null
         playing.value = null
         letSleep()
@@ -463,6 +489,7 @@ class AdhanService : Service() {
 
     override fun onDestroy() {
         letSleep()
+        RingNet.end(this)
         main.removeCallbacksAndMessages(null)
         player.stop(notify = false)
         stopVibration(this)
@@ -482,6 +509,8 @@ class AdhanService : Service() {
         private const val FOREGROUND_WAIT_MS = 1_000L
         /** (0.35) How long [holdAwake] keeps the processor awake at most: the foreground's wait and the player's preparing. */
         private const val START_AWAKE_MS = 15_000L
+        /** When a ring's spare alarm is first told where the sound is and how long. */
+        private const val NET_FIRST_MS = 2_000L
 
         private val playing = MutableStateFlow<Playing?>(null)
         /** The alert sounding now (null when none), for the Adhan screen. */
@@ -498,11 +527,14 @@ class AdhanService : Service() {
             ContextCompat.startForegroundService(context, req.toIntent(context))
 
         fun stop(context: Context) {
+            // (In the touch itself, before the service hears of it: stopped, it never comes back.)
+            RingNet.end(context)
             runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_STOP)) }
         }
 
         /** 0.17: puts the alarm ringing now off by its snooze minutes. */
         fun snooze(context: Context) {
+            if ((live?.current?.snoozeMinutes ?: 0) > 0) RingNet.end(context)
             runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_SNOOZE)) }
         }
 

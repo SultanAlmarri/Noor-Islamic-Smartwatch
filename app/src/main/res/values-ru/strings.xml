@@ -300,6 +300,8 @@
     <string name="history_g_differed">Сработало иначе</string>
     <string name="history_g_failed">Не сработало</string>
     <string name="history_o_starting">Воспроизведение началось; Android закрыл Minhad раньше, чем удалось записать окончание.</string>
+    <string name="history_o_closed">Android закрыл Minhad через %1$s, и звук прервался.</string>
+    <string name="history_o_went_on">Android закрыл Minhad через %1$s; звук продолжился с того места, до которого дошёл бы к тому времени.</string>
     <string name="history_o_played">Звучало %1$s.</string>
     <string name="history_o_stopped">Звучало %1$s, пока вы не остановили.</string>
     <string name="history_o_fallback">Выбранный звук не удалось воспроизвести, поэтому %1$s звучал стандартный азан Minhad.</string>

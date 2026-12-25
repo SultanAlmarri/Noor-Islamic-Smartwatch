@@ -88,6 +88,8 @@ data class AlertRecord(
     val detail: String? = null,
     /** (0.36) One of the user's alarms, by its name as said then ([AlertOutcome.ALARM_MISSED]); null for a prayer's alert. */
     val alarm: String? = null,
+    /** (25 December 2026) Android closed Minhad this long (ms) into the sound ([RingNet]); 0: it did not. [playedMs] then counts both parts. */
+    val closedMs: Long = 0,
 ) {
     val delayMs: Long get() = firedAtMs - dueAtMs
 
@@ -96,6 +98,7 @@ data class AlertRecord(
         put("outcome", outcome.name); put("sound", sound ?: ""); put("played", playedMs); put("stopped", stoppedByUser)
         put("exact", exactAlarms); put("vol", alarmVolumePercent); put("ringer", ringerMode); put("detail", detail ?: "")
         if (alarm != null) put("alarm", alarm)
+        if (closedMs > 0) put("closed", closedMs)
     }
 
     companion object {
@@ -115,6 +118,7 @@ data class AlertRecord(
                 ringerMode = o.optInt("ringer", -1),
                 detail = o.optString("detail").ifEmpty { null },
                 alarm = o.optString("alarm").ifEmpty { null },
+                closedMs = o.optLong("closed"),
             )
         }.getOrNull()
     }

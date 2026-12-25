@@ -742,6 +742,23 @@ stop growing at 18 and 20 dp, and a long name grows smaller before it would be c
 all eleven languages at text 1.0, 1.3 and 2.0 (sunrise's sentence may lose its end, as on Android's own line; on a 360 dp phone 1 to 3 letters
 sooner in four languages).
 
+## The net under a ring (25 December 2026)
+
+Android may end Minhad in the middle of the Adhan (memory, a phone maker's battery rules). It then went silent for good. `RingNet`
+keeps one spare alarm 20 s ahead while a ring sounds, and moves it on every 8 s: it never comes due while Minhad lives. If Minhad
+is gone, it does, Android starts Minhad for it, and the ring goes on:
+
+- from where it would be by then, never from its beginning; an alarm's sound, which goes round and round, begins again;
+- softly, over 8 s at least; once only: a ring that was brought back has no net of its own;
+- not at all with less than 15 s left, in a call, or when its prayer or alarm was turned off meanwhile: the prayer's note stays.
+
+The silence between is 12 to 20 s and the time Minhad takes to start. Every way a ring ends takes the spare away, Stop and Snooze in
+the touch itself. It is a plain exact alarm: no alarm clock in the status bar, never Android's "next alarm". It stands in nothing
+Minhad stores. A restart or a force stop takes it away, and without the exact alarm permission there is none.
+
+The alert history has one more field, `closed`, only on a ring that was cut short, and says so in the app. The shared report keeps
+its form; older entries read as before.
+
 ## Verified so far
 
 | What | How | Result |
