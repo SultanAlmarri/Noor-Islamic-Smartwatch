@@ -30,8 +30,8 @@ import kotlin.math.roundToInt
  * are measured, not the lines they stand in, and each line is put where it was measured to be.
  */
 
-/** The letters themselves, not the line they stand in: to each side of the text's middle, above and below its baseline. */
-internal class Extent(val half: Float, val up: Float, val down: Float)
+/** The letters themselves, not the line they stand in: to each side of the text's middle, above and below its baseline; and how [wide] the text counts as. */
+internal class Extent(val half: Float, val up: Float, val down: Float, val wide: Float)
 
 internal class Inks(private val fonts: FontFamily.Resolver) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -44,7 +44,7 @@ internal class Inks(private val fonts: FontFamily.Resolver) {
         paint.fontFeatureSettings = style.fontFeatureSettings
         paint.getTextBounds(text, 0, text.length, box)
         val middle = paint.measureText(text) / 2
-        return Extent(max(middle - box.left, box.right - middle) / BASE, -box.top / BASE, box.bottom / BASE)
+        return Extent(max(middle - box.left, box.right - middle) / BASE, -box.top / BASE, box.bottom / BASE, middle * 2 / BASE)
     }
     private companion object { const val BASE = 200f }
 }

@@ -3,14 +3,30 @@ package com.noor.wear
 import android.graphics.Paint
 import android.graphics.Rect as InkBox
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -24,18 +40,29 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
+import androidx.wear.compose.material3.Text
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.qibla.CompassAssessment
 import com.noor.prayer.qibla.CompassIssue
 import com.noor.prayer.qibla.CompassQuality
 import com.noor.prayer.qibla.Qibla
 import com.noor.shared.compass.CompassReading
+import com.noor.wear.ui.Gold
+import com.noor.wear.ui.Ink
 import com.noor.wear.ui.NoorScaffold
 import com.noor.wear.ui.NoorWearTheme
+import com.noor.wear.ui.Numeral
 import com.noor.wear.ui.QiblaContent
+import com.noor.wear.ui.Screen
+import com.noor.wear.ui.Type
+import com.noor.wear.ui.WholeText
+import com.noor.wear.ui.rememberWhole
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -64,7 +91,7 @@ abstract class QiblaLetters(private val dp: Int) {
     private val letterStyle = TextStyle(fontFamily = FontFamily(Font(R.font.plex_arabic_semibold, FontWeight.SemiBold)), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     private val ring = (dp / 2f - 33f) * 2
 
-    private data class Case(val config: WatchConfig, val text: Float, val name: String, val heading: Double?, val quality: CompassQuality, val issue: CompassIssue?)
+    private data class Case(val config: WatchConfig, val text: Float, val name: String, val heading: Double?, val quality: CompassQuality, val issue: CompassIssue?, val old: Boolean = false)
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val box = InkBox()
@@ -75,6 +102,23 @@ abstract class QiblaLetters(private val dp: Int) {
         paint.getTextBounds(s, 0, s.length, box)
         val half = paint.measureText(s) / 2
         return Rect(box.left - half, box.top.toFloat(), box.right - half, box.bottom.toFloat())
+    }
+    /** Every line of text on the screen, by its own ink; [lines]: the texts. */
+    private fun look(lines: MutableList<String>, cut: (String) -> Unit): MutableList<Pair<String, Rect>> {
+        val middle = mutableListOf<Pair<String, Rect>>()
+        for (n in rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()) {
+            val r = mutableListOf<TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.singleOrNull() ?: continue
+            val s = r.layoutInput.text.text; val st = r.layoutInput.style
+            val px = with(r.layoutInput.density) { st.fontSize.toPx() }
+            lines += s.replace('\n', ' ')
+            for (i in 0 until r.lineCount) {
+                val part = s.substring(r.getLineStart(i), r.getLineEnd(i, visibleEnd = true)).trim()
+                if (r.isLineEllipsized(i)) cut(s)
+                val x = n.boundsInRoot.left + (r.getLineLeft(i) + r.getLineRight(i)) / 2; val y = n.boundsInRoot.top + r.getLineBaseline(i)
+                middle += part to ink(part, px, (st.fontWeight ?: FontWeight.Normal).weight, tight = '°' in s && px > 40f).translate(x, y)
+            }
+        }
+        return middle
     }
     private fun apart(a: Rect, b: Rect) = hypot(max(0f, max(a.left - b.right, b.left - a.right)), max(0f, max(a.top - b.bottom, b.top - a.bottom)))
 
@@ -90,12 +134,14 @@ abstract class QiblaLetters(private val dp: Int) {
                 measurer = rememberTextMeasurer()
                 NoorWearTheme(now.config) { t ->
                     NoorScaffold {
-                        QiblaContent(now.config, t, now.heading?.let { CompassReading(it, 1.6, 6.0, 3, 45.0, 45.0, 4.0, CompassAssessment(now.quality, setOfNotNull(now.issue)), CompassReading.Source.ROTATION_VECTOR) }, true)
+                        val reading = now.heading?.let { CompassReading(it, 1.6, 6.0, 3, 45.0, 45.0, 4.0, CompassAssessment(now.quality, setOfNotNull(now.issue)), CompassReading.Source.ROTATION_VECTOR) }
+                        if (now.old) OldMiddle(now.config, t, reading) else QiblaContent(now.config, t, reading, true)
                     }
                 }
             }
         }
         val wrong = linkedSetOf<String>(); val told = linkedSetOf<String>()
+        val groups = LinkedHashMap<String, MutableList<Triple<Float, Float, String>>>()
         var least = 99f; var leastAt = ""; var seen = 0
         for (c in Names.configs) for (text in Names.texts) {
             val lang = with(Names) { c.tag() }
@@ -110,21 +156,8 @@ abstract class QiblaLetters(private val dp: Int) {
                 rule.mainClock.advanceTimeBy(600)
                 check(shown == next) { "$next is not shown" }
                 val where = "$dp dp, $lang, text $text, ${next.name}"
-                // What stands in the middle: each line's own ink, and the arrow.
-                val middle = mutableListOf<Pair<String, Rect>>()
                 val lines = mutableListOf<String>()
-                for (n in rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()) {
-                    val r = mutableListOf<TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.singleOrNull() ?: continue
-                    val s = r.layoutInput.text.text; val st = r.layoutInput.style
-                    val px = with(r.layoutInput.density) { st.fontSize.toPx() }
-                    lines += s.replace('\n', ' ')
-                    for (i in 0 until r.lineCount) {
-                        val part = s.substring(r.getLineStart(i), r.getLineEnd(i, visibleEnd = true)).trim()
-                        if (r.isLineEllipsized(i)) wrong += "cut: $where: $s"
-                        val x = n.boundsInRoot.left + (r.getLineLeft(i) + r.getLineRight(i)) / 2; val y = n.boundsInRoot.top + r.getLineBaseline(i)
-                        middle += part to ink(part, px, (st.fontWeight ?: FontWeight.Normal).weight, tight = '°' in s && px > 40f).translate(x, y)
-                    }
-                }
+                val middle = look(lines) { wrong += "cut: $where: $it" }
                 val arrow = rule.onAllNodesWithTag("qibla_arrow", useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
                 arrow?.let { middle += "the arrow" to Rect(it.left + 3f, it.top + 5f, it.right - 3f, it.bottom - 5f) }
                 val turn = next.heading?.let { Qibla.turn(it, bearing) }
@@ -167,11 +200,73 @@ abstract class QiblaLetters(private val dp: Int) {
                         if (red < 40) wrong += "North is not drawn where this test looks for it: $where ($red px)"
                     }
                 }
+                // The owner's watch and the larger one: as it always was, wherever that is clear of the letters.
+                if (dp >= 225 && text == 1f && lang in listOf("en", "ar")) {
+                    case = next.copy(old = true)
+                    Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(600)
+                    check(shown == case) { "the old layout is not shown" }
+                    val old = look(mutableListOf()) { }
+                    rule.onAllNodesWithTag("qibla_arrow", useUnmergedTree = true).fetchSemanticsNodes().singleOrNull()?.boundsInRoot?.let { old += "the arrow" to Rect(it.left + 3f, it.top + 5f, it.right - 3f, it.bottom - 5f) }
+                    val clear = old.minOf { (_, b) -> letters.minOf { l ->
+                        val laid = measurer.measure(l, letterStyle, density = Density(2f, text)); val own = ink(l, size, 600).translate(0f, laid.firstBaseline - laid.size.height / 2f)
+                        (0 until 360 step 2).minOf { a -> apart(own.translate(dp + ring * sin(Math.toRadians(a.toDouble())).toFloat(), dp - ring * cos(Math.toRadians(a.toDouble())).toFloat()), b) } } } / 2
+                    val now = middle.map { it.first }; val then = old.map { it.first }
+                    val moved = if (now == then) middle.zip(old).maxOf { (n, o) -> maxOf(kotlin.math.abs(n.second.left - o.second.left), kotlin.math.abs(n.second.right - o.second.right), kotlin.math.abs(n.second.top - o.second.top), kotlin.math.abs(n.second.bottom - o.second.bottom)) } / 2 else 99f
+                    fun gaps(m: List<Pair<String, Rect>>) = m.filter { it.first != "the arrow" }.map { it.second }.sortedBy { it.top }.zipWithNext { x, y -> (y.top - x.bottom) / 2 }
+                    val said = "$where: the old one ${"%.1f".format(Locale.ROOT, clear)} dp from the letters, moved by ${"%.1f".format(Locale.ROOT, moved)}; gaps then ${gaps(old).joinToString { "%.1f".format(Locale.ROOT, it) }}, now ${gaps(middle).joinToString { "%.1f".format(Locale.ROOT, it) }}"
+                    told += said
+                    if (now != then) wrong += "other lines than before: $said: $then, $now"
+                    // (One place for all turns of as many figures, so that nothing moves as the degrees count down.)
+                    groups.getOrPut("$lang ${if (next.name.startsWith("heading")) "${turn!! > 0} ${kotlin.math.abs(turn) >= 99.5}" else next.name}") { mutableListOf() } += Triple(clear, moved, said)
+                    if (now == then && next.name.startsWith("heading")) gaps(middle).zip(gaps(old)).take(2).forEach { (n, o) -> if (n < minOf(10f, o) - 0.6f) wrong += "too close together: $said" }
+                }
             }
         }
+        for ((_, all) in groups) if (all.minOf { it.first } >= 3.3f) all.filter { it.second > 1f }.forEach { wrong += "moved without need: ${it.third}" }
         val report = "$seen distances, ${wrong.size} wrong, the least ${"%.1f".format(Locale.ROOT, least)} dp at $leastAt\n" + wrong.joinToString("\n") + "\n\n" + told.joinToString("\n")
         File("build/screenshots").apply { mkdirs() }.resolve("qibla_letters_$dp.txt").writeText(report)
         assertEquals(report.lines().take(60).joinToString("\n") + "\n", 0, wrong.size)
+    }
+}
+
+/** The Qibla's middle as it was until 25 December 2026 (ae630957), to compare with: only the places count, not the colours. */
+@Composable
+private fun OldMiddle(c: WatchConfig, t: WearText, reading: CompassReading?) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    val q = Qibla.from(c.point)
+    val turn = reading?.let { Qibla.turn(it.trueHeadingDeg, q.bearingDeg) }
+    val hint = when {
+        reading == null -> stringResource(R.string.qibla_starting)
+        CompassIssue.NOT_FLAT in reading.assessment.issues -> stringResource(R.string.qibla_hold_level)
+        reading.assessment.quality == CompassQuality.POOR -> stringResource(R.string.qibla_calibrate)
+        else -> null
+    }
+    val aligned = hint == null && turn != null && kotlin.math.abs(turn) <= 3
+    val clear = Screen.width() / 2 - 42.dp
+    val beside = clear * 1.86f - 20.dp
+    val sub = if (turn == null || aligned || hint != null) "" else stringResource(if (turn > 0) R.string.qibla_turn_right else R.string.qibla_turn_left)
+    val oneLine = rememberWhole(sub, Type.row, beside, 40.dp, 1, least = 12.5.dp)
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 52.dp)) {
+        if (hint != null) {
+            if (reading != null) Box(Modifier.padding(bottom = 6.dp).size(40.dp))
+            WholeText(hint, Type.body, Ink, width = clear * 1.7f, height = 62.dp, lines = 4)
+            return@Column
+        }
+        if (aligned) {
+            Box(Modifier.padding(bottom = 4.dp).size(38.dp))
+            WholeText(stringResource(R.string.qibla_facing), Type.title, Ink, width = clear * 1.7f, height = 48.dp, lines = 2)
+        } else {
+            Numeral(t.degrees(kotlin.math.abs(turn!!)), if (kotlin.math.abs(turn) >= 99.5 || oneLine == null) Screen.sp(38f, 50f) else Screen.sp(46f, 56f), Modifier.padding(bottom = 2.dp))
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(Modifier.wrapContentWidth(unbounded = true), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (turn < 0) Box(Modifier.testTag("qibla_arrow").size(16.dp))
+                    if (oneLine != null) Text(sub, style = oneLine, color = Gold, maxLines = 1, softWrap = false)
+                    else WholeText(sub, Type.row, Gold, width = beside, height = 34.dp, lines = 2)
+                    if (turn > 0) Box(Modifier.testTag("qibla_arrow").size(16.dp))
+                }
+            }
+        }
+        Text(stringResource(R.string.qibla_bearing_label, t.degrees(q.bearingDeg)), style = Type.note, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.padding(top = 3.dp))
+        Text(stringResource(R.string.qibla_distance, t.count(q.distanceKm.toLong())), style = Type.note, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
 
