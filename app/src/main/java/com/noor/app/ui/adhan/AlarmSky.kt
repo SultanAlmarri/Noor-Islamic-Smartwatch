@@ -113,6 +113,13 @@ internal object AlarmSky {
         return SceneLayout(cloudTop = 0.08f, arcTop = (foot + ARC * density) / h, horizon = (foot + HORIZON * density) / h, ground = 1f)
     }
 
+    /** (Draft) A card of the list: how far the strip goes on under the time's line (dp): 2, the card as high as ever, or 24. */
+    var stripFoot = 2f
+    /** Under the time's own figures: air to the horizon and the land's foot (dp). */
+    val STRIP_BELOW get() = if (stripFoot > 6f) 24f else 11f
+    private val STRIP_LAND get() = if (stripFoot > 6f) 13f else 8f
+    fun stripLayout(h: Float, density: Float) = SceneLayout(cloudTop = 0.08f, arcTop = 0.12f, horizon = (h - STRIP_LAND * density) / h, ground = 1f)
+
     /** Where a Moon drawn at [y] by the home screen's map stands here: the heights the Sun does not reach end at [ZENITH]. */
     fun moonY(y: Float, arcTopY: Float, density: Float): Float {
         if (y >= arcTopY) return y
@@ -203,19 +210,20 @@ internal class SkyTravel(private val place: RingPlace, at: Instant) {
 }
 
 /** What stays the same while the hours turn: the day, the window's size, the land's shapes. */
-private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density: Float) {
-    val view = SkyView(scene, w, h, density, AlarmSky.layout(h, density), rtl = false, sunR = SunDisc.LOW_DP * density)
+private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density: Float, /** A card of the list: [AlarmSkyStrip]. */ val strip: Boolean = false) {
+    val view = SkyView(scene, w, h, density, if (strip) AlarmSky.stripLayout(h, density) else AlarmSky.layout(h, density), rtl = false, sunR = SunDisc.LOW_DP * density)
     val land = SimpleLand.build(scene.terrain, scene.landSeed, scene, view.geometry, w, view.horizonY, h, density, rtl = false)
     /** Where the words end (px). */
-    val wordsFoot = h - AlarmSky.BELOW * density
+    val wordsFoot = h - (if (strip) AlarmSky.STRIP_BELOW else AlarmSky.BELOW) * density
     /**
      * The window's lower edge: the card itself is the nearest dune. (A melting edge was tried: dark land at night fading into
      * the light theme's white card looked like smoke.)
      */
     val front = Path().apply {
-        moveTo(0f, h - 13f * density)
-        cubicTo(w * 0.22f, h - 19f * density, w * 0.40f, h - 3f * density, w * 0.62f, h - 4f * density)
-        cubicTo(w * 0.80f, h - 5f * density, w * 0.90f, h - 13f * density, w, h - 11f * density)
+        val u = density * if (strip) (if (AlarmSky.stripFoot > 6f) 0.6f else 0.38f) else 1f
+        moveTo(0f, h - 13f * u)
+        cubicTo(w * 0.22f, h - 19f * u, w * 0.40f, h - 3f * u, w * 0.62f, h - 4f * u)
+        cubicTo(w * 0.80f, h - 5f * u, w * 0.90f, h - 13f * u, w, h - 11f * u)
         lineTo(w, h + 1f); lineTo(0f, h + 1f); close()
     }
 
@@ -225,6 +233,8 @@ private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density
      * before the Moon, which is drawn larger than it is.
      */
     fun starStep(x: Float, y: Float, alt: Double, moonX: Float, moonY: Float): Int {
+        // (In the list the words stand at both ends: a few stars, faint alike.)
+        if (strip) return if (y > view.horizonY - 4f * density) 0 else DIM * 3 / 8
         val mid = (AlarmSky.TOP * density + wordsFoot) / 2
         val off = kotlin.math.hypot((x - w / 2) / (0.36f * w), (y - mid) / (wordsFoot - mid))
         val words = 0.25f + 0.75f * SkyLook.smooth(0.6f, 1.7f, off)
@@ -247,7 +257,10 @@ private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLoo
         val STRENGTH = floatArrayOf(1f, 0.86f, 0.66f, 0.42f)
         private val TO = floatArrayOf(1.2f, 2.4f, 3.5f, FAINTEST)
 
-        fun of(stage: Stage, travel: SkyTravel, turn: Double, shift: Double, res: Resources): Air {
+        fun of(stage: Stage, travel: SkyTravel, turn: Double, shift: Double, res: Resources): Air = of(stage, turn, travel.seconds(turn, shift, stage.scene), res)
+
+        /** The air of [stage] at [turn] (its fraction: the time of day); [at]: the true moment (s since 1970), for the Moon and the stars. */
+        fun of(stage: Stage, turn: Double, at: Double, res: Resources): Air {
             val s = stage.scene; val view = stage.view
             val f = turn - floor(turn)
             val look = SkyLook.at(s, view, f)
@@ -270,11 +283,10 @@ private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLoo
             }
             // The land in the light of the same air: its haze and its shade take the colours the sky really has here.
             val light = lightAt(look.elevation, s.eveningShare(f)).copy(zenith = mean(0), mid = mean((ROWS * 0.58f).toInt()), horizon = mean(ROWS - 1))
-            val at = travel.seconds(turn, shift, s)
             val moon = MoonLook.of(Moon.at(at, s.latitude, s.longitude), view.geometry, look.night)
             val starLight = SkyLook.smooth(0.35f, 1f, look.night)
             return Air(Bitmap.createBitmap(px, Atmosphere.NX, ROWS, Bitmap.Config.ARGB_8888).asImageBitmap(), look, moon, light,
-                if (starLight > 0.01f) stars(stage, at, moon, res) else emptyList(), starLight)
+                if (starLight > 0.01f || stage.strip) stars(stage, at, moon, res) else emptyList(), starLight)
         }
 
         /** [p] taken [k] (0..1) of the way to the grey as light as itself. */
@@ -375,14 +387,7 @@ internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = 
                 val hy = st.view.horizonY
                 drawImage(a.picture, IntOffset.Zero, IntSize(a.picture.width, a.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
                 drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
-                if (a.starLight > 0.01f) drawIntoCanvas { c ->
-                    for (i in a.stars.indices) {
-                        if (a.stars[i].isEmpty() || i % (Stage.DIM + 1) == 0) continue
-                        val k = i / (Stage.DIM + 1)
-                        dots.color = Color.White.copy(alpha = a.starLight * Air.STRENGTH[k] * (i % (Stage.DIM + 1)) / Stage.DIM); dots.strokeWidth = Air.SIZES[k] * this.density
-                        c.drawRawPoints(PointMode.Points, a.stars[i], dots)
-                    }
-                }
+                drawStars(a, dots, a.starLight)
                 translate(0f, AlarmSky.moonY(a.moon.y, st.view.arcTopY, this.density) - a.moon.y) {
                     drawMoon(a.moon, moon, st.moonR, a.look.night, SkyMoon.skyOf(a.light.zenith, a.light.mid, a.look.night))
                 }
@@ -396,6 +401,60 @@ internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = 
                 drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
             }
         })
+    }
+}
+
+/** The skies of the list's cards, kept while the app runs: a card back in sight is there at once ([AlarmSkyStrip]). */
+private val strips = android.util.LruCache<Any, Pair<Stage, Air>>(com.noor.prayer.alerts.PrayerAlarm.MAX + 4)
+
+/**
+ * (26 December 2026) The sky of an alarm's own time at the head of its card in the list, quieter than the editor's: the light
+ * of the hour, a few stars, the land's line; no Sun or Moon, which would pass behind the time and the switch. An alarm that is
+ * off ([on] false) has its night: it falls, and lifts again, in 350 ms. Nothing else in it moves; at rest nothing is drawn.
+ */
+@Composable
+internal fun AlarmSkyStrip(place: RingPlace, at: Instant, on: Boolean, modifier: Modifier = Modifier) {
+    val motion = LocalAmbientMotion.current
+    val res = LocalContext.current.resources
+    val density = LocalDensity.current.density
+    val night by androidx.compose.animation.core.animateFloatAsState(if (on) 0f else 1f,
+        if (motion) androidx.compose.animation.core.tween(350) else androidx.compose.animation.core.snap(), label = "alarm's night")
+    BoxWithConstraints(modifier.clearAndSetSemantics { }) {
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+        if (w <= 0f || h <= 0f) return@BoxWithConstraints
+        val (stage, air) = remember(place, at, w, h, density) {
+            val key = listOf(place, at, w, h, density)
+            strips.get(key) ?: run {
+                val s = AlarmSky.scene(place, at.atZone(place.zone).toLocalDate())
+                val st = Stage(s, w, h, density, strip = true)
+                (st to Air.of(st, s.path.fraction(at).toDouble(), at.epochSecond.toDouble(), res)).also { strips.put(key, it) }
+            }
+        }
+        Spacer(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+            val dots = Paint().apply { strokeCap = StrokeCap.Round }
+            val a1 = BrushMemo(); val a2 = BrushMemo(); val a3 = BrushMemo()
+            onDrawBehind {
+                val hy = stage.view.horizonY
+                drawImage(air.picture, IntOffset.Zero, IntSize(air.picture.width, air.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
+                drawRect(air.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
+                stage.land.draw(this, air.light, landFoot(air.light), a1, a2, a3, air.look.sunX, 0f, air.moon.x, 0f)
+                if (night > 0f) drawRect(NIGHT, alpha = 0.80f * night)
+                drawStars(air, dots, maxOf(air.starLight, night))
+                drawPath(stage.front, Color.Black, blendMode = BlendMode.DstOut)
+            }
+        })
+    }
+}
+private val NIGHT = Color(0xFF0B1226)
+
+private fun DrawScope.drawStars(a: Air, dots: Paint, light: Float) {
+    if (light > 0.01f) drawIntoCanvas { c ->
+        for (i in a.stars.indices) {
+            if (a.stars[i].isEmpty() || i % (Stage.DIM + 1) == 0) continue
+            val k = i / (Stage.DIM + 1)
+            dots.color = Color.White.copy(alpha = light * Air.STRENGTH[k] * (i % (Stage.DIM + 1)) / Stage.DIM); dots.strokeWidth = Air.SIZES[k] * this.density
+            c.drawRawPoints(PointMode.Points, a.stars[i], dots)
+        }
     }
 }
 
