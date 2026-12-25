@@ -108,7 +108,7 @@ object FeedbackMail {
             "App" to "Minhad ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             "Language" to "$language · ${s.numerals.name.lowercase()} digits · ${s.timeFormat.name.lowercase()}",
             "Phone" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
-            place?.let { p -> "Times for" to listOfNotNull(p.nameToShare(com.noor.prayer.text.Langs.EN) ?: "a place without a name", p.countryCode).joinToString(", ") },
+            place?.let { p -> "Times for" to listOfNotNull(p.nameToShare(com.noor.prayer.text.Langs.EN) ?: "a place without a name", com.noor.prayer.geo.Flags.displayCountry(p.countryCode)).joinToString(", ") },
             profile?.let { p -> "Method" to (p.id + (s.asrSchool?.let { " · Asr ${it.name.lowercase()}" } ?: "") + if (s.profileId == null) " (automatic)" else "") },
         )
     }
