@@ -46,7 +46,16 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
 class WidgetsExactAlarmsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (25 December 2026) The page's work comes back to the main thread, as on a phone and as in [WidgetsPageWordsTest].
+    // Once on GitHub's machines (51774062784) the note was there but "not displayed"; that it was work on a background
+    // thread that changed the page at that moment is a guess, not proven.
+    private val effects = kotlinx.coroutines.test.StandardTestDispatcher()
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
+    private fun settle() {
+        for (i in 0 until 8) { shadowOf(android.os.Looper.getMainLooper()).idle(); effects.scheduler.runCurrent(); rule.waitForIdle(); Thread.sleep(4) }
+        rule.mainClock.advanceTimeBy(1200); rule.waitForIdle()
+    }
 
     @After fun restore() { ShadowAlarmManager.setCanScheduleExactAlarms(true) }
 
@@ -66,20 +75,20 @@ class WidgetsExactAlarmsTest {
         }
         for (l in Langs.shipped) {
             lang.value = l.tag
-            rule.waitForIdle()
+            settle()
             val words = app.createConfigurationContext(config(l.tag))
             // At the top, in sight without a scroll.
             rule.onNodeWithText(words.getString(R.string.w035_exact_note)).assertIsDisplayed()
             rule.onNodeWithText(words.getString(R.string.adhan_action_exact)).assertIsDisplayed()
         }
         lang.value = "en"
-        rule.waitForIdle()
+        settle()
         val note = app.getString(R.string.w035_exact_note)
         val allow = app.getString(R.string.adhan_action_exact)
         // The way: Android's own page, for Minhad.
         while (shadowOf(app).nextStartedActivity != null) Unit
         rule.onNodeWithText(allow).performClick()
-        rule.waitForIdle()
+        settle()
         val asked = shadowOf(app).nextStartedActivity
         assertEquals(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, asked?.action)
         assertEquals("package:" + app.packageName, asked?.dataString)
@@ -88,7 +97,7 @@ class WidgetsExactAlarmsTest {
             rule.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
             ShadowAlarmManager.setCanScheduleExactAlarms(granted)
             rule.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-            rule.waitForIdle()
+            settle()
             assertEquals("allowed: $granted", seen, rule.onAllNodesWithText(note).fetchSemanticsNodes().size)
             assertEquals("allowed: $granted", seen, rule.onAllNodesWithText(allow).fetchSemanticsNodes().size)
         }
