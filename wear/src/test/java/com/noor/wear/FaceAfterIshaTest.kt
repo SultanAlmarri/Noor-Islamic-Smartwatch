@@ -95,6 +95,8 @@ class FaceAfterIshaTest {
         "edges" to FaceTemplates.HORIZON.copy(slots = mapOf(Slot.UPPER to p(Element.PRAYER_TIMES, size), Slot.CENTER to p(Element.TIME, ElementSize.L), Slot.LOWER to p(Element.PRAYER_TIMES, size))),
         "sides" to FaceTemplates.HORIZON.copy(slots = mapOf(Slot.LEFT to p(Element.PRAYER_TIMES, size), Slot.CENTER to p(Element.TIME), Slot.RIGHT to p(Element.BATTERY), Slot.BOTTOM to p(Element.HIJRI))),
         "timetable" to FaceTemplates.TIMETABLE.with(Slot.CENTER, p(Element.PRAYER_TIMES, size)),
+        // (0.38: with a word at the foot, where "Tomorrow" stands on the first.)
+        "timetable, foot" to FaceTemplates.TIMETABLE.with(Slot.CENTER, p(Element.PRAYER_TIMES, size)).with(Slot.LOWER, p(Element.LABEL, ElementSize.S)),
     )
 
     private val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
@@ -138,7 +140,7 @@ class FaceAfterIshaTest {
                 val coming = (-1L..5L).map { m.at.toLocalDate().plusDays(it) }.flatMap { day -> Prayer.entries.mapNotNull { q -> c.day(day).instant(q)?.let { Triple(q, day, it) } } }
                     .filter { it.third.isAfter(m.at.toInstant()) }.sortedBy { it.third }
                 fun name(q: Prayer, day: LocalDate) = data.text.name(q, day)
-                if (dn != "timetable") {
+                if (!dn.startsWith("timetable")) {
                     val told = coming.take(3).map { (q, day, at) -> name(q, day) to data.text.clock(at.atZone(c.zone)) }
                     val strip = data.coming.map { it.name to it.time }
                     if (strip != told) wrong += "not the coming times: $what: $strip, the engine: $told"
@@ -148,11 +150,22 @@ class FaceAfterIshaTest {
                         if (canvas.said.none { it.text == t.second }) wrong += "not drawn: $what: ${t.second}"
                     }
                 }
+                // The whole day's list (0.38): the next day's from the last time on, and "Tomorrow" with it; never else.
+                val today = m.at.toLocalDate(); val listDay = coming.first().second
+                val word = data.text.words.tomorrow
+                if (canvas.said.count { it.text == word } != (if (dn.startsWith("timetable") && listDay != today) 1 else 0)) wrong += "tomorrow said ${canvas.said.count { it.text == word }} times: $what"
+                if (dn.startsWith("timetable")) {
+                    val day = Prayer.entries.mapNotNull { q -> c.day(listDay).instant(q)?.let { q to data.text.clock(it.atZone(c.zone)) } }
+                    val drawn = canvas.said.map { it.text }.filter { s -> s.any { it.isDigit() } }.drop(1)
+                    if (drawn != day.map { it.second }) wrong += "not the day's times: $what: $drawn, the engine: $day"
+                    val marked = (if (listDay == today) data.prayers else data.tomorrow).filter { it.isNext }.map { it.prayer }
+                    if (marked != listOf(coming.first().first)) wrong += "marked $marked: $what"
+                }
                 // Jumu'ah: a Friday's Dhuhr alone.
                 val jumuah = data.text.name(Prayer.DHUHR, LocalDate.of(2026, 12, 25)); val dhuhr = data.text.name(Prayer.DHUHR, LocalDate.of(2026, 12, 24))
                 check(jumuah != dhuhr) { "$lang: Jumu'ah has no name of its own" }
-                val shownDhuhr = if (dn == "timetable") m.at.toLocalDate() else coming.take(when (dn) { "edges" -> 2; "sides" -> 1; else -> 3 }).firstOrNull { it.first == Prayer.DHUHR }?.second
-                val nextDhuhr = coming.first().takeIf { it.first == Prayer.DHUHR && dn != "timetable" }?.second
+                val shownDhuhr = if (dn.startsWith("timetable")) listDay else coming.take(when (dn) { "edges" -> 2; "sides" -> 1; else -> 3 }).firstOrNull { it.first == Prayer.DHUHR }?.second
+                val nextDhuhr = coming.first().takeIf { it.first == Prayer.DHUHR && !dn.startsWith("timetable") }?.second
                 val short = data.text.shortName(Prayer.DHUHR, LocalDate.of(2026, 12, 25))
                 val may = listOfNotNull(shownDhuhr, nextDhuhr).any { it.dayOfWeek == DayOfWeek.FRIDAY }
                 // (The whole word: a Friday's date begins with the same one in Arabic and Urdu.)
@@ -195,6 +208,7 @@ class FaceAfterIshaTest {
             File(Shots.dir, "after_isha_one.png").delete()
         }
         sheet("after_isha", listOf(row("strip", "en", false, false, false), row("strip", "ar", true, false, false), row("timetable", "en", false, true, false), row("timetable", "ar", true, true, false)))
+        sheet("after_isha_foot", listOf(row("timetable, foot", "en", false, false, false), row("timetable, foot", "ar", true, false, false), row("timetable", "de", false, false, false), row("timetable", "ur", true, false, true, 384)))
         sheet("after_isha_always_on", listOf(row("strip", "en", false, false, true), row("strip", "ar", true, false, true), row("timetable", "en", false, true, true), row("strip", "ur", false, true, true)))
         sheet("after_isha_more", listOf(row("strip", "ur", true, false, false), row("edges", "en", false, false, false), row("edges", "ar", true, false, false), row("sides", "en", false, false, false), row("sides", "ar", true, false, false), row("strip", "en", false, false, false, 384), row("strip", "ar", true, false, false, 384)))
     }
