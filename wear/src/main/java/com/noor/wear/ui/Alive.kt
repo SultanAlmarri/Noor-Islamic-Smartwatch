@@ -25,6 +25,8 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalContext
@@ -201,13 +203,20 @@ internal fun DrawScope.beads(n: Int, said: Float, turned: Float, stroke: Float, 
     val size = minOf(stroke, Math.toRadians(pitch.toDouble()).toFloat() * r * 0.84f) / 2f
     val thread = Color.White.copy(alpha = 0.16f)
     drawArc(thread, start, sweep, false, Offset((this.size.width - d) / 2f, (this.size.height - d) / 2f), Size(d, d), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke * 0.16f))
-    for (i in 0 until n) {
-        // How far this bead has gone over: 0 to come, 1 said. (A string going back: all were said, and are to come again.)
-        val over = maxOf((said - i).coerceIn(0f, 1f), turned)
+    /** Where bead [i] is when it has gone [over]: 0 to come, 1 said. */
+    fun at(i: Int, over: Float): Offset {
         val a = Math.toRadians((start + (i + 0.5f) * pitch + free * (1f - over)).toDouble())
-        val at = Offset(this.size.width / 2f + (r * cos(a)).toFloat(), this.size.height / 2f + (r * sin(a)).toFloat())
-        val moving = 1f - kotlin.math.abs(2f * over - 1f)
-        drawCircle(androidx.compose.ui.graphics.lerp(Color(0xFF55565C), Gold, over), size * (1f + 0.18f * moving), at)
-        if (over > 0f && size > 2f) drawCircle(Color.White, size * 0.30f, at + Offset(-size * 0.28f, -size * 0.32f), alpha = 0.55f * over)
+        return Offset(this.size.width / 2f + (r * cos(a)).toFloat(), this.size.height / 2f + (r * sin(a)).toFloat())
     }
+    // (All the beads that stand alike in one stroke: a hundred of them are three strokes, not two hundred.)
+    fun row(beads: IntRange, over: Float) {
+        if (beads.isEmpty()) return
+        val wide = 2f * size * (1f + 0.18f * (1f - kotlin.math.abs(2f * over - 1f))); val places = beads.map { at(it, over) }
+        drawPoints(places, PointMode.Points, androidx.compose.ui.graphics.lerp(Color(0xFF55565C), Gold, over), wide, StrokeCap.Round)
+        if (over > 0f && size > 2f) drawPoints(places.map { it + Offset(-size * 0.28f, -size * 0.32f) }, PointMode.Points, Color.White, size * 0.60f, StrokeCap.Round, alpha = 0.55f * over)
+    }
+    val whole = said.toInt().coerceIn(0, n); val way = if (whole < n) said - whole else 0f
+    row(0 until whole, 1f)
+    // (A string going back: all were said, and are to come again.)
+    if (way > turned) { row(whole..whole, way); row(whole + 1 until n, turned) } else row(whole until n, turned)
 }

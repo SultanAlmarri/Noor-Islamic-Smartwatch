@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -217,14 +218,15 @@ private fun HomeRing(clock: State<Instant>, st: ScheduleState, entrance: Animata
 private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, hijri: HijriDate, placeLeft: LocateStatus?, entrance: Animatable<Float, *>, passing: Animatable<Float, *>) {
     val h = Screen.height()
     Box(modifier) {
-        // (0.38: a prayer come in: its own words go up and out, the next one's come after them.)
+        // (0.38: a prayer come in: its own words go up and out, the next one's come after them. Faded letter by letter: a layer
+        // faded as one picture is cut at its box, and the Arabic letters' feet stand below it.)
         val kept = remember { arrayOfNulls<Triple<Prayer, Instant, String>>(1) }
         val before = remember(next, at, name) { kept[0].also { kept[0] = Triple(next, at, name) } }
         val going by remember(passing) { derivedStateOf { passing.value < 1f } }
         if (going && before != null) HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f).clearAndSetSemantics { }
-            .graphicsLayer { alpha = (1f - passing.value * 2.4f).coerceIn(0f, 1f); translationY = -22.dp.toPx() * passing.value }, c, t, before.first, before.second, clock, before.third) { 1f }
+            .graphicsLayer { translationY = -22.dp.toPx() * passing.value }.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = (1f - passing.value * 3.6f).coerceIn(0f, 1f) }, c, t, before.first, before.second, clock, before.third) { 1f }
         HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f)
-            .graphicsLayer { alpha = ((passing.value - 0.22f) / 0.4f).coerceIn(0f, 1f); translationY = 16.dp.toPx() * (1f - passing.value) }, c, t, next, at, clock, name) { minOf(entrance.value, passing.value) }
+            .graphicsLayer { translationY = 16.dp.toPx() * (1f - passing.value) }.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = ((passing.value - 0.27f) / 0.33f).coerceIn(0f, 1f) }, c, t, next, at, clock, name) { minOf(entrance.value, passing.value) }
         // On the dunes: the Hijri date, and the place below it where the round screen is narrowest (it is the shorter).
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.07f)) {
             // 0.34: kept inside the round screen's chord at this height, the size stepping down for a long date (the
