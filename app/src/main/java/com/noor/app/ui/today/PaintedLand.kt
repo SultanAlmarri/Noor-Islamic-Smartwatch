@@ -273,10 +273,10 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
 
 /**
  * The medium graphics' painted land (0.22): over the sky and the clouds, lifted with the land when the page scrolls,
- * and faded into the page at the header's foot as the layered land is.
+ * and faded into the page at the header's foot as the layered land is. ([page] null: a light page, see [PageMelt].)
  */
 @Composable
-internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyInputs?, display: () -> Double, lift: () -> Float, page: Color, time: () -> Float = { 0f }, toFoot: Boolean = false) {
+internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyInputs?, display: () -> Double, lift: () -> Float, page: Color?, time: () -> Float = { 0f }, toFoot: Boolean = false) {
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = lift() }.drawBehind {
         painter.version.intValue
         val i = inputs() ?: return@drawBehind
@@ -291,10 +291,11 @@ internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyI
         val evening = i.scene.eveningShare(d)
         val fromRight = if (i.view.geometry.travel > 0) evening else 1f - evening
         drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), fromRight, overcast, i.view.rtl, SkyCompute.synchronous, time(), density, if (toFoot) size.height else 0f) }
-        if (drawn) {
+        if (drawn && page != null) {
             val fade = 28.dp.toPx()
             drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = size.height - fade, endY = size.height),
-                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade), size = androidx.compose.ui.geometry.Size(size.width, fade))
+                // (Two pixels past the foot, as [PageMelt].)
+                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade), size = androidx.compose.ui.geometry.Size(size.width, fade + 2f))
         }
     })
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -48,12 +49,13 @@ import java.time.ZonedDateTime
 /**
  * (25 December 2026) The weather page's sky reaches both edges of the screen on the medium and the low graphics too. The
  * fade that takes the cards away under the pills and behind the tab bar took the sky with them, and at night in the light
- * theme the page's light grey stood under the white clock and behind the bar (seen on an Android 14 emulator).
+ * theme the page's light grey stood under the white clock and behind the bar (seen on an Android 14 emulator). Nor does
+ * it shine through between the land's foot and the first card: a pale strip lay across the screen there.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", instrumentedPackages = ["com.noor.app.ui.weather.map"], shadows = [WeatherReachesBothEdgesTest.NoMapCard::class])
-class WeatherReachesBothEdgesTest {
+open class WeatherReachesBothEdgesTest {
     /** The page without its map's card: that one starts MapLibre (no such library on a computer) and asks for its lists over the network. */
     @Implements(className = "com.noor.app.ui.weather.map.WeatherMapCardKt", isInAndroidSdk = false)
     class NoMapCard {
@@ -65,6 +67,7 @@ class WeatherReachesBothEdgesTest {
     }
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    protected open val pictures = "weather_edges"
 
     @Test fun noPageColourUnderTheClockOrBehindTheBar() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
@@ -88,7 +91,7 @@ class WeatherReachesBothEdgesTest {
         val wrong = ArrayList<String>()
         /** The lightest of the page's bare edges: over the clock's line and under the tab bar, at the screen's two sides. */
         fun look(name: String) {
-            h.shot("weather_edges_$name")
+            h.shot("${pictures}_$name")
             val root = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(bmp))
             for ((where, y) in listOf("top" to 3, "top, 12 dp down" to 36, "foot, 40 dp up" to bmp.height - 120, "foot" to bmp.height - 4))
@@ -97,6 +100,26 @@ class WeatherReachesBothEdgesTest {
                     val luma = 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)
                     if (luma > 110) wrong += "$name, $where, x $x: ${luma.toInt()} of 255 (#${Integer.toHexString(c)})"
                 }
+            // (The weather's words are never under the land's melt: as light at their foot as at their head.)
+            if (name == "medium_top") {
+                val b = rule.onAllNodesWithText("Partly cloudy", useUnmergedTree = true)[0].fetchSemanticsNode().boundsInRoot
+                fun lightest(from: Float, to: Float): Int {
+                    var most = 0
+                    for (y in from.toInt()..to.toInt()) for (x in b.left.toInt()..b.right.toInt()) most = maxOf(most, Color.green(bmp.getPixel(x, y)))
+                    return most
+                }
+                val head = lightest(b.top, b.top + b.height * 0.5f); val foot = lightest(b.top + b.height * 0.66f, b.bottom)
+                if (foot < 235) wrong += "$name: the sky's words fade towards their foot: $head, then $foot of 255"
+            }
+            // (At rest, or with no cards: from the land to the weather's own colour, beside the first card.)
+            if (name == "medium_top" || name == "low_waiting") for (x in listOf(6, bmp.width - 7)) {
+                fun luma(dp: Int): Double { val c = bmp.getPixel(x, dp * 3); return 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c) }
+                // (The land's foot: 38.5% of the screen less 20 dp.)
+                val foot = (bmp.height / 3 * 0.385f - 20f).toInt()
+                val (at, most) = (foot - 44..foot + 40).map { it to luma(it) }.maxByOrNull { it.second }!!
+                val above = luma(foot - 47); val under = luma(foot + 43)
+                if (most > maxOf(above, under) + 14) wrong += "$name, a pale strip at $at dp, x $x: ${most.toInt()} of 255 between ${above.toInt()} and ${under.toInt()}"
+            }
         }
         // (Opened as by a finger, on the degrees. The switch kept on the phone stays off, so nothing is asked of the network.)
         @Suppress("UNCHECKED_CAST")
@@ -124,6 +147,6 @@ class WeatherReachesBothEdgesTest {
         assertTrue("the weather is still open", WeatherNav.open.value)
         look("low_waiting")
         assertTrue(wrong.joinToString("\n"), wrong.isEmpty())
-        assertTrue("the pictures are there", File("build/design/weather_edges_medium_scrolled_1.png").exists())
+        assertTrue("the pictures are there", File("build/design/${pictures}_medium_scrolled_1.png").exists())
     }
 }

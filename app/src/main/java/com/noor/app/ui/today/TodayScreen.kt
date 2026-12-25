@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -345,6 +346,39 @@ internal object HeroTuning {
     fun up(top: Dp): Dp = textUp ?: minOf(16.dp, (top - 30.dp).coerceAtLeast(0.dp))
 }
 
+/** Where the weather's words begin in the header (under the place's line, as tall as it is there: [HeroGeometry.slimPlace]). */
+internal fun wxWordsTop(top: Dp, heroHeight: Dp): Dp = top + 6.dp - HeroTuning.up(top) + (if (HeroGeometry(top, heroHeight).slimPlace) 40.dp else 48.dp)
+
+/** (25 December 2026) The weather's words over the sky, the land's foot under them and the first card below. */
+internal object WxMelt {
+    /**
+     * The height the words have at least before the first card begins, whatever the screen: with 4 dp of air, what the tallest
+     * of the 11 languages needs (Bengali: 159 dp, 166 at the header's largest text, 1.15; the others 152 and 159).
+     */
+    fun words(fontScale: Float): Dp = maxOf(164.dp, 156.dp * fontScale.coerceIn(1f, 1.15f))
+    /** How tall the land's melt into the weather's colours is: over the land and under the words. */
+    val MELT = 48.dp
+    /** How far under the header's foot the weather's ground goes on: past the top of the cards, on the shortest screen too. */
+    val UNDER = 100.dp
+    /** ... and while the cards are still coming in: down the whole page, of any screen (it ended in an edge across the times). */
+    val PAGE = 2000.dp
+    /** The cards' column begins this much over its first card. */
+    val CARD = 22.dp
+    /**
+     * How far the cards' column rises over the header's foot: to 40.5% of the [screen] less the [melt], as Samsung's stands
+     * (measured), or less where the words, from [wordsTop] down, need the room: on a 360 x 640 dp screen the first card
+     * began 132 dp under their top, and the high, the low and "Feels like" were not there at all.
+     */
+    fun lift(heroHeight: Dp, screen: Dp, wordsTop: Dp, melt: Dp, fontScale: Float): Dp =
+        minOf((heroHeight + 10.dp - screen * 0.405f).coerceAtLeast(0.dp) + melt, heroHeight + CARD - wordsTop - words(fontScale))
+}
+
+/**
+ * (25 December 2026) How much height the weather's words have: from the top of their box to the top of the first card, at least
+ * [WxMelt.words], on every sky. Nothing is laid over them there. Null: not in the home header.
+ */
+internal val LocalWxMeltTop = androidx.compose.runtime.compositionLocalOf<Dp?> { null }
+
 /** Where things sit in the sky header, from its height (including the status bar): text on top, then the arc, then land. */
 internal class HeroGeometry(top: Dp, height: Dp) {
     private val inner = height - top
@@ -577,6 +611,13 @@ fun TodayContent(
     }
     // (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open.
     val wxSkyLift = (home.heroHeight - maxHeight * 0.385f + 20.dp).coerceAtLeast(0.dp)
+    // How far the weather's cards rise over the header's foot ([WxMelt.lift]), and how far down their sheet is whole: why
+    // these figures, at the cards below.
+    val wxMelt = 32.dp
+    val wxWords = wxWordsTop(top, home.heroHeight)
+    val wxLift = WxMelt.lift(home.heroHeight, maxHeight, wxWords, wxMelt, LocalDensity.current.fontScale)
+    // (25 December 2026) The scenery's ground as the weather's colours have it (set at the cards), for the land's melt.
+    val wxGround = remember { mutableStateOf(Color.Transparent) }
     val bridge = remember { RealSkyBridge() }
     val pagePx = with(LocalDensity.current) { Triple(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), home.heroHeight.toPx()) }
     val glassRadius = with(LocalDensity.current) { 28.dp.toPx() }
@@ -699,7 +740,7 @@ fun TodayContent(
             // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
             // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
             // scene does, its foot melting into the cards (it lay behind the first card until then).
-            wxSkyLift = wxSkyLift, wxCovered = { wxMapOpen }, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
+            wxSkyLift = wxSkyLift, wxGround = { wxGround.value }, wxMeltTop = home.heroHeight - wxLift + WxMelt.CARD - wxWords, wxCovered = { wxMapOpen }, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
             wxFade = wxFades { scroll.value.toFloat() },
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
@@ -763,7 +804,7 @@ fun TodayContent(
         // the switch and the words, and the page's height changes once, at an end ([WxCrossing]).
         val wxSettled: () -> Boolean = { wxOpenState.value >= 1f }
         androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.weather.LocalWxSettled provides wxSettled) {
-        WxCrossing(open = { wxOpenState.value }, weatherIn = wxOn && wxVisible, prayersIn = !(wxOn && wxFull), rise = risePx.toFloat(), weather = {
+        WxCrossing(open = { wxOpenState.value }, weatherIn = wxOn && wxVisible, prayersIn = !(wxOn && wxFull), rise = risePx.toFloat(), up = wxLift, weather = {
             // (Round 5: the sky goes on under the cards, as in Samsung's, rather than a block of colour: from the land
             // into the sky's own blue by day, its night blue by night, deepening downwards.)
             // (Round 8) The colours follow the sky's mood at the moment shown: day, cloud and rain, dust, dawn and dusk, night.
@@ -790,19 +831,14 @@ fun TodayContent(
             // screen 38.5% left only 32 dp, and the melt lay over "Feels like". 40.5%, and a 32 dp melt.)
             // (Measured against the owner's own Samsung recording on the same screen: its first card starts 965 px down
             // its 2520, 59 px above where this one stood: 20 dp higher.)
-            val fade = 32.dp
-            val lift = (home.heroHeight + 10.dp - pageHeight * 0.405f).coerceAtLeast(0.dp) + fade
+            val fade = wxMelt
+            val lift = wxLift
             val cardsAt = with(LocalDensity.current) { (home.heroHeight - lift).toPx() }
             val fadeAt = with(LocalDensity.current) { fade.toPx() } / toneEnd
             val ground = sceneryFoot(Biome.of(u.settings.scenery), t1)
+            androidx.compose.runtime.SideEffect { wxGround.value = ground }
             val turnAt = with(LocalDensity.current) { 260.dp.toPx() } / toneEnd
-            val foot = 44.dp
             Box(Modifier.fillMaxWidth()
-                .layout { m, c ->
-                    val up = lift.roundToPx()
-                    val p = m.measure(c)
-                    layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) }
-                }
                 .heightIn(min = pageHeight - home.heroHeight + lift)
                 // (10 December 2026, the owner's recording: "some of the information is just hidden through that gradual
                 // fade-in effect" and "the transition between the scenery and the data is still so abrupt") No sheet of
@@ -811,17 +847,16 @@ fun TodayContent(
                 // (16 December 2026) Under the medium and low skies, the land's melt into the weather's colours stands
                 // still on the screen with the sky above it, as the real sky's scene does, while the cards pass over both:
                 // it went up with the cards over a sky that went at half their pace, and cut the land to a sliver.
-                // (And the melt begins higher, over the sky's own foot: there its nearest ridges fade into the prayers'
-                // light page, which lay between the land and the weather's colours as a pale silver band.)
+                // (25 December 2026) The melt itself is the header's ([SkyHeader]), over the land and under the weather's
+                // words. It was part of this sheet, begun 44 dp higher and laid over both, and on a short screen the words
+                // lay in it. This sheet takes over from the same ground just under the first card's top, where no word is.
                 .then(if (realSky) Modifier else Modifier.drawBehind {
-                    val over = foot.toPx()
-                    val end = toneEnd + over
-                    val f0 = (fadeAt * toneEnd + over) / end
                     val brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                        0f to ground.copy(alpha = 0f), f0 * 0.55f to ground.copy(alpha = 0.75f), f0 to ground,
-                        (f0 * end + turnAt * toneEnd * 0.5f) / end to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), (f0 * end + turnAt * toneEnd) / end to skyTones[1],
-                        maxOf(0.45f, (f0 * end + turnAt * toneEnd) / end + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = end)
-                    translate(top = scroll.value.toFloat() - over) { drawRect(brush, size = androidx.compose.ui.geometry.Size(size.width, size.height + over)) }
+                        0f to ground.copy(alpha = 0f), fadeAt * (WxMelt.CARD / fade) to ground.copy(alpha = 0f), fadeAt to ground,
+                        fadeAt + turnAt * 0.5f to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), fadeAt + turnAt to skyTones[1],
+                        maxOf(0.45f, fadeAt + turnAt + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = toneEnd)
+                    // (Wider than the page by what the cards' box still lacks, 97% on its way: the light page stood at both its sides as a white line.)
+                    translate(top = scroll.value.toFloat()) { drawRect(brush, topLeft = androidx.compose.ui.geometry.Offset(-0.02f * size.width, 0f), size = androidx.compose.ui.geometry.Size(1.04f * size.width, size.height)) }
                 })
                 .then(wxFades { scroll.value - cardsAt - risePx * (1f - wxOpenState.value) }),
                 contentAlignment = Alignment.TopCenter) {
@@ -1034,6 +1069,10 @@ private fun SkyHeader(
     wxVeil: (@Composable () -> Unit)? = null,
     /** (The owner, 10 Dec 2026: the scenery placed as Samsung's) How far the sky and its land rise while the weather is open. */
     wxSkyLift: Dp = 0.dp,
+    /** (25 December 2026) From the top of the weather's words to the top of its first card ([LocalWxMeltTop]). */
+    wxMeltTop: Dp? = null,
+    /** (25 December 2026) The scenery's ground in the weather's colours, which the land melts into on the medium and low skies. */
+    wxGround: () -> Color = { Color.Transparent },
     /** (16 December 2026) How far out of focus the scene behind the weather's scrolled cards is (0..1), read in layers only. */
     wxBlur: () -> Float = { 0f },
     /** (25 December 2026) How the weather's words fade out under the pills, where the sky is part of the page (medium, low). */
@@ -1281,13 +1320,18 @@ private fun SkyHeader(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     val o = if (real == null) wxOpen() else 0f
                     val up = -wxSkyLift.toPx() * wxOpen() + scroll.value * o
+<<<<<<< rel/1226b
                     // (25 December 2026) By whole pixels: between two rows of the screen the land's last row showed as a thin
                     // dark line across the light page, with the weather open at night (Low, and Medium's painted lands).
+=======
+                    // (25 December 2026) By whole pixels: between two rows the low sky's land showed past its own melt, a
+                    // hairline across the screen while the weather opened (Android 16, 100 of 255 levels at night).
+>>>>>>> 6d591650
                     translationY = if (real == null) kotlin.math.round(up) else up
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,
-                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered, discs = discs,
+                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered, pageMelt = { 1f - WxMotion.weatherIn(wxOpen()) }, discs = discs,
             )
         }
 
@@ -1382,6 +1426,18 @@ private fun SkyHeader(
             }
         }
         wxVeil?.invoke()
+        // (25 December 2026) The land's melt into the weather's ground, still with the sky while the cards scroll, and that
+        // ground on to where the cards' own sheet is whole (32 dp under their column's top, within [WxMelt.UNDER] of the header's foot).
+        if (wxHero != null && real == null) Box(Modifier.matchParentSize().drawBehind {
+            // (It comes as the cards do, whole when they are: at the way's own pace the light page lay between the land and the
+            // whole cards as a pale band across the screen, 148 of 255 where it had been 60.)
+            val o = wxOpen().coerceIn(0f, 1f); val come = WxMotion.weatherIn(o); val ground = wxGround()
+            if (come <= 0f || ground.alpha <= 0f) return@drawBehind
+            val still = scroll.value * o
+            val landFoot = size.height + kotlin.math.round(still - wxSkyLift.toPx() * o); val from = landFoot - WxMelt.MELT.toPx()
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to ground.copy(alpha = 0f), 0.5f to ground.copy(alpha = 0.45f), 0.92f to ground.copy(alpha = 0.95f), 0.98f to ground, 1f to ground, startY = from, endY = landFoot),
+                topLeft = androidx.compose.ui.geometry.Offset(0f, from), size = androidx.compose.ui.geometry.Size(size.width, size.height + (if (come < 1f) WxMelt.PAGE else WxMelt.UNDER).toPx() + still - from), alpha = come)
+        })
         // (0.36) The weather's words over the sky, under the place, where the next prayer stands (which steps back).
         // Outside the measured text, so the Sun's path does not move as they come in.
         val heroOrigin = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
@@ -1390,7 +1446,7 @@ private fun SkyHeader(
             val at = if (away) current.instantAt(f0) else u.now
             // (10 December 2026) The hero's words start where the cards' words do (16 dp to the card, 16 dp inside it), as
             // Samsung's line up with its cards' (it was 24 dp).
-            Box(Modifier.fillMaxWidth().then(wxFade).padding(top = top + 6.dp - HeroTuning.up(top) + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
+            Box(Modifier.fillMaxWidth().then(wxFade).padding(top = wxWordsTop(top, height)).padding(horizontal = 22.dp).wrapContentHeight(Alignment.Top, unbounded = true)
                 .graphicsLayer {
                     // (10 December 2026) The temperature grows out of the switch at the top start, where it was small,
                     // to its full size: from 62% and from above, on the opening's spring, as it comes into sight.
@@ -1407,7 +1463,7 @@ private fun SkyHeader(
                     scaleX = k; scaleY = k
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(heroOrigin, 0f)
                     translationY = -(1f - o) * 44.dp.toPx() + scroll.value * 0.3f * (1f - o)
-                }) { androidx.compose.runtime.CompositionLocalProvider(LocalSkyDiscs provides discs) { wxHero(at, away) { backToNow() } } }
+                }) { androidx.compose.runtime.CompositionLocalProvider(LocalSkyDiscs provides discs, LocalWxMeltTop provides wxMeltTop) { wxHero(at, away) { backToNow() } } }
         }
         // 0.15: the sky's gesture said once, where it is done, until it has been used (help in context, not a tour):
         // a capsule of glass low on the sky. It goes at the first drag and does not come back.
@@ -2542,9 +2598,14 @@ internal object WxMotion {
  * out anything. The day's times stay built while the weather is open (only not placed: neither drawn nor touched), so
  * closing the weather has nothing to build; the weather is built while it is seen or coming ([weatherIn]). The height is
  * the larger of the two placed, so it changes only when one of them comes or goes, at an end of the change.
+ *
+ * (25 December 2026) The weather reaches [up] over this place, and the layer it comes in with holds all of it: a layer part
+ * see-through is drawn apart, cut to its own box, so the first card's top was cut off in a straight line across the screen
+ * and stood there at a stroke at 38% of the way. The growing is a layer within that one, or the sheet under the cards ended
+ * short of the screen's sides.
  */
 @Composable
-private fun WxCrossing(open: () -> Float, weatherIn: Boolean, prayersIn: Boolean, rise: Float, weather: @Composable () -> Unit, prayers: @Composable () -> Unit) {
+private fun WxCrossing(open: () -> Float, weatherIn: Boolean, prayersIn: Boolean, rise: Float, up: Dp, weather: @Composable () -> Unit, prayers: @Composable () -> Unit) {
     androidx.compose.ui.layout.Layout(content = {
         Box(Modifier.graphicsLayer {
             val o = open().coerceIn(0f, 1f)
@@ -2555,24 +2616,24 @@ private fun WxCrossing(open: () -> Float, weatherIn: Boolean, prayersIn: Boolean
             scaleX = k; scaleY = k
             transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
         }) { prayers() }
-        if (weatherIn) Box(Modifier.graphicsLayer {
+        if (weatherIn) Box(Modifier.graphicsLayer { alpha = WxMotion.weatherIn(open().coerceIn(0f, 1f)) }.graphicsLayer {
             val o = open().coerceIn(0f, 1f)
-            alpha = WxMotion.weatherIn(o)
             // The cards rise into place from [rise] below, growing from 97%.
             translationY = rise * (1f - o)
             val k = 0.97f + 0.03f * o
             scaleX = k; scaleY = k
-            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, if (size.height > 0f) up.toPx() / size.height else 0f)
         }) { weather() }
     }, Modifier.fillMaxWidth()) { items, c ->
         val loose = c.copy(minWidth = 0, minHeight = 0)
         val p = items[0].measure(loose)
         val wx = items.getOrNull(1)?.measure(c.copy(minHeight = 0))
         val w = c.maxWidth
-        val h = maxOf(if (prayersIn) p.height else 0, wx?.height ?: 0).coerceAtLeast(c.minHeight)
+        val over = up.roundToPx()
+        val h = maxOf(if (prayersIn) p.height else 0, (wx?.height ?: 0) - over).coerceAtLeast(c.minHeight)
         layout(w, h) {
             if (prayersIn) p.place((w - p.width) / 2, 0)
-            wx?.place(0, 0)
+            wx?.place(0, -over)
         }
     }
 }
