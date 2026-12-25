@@ -72,6 +72,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.ui.draw.shadow
 import com.noor.app.ui.opening.LocalOpening
 import com.noor.app.ui.opening.Opening
+import com.noor.app.ui.opening.afterHandOver
 import com.noor.app.ui.opening.arrives
 import kotlinx.coroutines.flow.first
 import androidx.compose.material.icons.rounded.Verified
@@ -663,7 +664,9 @@ fun TodayContent(
         wxFade(page)
         drawContext.canvas.restore()
     }
-    Column(Modifier.fillMaxSize()
+    // (25 December 2026) After a start this page is drawn once the launch screen is handed over; the real sky's own view
+    // above, which only hands the renderer its surface, from the first frame, so that its first picture is as early as before.
+    Column(Modifier.fillMaxSize().afterHandOver()
         .graphicsLayer { compositingStrategy = if (realSky && wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
         .drawWithContent {
             drawContent()

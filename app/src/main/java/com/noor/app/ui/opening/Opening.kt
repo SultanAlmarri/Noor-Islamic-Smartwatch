@@ -22,6 +22,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -189,8 +190,19 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
      */
     private var covered by mutableStateOf(false)
     private var launched = false
+    /** That frame is on the screen. */
+    private var shown by mutableStateOf(true)
     fun cover() { launched = true; covered = true }
-    fun uncover() { covered = false }
+    /** [shown]: false where Android will say when the frame is on the screen ([firstFrameShown]). */
+    fun uncover(shown: Boolean = true) { this.shown = shown; covered = false }
+    fun firstFrameShown() { shown = true }
+    /**
+     * (25 December 2026) After a start, what stands behind the closed veil is made with the first frame but drawn only once
+     * the launch screen has been handed over ([afterHandOver]): nobody sees it before, and drawing it for the first time (the
+     * land's shapes, their shaders) kept the main thread waiting for most of the 2 seconds Android gives ([LaunchScreenStays]).
+     */
+    var drawsBehind by mutableStateOf(true)
+        private set
     /** (25 December 2026) How many pages on show have nothing real to show yet ([LaunchScreenStays]); read as each frame is about to be drawn. */
     internal var pending = 0
     private var waitsSince = 0L
@@ -235,7 +247,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     }
 
     /** The launch screen has gone (or there was none): the clock may run. */
-    fun start() { started = true }
+    fun start() { started = true; drawsBehind = true }
 
     /** A touch: finish now. */
     fun skip() { if (active) skipped = true }
@@ -247,6 +259,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     fun begin(mode: OpeningMode, veil: Boolean = true, now: Boolean = false) {
         this.mode = mode; this.veil = veil
         elapsed.floatValue = 0f; starClock.floatValue = 0f; skipped = false; started = now
+        drawsBehind = now || !covered || !veil || mode == OpeningMode.NONE
         run++
     }
 
@@ -255,6 +268,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
 
     private suspend fun handedOver() {
         snapshotFlow { covered }.first { !it }
+        withTimeoutOrNull(FIRST_FRAME_AT_MOST_MS) { snapshotFlow { shown || started }.first { it } }
         withTimeoutOrNull(450) { snapshotFlow { started }.first { it } }
     }
 
@@ -274,7 +288,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
         // (25 December 2026) The first frame on the screen, that is: the wait began with the first composition, and where the
         // home screen took longer than this to be made, the star was born under the launch screen.
         if (!started) handedOver()
-        started = true
+        start()
         var last = withFrameNanos { it }
         var held = 0f
         while (elapsed.floatValue < totalMs) {
@@ -295,7 +309,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     }
 
     /** For tests and previews: the clock put at [ms]. */
-    internal fun seek(ms: Float) { started = true; elapsed.floatValue = ms; starClock.floatValue = ms.coerceAtMost(MarkStar.SETTLED_MS) }
+    internal fun seek(ms: Float) { start(); elapsed.floatValue = ms; starClock.floatValue = ms.coerceAtMost(MarkStar.SETTLED_MS) }
 
     companion object {
         /** No opening: everything in its place. */
@@ -307,18 +321,28 @@ val LocalOpening = staticCompositionLocalOf { OpeningState.None }
 
 /** Counted from the settings' being read: the slowest of a hundred starts under full load needed 3.3 seconds. After it, the waiting circle, as until 0.37. */
 internal const val STAYS_AT_MOST_MS = 5_000L
+/** How long the opening waits to be told that the first frame is on the screen (Android always says so, but nothing may hang on it). */
+private const val FIRST_FRAME_AT_MOST_MS = 1_000L
 
 /**
  * (25 December 2026) Composed by a page that has nothing real to show yet: until it has, the launch screen stays.
  * Android gives the app 2 seconds from its first frame to take the launch screen over; after that it plays its own launch
- * animation, which moves the app's window down by 20 dp and back up, and never makes its last step (Android 12 to 16):
- * on a slow start the app stayed as much as 20 dp too low, a black band over it, until it was closed. So nothing that takes
- * long may come between the first frame and the hand-over, and the longest thing of all is making the home screen.
+ * animation, which moves the app's window down by 20 dp and back up step by step and leaves it at the last step it managed
+ * (Android 12 to 16): on a busy phone as much as 20 dp too low, a black band over it, until the app is closed. It is Android's
+ * own doing (a bare app, asleep all the while, stands too low as well), and nothing was found with which the app could put
+ * it right afterwards. So nothing that takes long may come between the first frame and the hand-over: not making the home screen, and not drawing it ([OpeningState.drawsBehind]).
  */
 @Composable
 fun LaunchScreenStays() {
     val opening = LocalOpening.current
     DisposableEffect(opening) { opening.pending++; onDispose { opening.pending-- } }
+}
+
+/** (25 December 2026) Behind the veil of a start: made and laid out, but drawn only once the launch screen is handed over ([OpeningState.drawsBehind]). */
+@Composable
+fun Modifier.afterHandOver(): Modifier {
+    val opening = LocalOpening.current
+    return drawWithContent { if (opening.drawsBehind) drawContent() }
 }
 
 /** The colour of the launch screen and of the veil: the sky that holds the scene's place until its first picture. */

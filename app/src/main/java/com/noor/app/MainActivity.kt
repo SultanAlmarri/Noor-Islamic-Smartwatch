@@ -115,7 +115,6 @@ import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.animationsOn
 import com.noor.app.ui.components.systemAllowsAmbientMotion
 import com.noor.app.ui.onboarding.OnboardingScreen
-import com.noor.app.ui.opening.LaunchHandOver
 import com.noor.app.ui.opening.LaunchScreenStays
 import com.noor.app.ui.opening.LocalOpening
 import com.noor.app.ui.opening.Opening
@@ -147,7 +146,6 @@ class MainActivity : AppCompatActivity() {
      * stayed white on a light page until another page was opened. So the page sets its own once more.
      */
     private var launchGone by mutableStateOf(false)
-    internal val handOver by lazy { LaunchHandOver(window.decorView as android.view.ViewGroup, window) }
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -194,7 +192,7 @@ class MainActivity : AppCompatActivity() {
         // (25 December 2026) A real frame of the home screen, too: it was let go for one with only the waiting circle under
         // the veil, and the home screen was made after it, inside the 2 seconds Android gives (see [LaunchScreenStays]).
         opening.cover()
-        splash.setKeepOnScreenCondition { (first == null || opening.waitsForPage(SystemClock.uptimeMillis())).also { stays -> if (!stays) { opening.uncover(); handOver.firstFrame() } } }
+        splash.setKeepOnScreenCondition { (first == null || opening.waitsForPage(SystemClock.uptimeMillis())).also { stays -> if (!stays) firstFrame() } }
         splash.setOnExitAnimationListener { provider -> launchScreenGone(provider) }
         lifecycleScope.launch {
             val s = settingsFlow.first()
@@ -239,12 +237,15 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** (25 December 2026) The first real frame is let onto the screen; the opening is told, and told again once it is there. */
+    private fun firstFrame() {
+        val told = android.os.Build.VERSION.SDK_INT >= 29
+        if (told) window.decorView.viewTreeObserver.registerFrameCommitCallback { opening.firstFrameShown() }
+        opening.uncover(shown = !told)
+    }
+
     /** Android hands the launch screen over: its mark's place to the opening, whose clock starts; then it is taken away. */
     internal fun launchScreenGone(provider: androidx.core.splashscreen.SplashScreenViewProvider) {
-        // (25 December 2026) So late that Android plays its own launch animation: only after it ([LaunchHandOver]).
-        val wait = handOver.toWait()
-        if (wait > 0L) { window.decorView.postDelayed({ launchScreenGone(provider) }, wait); return }
-        handOver.over()
         opening.mark = runCatching {
             val v = provider.iconView
             val at = IntArray(2).also(v::getLocationInWindow)
