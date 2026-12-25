@@ -85,6 +85,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -457,15 +458,38 @@ internal object QiblaFit {
 @Composable
 private fun VerticalHairline() = Box(Modifier.width(0.5.dp).height(40.dp).background(NoorTheme.colors.separator))
 
+internal const val FLAT_PLATE = "flatPlate"
+
 /** (0.27, back from 0.25) "Hold your phone flat", on top of the compass, where the eye is. */
 @Composable
-private fun FlatWarning() {
+internal fun FlatWarning() {
     val c = NoorTheme.colors
-    Column(
-        Modifier.clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.94f)).padding(horizontal = 22.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.qibla_hold_flat), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, textAlign = TextAlign.Center)
+    val words = stringResource(R.string.qibla_hold_flat)
+    // (Journeys, 25 December 2026) Inside the dial's middle, clear of W, E and the Kaaba on the rim: with the phone's text
+    // at 2.0 the plate stood out of the dial on both sides and hid all three. On one line, or on two; its letters grow
+    // with the phone's text to a third more, and are smaller where two lines would not hold them.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        val density = LocalDensity.current
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        // (Between the letters on the dial: they stand 30 dp in from its ticks, 18 sp high: [CompassDial].)
+        val free = with(density) { (constraints.maxWidth * 0.432f - 33.dp.toPx() - 9.sp.toPx()) * 2 }
+        val grown = com.noor.app.ui.components.limitedGrowth(1.3f)
+        val base = MaterialTheme.typography.titleMedium.let { it.copy(fontSize = it.fontSize * grown) }
+        val (style, width, side) = remember(words, base, free, density) {
+            fun width(s: TextStyle) = measurer.measure(words, s, softWrap = false, maxLines = 1).size.width
+            val wide = with(density) { 22.dp.toPx() }; val slim = with(density) { 16.dp.toPx() }
+            if (width(base) + 2 * wide <= free) Triple(base, width(base) + 1, 22.dp) else {
+                val room = (free - 2 * slim).toInt().coerceAtLeast(1)
+                fun lines(s: TextStyle) = measurer.measure(words, s, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room))
+                fun fits(s: TextStyle) = lines(s).lineCount <= 2 && words.split(' ').all { measurer.measure(it, s, softWrap = false, maxLines = 1).size.width <= room }
+                val s = generateSequence(1f) { it - 0.05f }.takeWhile { it > 0.4f }.map { base.copy(fontSize = base.fontSize * it) }.let { all -> all.firstOrNull(::fits) ?: all.last() }
+                // (As wide as its longer line: a text on two lines takes all the width it may have, and its plate with it.)
+                Triple(s, lines(s).let { l -> (0 until l.lineCount).maxOf { l.getLineRight(it) - l.getLineLeft(it) } }.toInt() + 2, 16.dp)
+            }
+        }
+        Text(words, style = style, color = c.textPrimary, textAlign = TextAlign.Center,
+            modifier = Modifier.testTag(FLAT_PLATE).clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.94f)).padding(horizontal = side, vertical = 12.dp)
+                .width(with(density) { width.toDp() }))
     }
 }
 
