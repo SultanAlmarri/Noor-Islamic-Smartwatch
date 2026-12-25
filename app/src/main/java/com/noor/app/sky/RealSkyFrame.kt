@@ -604,6 +604,15 @@ internal object SkyDirector {
         val el = sunEl.toFloat()
         val seed = w.seed
         fun day(k: Int) = CloudField.hash(seed, 7, k)                 // a number for the whole day
+        // (25 December 2026) One day passes into the next: what its own weather and its own numbers do to the air, the
+        // water, the snow and the northern lights is eased towards the middle over the hour on either side of midnight,
+        // as the clouds are ([midnight] below). Until then all of it changed in the one frame of 00:00: the aurora by up
+        // to half its brightness, the sea by a third of its roughness. (The real weather runs on from day to day.)
+        val h = (fraction * 24.0).toFloat()
+        val own = smooth(0f, 1f, min(h, 24f - h))
+        val drawn = if (w.real != null) 1f else own
+        fun eased(k: Int) = 0.5f + (day(k) - 0.5f) * own
+        val grey = s.overcast * drawn
         val low = smooth(0f, 1f, 1f - abs(el - 1.5f) / 9f)            // the Sun near the horizon: the hour of colour
         val night = 1f - smooth(-14f, -3f, el)
 
@@ -639,20 +648,20 @@ internal object SkyDirector {
         cirrus *= 1f - 0.5f * calm
 
         var haze = 1f; var mist = 0f; var dust = 0f; var snow = 0f; var season = summer; var aurora = 0f
-        var rain = s.rain; var showers = s.showers; var storm = s.storm
+        var rain = s.rain * drawn; var showers = s.showers * drawn; var storm = s.storm * drawn
         var rough = biome.waterRough
-        val windy = (0.12f + 0.5f * day(5) + 0.4f * storm).coerceIn(0f, 1f)
+        val windy = (0.12f + 0.5f * eased(5) + 0.4f * storm).coerceIn(0f, 1f)
         when (biome) {
             Biome.DUNES -> {
                 // Summer is hazy and white-skied; winter crisp. Rain is rare: a storm day raises dust instead.
-                haze = 1.05f + 0.9f * summer + 0.5f * day(6) * summer
+                haze = 1.05f + 0.9f * summer + 0.5f * eased(6) * summer
                 dust = (storm * 0.7f + rain * 0.5f).coerceIn(0f, 0.8f)
                 if (real == null) { rain *= 0.25f; showers *= 0.5f } else dust = 0f
                 kind = min(kind, 0.80f)
             }
             Biome.RAINFOREST -> {
                 haze = 1.25f
-                mist = (mistBase * 1.1f + 0.25f * s.overcast + 0.15f).coerceIn(0f, 1f)
+                mist = (mistBase * 1.1f + 0.25f * grey + 0.15f).coerceIn(0f, 1f)
                 snow = smooth(0.62f, 0.9f, winter)
                 season = year
                 cover = max(cover, 0.12f)
@@ -661,25 +670,25 @@ internal object SkyDirector {
                 haze = 0.85f
                 mist = 0.12f + 0.25f * mistBase
                 snow = 1f
-                aurora = night * (0.35f + 0.65f * day(8)) * (0.55f + 0.45f * winter) * (1f - 0.7f * s.overcast)
+                aurora = night * (0.35f + 0.65f * eased(8)) * (0.55f + 0.45f * winter) * (1f - 0.7f * grey)
                 kind = min(kind, 0.55f)
                 rain = 0f
             }
             Biome.OCEAN -> {
                 haze = 1.15f
                 mist = 0.10f * mistBase
-                rough = (0.34f + 0.3f * windy + 0.3f * winter * day(9) + 0.3f * storm).coerceIn(0.15f, 1f)
+                rough = (0.34f + 0.3f * windy + 0.3f * winter * eased(9) + 0.3f * storm).coerceIn(0.15f, 1f)
             }
             Biome.MEADOW -> {
                 // Green hills: soft air, mist in the hollows at dawn, snow only in the depth of winter.
                 haze = 1.1f + 0.25f * summer
                 mist = 0.35f * mistBase
-                snow = smooth(0.80f, 0.97f, winter) * (0.5f + 0.5f * day(10))
+                snow = smooth(0.80f, 0.97f, winter) * (0.5f + 0.5f * eased(10))
                 season = year
             }
             Biome.CANYON -> {
                 haze = 0.9f + 0.2f * summer
-                snow = smooth(0.72f, 0.95f, winter) * (0.5f + 0.5f * day(10))
+                snow = smooth(0.72f, 0.95f, winter) * (0.5f + 0.5f * eased(10))
                 // Summer afternoons build thunderstorms over the mesas.
                 storm = max(storm, 0f)
             }
@@ -693,7 +702,6 @@ internal object SkyDirector {
         // The clouds on show (see [legs]). By night the heaped clouds thin (unless a storm is on) and after sunset they
         // sink: smoothly, with the Sun's height. The day's sets end at midnight: the sky clears for a moment there,
         // so that nothing jumps.
-        val h = (fraction * 24.0).toFloat()
         // (0.36: under the real weather, whose nights may be overcast to the end, more slowly: over three quarters of an hour.)
         val midnight = smooth(0f, if (real != null) 0.8f else 0.4f, min(h, 24f - h))
         val amounts = floatArrayOf(1f - 0.5f * calm, 1f - 0.6f * calm, (1f - 0.55f * calm) * (1f - 0.45f * after))
@@ -712,7 +720,7 @@ internal object SkyDirector {
         // (0.14: by the sets that are on show, not by what the day's weather would have wanted.)
         val lowSky = clouds[2].sumOf { (it.weight * share(it.offset) * closedness(it.set) / 5f).toDouble() }.toFloat().coerceIn(0f, 1f)
         val often = (0.10f + 0.85f * lowSky).coerceIn(0f, 1f)
-        val covered = smooth(1f - often - 0.2f, 1f - often + 0.2f, hourNoise(seed, h, 0.75f, 71))
+        val covered = smooth(1f - often - 0.2f, 1f - often + 0.2f, hourNoise(seed, h, 0.75f, 71)) * own
         // (What the sets on show close of the sky: a closed sky hides the Sun whatever the hour's weather says, and
         // the land under it is in its even light, not in sunshine.)
         fun closed(level: Int) = clouds[level].sumOf { (it.weight * share(it.offset) * (CLOSES[it.set] ?: 0f)).toDouble() }.toFloat().coerceIn(0f, 1f)
@@ -734,7 +742,7 @@ internal object SkyDirector {
             Biome.DUNES -> 0.06f + 0.18f * winter
         }
         val fog = if (real != null) real.at(real.fog, h) else if (day(20) < fogChance && w.type != Weather.STORMY)
-            (0.55f + 0.45f * day(21)) * smooth(rise - 3.5f, rise - 1.2f, h) * (1f - smooth(rise + 0.7f, rise + 2.2f + 1.2f * day(22), h)) else 0f
+            (0.55f + 0.45f * day(21)) * smooth(rise - 3.5f, rise - 1.2f, h) * (1f - smooth(rise + 0.7f, rise + 2.2f + 1.2f * day(22), h)) * own else 0f
         // (0.14) It rains only out of a sky that is closed, as far as it is closed: rain out of a sunny sky with a
         // few clouds in it was a grey veil over the distance that nothing in the picture accounted for.
         val falling = rain * smooth(0.12f, 0.45f, overcast)
