@@ -160,7 +160,7 @@ class AdhanService : Service() {
      * whose screen had been put away, the phone asleep, sounded with no screen and so no Volume-down Stop).
      */
     private var playingId = AlertNotifications.ID_PLAYING
-    /** (Trial, 25 December 2026) The volume keys, from just before the sound to its end ([VolumeKeys]). */
+    /** The volume keys, from just before the sound to its end ([VolumeKeys]: Android 17 and later). */
     internal var keys: VolumeKeys? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
