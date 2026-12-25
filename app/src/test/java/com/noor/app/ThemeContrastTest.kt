@@ -58,6 +58,36 @@ class ThemeContrastTest {
         assertTrue("below 4.5:1 somewhere in the day: $failing (where: ${where.filterKeys { it in failing }}; all: $worst)", failing.isEmpty())
     }
 
+    /**
+     * (25 December 2026) The home screen's list and the headings between the panes stand on the bare page, with no glass
+     * under them: at night in the light theme the passed prayers were at 3.3:1 there and "Now" on the lit row at 2.7:1, in
+     * version seven too. Every text colour on the bare page, from under the title to the tab bar, with the glow as the page
+     * draws it, and every row's words on the lit row's own tint while that prayer's time runs; at every height of the Sun.
+     */
+    @Test fun textOnTheBarePageIsAlwaysReadable() {
+        val worst = mutableMapOf<String, Pair<Double, String>>()
+        fun see(key: String, fg: androidx.compose.ui.graphics.Color, bg: androidx.compose.ui.graphics.Color, where: String) {
+            val r = Sky.contrast(fg.compositeOver(bg), bg); if (r < (worst[key]?.first ?: 99.0)) worst[key] = r to where
+        }
+        for ((name, c) in listOf("night" to NightColors, "day" to DayColors)) for (e in -90..90) for (evening in listOf(false, true)) {
+            val b = com.noor.app.ui.theme.Backdrop.of(e.toDouble(), evening, c.isDark)
+            for (k in 8..88 step 4) {
+                val f = k / 100f; val sky = if (f < 0.55f) Sky.mix(b.top, b.middle, f / 0.55f) else Sky.mix(b.middle, b.bottom, (f - 0.55f) / 0.45f)
+                // (SkyBackdrop's glow: a round light about the foot, 0.62 of the page wide.)
+                val page = b.glow.copy(alpha = b.glow.alpha * (1f - (1.02f - f) / 0.62f).coerceIn(0f, 1f)).compositeOver(sky)
+                for ((tn, fg) in mapOf("textPrimary" to c.textPrimary, "textSecondary" to c.textSecondary, "textMuted" to c.textMuted, "goldText" to c.goldText))
+                    see("$name $tn", fg, page, "e=$e evening=$evening at=$f")
+                if (f >= 0.48f) for (p in com.noor.prayer.Prayer.entries) if (com.noor.app.ui.today.LitRow.runs(p, e, evening)) for (x in listOf(0f, 0.17f, 0.5f, 0.9f)) {
+                    val lit = com.noor.app.ui.today.LitRow.tint(p, c.isDark, x).compositeOver(page)
+                    see("$name lit row's name", c.textPrimary, lit, "$p e=$e evening=$evening at=$f x=$x")
+                    see("$name lit row's small words", com.noor.app.ui.today.LitRow.words(c), lit, "$p e=$e evening=$evening at=$f x=$x")
+                }
+            }
+        }
+        println("BARE page: $worst")
+        assertTrue("below 4.5:1 on the bare page: ${worst.filterValues { it.first < 4.5 }}", worst.values.all { it.first >= 4.5 })
+    }
+
     @Test fun night() = check("night", NightColors)
     @Test fun day() = check("day", DayColors)
 
