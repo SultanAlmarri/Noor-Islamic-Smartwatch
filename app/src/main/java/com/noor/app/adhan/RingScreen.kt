@@ -124,6 +124,7 @@ import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.Kufi
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import com.noor.prayer.Prayer
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -708,10 +709,10 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     val title: @Composable (Modifier) -> Unit = { m ->
         val style = when {
             hero && arabic -> MaterialTheme.typography.headlineLarge.copy(fontFamily = Kufi, lineBreak = com.noor.app.ui.theme.KufiBreak, fontWeight = FontWeight.Normal, fontSize = grown(type.nameAr * k, 1.15f), lineHeight = grown(type.nameAr * k * 1.36f, 1.15f))
-            hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontSize = grown(type.name * k, 1.15f), lineHeight = grown(type.name * k * 1.14f, 1.15f), letterSpacing = (-0.02).em)
+            hero -> MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Medium, fontSize = grown(type.name * k, 1.15f), lineHeight = grown(type.name * k * 1.14f, 1.15f)).tight(ui.title, (-0.02).em)
             // (Lying down, an alarm's name stands beside its time: a little larger than the rest is drawn there, so it still leads.)
             else -> MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.SemiBold, fontSize = grown(type.label * (if (wide) 0.75f else k)), lineHeight = grown(type.label * (if (wide) 0.75f else k) * (if (arabic) 1.5f else 1.18f)),
-                letterSpacing = (-0.01).em, lineBreak = LineBreak.Heading)
+                lineBreak = LineBreak.Heading).tight(ui.title, (-0.01).em)
         }
         Text(ui.title, style = style, color = Sky.OnSky, textAlign = if (wide) TextAlign.Start else TextAlign.Center, maxLines = if (hero) 1 else if (wide) 2 else 3, overflow = TextOverflow.Ellipsis,
             modifier = m.arrives(E_NAME).semantics { heading(); contentDescription = ui.spoken })
@@ -720,12 +721,12 @@ private fun Words(ui: RingUi, clock: () -> Pair<String, String?>?, snoozedAt: Pa
     // (A prayer's time is a line under its name and grows a little with the text size; an alarm's is already as large as
     // the screen allows. Set in dp, so that no curve of Android's for large text makes them smaller instead.)
     val most = if (hero) 1.2f else 1f
-    val clockStyle = MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light, letterSpacing = (if (hero) -0.01 else -0.025).em)
+    val clockStyle = MaterialTheme.typography.displayLarge.merge(figures(arabic)).copy(fontSize = grown(size, most), lineHeight = grown(size * 1.12f, most), fontWeight = FontWeight.Light)
     val markerStyle = MaterialTheme.typography.titleLarge.copy(fontSize = grown(size * (if (hero) 0.4f else 0.3f), most), fontWeight = FontWeight.Normal)
     val time: @Composable (Modifier) -> Unit = { m ->
         // (Snoozed, the time it rings again takes the time now's place: the one dissolves into the other.)
         Crossfade(snoozedAt, m.arrives(E_TIME), tween(if (motion) 360 else 0), label = "clock") { until ->
-            (until ?: clock())?.let { ClockText(it, clockStyle, Sky.OnSky, markerStyle = markerStyle, markerColor = Sky.OnSkySecondary) }
+            (until ?: clock())?.let { ClockText(it, clockStyle, Sky.OnSky, markerStyle = markerStyle, markerColor = Sky.OnSkySecondary, tight = (if (hero) -0.01 else -0.025).em) }
         }
     }
     // "Snoozed until", in gold over the time it names; read out with it as one sentence. It opens as it fades in
