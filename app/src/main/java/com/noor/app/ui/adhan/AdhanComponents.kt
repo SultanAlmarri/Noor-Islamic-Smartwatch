@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,6 +58,9 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -74,10 +75,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.noor.app.ui.components.glassEdge
 import com.noor.app.ui.components.limitedGrowth
 import com.noor.app.ui.components.scaleForWords
 import com.noor.app.ui.components.scaled
@@ -89,6 +90,9 @@ import com.noor.app.ui.theme.NoorColors
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.alive.glideStop
+import com.noor.app.ui.components.alive.glidingPane
+import com.noor.app.ui.components.alive.rememberGlidingChoice
 import com.noor.app.ui.components.feel
 
 /** The slim bar of a page pushed from a tab: a back chevron (mirrored in Arabic) and the title. */
@@ -150,10 +154,30 @@ object SegmentedColors {
     fun label(c: NoorColors): Color = if (c.isDark) c.textSecondary else c.textPrimary
 }
 
+/** The gold pane under the chosen segment at [place], its corners [corner] round, lit along its top at night. */
+internal fun DrawScope.segmentPane(place: Rect, corner: Dp, c: NoorColors) {
+    val r = corner.toPx()
+    // (A soft shadow round it, drawn outside it only: an elevation shadow shows through a thumb of glass and muddies it.)
+    val outline = Path().apply { addRoundRect(RoundRect(place, CornerRadius(r))) }
+    clipPath(outline, ClipOp.Difference) {
+        for (k in 1..3) {
+            val grow = k * 1.dp.toPx()
+            drawRoundRect(Color.Black.copy(alpha = if (c.isDark) 0.10f else 0.05f), topLeft = Offset(place.left - grow, place.top - grow + 1.dp.toPx()),
+                size = Size(place.width + 2 * grow, place.height + 2 * grow), cornerRadius = CornerRadius(r + grow))
+        }
+    }
+    drawRoundRect(SegmentedColors.thumb(c), place.topLeft, place.size, CornerRadius(r))
+    if (c.isDark) {
+        val w = 0.5.dp.toPx()
+        drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.Transparent), place.top, place.bottom),
+            Offset(place.left + w / 2, place.top + w / 2), Size(place.width - w, place.height - w), CornerRadius(r - w / 2), style = Stroke(w))
+    }
+}
+
 /**
  * A choice of two to four, drawn as a segmented control (0.14, as on iOS; 0.25: one control everywhere, the home
  * screen's settings included, which had a gold-filled one of their own): a quiet track, and a raised thumb, lit along
- * its top, that slides to the chosen segment with a spring and a tick. The labels keep to their segment: two lines at
+ * its top, that glides to the chosen segment ([rememberGlidingChoice]) with a tick. The labels keep to their segment: two lines at
  * most (one when there are four), growing with the phone's text size up to a fifth, no further.
  *
  * (0.35, the owner: "use icons where possible ... the user can click the icons and it would tell them what it means")
@@ -173,25 +197,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         modifier.fillMaxWidth().clip(shape).background(SegmentedColors.track(c)).padding(3.dp),
     ) {
         val w = maxWidth / options.size
-        val x by androidx.compose.animation.core.animateDpAsState(w * index, androidx.compose.animation.core.spring(dampingRatio = 0.82f, stiffness = 520f), label = "segment")
-        Box(Modifier.matchParentSize()) {
-            Box(Modifier.offset(x = x).width(w).fillMaxHeight()
-                // (A soft shadow round the thumb, drawn outside it only: an elevation shadow shows through a thumb
-                // of glass and muddies it.)
-                .drawBehind {
-                    val r = 9.dp.toPx()
-                    val outline = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r))) }
-                    clipPath(outline, ClipOp.Difference) {
-                        for (k in 1..3) {
-                            val grow = k * 1.dp.toPx()
-                            drawRoundRect(Color.Black.copy(alpha = if (c.isDark) 0.10f else 0.05f), topLeft = Offset(-grow, -grow + 1.dp.toPx()),
-                                size = Size(size.width + 2 * grow, size.height + 2 * grow), cornerRadius = CornerRadius(r + grow))
-                        }
-                    }
-                }
-                .clip(thumbShape).background(SegmentedColors.thumb(c))
-                .then(if (c.isDark) Modifier.glassEdge(thumbShape, Color.White.copy(alpha = 0.30f), Color.Transparent, 0.5.dp) else Modifier))
-        }
+        val glide = rememberGlidingChoice(options[index].first)
         val many = options.size >= 4
         val grow = limitedGrowth(1.2f)
         val scope = rememberCoroutineScope()
@@ -203,7 +209,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         val fit = remember(options.map { it.second }, chosen, room, androidx.compose.ui.platform.LocalDensity.current) {
             options.filterIndexed { i, _ -> signs?.getOrNull(i) == null }.minOfOrNull { measurer.scaleForWords(it.second, chosen, room, asOneLine = many) } ?: 1f
         }.coerceAtLeast(0.7f)
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().glidingPane(glide) { segmentPane(Rect(it.left, 0f, it.right, size.height), 9.dp, c) }) {
             options.forEachIndexed { i, (value, label) ->
                 val on = value == selected
                 val sign = signs?.getOrNull(i)
@@ -211,7 +217,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                 val style = chosen.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium).scaled(fit)
                 val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
                 @Composable fun segment(m: Modifier) = Box(
-                    m.heightIn(min = 42.dp).clip(thumbShape)
+                    m.glideStop(glide, value, SegmentedColors.label(c), SegmentedColors.selectedLabel(c)).heightIn(min = 42.dp).clip(thumbShape)
                         .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.RadioButton) {
                             if (!on) haptics.feel(Feel.TICK)
                             onSelect(value)

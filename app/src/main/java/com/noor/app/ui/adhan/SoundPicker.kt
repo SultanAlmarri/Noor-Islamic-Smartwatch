@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -77,6 +78,9 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.SoundIds
 import java.time.Duration
 import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.alive.glideStop
+import com.noor.app.ui.components.alive.glidingPane
+import com.noor.app.ui.components.alive.rememberGlidingChoice
 import com.noor.app.ui.components.feel
 import com.noor.app.ui.components.withFeel
 
@@ -444,11 +448,14 @@ internal fun <T> SmallSegmented(options: List<Pair<T, String>>, selected: T, onS
     val c = NoorTheme.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val grow = limitedGrowth(1.15f)
-    Row(modifier.clip(RoundedCornerShape(10.dp)).background(SegmentedColors.track(c)).padding(2.dp)) {
+    val glide = rememberGlidingChoice(selected)
+    val r = 8.dp
+    Row(modifier.clip(RoundedCornerShape(10.dp)).background(SegmentedColors.track(c)).padding(2.dp)
+        .glidingPane(glide) { drawRoundRect(SegmentedColors.thumb(c), it.topLeft, it.size, CornerRadius(r.toPx())) }) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(SegmentedColors.thumb(c)) else Modifier)
+                Modifier.glideStop(glide, value, SegmentedColors.label(c), SegmentedColors.selectedLabel(c)).heightIn(min = 32.dp).clip(RoundedCornerShape(r))
                     .clickable(role = Role.RadioButton) {
                         if (!on) haptics.feel(Feel.TICK)
                         onSelect(value)
