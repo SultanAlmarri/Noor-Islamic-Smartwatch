@@ -259,7 +259,7 @@ internal fun Numeral(
         // (With soft colons, laid out across the whole width and centred: the line is then given all the room there is,
         // never just the width it was measured at, so no figure can fall to a second line that one line does not show.)
         Text(shown, modifier.height(box).wrapContentHeight(Alignment.CenterVertically, unbounded = true).let { if (softColons) it.fillMaxWidth() else it },
-            style = Type.numeral(size, weight), color = color, maxLines = 1, softWrap = false, onTextLayout = onTextLayout,
+            style = Type.numeral(text, size, weight), color = color, maxLines = 1, softWrap = false, onTextLayout = onTextLayout,
             textAlign = if (softColons) TextAlign.Center else null)
     }
 }

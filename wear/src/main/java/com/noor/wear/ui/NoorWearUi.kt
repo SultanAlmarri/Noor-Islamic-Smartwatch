@@ -486,7 +486,7 @@ private fun ToolTile(@DrawableRes icon: Int, tint: Color, value: String, spoken:
                 val room = with(LocalDensity.current) { maxWidth.roundToPx() }
                 val size = remember(value, want, room) {
                     var v = want.value
-                    while (v > 11f && measurer.measure(value, Type.numeral(v.sp), maxLines = 1, softWrap = false).size.width > room) v -= 0.5f
+                    while (v > 11f && measurer.measure(value, Type.numeral(value, v.sp), maxLines = 1, softWrap = false).size.width > room) v -= 0.5f
                     v.sp
                 }
                 Numeral(value, size)
