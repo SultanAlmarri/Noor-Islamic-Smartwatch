@@ -161,6 +161,10 @@ fun WeatherMapScreen(
     var screen by remember { mutableStateOf(IntSize.Zero) }
     // What is drawn now and what is wanted (a picture's key): the map is loading while they differ.
     var drawnKey by remember { mutableStateOf<String?>(null) }
+    // Whether MapLibre's last frame had everything it needs (nothing still on its way).
+    val wholeFrame = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
+    // The layer put on the map before its first tile came: still empty, also when the time bar was touched meanwhile.
+    val emptyKey = remember { arrayOf<String?>(null) }
     val pictures = remember { PictureCache() }
 
     // ---- The world forecast's tiles, the three sets asked for at once.
@@ -256,7 +260,7 @@ fun WeatherMapScreen(
             m.addOnCameraMoveListener { readView() }
             m.addOnCameraIdleListener { moving = false; readView(); idleView = view }
             m.addOnMapClickListener { ll -> picked = ll; true }
-            mapView.addOnDidFinishRenderingFrameListener { fully, _, _ -> MapTrace.rendered(fully) }
+            mapView.addOnDidFinishRenderingFrameListener { fully, _, _ -> wholeFrame.value = fully; MapTrace.rendered(fully) }
             m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s ->
                 style = s; canvas = MapCanvas(s, motion); readView(); idleView = view
                 MapTrace.note("style")
@@ -412,8 +416,9 @@ fun WeatherMapScreen(
         // (None wanted: what is shown stays until another picture takes its place, or the next effect takes it away.)
         if (key == null || inMotion) return@LaunchedEffect
         val had = MapTileLooks.given.get(); val lost = MapTileLooks.failed.get()
+        if (!c.showing(key)) wholeFrame.value = false
         c.ensureTiles(key, frames!!.url(tileIdx, tileLook!!), frames.maxZoom)
-        if (!c.showing(key)) {
+        if (!c.showing(key) || emptyKey[0] == key) {
             // (Map round 17) Its tiles: from the phone at once if they were fetched ahead; else as they come, for at most
             // [TILE_WAIT_MS], then shown as they are, the rest coming in place (before: up to 8 s, all or nothing).
             withTimeoutOrNull(150) { MapTileLooks.net.first { it.busy(tileLook.family) } }
@@ -423,12 +428,15 @@ fun WeatherMapScreen(
             // says why not, until one comes. After this second and a half it called an empty layer the forecast.
             c.showTiles(key, WORLD_OPACITY)
             c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
+            emptyKey[0] = key
+            MapTileLooks.asked(tileLook.family, had, lost, wholeFrame)
             MapTileLooks.firstTile(tileLook.family, had, lost) {
                 // (Only on the screen, and not while the phone is offline: MapLibre then waits for the connection itself.)
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && org.maplibre.android.net.ConnectivityReceiver.instance(context.applicationContext).isConnected) {
                     c.again(key, frames.url(tileIdx, tileLook), frames.maxZoom); c.showTiles(key, WORLD_OPACITY)
                 }
             }
+            emptyKey[0] = null
             if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
         }
         c.showTiles(key, WORLD_OPACITY)
