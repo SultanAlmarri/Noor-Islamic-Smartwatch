@@ -88,7 +88,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -733,7 +735,6 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
             }
             if (search.searchingOnline) item { MapSearching() }
         })
-        MapHead(query, { query = it; searching = it.isNotBlank(); vm.setQuery(it, ar) }, onBack, found)
         // Right: layers, zoom, my location.
         Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             RoundButton(Icons.Rounded.Layers, stringResource(if (layer == MapLayer.SATELLITE) R.string.loc_map_streets else R.string.loc_map_satellite)) {
@@ -747,6 +748,8 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
         }
         // Bottom: what is under the pin, and the button.
         MapFoot(label, { coords(state.center) }, layer.attribution, cache.offline, Modifier.align(Alignment.BottomCenter)) { onPinned(state.center) }
+        // (Journeys, 25 December 2026) Last, so that the list of results lies over the buttons: they took the taps at a row's end.
+        MapHead(query, { query = it; searching = it.isNotBlank(); vm.setQuery(it, ar) }, onBack, found)
     }
 }
 
@@ -767,7 +770,8 @@ private val MapInk = Color(0xFF0B1A2A)
 @Composable
 internal fun MapHead(query: String, onQuery: (String) -> Unit, onBack: () -> Unit, found: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)?) {
     val c = NoorTheme.colors
-    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    // (A screen reader meets the search and all it has found first, then the buttons.)
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp).semantics { isTraversalGroup = true; traversalIndex = -1f }) {
         // (The light theme's bar is white enough by itself, over any map. In the dark one the raised glass would be too light for the hint.)
         val ground = if (c.isDark) Modifier.mapGround(c, 30.dp) else Modifier
         GlassCard(Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(30.dp)).then(ground), corner = 30.dp, padding = 4.dp, highlighted = !c.isDark) {
