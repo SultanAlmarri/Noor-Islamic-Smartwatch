@@ -1672,4 +1672,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Sizin tarafınızdan atlandı: bu sefer çalmaz. Bir sonraki gününde yeniden çalar.</string>
     <string name="history_o_alarm_skip_undone">Atlandı, sonra vaktinden önce geri alındı: ayarlandığı gibi çalar.</string>
+    <string name="not_saved">Kaydedilemedi.</string>
 </resources>

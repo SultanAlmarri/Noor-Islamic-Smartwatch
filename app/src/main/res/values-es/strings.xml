@@ -1718,4 +1718,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Omitida por ti: esta vez no suena. Vuelve a sonar en su próximo día.</string>
     <string name="history_o_alarm_skip_undone">Omitida y luego deshecha antes de su hora: suena según lo configurado.</string>
+    <string name="not_saved">No se pudo guardar.</string>
 </resources>

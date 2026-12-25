@@ -1633,4 +1633,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Skipped by you: this ring does not sound. The alarm rings again on its next day.</string>
     <string name="history_o_alarm_skip_undone">Skipped, then the skip was undone before its time: it rings as set.</string>
+    <string name="not_saved">This could not be saved.</string>
 </resources>
