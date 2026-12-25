@@ -120,7 +120,7 @@ private fun liveCountdown(s: AppSettings): Pair<String, String>? {
     val ar = isArabicUi()
     val uiw = uiWords()
     val f = remember(ar, uiw, s.numerals, s.timeFormat) { Formatter(ar, s.numerals, s.timeFormat, uiw) }
-    val config by produceState<com.noor.prayer.WatchConfig?>(null, s) { value = runCatching { DailyConfig.get(s, app?.container?.timetables) }.getOrNull() }
+    val config by produceState<com.noor.prayer.WatchConfig?>(null, s) { value = com.noor.app.util.orNull { DailyConfig.get(s, app?.container?.timetables) } }
     val now by produceState(StatusBarPictureClock.now()) { while (true) { delay(1000L - System.currentTimeMillis() % 1000L); value = StatusBarPictureClock.now() } }
     val cfg = config ?: return null
     val content = runCatching { StatusNotification.content(cfg, s, now, ar, uiw) }.getOrNull() ?: return null
