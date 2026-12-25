@@ -65,6 +65,8 @@ abstract class WatchPlaceNote(private val dp: Int) {
         fun texts() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
             mutableListOf<TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.singleOrNull()?.let { n to it }
         }
+        // (The ring's inner edge: 4 dp from the screen's edge and 5 dp thick; 2 dp clear of it. In pixels, two to a dp.)
+        val ring = dp - 2 * (4 + 5 + 2)
         val wrong = linkedSetOf<String>(); val sizes = linkedSetOf<String>()
         for (c in Names.configs) for (text in Names.texts) {
             val tag = with(Names) { c.tag() }
@@ -86,7 +88,7 @@ abstract class WatchPlaceNote(private val dp: Int) {
                 for (i in 0..last) {
                     val base = n.boundsInRoot.top + r.getLineBaseline(i)
                     val half = (r.getLineRight(i) - r.getLineLeft(i)) / 2
-                    if (listOf(-half, half).any { x -> listOf(base, base - size * 0.72f).any { y -> hypot(n.boundsInRoot.center.x + x - dp, y - dp) > dp } }) wrong += "over the round edge: $where: $s"
+                    if (listOf(-half, half).any { x -> listOf(base, base - size * 0.72f).any { y -> hypot(n.boundsInRoot.center.x + x - dp, y - dp) > ring } }) wrong += "nearer than 2 dp to the ring: $where: $s"
                 }
                 // Clear of the prayer's time above it and of the place below it.
                 fun letters(n: SemanticsNode, r: TextLayoutResult, px: Float) = (n.boundsInRoot.top + r.getLineBaseline(0) - px * 0.72f)..(n.boundsInRoot.top + r.getLineBaseline(r.lineCount - 1))
