@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">লাইসেন্সকৃত রেকর্ডিং</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">একটি পাতি চড়ুই, ক্রিমিয়া</string>
+    <string name="library_note_sparrow">একটি পাতি চড়ুই: “চিপ, চিপ”; পুরো সংস্করণে ডাকতেই থাকে।</string>
+    <string name="library_place_wren">একটি রেন পাখি, রকি মাউন্টেন জাতীয় উদ্যান</string>
+    <string name="library_note_wren">রেন পাখির কলকল গান: প্রথমে অল্প, তারপর পুরো গান বারবার।</string>
+    <string name="library_place_handbell">একটি ছোট হাতঘণ্টা</string>
+    <string name="library_note_handbell">হাতে কয়েকবার বাজানো একটি ছোট ঘণ্টা।</string>
+    <string name="library_place_chime">মৌচাক আকৃতির ঘণ্টা, একবার আঘাত</string>
+    <string name="library_note_chime">ঘণ্টায় একটি মৃদু আঘাত, মিলিয়ে যাওয়া পর্যন্ত বাজে।</string>
+    <string name="library_place_digital_alarm">বিছানার পাশের ডিজিটাল অ্যালার্ম ঘড়ি</string>
+    <string name="library_note_digital_alarm">আসল ডিজিটাল অ্যালার্ম ঘড়ির বিপ: পরপর চারটি, দুবার, তারপর একটানা।</string>
+</resources>

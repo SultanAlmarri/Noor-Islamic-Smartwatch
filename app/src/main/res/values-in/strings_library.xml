@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Rekaman berlisensi</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Burung gereja rumah, Krimea</string>
+    <string name="library_note_sparrow">Burung gereja rumah: “cuit, cuit”; versi lengkapnya terus berkicau.</string>
+    <string name="library_place_wren">Burung wren rumah, Taman Nasional Rocky Mountain</string>
+    <string name="library_note_wren">Kicau riang burung wren rumah: mula-mula singkat, lalu lagu lengkapnya berulang-ulang.</string>
+    <string name="library_place_handbell">Lonceng tangan kecil yang dibunyikan</string>
+    <string name="library_note_handbell">Lonceng kecil yang dibunyikan dengan tangan beberapa kali.</string>
+    <string name="library_place_chime">Lonceng berbentuk sarang lebah, dipukul sekali</string>
+    <string name="library_note_chime">Satu pukulan lembut pada lonceng, dibiarkan bergema hingga hilang.</string>
+    <string name="library_place_digital_alarm">Jam alarm digital di samping tempat tidur</string>
+    <string name="library_note_digital_alarm">Bunyi bip jam alarm digital sungguhan: empat kali, diulang dua kali, lalu terus-menerus.</string>
+</resources>
