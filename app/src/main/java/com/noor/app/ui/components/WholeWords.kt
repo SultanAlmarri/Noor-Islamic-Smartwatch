@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.isSpecified
  * on one line. (Android does not end a line after a word's own hyphen either: [breakable].)
  */
 internal fun TextMeasurer.scaleForWords(text: String, style: TextStyle, room: Int, asOneLine: Boolean = false): Float {
-    val parts = if (asOneLine) listOf(text) else text.split(Regex("(?<=\u200B)|\\s+")).filter { it.isNotEmpty() }
+    val parts = if (asOneLine) listOf(text) else text.split(LineEnds).filter { it.isNotEmpty() }
     var k = 1f
     // (Measured again at the size found: with the phone's text large, Android 14 lets small letters grow more than large ones,
     // so letters written at half the size are more than half as wide.)
@@ -57,3 +57,5 @@ internal fun WholeWords(text: String, style: TextStyle, color: Color, modifier: 
         Text(drawn, Modifier.saying(text), style = style.scaled(k), color = color, maxLines = if (asOneLine) 1 else Int.MAX_VALUE, overflow = if (asOneLine) TextOverflow.Ellipsis else TextOverflow.Clip)
     }
 }
+
+internal val LineEnds = Regex("(?<=\u200B)|\\s+")
