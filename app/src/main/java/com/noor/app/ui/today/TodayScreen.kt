@@ -210,12 +210,15 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     val bell = rememberBellCycle()
     // (0.34) The place's locate button asks for the permission when it is missing, at the moment its reason is plain.
     LaunchedEffect(vm) { vm.askLocation.collect { locate.ask() } }
-    TodayContent(m, contentPadding, dayFor = { vm.day(m, it) }, onRefresh = locate.tap, onLocateTurnOn = locate.turnOn, onOpenLocation = onOpenLocation, onOpenSource = onOpenSource, onOpenPrayer = onOpenPrayer, onScrubbed = vm::scrubLearned,
+    // (26 December 2026) Back after a while: what the clock moves stands at once ([Leaps]).
+    val leaps = remember { Leaps() }
+    androidx.lifecycle.compose.LifecycleStartEffect(leaps) { onStopOrDispose { leaps.away() } }
+    CompositionLocalProvider(LocalLeaps provides leaps.at(u.now)) { TodayContent(m, contentPadding, dayFor = { vm.day(m, it) }, onRefresh = locate.tap, onLocateTurnOn = locate.turnOn, onOpenLocation = onOpenLocation, onOpenSource = onOpenSource, onOpenPrayer = onOpenPrayer, onScrubbed = vm::scrubLearned,
         onToggleAlert = { p, _ ->
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
-        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
+        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua) }
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
@@ -746,6 +749,13 @@ fun TodayContent(
         // brought the list back at today with its sheets closed.
         val pager = rememberPagerState(initialPage = DateWindow.pageOf(initialDate ?: today)) { DateWindow.pageCount }
         var lastTodayPage by rememberSaveable { mutableIntStateOf(DateWindow.pageOf(today)) }
+        // Follow the calendar over midnight when the user was looking at "today". (26 December 2026: here, before the day is
+        // listed, not in an effect after it: yesterday's list stood under the new day's countdown for a frame.)
+        val newDay = DateWindow.pageOf(today)
+        if (newDay != lastTodayPage) {
+            if (pager.currentPage == lastTodayPage) pager.requestScrollToPage(newDay)
+            lastTodayPage = newDay
+        }
         var calendarOpen by rememberSaveable { mutableStateOf(calendarOpenInitially) }
         // (0.30) An Islamic day's sheet (its hadith), from the date line or the calendar; the coming great days.
         var daySheet by rememberSaveable { mutableStateOf(daySheetInitially) }
@@ -840,16 +850,7 @@ fun TodayContent(
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
         Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             val shown = DateWindow.dateOf(pager.currentPage)
-            val todayPage = DateWindow.pageOf(today)
-            // (25 December 2026) At 00:00 the list follows a frame after the new day has come (just below): still on the day
-            // it took for today, it is not on another day, and the header's line read "Today, now" for that moment.
-            androidx.compose.runtime.SideEffect { viewingToday = shown == today || (todayPage != lastTodayPage && pager.currentPage == lastTodayPage) }
-
-            // Follow the calendar over midnight when the user was looking at "today".
-            LaunchedEffect(todayPage) {
-                if (todayPage != lastTodayPage && pager.currentPage == lastTodayPage) pager.scrollToPage(todayPage)
-                lastTodayPage = todayPage
-            }
+            androidx.compose.runtime.SideEffect { viewingToday = shown == today }
             // (0.18.2) The days either side of the one shown are worked out ahead, off the main thread, so that a swipe
             // never waits for their times (until 0.18.1 a day beyond the next was worked out as it came into view).
             LaunchedEffect(pager) {
@@ -1227,8 +1228,9 @@ private fun SkyHeader(
     val totalPx = with(density) { height.toPx() }
     // (25 December 2026) The moment shown is a share of its day, and is told the new day's a frame after the new day's path
     // has come: at 00:00 the end of the day was drawn on the new path, and the Moon hopped to the next night's place and
-    // back. What `shown` still has from before is not drawn on another day's path.
-    val before = remember(today) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
+    // back. What `shown` still has from before is not drawn on another day's path. (26 December 2026) Nor on another place's
+    // or another time zone's, nor after a while out of sight ([Leaps]): the Sun stood where it was left for a frame.
+    val before = remember(path, LocalLeaps.current) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
 
     // (25 December 2026) Where the Sun and the Moon stand, for the weather's words over them: with the sky's own movements
     // as the weather opens (the real sky's: TodayContent's RealSkyLayer; the medium and low skies': their layer below).
@@ -1474,11 +1476,12 @@ private data class NextShown(val place: ResolvedPlace, val event: com.noor.praye
  * Within one prayer nothing here moves: the digits roll by themselves, and words change as they did.
  *
  * All of it is new at once with another place, as the place's name above it is (its name never stands over the times of
- * the place just left), and where Android's animations are off.
+ * the place just left), and where Android's animations are off. (26 December 2026) And after a while out of sight
+ * ([Leaps]): the prayer and the time it was left with do not go on the screen first, the digits do not roll from them.
  */
 @Composable
 private fun NextChanges(next: NextShown, label: String, slide: Boolean = false, content: @Composable (NextShown) -> Unit) =
-    androidx.compose.runtime.key(next.place, next.event.takeIf { !com.noor.app.ui.components.LocalAmbientMotion.current }) {
+    androidx.compose.runtime.key(next.place, next.event.takeIf { !com.noor.app.ui.components.LocalAmbientMotion.current }, LocalLeaps.current) {
         AnimatedContent(next, contentKey = { it.event }, contentAlignment = Alignment.TopCenter, transitionSpec = {
             val out = TICK_LEAD_MS.toInt()
             val come = fadeIn(tween(NoorMotion.Standard, delayMillis = out))
@@ -2123,7 +2126,8 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
     // (0.33) Its first value is read without making this list a reader of the clock: it was, for one second, so one
     // second after the home screen was composed (at every start, at every return to the tab) all three lists of times
     // were composed again for nothing.
-    val fill = remember { androidx.compose.animation.core.Animatable(androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { progressAt(clock()) }) }
+    // (26 December 2026) After a while out of sight it stands where it belongs at once ([Leaps]).
+    val fill = remember(LocalLeaps.current) { androidx.compose.animation.core.Animatable(androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { progressAt(clock()) }) }
     val progressNow by rememberUpdatedState<() -> Float>({ progressAt(clock()) })
     LaunchedEffect(fill) {
         snapshotFlow { progressNow() }.collectLatest { fill.animateTo(it, tween(600)) }
