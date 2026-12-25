@@ -3,6 +3,7 @@ package com.noor.app.weather
 import android.content.Context
 import android.util.Log
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.ZoneLaw
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -84,7 +85,7 @@ class WeatherRepository(
         if (!force && keptHere != null && keptHere.ageMinutes(now) < FRESH_MINUTES && keptHere.covers(now)) return keptHere
         // (The wait after a failure is for the place tried: a new place is tried at once. Asked again at once ([force]
         // included), the same place waits: one try per place per [GAP_MINUTES] at most.)
-        val key = "$lat,$lon,${zone.id}"
+        val key = "$lat,$lon,${ZoneLaw.plain(zone)}"
         if (key == lastTryFor && clock() - lastTry < waitMinutes * 60_000L) return keptHere
         // (12 Dec 2026) Open-Meteo refused lately: nothing is asked until the time it gave; the forecast kept is shown.
         if (!gate.allowed()) return keptHere
@@ -102,12 +103,12 @@ class WeatherRepository(
                 val a = more(u.air, "air")
                 val s = more(u.sea, "sea")
                 val t = now.epochSecond
-                val parsed = Forecast.parse(f, a, s, t).askedFor(lat, lon, zone.id)
+                val parsed = Forecast.parse(f, a, s, t).askedFor(lat, lon, ZoneLaw.plain(zone))
                 // (Bug hunt) The switch turned off while the answer was on its way: nothing is kept.
                 if (!switchedOn()) return@runCatching null
                 file.parentFile?.mkdirs()
                 val tmp = File(file.parentFile, file.nameWithoutExtension + ".tmp")
-                tmp.writeText(JSONObject().put("fetchedAt", t).put("lat", lat).put("lon", lon).put("zone", zone.id).put("forecast", f).put("air", a ?: "").put("sea", s ?: "").toString())
+                tmp.writeText(JSONObject().put("fetchedAt", t).put("lat", lat).put("lon", lon).put("zone", ZoneLaw.plain(zone)).put("forecast", f).put("air", a ?: "").put("sea", s ?: "").toString())
                 tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) }
                 parsed
             }.onFailure {
@@ -190,7 +191,7 @@ class WeatherRepository(
          * the hours: 24 back and 72 ahead. The hours' blend asks only those hours (5 days, not 16).
          */
         fun urls(lat: Double, lon: Double, zone: ZoneId): Urls {
-            val tz = URLEncoder.encode(zone.id, "UTF-8")
+            val tz = URLEncoder.encode(ZoneLaw.plain(zone), "UTF-8")
             val at = "latitude=$lat&longitude=$lon&timezone=$tz&timeformat=unixtime"
             val api = "https://api.open-meteo.com/v1/forecast?$at"
             return Urls(

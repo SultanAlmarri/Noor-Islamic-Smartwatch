@@ -152,7 +152,7 @@ class WxPlaces internal constructor(
     fun waiting(page: Int): Boolean = (place(page) as? WeatherPlace.Extra)?.let { it.place.id in waitingState.value } == true
 }
 
-internal fun SavedPlace.zone(): ZoneId = runCatching { ZoneId.of(zoneId) }.getOrDefault(ZoneId.of("UTC"))
+internal fun SavedPlace.zone(): ZoneId = runCatching { com.noor.prayer.geo.ZoneLaw.of(zoneId) }.getOrDefault(ZoneId.of("UTC"))
 
 /**
  * A place's name as shown: its Arabic name on the Arabic page where it has one, else its name in plain letters.
