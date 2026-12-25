@@ -801,9 +801,12 @@ Minhad stores.
 - The user stopped the ring, by any way of Minhad's own, also just before its sound began.
 - The user ended Minhad: a force stop takes the alarm away. "Stop" in Android's list of active apps (Android 13 and later) does not,
   so the spare asks Android why the process ended (`ApplicationExitInfo`): for `REASON_USER_REQUESTED` or `REASON_USER_STOPPED` only
-  the prayer's note is left. Android gives the first of the two also when it ends an app because it was swiped out of the recent apps.
+  the prayer's note is left. Android gives the first of the two also when it ends an app because it was swiped out
+  of the recent apps: the user closed Minhad, so the Adhan stays silent then too, and the prayer's note stays. (Stock Android does
+  not end an app that plays for that: swiped away on an Android 14 emulator, the Adhan went on. Samsung: not tested.)
 - The phone was restarted.
-- Another alert or alarm began in the silence: that one sounds alone, and the one cut short leaves its note.
+- Another alert or alarm began in the silence: that one sounds alone, and the one cut short leaves its note; also when the spare
+  comes due in the moment between the other's start and its first sound.
 - Android refuses the player its foreground when it comes back: the note is left. (The backup would begin the Adhan anew.)
 - "Alarms & reminders" is off: there is no net at all ("Without exact alarms: what is promised").
 
