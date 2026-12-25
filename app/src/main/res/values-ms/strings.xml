@@ -1091,7 +1091,7 @@
     <string name="feedback_topic_other">Lain-lain</string>
     <string name="feedback_hint">Tulis mesej anda…</string>
     <string name="feedback_details">Sertakan butiran apl</string>
-    <string name="feedback_details_note">Membantu kami mencari masalah. Tidak sekali-kali kedudukan anda.</string>
+    <string name="feedback_details_note">Membantu kami mencari masalah. Nama tempat anda, tidak sekali-kali kedudukan tepat anda.</string>
     <string name="feedback_send">Teruskan dalam e-mel</string>
     <string name="feedback_how">Apl e-mel anda dibuka dengan mesej sedia kepada %1$s: ketik Hantar di sana. Minhad sendiri tidak menghantar apa-apa.</string>
     <string name="feedback_no_mail">Tiada apl e-mel pada telefon ini. Tulis kepada kami di %1$s</string>

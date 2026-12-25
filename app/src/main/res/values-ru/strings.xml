@@ -1116,7 +1116,7 @@
     <string name="feedback_topic_other">Другое</string>
     <string name="feedback_hint">Напишите сообщение…</string>
     <string name="feedback_details">Добавить сведения о приложении</string>
-    <string name="feedback_details_note">Помогают найти проблему. Ваше местоположение — никогда.</string>
+    <string name="feedback_details_note">Помогают найти проблему. Название вашего места, но никогда не точное местоположение.</string>
     <string name="feedback_send">Продолжить в почте</string>
     <string name="feedback_how">Откроется почта с готовым письмом на %1$s — нажмите там «Отправить». Сам Minhad ничего не отправляет.</string>
     <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите нам на %1$s</string>

@@ -50,6 +50,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -179,7 +181,7 @@ private fun WarnSign(color: Color, size: androidx.compose.ui.unit.Dp = 18.dp) {
 }
 
 @Composable
-private fun InForce(items: List<OfficialWarning>, source: WarningSource, r: WarningsReport, units: WxUnits, zone: ZoneId, now: Long, onOpen: (OfficialWarning) -> Unit) {
+internal fun InForce(items: List<OfficialWarning>, source: WarningSource, r: WarningsReport, units: WxUnits, zone: ZoneId, now: Long, onOpen: (OfficialWarning) -> Unit) {
     val top = severityColor(items.first().severity)
     val shape = RoundedCornerShape(24.dp)
     Column(Modifier.fillMaxWidth().clip(shape)
@@ -199,11 +201,11 @@ private fun InForce(items: List<OfficialWarning>, source: WarningSource, r: Warn
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     // (The agency's own words: its name for the event, then its headline where that says more.)
-                    Text(w.event.ifBlank { w.headline ?: "" }, style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp), color = Value)
+                    AgencyText(w.event.ifBlank { w.headline ?: "" }, TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp), Value)
                     w.headline?.takeIf { it.isNotBlank() && it != w.event }?.let {
-                        Text(it, style = TextStyle(fontSize = 14.sp, lineHeight = 19.sp), color = Value.copy(alpha = 0.88f), maxLines = 3)
+                        AgencyText(it, TextStyle(fontSize = 14.sp, lineHeight = 19.sp), Value.copy(alpha = 0.88f), maxLines = 3)
                     }
-                    if (w.areaDesc.isNotBlank()) Text(w.areaDesc, style = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp), color = Label, maxLines = 2)
+                    if (w.areaDesc.isNotBlank()) AgencyText(w.areaDesc, TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp), Label, maxLines = 2)
                     validText(w, units, zone, now)?.let { Text(it, style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value) }
                 }
                 Text("›", style = TextStyle(fontSize = 20.sp), color = Label, modifier = Modifier.align(Alignment.CenterVertically).padding(start = 8.dp))
@@ -239,8 +241,8 @@ internal fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUn
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.wxw_official) + " · " + severityWord(w.severity), style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Label)
                 }
-                Text(w.event.ifBlank { w.headline ?: "" }, style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp), color = Value)
-                w.headline?.takeIf { it.isNotBlank() && it != w.event }?.let { Text(it, style = TextStyle(fontSize = 16.sp, lineHeight = 22.sp), color = Value) }
+                AgencyText(w.event.ifBlank { w.headline ?: "" }, TextStyle(fontSize = 22.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp), Value)
+                w.headline?.takeIf { it.isNotBlank() && it != w.event }?.let { AgencyText(it, TextStyle(fontSize = 16.sp, lineHeight = 22.sp), Value) }
                 validText(w, units, zone, now)?.let { Text(it, style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value) }
                 if (w.sent > 0) Text(stringResource(R.string.wxw_issued, whenText(units, w.sent, zone, now)), style = TextStyle(fontSize = 13.sp).merge(Tabular), color = Label)
                 if (w.areaDesc.isNotBlank()) Section(stringResource(R.string.wxw_area), w.areaDesc)
@@ -263,8 +265,26 @@ private fun Section(title: String, body: String) {
     Column {
         Text(title, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), color = Label)
         Spacer(Modifier.height(2.dp))
-        Text(body, style = TextStyle(fontSize = 15.sp, lineHeight = 22.sp), color = Value)
+        AgencyText(body, TextStyle(fontSize = 15.sp, lineHeight = 22.sp), Value)
     }
+}
+
+/**
+ * (25 December 2026) The agency's own words, laid out from the side their language is read from, whatever the app's: an English
+ * warning on an Arabic or Urdu screen had its full stops before the words they end, and its brackets on the wrong side.
+ */
+@Composable
+private fun AgencyText(text: String, style: TextStyle, color: Color, maxLines: Int = Int.MAX_VALUE) =
+    Text(text, style = style.copy(textDirection = readFrom(text), textAlign = TextAlign.Start), color = color, maxLines = maxLines, modifier = Modifier.fillMaxWidth())
+
+/** The side [text] is read from, by the letters most of it is written in; the screen's side for a text without letters. */
+internal fun readFrom(text: String): TextDirection {
+    var left = 0; var right = 0
+    for (ch in text) if (ch.isLetter()) when (Character.getDirectionality(ch)) {
+        Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> right++
+        Character.DIRECTIONALITY_LEFT_TO_RIGHT -> left++
+    }
+    return if (left == 0 && right == 0) TextDirection.Unspecified else if (right > left) TextDirection.Rtl else TextDirection.Ltr
 }
 
 /**

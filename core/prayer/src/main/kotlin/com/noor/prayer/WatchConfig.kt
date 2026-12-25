@@ -2,6 +2,7 @@ package com.noor.prayer
 
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.authority.Timetable
+import com.noor.prayer.geo.KnownZones
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -114,11 +115,17 @@ data class WatchConfig(
          * 0.35 (bug hunt): the zone [id] when this device knows it; else the [offset] sent alongside it (right until the
          * zone's clocks next change); else the device's own zone. Until 0.34 an unknown name (a zone newer than the
          * watch's time-zone data, "Europe/Kyiv", "America/Ciudad_Juarez") became UTC: every time hours off, with no word.
+         *
+         * (25 December 2026) Before the offset comes the zone that stands in for it here ([KnownZones]): the offset alone was
+         * an hour out from the zone's next clock change on, until the phone sent again. Only where its clock was the
+         * phone's at the moment of sending ([at]): a law newer than the watch's data may have parted the two.
          */
-        fun knownZone(id: String?, offset: String? = null): String =
-            id?.takeIf { runCatching { ZoneId.of(it) }.isSuccess }
-                ?: offset?.let { o -> runCatching { java.time.ZoneOffset.of(o).id }.getOrNull() }
+        fun knownZone(id: String?, offset: String? = null, at: Long = 0L): String {
+            val sent = offset?.let { o -> runCatching { java.time.ZoneOffset.of(o) }.getOrNull() }
+            return id?.let(KnownZones::of)?.takeIf { it == id || sent == null || ZoneId.of(it).rules.getOffset(Instant.ofEpochMilli(at)) == sent }
+                ?: sent?.id
                 ?: ZoneId.systemDefault().id
+        }
 
         fun decode(text: String): WatchConfig? = runCatching {
             val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
@@ -127,7 +134,7 @@ data class WatchConfig(
             val offs = m["offsets"]?.split(',')?.map { it.trim().toIntOrNull() }.orEmpty()
             WatchConfig(
                 point = GeoPoint(m.getValue("lat").toDouble(), m.getValue("lon").toDouble(), m["elev"]?.toDoubleOrNull() ?: 0.0),
-                zoneId = knownZone(m["zone"], m["zoneOffset"]),
+                zoneId = knownZone(m["zone"], m["zoneOffset"], m["updated"]?.toLongOrNull() ?: 0L),
                 placeEn = m["placeEn"] ?: "",
                 placeAr = m["placeAr"],
                 fromGps = m["gps"] == "true",

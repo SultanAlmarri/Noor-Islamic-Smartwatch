@@ -241,6 +241,9 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
   the old place's times and alarms stand, and the first screen says, in the date's place, what is missing. A place found
   that the watch's full storage refuses is kept and written again until it is taken. A place chosen by hand, and the
   phone's settings, are never touched; with the app closed Android gives no position, so only the clock follows.
+- A zone newer than the watch's Android ("Europe/Kyiv" on Wear OS 4): `KnownZones` gives its old name, or a zone that keeps
+  the same clock, whether the phone sent it or the city was chosen on the watch. The phone's offset stands in only where
+  neither is known or the two clocks have parted since. A zone's new name is no journey (`KnownZones.same`).
 - The gazetteer and timetables moved from the phone app to the `shared` Android library, so both apps bundle the same data.
 - `ConfigRepository.refreshLocal()` rebuilds the watch's own configuration when the time zone or 12/24-hour setting
   changed or it is a week old (keeps the official-times window fresh). It runs on app start and on time/zone broadcasts.

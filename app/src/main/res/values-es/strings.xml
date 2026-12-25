@@ -1101,7 +1101,7 @@
     <string name="feedback_topic_other">Otro</string>
     <string name="feedback_hint">Escribe tu mensaje…</string>
     <string name="feedback_details">Incluir detalles de la app</string>
-    <string name="feedback_details_note">Nos ayudan a encontrar un problema. Nunca tu posición.</string>
+    <string name="feedback_details_note">Nos ayudan a encontrar un problema. El nombre de tu lugar, nunca tu posición exacta.</string>
     <string name="feedback_send">Continuar en el correo</string>
     <string name="feedback_how">Tu app de correo se abre con el mensaje listo para %1$s: toca Enviar allí. Minhad no envía nada por sí mismo.</string>
     <string name="feedback_no_mail">No hay app de correo en este teléfono. Escríbenos a %1$s</string>

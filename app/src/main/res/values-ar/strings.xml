@@ -1041,7 +1041,7 @@
     <string name="feedback_topic_other">أخرى</string>
     <string name="feedback_hint">اكتب رسالتك…</string>
     <string name="feedback_details">تضمين تفاصيل التطبيق</string>
-    <string name="feedback_details_note">تساعدنا على إيجاد المشكلة. لا تتضمن موقعك أبدًا.</string>
+    <string name="feedback_details_note">تساعدنا على إيجاد المشكلة. تتضمن اسم مكانك، ولا تتضمن موقعك الدقيق أبدًا.</string>
     <string name="feedback_send">المتابعة في البريد</string>
     <string name="feedback_how">يُفتح تطبيق البريد والرسالة جاهزة إلى %1$s: اضغط «إرسال» هناك. منهاد نفسه لا يرسل شيئًا.</string>
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>

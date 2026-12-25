@@ -137,7 +137,9 @@ internal fun outcomeText(r: AlertRecord, f: Formatter): String = outcomeOf(r, f)
 
 @Composable
 private fun outcomeOf(r: AlertRecord, f: Formatter): String = when (r.outcome) {
-    AlertOutcome.STARTING -> if (r.closedMs > 0) stringResource(R.string.history_o_closed, f.duration(r.closedMs / 1000.0)) else stringResource(R.string.history_o_starting)
+    // (Cut short: brought back, sounding now or cut a second time; or not brought back, and then what was heard is known.)
+    AlertOutcome.STARTING -> if (r.closedMs > 0) stringResource(if (r.playedMs > 0) R.string.history_o_closed else R.string.history_o_went_on, f.duration(r.closedMs / 1000.0))
+        else stringResource(R.string.history_o_starting)
     AlertOutcome.PLAYED -> if (r.stoppedByUser) stringResource(R.string.history_o_stopped, f.duration(r.playedMs / 1000.0))
         else stringResource(R.string.history_o_played, f.duration(r.playedMs / 1000.0))
     AlertOutcome.PLAYED_FALLBACK -> stringResource(R.string.history_o_fallback, f.duration(r.playedMs / 1000.0))

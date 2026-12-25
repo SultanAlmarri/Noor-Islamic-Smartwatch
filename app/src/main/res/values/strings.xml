@@ -1008,7 +1008,7 @@
     <string name="feedback_topic_other">Other</string>
     <string name="feedback_hint">Write your message…</string>
     <string name="feedback_details">Include app details</string>
-    <string name="feedback_details_note">They help us find a problem. Never your position.</string>
+    <string name="feedback_details_note">They help us find a problem. The name of your place, never your exact position.</string>
     <string name="feedback_send">Continue in e-mail</string>
     <string name="feedback_how">Your e-mail app opens with the message ready to %1$s: tap Send there. Minhad itself sends nothing.</string>
     <string name="feedback_no_mail">No e-mail app on this phone. Write to us at %1$s</string>

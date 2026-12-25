@@ -19,6 +19,7 @@ import com.noor.alerts.AlertScheduler
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.KnownZones
 import com.noor.shared.geo.OfficialTimetables
 import com.noor.shared.settingsStore
 import com.noor.wear.NoorWearApp
@@ -82,7 +83,7 @@ data class WatchState(
      * (25 December 2026) The watch calculates for a place it found itself, and its clock is in another zone since: it has
      * travelled, and the place is the one left behind until it is looked for again ([ConfigRepository.placeDue]).
      */
-    val placeLeft: Boolean get() = source == ConfigSource.WATCH && config != null && setup?.place?.let { it.fromGps && it.zoneId != config.zoneId } == true
+    val placeLeft: Boolean get() = source == ConfigSource.WATCH && config != null && setup?.place?.let { it.fromGps && !KnownZones.same(it.zoneId, config.zoneId) } == true
 }
 
 /**
@@ -214,9 +215,11 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         val setup = s.setup ?: return
         val old = p[keyLocal]?.let(WatchConfig::decode)
         val ageDays = old?.let { (System.currentTimeMillis() - it.updatedAtEpochMs) / 86_400_000L } ?: Long.MAX_VALUE
-        val zoneMoved = old != null && setup.place?.fromGps == true && old.zoneId != ZoneId.systemDefault().id
         val clockMoved = old != null && setup.use24h == null && old.use24h != DateFormat.is24HourFormat(context)
         val built = build(setup) ?: return
+        // (The watch's own zone where it found its place itself. 25 December 2026: and a chosen city's, once an update of
+        // Minhad or of the watch knows it: the watch had taken its own for it.)
+        val zoneMoved = old != null && old.zoneId != built.zoneId
         // 0.22: the app now holds official times further ahead than the stored weeks (a newer table came with an update,
         // or a long table's window moved on). Until then only a week's age counted: a table bundled by an update
         // waited up to seven days, and in the meantime the watch calculated days the authority had published.

@@ -1268,7 +1268,10 @@ private fun SkyHeader(
                 // had stepped down to the medium sky). (The real sky's scene is its own layer, behind; nothing here moves it.)
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     val o = if (real == null) wxOpen() else 0f
-                    translationY = -wxSkyLift.toPx() * wxOpen() + scroll.value * o
+                    val up = -wxSkyLift.toPx() * wxOpen() + scroll.value * o
+                    // (25 December 2026) By whole pixels: between two rows of the screen the land's last row showed as a thin
+                    // dark line across the light page, with the weather open at night (Low, and Medium's painted lands).
+                    translationY = if (real == null) kotlin.math.round(up) else up
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,

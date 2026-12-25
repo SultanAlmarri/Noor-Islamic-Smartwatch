@@ -7,6 +7,7 @@ import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.authority.Timetable
+import com.noor.prayer.geo.KnownZones
 import java.time.ZoneId
 
 /** A place chosen on the watch itself: from the watch's own location, or from the city list. */
@@ -78,7 +79,9 @@ data class LocalSetup(
      */
     fun toConfig(nowMs: Long, deviceZone: ZoneId, device24h: Boolean, timetable: (String) -> Timetable?): WatchConfig? {
         val p = place ?: return null
-        val zone = if (p.fromGps) deviceZone else runCatching { ZoneId.of(p.zoneId) }.getOrDefault(deviceZone)
+        // (25 December 2026: a city's zone by the name this watch knows it by. Until then Kyiv, chosen on a watch whose
+        // data has no "Europe/Kyiv" yet, was shown on the watch's own clock.)
+        val zone = if (p.fromGps) deviceZone else KnownZones.saved(p.zoneId, p.countryCode)?.let { ZoneId.of(it) } ?: deviceZone
         val near = Places.nearest(p.point)
         val authority = Authorities.forPlace(p.countryCode ?: near.countryCode, p.regionCode ?: near.region)
         val profile = authority.profile
@@ -126,15 +129,18 @@ data class LocalSetup(
             if (text.isNullOrBlank()) return null
             return runCatching {
                 val m = text.lineSequence().mapNotNull { l -> l.indexOf('=').takeIf { it > 0 }?.let { l.substring(0, it) to l.substring(it + 1) } }.toMap()
+                val fromGps = m["gps"] == "true"
                 val place = if (m["lat"] != null && m["lon"] != null) SetupPlace(
                     point = GeoPoint(m.getValue("lat").toDouble(), m.getValue("lon").toDouble(), m["elev"]?.toDoubleOrNull() ?: 0.0),
                     // (0.35: a zone this watch does not know is the watch's own, no longer UTC: WatchConfig.knownZone.)
-                    zoneId = WatchConfig.knownZone(m["zone"]),
+                    // (25 December 2026: a place it found itself has the zone the watch's clock had there. No other stands in for
+                    // that one, or the watch would take itself to have travelled since, for good.)
+                    zoneId = m["zone"].let { z -> if (fromGps) z?.takeIf(KnownZones.knows) ?: ZoneId.systemDefault().id else WatchConfig.knownZone(z) },
                     nameEn = m["nameEn"] ?: "",
                     nameAr = m["nameAr"],
                     countryCode = m["cc"]?.takeIf { it.length == 2 },
                     regionCode = m["region"],
-                    fromGps = m["gps"] == "true",
+                    fromGps = fromGps,
                     fixedAtEpochMs = m["fixed"]?.toLongOrNull(),
                     names = m["names"]?.split('\u001E')?.mapNotNull { e ->
                         val k = e.substringBefore('\u001F', ""); val v = e.substringAfter('\u001F', "")
