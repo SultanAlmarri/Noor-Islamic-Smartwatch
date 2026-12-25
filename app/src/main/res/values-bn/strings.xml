@@ -1068,6 +1068,7 @@
     <string name="wx_line_dust">%1$s ধুলো উড়বে।</string>
     <string name="wx_after">%1$s-এর পরে</string>
     <string name="wx_before_fajr">ফজরের আগে</string>
+    <string name="wx_from_hour">%1$s থেকে</string>
     <string name="wx_now">এখন</string>
     <string name="wx_today">আজ</string>
     <string name="wx_yesterday">গতকাল</string>
