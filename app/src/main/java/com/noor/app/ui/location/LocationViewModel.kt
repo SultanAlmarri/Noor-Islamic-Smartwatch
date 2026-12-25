@@ -211,7 +211,8 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     /** (25 December 2026) True while a position is looked for, and the answer to this page's own search ([useAutomatic]). */
     val locating: StateFlow<Boolean> = container.relocator.running
     val located: StateFlow<Relocator.Event?> = container.relocator.last.map { e -> e?.takeIf { it.asker == Relocator.Asker.PLACE } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        // (26 December 2026) Followed all along: an answer long gone stood here again for the first frame on coming back.
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /**
      * The place follows the phone from now on; [done] closes the page.

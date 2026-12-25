@@ -5,8 +5,10 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
-import com.noor.app.data.PrayerProvider
 import com.noor.app.ui.today.DayCache
+import com.noor.app.ui.today.Ground
+import com.noor.app.ui.today.HomeClock
+import com.noor.app.ui.today.NowState
 import com.noor.prayer.PrayerDay
 import com.noor.prayer.dua.DuaTime
 import com.noor.prayer.dua.DuaTimes
@@ -14,12 +16,12 @@ import com.noor.prayer.dua.DuaWindow
 import com.noor.prayer.dua.NightMarks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
@@ -78,16 +80,29 @@ class DuaViewModel(app: Application) : AndroidViewModel(app) {
     /** Each minute on the minute. */
     private val minutes = flow {
         while (true) {
-            emit(Instant.now().truncatedTo(ChronoUnit.MINUTES))
+            emit(HomeClock.now().truncatedTo(ChronoUnit.MINUTES))
             delay(60_000L - System.currentTimeMillis() % 60_000L + 40L)
         }
     }
 
-    val ui: StateFlow<DuaUi?> = combine(container.settings.settings, minutes) { s, now ->
-        val place = PrayerProvider.place(s) ?: return@combine DuaUi(s, null, now)
-        val profile = PrayerProvider.profile(s, place)
-        runCatching { DuaUi.of(s, place.zone, now) { d -> days.get(s, place, profile, d) } }.getOrElse { DuaUi(s, place.zone, now) }
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val ground = Ground.flow(container.settings.settings, viewModelScope)
+
+    // (26 December 2026) Back on the page: what is under way at this moment from the first frame ([NowState]).
+    val ui: StateFlow<DuaUi?> = NowState(viewModelScope, combine(ground.filterNotNull(), minutes, ::Pair).transform { (g, now) ->
+        emit(shown(g, now))
+        // And then tomorrow's days, so that a return after midnight finds them worked out.
+        shown(g, now.plus(Duration.ofDays(1)))
+    }.flowOn(Dispatchers.Default)) { u ->
+        val g = ground.value; val now = HomeClock.now().truncatedTo(ChronoUnit.MINUTES)
+        if (g == null || (u.now == now && u.settings == g.settings && u.zone == g.place?.zone)) u else shown(g, now)
+    }
+
+    private fun shown(g: Ground, now: Instant): DuaUi {
+        val s = g.settings
+        val place = g.place; val profile = g.profile
+        if (place == null || profile == null) return DuaUi(s, null, now)
+        return runCatching { DuaUi.of(s, place.zone, now) { d -> days.get(s, place, profile, d) } }.getOrElse { DuaUi(s, place.zone, now) }
+    }
 
     /** (0.35) How the prayer of Dawud's night is counted (the card's own choice). */
     fun setDawudFromIsha(on: Boolean) { viewModelScope.launch { container.settings.setDawudFromIsha(on) } }
