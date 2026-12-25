@@ -182,6 +182,10 @@ fun AdhanScreen(
     val reselect = com.noor.app.LocalTabReselect.current
     var seenReselect by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(reselect) { if (reselect != 0 && reselect != seenReselect) page = 0; seenReselect = reselect }
+    // (Journeys J14, 25 December 2026) The tab keeps its place while a page it opened is on show: scrolled to "Devices and
+    // silent mode" it came back at its top. A page left for good starts at its top again. (As Settings does, b29ebd1a.)
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    LaunchedEffect(page) { for (p in 1..2) if (p != page) places.removeState(p) }
     androidx.compose.animation.AnimatedContent(
         targetState = page, label = "adhanPage",
         transitionSpec = {
@@ -190,7 +194,7 @@ fun AdhanScreen(
                 androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(com.noor.app.ui.components.NoorMotion.Standard))) togetherWith
                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(com.noor.app.ui.components.NoorMotion.Quick))
         },
-    ) { shown ->
+    ) { shown -> places.SaveableStateProvider(shown) {
     // (0.25: the page has the tab's name. It was "Adhan & alerts" under a tab "Adhan" with a first segment "Adhan".)
     val footBottom = (contentPadding.calculateBottomPadding() - com.noor.app.TabBarClear).coerceAtLeast(0.dp)
     // (While choosing, the list's end is lifted clear of the bar with Delete.)
@@ -381,7 +385,7 @@ fun AdhanScreen(
                 null, onClick = onOpenMySounds, detail = if (custom.isEmpty()) null else f.number(custom.size))
         }
     }
-    }
+    } }
 }
 
 /**
