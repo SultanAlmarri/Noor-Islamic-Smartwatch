@@ -96,7 +96,9 @@ class StudioViewModel(app: Application) : AndroidViewModel(app) {
         // the watch get it, rather than worked out once more: [com.noor.app.data.DailyConfig] is exactly configFor(s, 0L).)
         .map { com.noor.app.data.DailyConfig.get(it, container.timetables) }
         .flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        // (26 December 2026) Followed all along (the app has the result ready for its alerts): a place changed while the
+        // page was out of sight left the old place's times on the watch for the first frames on coming back.
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val watches: StateFlow<WatchSetupState?> = container.watchSetup.states()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

@@ -26,7 +26,9 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
     private val repo = container.settings
 
-    val settings: StateFlow<AppSettings?> = repo.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    // (26 December 2026) Followed for as long as the page is kept, as the Adhan tab's: back from another page, its first
+    // frame showed the settings as they were when it was left (the city just changed by its old name).
+    val settings: StateFlow<AppSettings?> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun hasBackgroundPermission() = container.location.hasBackgroundPermission()
     fun hasForegroundPermission() = container.location.hasForegroundPermission()
@@ -62,7 +64,8 @@ class SettingsViewModel(app: Application) : AndroidViewModel(app) {
     /** (0.35 bug hunt) The answers to Settings' own searches only: one asked from the home screen is said there. */
     val located: StateFlow<com.noor.app.data.Relocator.Event?> = container.relocator.last
         .map { e -> e?.takeIf { it.asker == com.noor.app.data.Relocator.Asker.SETTINGS } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        // (26 December 2026) Followed all along: an answer long gone stood here again for the first frame on coming back.
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     fun refreshLocation() { container.scope.launch { runCatching { container.relocator.run(com.noor.app.data.Relocator.Asker.SETTINGS) } } }
     /** An answer the screen itself knows (Android's dialog refused, or refused for good). */
     fun locateAnswer(o: com.noor.app.data.Relocator.Outcome) = container.relocator.post(o, asker = com.noor.app.data.Relocator.Asker.SETTINGS)
