@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.components.Hairline
 import com.noor.app.ui.components.TonalColors
+import com.noor.app.ui.components.scaleForWords
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.IconTileLook
 import com.noor.app.ui.settings.Tints
@@ -407,10 +410,22 @@ fun ComingContent(today: LocalDate, adjust: Int, f: Formatter, onOpen: (IslamicE
     Column(modifier.fillMaxWidth().testTag("coming")) {
         Text(stringResource(R.string.day030_coming), style = MaterialTheme.typography.titleLarge, color = c.textPrimary,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).semantics { heading() })
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(TonalColors.fill(c))) {
-            list.forEachIndexed { i, u ->
-                if (i > 0) Hairline(inset = 64.dp)
-                ComingRow(u, f) { onOpen(u.event) }
+        BoxWithConstraints(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(TonalColors.fill(c))) {
+            // How soon is said beside the names, or under the dates with large text and (25 December 2026) where a word of a
+            // name would be broken for it ("Курбан-байра / м" beside "через 95 дней"); in the whole list, so that it stays even.
+            val measurer = rememberTextMeasurer(); val density = LocalDensity.current
+            val names = comingNameStyle(); val soon = comingSoonStyle(under = false)
+            val days = list.map { daysAway(it.daysUntil, f) }
+            val width = constraints.maxWidth
+            val under = density.fontScale > 1.15f || remember(list, days, f, width, density, names, soon) {
+                val rest = with(density) { COMING_ROW_REST.roundToPx() }
+                list.indices.any { i -> measurer.scaleForWords(EventLook.name(list[i].event, f), names, width - rest - measurer.measure(days[i], soon, softWrap = false, maxLines = 1).size.width) < 1f }
+            }
+            Column(Modifier.fillMaxWidth()) {
+                list.forEachIndexed { i, u ->
+                    if (i > 0) Hairline(inset = 64.dp)
+                    ComingRow(u, f, days[i], under) { onOpen(u.event) }
+                }
             }
         }
         // (0.30 text pass: the calendar's own one line on the moon sighting; it was two sentences here.)
@@ -420,7 +435,17 @@ fun ComingContent(today: LocalDate, adjust: Int, f: Formatter, onOpen: (IslamicE
 }
 
 @Composable
-private fun ComingRow(u: UpcomingEvent, f: Formatter, onClick: () -> Unit) {
+private fun comingNameStyle() = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+
+@Composable
+private fun comingSoonStyle(under: Boolean) = (if (under) MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp) else MaterialTheme.typography.bodyMedium).merge(Tabular)
+
+/** What a row of [ComingRow] takes beside the name and how soon: its edges, the day's sign, the info sign and what is between them. */
+private val COMING_ROW_REST = (16 + 32 + 16 + 10 + 8 + 18 + 12).dp
+
+/** One coming day; [soon]: "in 23 days", beside its name or, with [under], under its dates (the same in the whole list). */
+@Composable
+private fun ComingRow(u: UpcomingEvent, f: Formatter, soon: String, under: Boolean, onClick: () -> Unit) {
     val c = NoorTheme.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onClick))
@@ -430,24 +455,22 @@ private fun ComingRow(u: UpcomingEvent, f: Formatter, onClick: () -> Unit) {
     ) {
         EventDisc(u.event, 32.dp)
         Spacer(Modifier.width(16.dp))
-        // (0.30 review) The day's name is the strongest; how soon is said quietly, beside it, or under the dates with large text.
-        val under = LocalDensity.current.fontScale > 1.15f
-        val soon: @Composable () -> Unit = {
-            Text(daysAway(u.daysUntil, f), style = (if (under) MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp) else MaterialTheme.typography.bodyMedium).merge(Tabular),
-                color = if (u.daysUntil == 0L) c.goldText else c.textSecondary, maxLines = 1)
+        // (0.30 review) The day's name is the strongest; how soon is said quietly.
+        val howSoon: @Composable () -> Unit = {
+            Text(soon, style = comingSoonStyle(under), color = if (u.daysUntil == 0L) c.goldText else c.textSecondary, maxLines = 1)
         }
         Column(Modifier.weight(1f)) {
-            Text(EventLook.name(u.event, f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary)
+            Text(EventLook.name(u.event, f), style = comingNameStyle(), color = c.textPrimary)
             // The two dates on lines of their own (one line cut "1 Ramadan" in two); the era never alone on a line.
             val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
             // (Where the line is too narrow it breaks beside the weekday: never "Вт, 15" over "июн. 2027 г.".)
             Text(f.shortDate(u.date, weekday = true, year = true).let { d -> f.shortDate(u.date, year = true).let { date -> d.replace(date, date.replace(' ', '\u00A0')) } },
                 style = small, color = c.textSecondary)
             Text(com.noor.shared.CoreWords.eraKept(f.hijri(u.hijri)), style = small, color = c.textMuted)
-            if (under) Box(Modifier.padding(top = 2.dp)) { soon() }
+            if (under) Box(Modifier.padding(top = 2.dp)) { howSoon() }
         }
         Spacer(Modifier.width(10.dp))
-        if (!under) { soon(); Spacer(Modifier.width(8.dp)) }
+        if (!under) { howSoon(); Spacer(Modifier.width(8.dp)) }
         Icon(Icons.Outlined.Info, null, tint = c.goldText, modifier = Modifier.size(18.dp))
     }
 }
