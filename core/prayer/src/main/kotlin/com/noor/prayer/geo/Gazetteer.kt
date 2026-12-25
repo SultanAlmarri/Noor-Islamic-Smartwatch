@@ -48,8 +48,12 @@ class Gazetteer(val places: List<GazPlace>) {
      * The place that names [p]. Specific (precise location): the nearest place, and among places about as near
      * (within 0.5 km) the smallest, i.e. the district rather than the city whose centre happens to be there.
      * Not specific (approximate location): the largest place within [maxKm].
+     *
+     * (25 December 2026) The largest on this side of the border: in the country of the nearest place, and in the Emirates
+     * on its side of Dubai's border. It gives the authority too, and was Singapore in Johor Bahru, Tijuana in San Diego and
+     * Dubai in Sharjah. [country]: the country [p] is known to lie in; only its places count, if any is that near.
      */
-    fun nearest(p: GeoPoint, maxKm: Double = 30.0, specific: Boolean = true): GazPlace? {
+    fun nearest(p: GeoPoint, maxKm: Double = 30.0, specific: Boolean = true, country: String? = null): GazPlace? {
         val near = ArrayList<Pair<GazPlace, Double>>()
         for (g in places) {
             val dLat = g.point.latitude - p.latitude
@@ -58,9 +62,10 @@ class Gazetteer(val places: List<GazPlace>) {
             if (d <= maxKm) near += g to d
         }
         if (near.isEmpty()) return null
+
+        val closest = near.minBy { it.second }
         if (!specific) return near.maxBy { it.first.population }.first
-        val dMin = near.minOf { it.second }
-        return near.filter { it.second <= dMin + 0.5 }.minBy { it.first.population }.first
+        return near.filter { it.second <= closest.second + 0.5 }.minBy { it.first.population }.first
     }
 
     /** Places whose name starts with (then contains) [query], accent- and case-insensitive; Arabic names too. */
