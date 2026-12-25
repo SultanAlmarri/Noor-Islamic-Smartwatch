@@ -12,7 +12,6 @@ import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.splashscreen.SplashScreenViewProvider
@@ -64,14 +63,17 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
     val app = RuntimeEnvironment.getApplication() as NoorApplication
     runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone(); app.container.settings.setNewsSeen(com.noor.app.ui.components.WhatsNew.EDITION) }
     val drawn = mutableListOf<List<String>>()
+    lateinit var content: View
+    fun shown(): List<String> = content.roots().flatMap { it.semanticsOwner.unmergedRootSemanticsNode.texts() }
     app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
         override fun onActivityCreated(a: Activity, b: Bundle?) {}
         override fun onActivityStarted(a: Activity) {
             // (After the library's own listener, which takes itself away when it lets the first frame onto the screen.)
             val v = a.findViewById<View>(android.R.id.content)
+            content = v
             v.framesAsOnAPhone()
             v.viewTreeObserver.addOnPreDrawListener {
-                if (drawn.isEmpty() && !v.viewTreeObserver.heldByTheLaunchScreen()) drawn += v.roots().flatMap { it.semanticsOwner.unmergedRootSemanticsNode.texts() }
+                if (drawn.isEmpty() && !v.viewTreeObserver.heldByTheLaunchScreen()) drawn += shown()
                 true
             }
         }
@@ -84,7 +86,8 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
     rule.mainClock.autoAdvance = false
     val looper = shadowOf(Looper.getMainLooper())
     fun frames(ms: Long) { for (i in 0 until ms / 16) { rule.mainClock.advanceTimeByFrame(); looper.idleFor(Duration.ofMillis(16)) } }
-    fun days() = rule.onAllNodes(hasText("Maghrib"), useUnmergedTree = true).fetchSemanticsNodes().size
+    // (Read from the views themselves: the rule would wait for a frame, and here the test gives the frames.)
+    fun days() = shown().count { it == "Maghrib" }
     ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { s ->
         val end = System.nanoTime() + 60_000_000_000L
         while (drawn.isEmpty() && System.nanoTime() < end) { frames(16); Thread.sleep(5) }
@@ -99,7 +102,7 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
         // It is over: the days either side stand ready, as before.
         frames(4_000)
         assertEquals("lists of times after the opening", 3, days())
-        s.onActivity { assertEquals("the launch screen has gone", null, it.findViewById<View>(androidx.core.splashscreen.R.id.splashscreen_icon_view)) }
+        s.onActivity { assertEquals("the library's launch screen has gone", null, it.findViewById<View>(androidx.core.splashscreen.R.id.splashscreen_icon_view)) }
     }
 }
 

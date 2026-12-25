@@ -12,8 +12,8 @@ import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.ui.opening.Opening
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,14 +67,16 @@ class LateHandOverTest {
                 rule.mainClock.advanceTimeByFrame(); looper.idleFor(Duration.ofMillis(16)); Thread.sleep(5)
                 s.onActivity { began = it.handOver.running }
             }
+            assertTrue("the first frame has been drawn", began)
             looper.idleFor(Duration.ofMillis(2_100))
             lateinit var copy: View
             s.onActivity { a -> launchScreen(a).let { (view, provider) -> copy = view; a.launchScreenGone(provider) } }
-            assertNotNull("still there while Android's animation runs", copy.parent)
+            // (Android's own copy leaves the window; this one, which has none, only stops being shown.)
+            assertEquals("still there while Android's animation runs", View.VISIBLE, copy.visibility)
             looper.idleFor(Duration.ofMillis(300))
-            assertNotNull("and a little later", copy.parent)
+            assertEquals("and a little later", View.VISIBLE, copy.visibility)
             looper.idleFor(Duration.ofMillis(700))
-            assertNull("gone after it", copy.parent)
+            assertEquals("gone after it", View.GONE, copy.visibility)
         }
     }
 }
