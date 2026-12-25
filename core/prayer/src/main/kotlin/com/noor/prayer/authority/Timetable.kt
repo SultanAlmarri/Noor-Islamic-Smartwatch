@@ -77,6 +77,15 @@ class Timetable(val id: String, private val days: Map<LocalDate, IntArray>) {
     /** A copy holding only the dates in [from]..[to] (for sending a short window to the watch). */
     fun window(from: LocalDate, to: LocalDate) = Timetable(id, days.filterKeys { it in from..to })
 
+    /** The dates it has times for (25 December 2026). */
+    val dates: Set<LocalDate> get() = days.keys
+
+    /** Only the days [keep] wants (25 December 2026). */
+    fun only(keep: (LocalDate) -> Boolean) = Timetable(id, days.filterKeys(keep))
+
+    /** This table and [newer]'s days: [newer]'s where both have one (25 December 2026). */
+    operator fun plus(newer: Timetable) = Timetable(id, days + newer.days)
+
     /** (25 December 2026: in plain digits whatever the phone's language; until then in the phone's own, Arabic ones in Egypt.) */
     fun encode(): String = days.toSortedMap().entries.joinToString("\n") { (d, m) ->
         d.toString() + "," + m.joinToString(",") { "%02d:%02d".format(java.util.Locale.ROOT, it / 60, it % 60) }
