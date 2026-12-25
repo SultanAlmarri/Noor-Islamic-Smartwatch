@@ -55,13 +55,15 @@ internal class DayLight(private val footPx: Float) {
     }
 
     suspend fun pass() {
+        println("LIGHT pass, begun=$begun")
         if (begun) return
         // (Counted in frames, as the page's own coming up is, so a slow first frame puts both off alike.)
         Animatable(0f).animateTo(1f, tween(BEGIN_MS, easing = LinearEasing))
         signs = Prayer.entries.filter { inView[it.ordinal] }
+        println("LIGHT sets out: $signs")
         begun = true
         goes = true
-        try { at.animateTo(1f, tween(PASS_MS, easing = LinearEasing)) } finally { goes = false }
+        try { at.animateTo(1f, tween(PASS_MS, easing = LinearEasing)) } catch (e: Throwable) { println("LIGHT cut off: $e"); throw e } finally { goes = false; println("LIGHT over at ${at.value}") }
     }
 
     /** How far the light has come in [p]'s sign, from its Sun (0) to its rim (1); null where there is none now. */
@@ -93,8 +95,10 @@ internal fun rememberDayLight(foot: Dp): DayLight? {
     val context = LocalContext.current
     val page = LocalLifecycleOwner.current
     val footPx = with(LocalDensity.current) { foot.toPx() }
+    androidx.compose.runtime.DisposableEffect(Unit) { println("LIGHT page there"); onDispose { println("LIGHT page gone") } }
     return remember {
         val saver = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
+        println("LIGHT asked: moves=$moves saver=$saver had=${DayLight.had.get() === page}")
         if (!moves || saver || DayLight.had.get() === page) null else DayLight(footPx).also { DayLight.had = WeakReference(page) }
     }
 }

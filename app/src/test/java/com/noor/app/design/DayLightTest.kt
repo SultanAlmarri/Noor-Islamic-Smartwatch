@@ -58,7 +58,8 @@ private class AdhanPage(private val rule: AppRule) {
         rule.mainClock.autoAdvance = false
     }
 
-    fun step() { Shadows.shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame() }
+    private var steps = 0
+    fun step() { println("STEP ${steps++}"); Shadows.shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame() }
 
     fun open(ambient: Boolean = true) {
         h.ambient = ambient
@@ -129,7 +130,9 @@ class DayLightTest {
         val none = { what: String -> film().first.forEachIndexed { i, f -> assertTrue("$what: ${NAMES[i]} lights up again (${f.max()})", f.max() < 1.0) } }
 
         page.open()
+        println("STEP film begins")
         val (light, plain) = film()
+        light.forEachIndexed { i, f -> println("SEEN ${NAMES[i]} " + f.joinToString(" ") { "%.1f".format(it) }) }; println("SEEN plain $plain; at ${page.signs()}; bar ${page.bar()}")
         assertTrue("signs in view: ${light.size}", light.size >= 4)
         light.forEachIndexed { i, f -> assertTrue("${NAMES[i]} lights up: ${f.max()}", f.max() > 4.0) }
         val peaks = light.map { f -> f.indexOf(f.max()) }
