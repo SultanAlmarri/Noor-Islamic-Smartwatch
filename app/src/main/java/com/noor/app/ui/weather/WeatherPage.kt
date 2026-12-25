@@ -303,7 +303,9 @@ private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.keptAtDisc(
 }
 
 @Composable
-fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier, room: Dp? = null) {
+fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier,
+    // (Home, 25 December 2026) The room over the first card, less a little air.
+    room: Dp? = com.noor.app.ui.today.LocalWxMeltTop.current?.let { it - 4.dp }) {
     val zone = r.zone
     val day = at.atZone(zone).toLocalDate()
     val i = r.fc.daily.indexOf(day)

@@ -70,8 +70,6 @@ fun AlertHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
     androidx.compose.runtime.LaunchedEffect(message) { message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show(); vm.consumeMessage() } }
 
     com.noor.app.ui.components.NoorPage(stringResource(R.string.history_title), contentPadding, onBack = onBack) {
-        // (25 December 2026: nothing is said of it, nor put where the list will stand, until it has been read.)
-        val history = history ?: return@NoorPage
         if (history.isEmpty()) {
             GlassCard(Modifier.fillMaxWidth(), padding = 18.dp, corner = 24.dp) {
                 Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)

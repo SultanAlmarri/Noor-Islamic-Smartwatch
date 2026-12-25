@@ -154,13 +154,6 @@ class WidgetConfigActivity : AppCompatActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt(STATE_ADDED, added) }
 
-    /** (25 December 2026) The page left: what was chosen and could not be saved is said ([WidgetOptionsStore.written]). */
-    override fun onStop() {
-        super.onStop()
-        val container = (application as NoorApplication).container
-        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) { if (!WidgetOptionsStore.written(application)) container.settings.sayNotSaved() }
-    }
-
     override fun onDestroy() { placedWord?.let { unregisterReceiver(it) }; placedWord = null; super.onDestroy() }
 
     companion object {
