@@ -61,6 +61,9 @@ import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sinh
+import kotlin.math.tanh
+import kotlin.math.cosh
+import kotlin.math.asinh
 import kotlin.math.tan
 
 /**
@@ -84,6 +87,75 @@ object Mercator {
     fun y(lat: Double): Double { val r = Math.toRadians(lat.coerceIn(-MAX_LAT, MAX_LAT)); return (1 - ln(tan(r) + 1 / kotlin.math.cos(r)) / PI) / 2 }
     fun lon(x: Double) = x * 360.0 - 180.0
     fun lat(y: Double) = Math.toDegrees(atan(sinh(PI * (1 - 2 * y))))
+}
+
+/**
+ * The way of the map to a far place: up, over and down, at an even pace for the eye (van Wijk and Nuij, "Smooth and
+ * efficient zooming and panning", 2003). [far] is the distance and [from] and [to] the widths of the picture at both ends,
+ * all in widths of the world.
+ */
+internal class MapFlight private constructor(private val far: Double, private val from: Double, to: Double) {
+    private val r0 = -asinh((to * to - from * from + RHO4 * far * far) / (2 * from * RHO2 * far))
+    private val r1 = -asinh((to * to - from * from - RHO4 * far * far) / (2 * to * RHO2 * far))
+    /** Longer for a longer way, and never so long that one waits for it. */
+    val millis = (650 + 35 * ((r1 - r0) / RHO - 2)).coerceIn(650.0, 1000.0).roundToInt()
+
+    /** Where the way is highest (0 to 1). */
+    val top = (-r0 / (r1 - r0)).coerceIn(0.0, 1.0)
+
+    /** The share of the distance gone at [t] (0 to 1). */
+    fun gone(t: Double) = (from / RHO2 * (cosh(r0) * tanh(r0 + (r1 - r0) * t) - sinh(r0)) / far).coerceIn(0.0, 1.0)
+    /** The width of the picture at [t]. */
+    fun width(t: Double) = from * cosh(r0) / cosh(r0 + (r1 - r0) * t)
+
+    companion object {
+        /** Slow to leave and slow to arrive, and never hurried between. */
+        val Pace = androidx.compose.animation.core.CubicBezierEasing(0.45f, 0.05f, 0.55f, 0.95f)
+        private const val RHO = 1.42
+        private const val RHO2 = RHO * RHO
+        private const val RHO4 = RHO2 * RHO2
+        /** Null: the place lies within the picture on show (at the wider of the two looks), or there is no picture yet. */
+        fun of(far: Double, from: Double, to: Double): MapFlight? = if (from <= 0 || to <= 0 || far <= maxOf(from, to)) null else MapFlight(far, from, to)
+    }
+}
+
+/** One look of the map: its centre (Mercator 0..1) and its zoom. */
+internal class Look(val x: Double, val y: Double, val zoom: Double)
+
+/**
+ * The tiles a far way ([MapFlight]) is drawn from, the coarsest first. In a frame of it the map passes a hundred screens of
+ * street that nobody could load or see; asked for as at rest, they kept the workers from the place itself. So on the way it
+ * asks only for what will be seen: the ground from the top, a few coarse tiles for the way down, and the place it goes to.
+ * What it leaves is drawn from the tiles it has.
+ */
+internal class Passing private constructor(val tiles: List<Tile>) {
+    /** [want]: how soon it is wanted (lower first); null: only drawn, if it is there. [labels]: with the layers over the ground. */
+    class Tile(val z: Int, val x: Int, val y: Int, val labels: Boolean, val want: Float?)
+
+    companion object {
+        fun of(map: MapState, from: Look, top: Look, to: Look): Passing {
+            val all = LinkedHashMap<Triple<Int, Int, Int>, Tile>()
+            /** The tiles of [level] the screen covers at [look], and [ring] more around them. */
+            fun cover(look: Look, level: Int, labels: Boolean, want: Float?, ring: Int = 0) {
+                val z = level.coerceIn(1, 19); val n = 1 shl z
+                val w = map.size.width / map.worldPx(look.zoom) / 2; val h = map.size.height / map.worldPx(look.zoom) / 2
+                for (ty in (floor((look.y - h) * n).toInt() - ring).coerceAtLeast(0)..(floor((look.y + h) * n).toInt() + ring).coerceAtMost(n - 1))
+                    for (tx in floor((look.x - w) * n).toInt() - ring..floor((look.x + w) * n).toInt() + ring) {
+                        val wx = ((tx % n) + n) % n
+                        val off = kotlin.math.hypot(tx + 0.5 - look.x * n, ty + 0.5 - look.y * n).toFloat()
+                        all.getOrPut(Triple(z, wx, ty)) { Tile(z, wx, ty, labels, want?.plus(off)) }
+                    }
+            }
+            fun levelAt(zoom: Double) = floor(zoom + 0.3).toInt()
+            cover(top, floor(top.zoom - 0.7).toInt(), labels = false, want = 0f)
+            var down = to.zoom - 2.5; var step = 1
+            while (down > top.zoom + 1.5) { cover(Look(to.x, to.y, down), floor(down - 1).toInt(), labels = false, want = 1000f - 100f * step); down -= 2.5; step++ }
+            cover(to, levelAt(to.zoom), labels = true, want = 1000f)
+            cover(from, levelAt(from.zoom), labels = true, want = null, ring = 1)
+            cover(from, levelAt(from.zoom) - 1, labels = false, want = null)
+            return Passing(all.values.sortedBy { it.z })
+        }
+    }
 }
 
 /** Where the map looks: its centre (Mercator 0..1) and zoom (continuous; 2 is the world, 18 a street). */
@@ -117,17 +189,43 @@ class MapState(center: GeoPoint, zoom: Double) {
         x = wrap(wx - fx / after); y = (wy - fy / after).coerceIn(0.0, 1.0)
     }
 
+    /** On its way to a place ([animateTo]); a finger on the map ends it ([stop]). */
+    private var way: kotlinx.coroutines.Job? = null
+
+    /** The map stays where it is now: a finger has taken it. */
+    internal fun stop() { way?.cancel(); way = null }
+
+    /**
+     * To [p] at [toZoom]. A place within the picture on show: straight there. Farther: the map rises until both lie in the
+     * picture, travels and comes down ([MapFlight]; until 0.36 it went straight across at the height of the street, hundreds
+     * of screens in a frame from Dubai to Tokyo).
+     */
     suspend fun animateTo(p: GeoPoint, toZoom: Double = zoom) {
-        val from = Triple(x, y, zoom)
-        val tx = Mercator.x(p.longitude); val ty = Mercator.y(p.latitude)
-        val dxw = (tx - from.first).let { if (it > 0.5) it - 1 else if (it < -0.5) it + 1 else it }
-        val a = Animatable(0f)
-        a.animateTo(1f, tween(650)) {
-            val t = value.toDouble()
-            x = wrap(from.first + dxw * t); y = from.second + (ty - from.second) * t
-            zoom = from.third + (toZoom.coerceIn(MIN_ZOOM, MAX_ZOOM) - from.third) * t
+        val x0 = x; val y0 = y; val z0 = zoom; val z1 = toZoom.coerceIn(MIN_ZOOM, MAX_ZOOM)
+        val x1 = Mercator.x(p.longitude); val y1 = Mercator.y(p.latitude)
+        val dx = (x1 - x0).let { if (it > 0.5) it - 1 else if (it < -0.5) it + 1 else it }; val dy = y1 - y0
+        val flight = MapFlight.of(kotlin.math.hypot(dx, dy), size.width / worldPx(z0), size.width / worldPx(z1))
+        fun zoomOf(width: Double) = (ln(size.width / (tilePx * width)) / ln(2.0)).coerceIn(MIN_ZOOM, MAX_ZOOM)
+        kotlinx.coroutines.coroutineScope {
+            stop()
+            way = launch {
+                try {
+                    if (flight != null) passing = Passing.of(this@MapState, Look(x0, y0, z0),
+                        flight.top.let { Look(wrap(x0 + dx * flight.gone(it)), y0 + dy * flight.gone(it), zoomOf(flight.width(it))) }, Look(wrap(x1), y1, z1))
+                    Animatable(0f).animateTo(1f, if (flight == null) tween(650) else tween(flight.millis, easing = MapFlight.Pace)) {
+                        val t = value.toDouble()
+                        val gone = flight?.gone(t) ?: t
+                        x = wrap(x0 + dx * gone); y = y0 + dy * gone
+                        zoom = if (flight == null) z0 + (z1 - z0) * t else zoomOf(flight.width(t))
+                    }
+                    x = wrap(x1); y = y1; zoom = z1
+                } finally { passing = null }
+            }
         }
     }
+
+    /** On a far way: the tiles it is drawn from. Null: at rest, under a finger or on a short way, every tile of the look. */
+    internal var passing by mutableStateOf<Passing?>(null)
 
     private var shownLevel = -1
 
@@ -333,6 +431,7 @@ fun TileMap(state: MapState, layer: MapLayer, cache: TileCache, modifier: Modifi
             val conv = TwoWayConverter<Offset, AnimationVector2D>({ AnimationVector2D(it.x, it.y) }, { Offset(it.v1, it.v2) })
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false)
+                state.stop()
                 state.moving = true
                 val tracker = VelocityTracker()
                 var multi = false
@@ -361,7 +460,10 @@ fun TileMap(state: MapState, layer: MapLayer, cache: TileCache, modifier: Modifi
             drawRect(layer.ground)
             val level = state.level()
             cache.beginFrame()
-            layer.urls.forEachIndexed { i, url -> drawLayer(state, url, cache, level, layerPriority = i * 0.5f) }
+            val passing = state.passing
+            layer.urls.forEachIndexed { i, url ->
+                if (passing != null) drawPassing(state, url, cache, passing, over = i > 0) else drawLayer(state, url, cache, level, layerPriority = i * 0.5f)
+            }
             cache.endFrame()
         }
     }
@@ -408,6 +510,25 @@ private fun DrawScope.drawLayer(state: MapState, template: String, cache: TileCa
         if (ty in y0..y1 && tx in x0..x1) continue
         if (ty < 0 || ty >= n) continue
         cache.want(tileUrl(template, zi, ((tx % n) + n) % n, ty), layerPriority + 40f)
+    }
+}
+
+/** A frame of a far way ([Passing]): each tile at its place, a finer one over a coarser. */
+private fun DrawScope.drawPassing(state: MapState, template: String, cache: TileCache, passing: Passing, over: Boolean) {
+    val world = state.worldPx()
+    for (t in passing.tiles) {
+        if (over && !t.labels) continue
+        val url = tileUrl(template, t.z, t.x, t.y)
+        val img = cache.get(url)
+        if (img == null) { t.want?.let { cache.want(url, it + if (over) 0.5f else 0f) }; continue }
+        val n = 1 shl t.z; val px = world / n
+        if (px < 4) continue
+        // (The copy of the world nearest to the middle of the screen: the way may go over the date line.)
+        val away = ((t.x + 0.5) / n - state.x).let { it - kotlin.math.round(it) }
+        val left = away * world - px / 2 + size.width / 2; val top = ((t.y + 0.5) / n - state.y) * world - px / 2 + size.height / 2
+        if (left >= size.width || left + px <= 0 || top >= size.height || top + px <= 0) continue
+        val dst = IntOffset(left.roundToInt(), top.roundToInt())
+        drawImage(img, dstOffset = dst, dstSize = IntSize((left + px).roundToInt() - dst.x, (top + px).roundToInt() - dst.y))
     }
 }
 
