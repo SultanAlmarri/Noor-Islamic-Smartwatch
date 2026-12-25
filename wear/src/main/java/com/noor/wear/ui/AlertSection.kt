@@ -31,10 +31,11 @@ import com.noor.alerts.AlertScheduler
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertPlanner
+import com.noor.wear.NoorWearApp
 import com.noor.wear.R
 import com.noor.wear.WearText
-import com.noor.wear.data.StatusPublisher
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Duration
@@ -54,7 +55,8 @@ fun AlertSection(c: WatchConfig, t: WearText, clock: () -> Instant = Instant::no
     LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }
     val refreshAll: () -> Unit = {
         tick++
-        scope.launch { AlertScheduler.reschedule(ctx.applicationContext); StatusPublisher.publish(ctx.applicationContext) }
+        // (Begun at once, and seen through though this page is gone.)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { (ctx.applicationContext as NoorWearApp).config.followAgain() }
     }
     val notifGranted = remember(tick) {
         Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
