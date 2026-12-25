@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -54,14 +55,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -301,6 +305,37 @@ internal fun NoorSwitch(
         secondaryLabel = secondary?.let { s -> { Text(s, style = Type.detail, maxLines = 3, overflow = TextOverflow.Ellipsis) } },
         label = { Text(label, style = Type.row, maxLines = 3, overflow = TextOverflow.Ellipsis) },
     )
+}
+
+/**
+ * 0.37: the largest style, [style] or as much smaller as it takes, in which [text] stands whole in [width] by [height] on
+ * at most [lines] lines: no word cut, no dots, no break inside a word. Not under [least]; null when even that is too large.
+ */
+@Composable
+internal fun rememberWhole(text: String, style: TextStyle, width: Dp, height: Dp, lines: Int, least: Dp = 11.dp): TextStyle? {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, style, width, height, lines, density) {
+        with(density) {
+            val own = style.fontSize.toPx(); val step = 0.25f.dp.toPx()
+            generateSequence(own) { it - step }.takeWhile { it == own || it >= least.toPx() }.map { px ->
+                style.copy(fontSize = px.toSp(), lineHeight = (style.lineHeight.toPx() * px / own).toSp())
+            }.firstOrNull { s ->
+                val r = measurer.measure(text, s, softWrap = lines > 1, constraints = Constraints(maxWidth = if (lines > 1) width.roundToPx() else Constraints.Infinity))
+                r.lineCount <= lines && r.size.width <= width.roundToPx() && r.size.height <= height.roundToPx() &&
+                    (0 until r.lineCount - 1).all { i -> text[r.getLineEnd(i) - 1].let { it.isWhitespace() || it == '-' } }
+            }
+        }
+    }
+}
+
+/** [text] whole in its place ([rememberWhole]). */
+@Composable
+internal fun WholeText(text: String, style: TextStyle, color: Color, width: Dp, height: Dp, lines: Int, modifier: Modifier = Modifier, least: Dp = 11.dp) {
+    val whole = rememberWhole(text, style, width, height, lines, least)
+    // (Wider than the column it stands in, where the round screen has the room at its height.)
+    Text(text, modifier.wrapContentWidth(unbounded = true).widthIn(max = width), style = whole ?: style.copy(fontSize = with(LocalDensity.current) { least.toSp() }), color = color,
+        textAlign = TextAlign.Center, maxLines = lines, overflow = TextOverflow.Ellipsis)
 }
 
 /** The page's title: white and confident, a fifth of the way down the screen, 8 dp over the first row. */
