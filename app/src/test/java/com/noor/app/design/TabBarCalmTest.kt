@@ -36,9 +36,10 @@ class TabBarCalmTest {
         rule.mainClock.autoAdvance = false
         val tabs = rule.onAllNodes(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).fetchSemanticsNodes().map { it.boundsInWindow }
         assertEquals("the bar's tabs", Routes.bar.size, tabs.size)
-        // A line through the pane above the signs: nothing else is drawn on it.
-        val y = (tabs.minOf { it.top } + 3 * rule.density.density).toInt()
-        val from = tabs.minOf { it.left }.toInt(); val to = tabs.maxOf { it.right }.toInt()
+        // A line through the pane above the signs, within the bar's own bright edge: nothing else is drawn on it.
+        val dp = rule.density.density
+        val y = (tabs.minOf { it.top } + 3 * dp).toInt()
+        val from = (tabs.minOf { it.left } + 9 * dp).toInt(); val to = (tabs.maxOf { it.right } - 9 * dp).toInt()
 
         fun pane(): Pair<Int, Int> {
             val root = rule.activity.window.decorView
