@@ -464,6 +464,11 @@ class AdhanAlertActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    // (26 December 2026) In front: another app's music, which Android 15 let play on under the Adhan, can be told to pause now.
+    // (Over the lock screen the window is given the keys and touches a little later than the screen is resumed: asked at both.)
+    override fun onResume() { super.onResume(); AdhanService.screenInFront() }
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); if (hasFocus) AdhanService.screenInFront() }
+
     /** Out of sight after the sound has ended (the screen timed out, or the user went elsewhere): nothing is left to show. */
     override fun onStop() {
         super.onStop()

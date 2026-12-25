@@ -543,6 +543,9 @@ class AdhanService : Service() {
          */
         val progress: Progress? get() = live?.player?.takeIf { it.isPlaying }?.let { Progress(it.positionMs, it.durationMs) }
 
+        /** (26 December 2026) The ringing screen is in front, on the main thread: [AlertPlayer.askFocusAgain]. */
+        fun screenInFront() { live?.player?.askFocusAgain() }
+
         internal fun start(context: Context, req: PlayRequest) =
             ContextCompat.startForegroundService(context, req.toIntent(context))
 

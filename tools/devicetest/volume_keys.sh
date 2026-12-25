@@ -7,6 +7,8 @@
 #
 #   paused    music paused before the Adhan: after it, the headphones' play button starts that music (every Android)
 #   playing   music playing: it goes on by itself after the Adhan, and answers the button (every Android)
+#   screen    music playing, the phone lying locked with its screen off: the ringing screen comes, the music pauses for the
+#             Adhan and goes on after it (every Android; Android 15 refuses it at first, AlertPlayer.askFocusAgain)
 #   key       Settings in front, no ringing screen: from Android 17 on a volume key stops the Adhan and changes no volume;
 #             before Android 17 Minhad has no media session and the key does what Android does with it (VolumeKeys.FROM)
 #   held      the same with the key held down: its repeats do not turn the media volume (Android 17)
@@ -17,7 +19,7 @@
 # headset or car (the button is sent with `input keyevent`), Bluetooth's own volume, and a phone maker's changes.
 set -u
 APK="$1"; OTHER="$2"; OUT="$3"; shift 3
-SCEN=("$@"); [ ${#SCEN[@]} = 0 ] && SCEN=(paused playing key held call)
+SCEN=("$@"); [ ${#SCEN[@]} = 0 ] && SCEN=(paused playing screen key held call)
 PKG=com.noor.smartwatch; HOOK=$PKG/com.noor.app.debug.TestHookReceiver; P=dev.test.otherplayer
 export MSYS_NO_PATHCONV=1
 FAILURES=0; mkdir -p "$OUT"
@@ -68,6 +70,20 @@ run() {
       adb logcat -c; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 3
       [ "$(said 'plays by \(button\|command\)')" -ge 1 ] && pass "$S: the headphones' play button starts the music after the Adhan" || fail "$S: the headphones' play button does nothing after the Adhan"
     fi ;;
+  screen)
+    music PLAY; adb shell input keyevent KEYCODE_HOME; adb logcat -c
+    adb shell am broadcast -a com.noor.smartwatch.debug.SETUP -n $HOOK --ei seconds 14 --ei max 30 --es prayer MAGHRIB >/dev/null; sleep 3
+    adb shell input keyevent KEYCODE_SLEEP
+    local front=0; for _ in $(seq 1 60); do ring_window && [ "$(players)" -ge 1 ] && { front=1; break; }; sleep 0.5; done
+    if [ $front = 0 ]; then fail "$S: no ringing screen with its Adhan"; else
+      for _ in 1 2 3 4 5 6; do [ "$(said 'pauses by focus')" -ge 1 ] && break; sleep 1; done
+      log "$S: $(adb logcat -d | grep -cE 'Focus request DENIED|focus request blocked by hardening') time(s) refused by Android"
+      [ "$(said 'pauses by focus')" -ge 1 ] && pass "$S: the music pauses for the Adhan" || fail "$S: the music plays on under the Adhan"
+      [ "$(players)" -ge 1 ] && pass "$S: the Adhan sounds on" || fail "$S: the Adhan is gone"
+      silent_within 60 || fail "$S: the Adhan did not end"; sleep 3
+      [ "$(said 'plays by focus')" -ge 1 ] && pass "$S: the music goes on after it" || fail "$S: the music does not go on after the Adhan"
+    fi
+    adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null; sleep 1 ;;
   key|held)
     if [ "$S" = held ] && [ "$SDK" -lt 37 ]; then log "$S: skipped (Android 17 and later)"; return; fi
     local alarm_before; alarm_before=$(volume 4)

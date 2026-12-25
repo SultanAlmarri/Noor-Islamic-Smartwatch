@@ -43,6 +43,8 @@ class AlertPlayer(
     private val volume = AlarmVolume(app)
     private var player: MediaPlayer? = null
     private var focus: AudioFocusRequest? = null
+    /** Android refused [focus] ([askFocusAgain]). */
+    private var refused = false
     private var onEnd: ((PlayResult) -> Unit)? = null
     private var target = 1f
     private var startedAt = 0L
@@ -142,13 +144,28 @@ class AlertPlayer(
 
         // Focus is a courtesy between apps, not a permission: an alarm sounds even if another app keeps focus.
         // (Calls are handled before playing: the dispatcher never starts an alert during a call.)
-        events += "focus " + when (requestFocus()) {
+        val got = requestFocus()
+        refused = got == AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        events += "focus " + when (got) {
             AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> "granted"
             AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> "delayed"
             else -> "refused"
         }
         open(source, seekMs = fromMs, maxSeconds = maxSeconds)
         main.postDelayed(callWatch, CALL_CHECK_MS)
+    }
+
+    /**
+     * (26 December 2026) Asks once more for the focus Android refused. Android 15's first release gives it only to an app with
+     * "while in use" rights, which a service started by an alarm has not: the Adhan sounded, and another app's music played on
+     * under it. With the ringing screen in front Minhad has them ([AdhanService.screenInFront]). Nothing else changes: it
+     * sounds with or without.
+     */
+    fun askFocusAgain() {
+        if (player == null || !refused) return
+        val got = requestFocus()
+        refused = got == AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        if (!refused) events += "focus granted at ${elapsedS()} s, asked again"
     }
 
     /** Opens a player on [source] from [seekMs] and starts it when ready. */
