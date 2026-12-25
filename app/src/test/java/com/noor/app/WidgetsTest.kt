@@ -131,10 +131,17 @@ class WidgetsTest {
             v.layout(0, 0, w, h)
         }
         fun shot(v: View) = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
-        fun picture(name: String, id: Int, size: Pair<Int, Int>) {
-            val v = shadow.getViewFor(id)
-            lay(v, size)
-            File(File("build/screenshots").apply { mkdirs() }, "90_$name.png").outputStream().use { shot(v).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val updates = Widgets::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(Widgets) as kotlinx.coroutines.sync.Mutex
+        // (26 December 2026) With Noor's lock held, as every look at the seconds ([checkSeconds]). A picture taken while Noor's
+        // own update set the wheel on its thread left the wheel at its size and its 60 labels without one: that lasts until
+        // the wheel is next set, so the look after it, lock or no lock, found an empty window.
+        suspend fun picture(name: String, id: Int, size: Pair<Int, Int>) {
+            updates.lock()
+            try {
+                val v = shadow.getViewFor(id)
+                lay(v, size)
+                File(File("build/screenshots").apply { mkdirs() }, "90_$name.png").outputStream().use { shot(v).compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } finally { updates.unlock() }
         }
         picture("widget_next", next, com.noor.app.widget.WidgetKind.NEXT.previewDp); picture("widget_today", today, com.noor.app.widget.WidgetKind.TODAY.previewDp); picture("widget_sky", sky, com.noor.app.widget.WidgetKind.SKY.previewDp)
 
@@ -206,8 +213,8 @@ class WidgetsTest {
         // thread (a real one on the thread that draws), so the wheel was drawn half changed: with its clock set anew, a second
         // out; or, its 60 labels being made anew for their colour, with nothing in the window at all, the test's clock still in
         // it (made to happen here on purpose: the same three numbers as on GitHub). So the look is taken with Noor's own lock
-        // held, which each of its updates takes ([Widgets.refresh]): none is under way, nor can one begin.
-        val updates = Widgets::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(Widgets) as kotlinx.coroutines.sync.Mutex
+        // held, which each of its updates takes ([Widgets.refresh]): none is under way, nor can one begin. (So are the pictures
+        // before it: [picture].)
         suspend fun checkSeconds(id: Int, arabicDigits: Boolean, c: StatusNotification.Content) {
             updates.lock()
             try {

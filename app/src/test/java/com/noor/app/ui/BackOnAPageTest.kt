@@ -57,10 +57,10 @@ class BackOnAPageTest {
 
     private fun at(day: Int, h: Int, m: Int): Instant = ZonedDateTime.of(2026, 12, day, h, m, 20, 0, dubai).toInstant()
     private fun set(t: Instant) = HomeClock.at(t.toEpochMilli(), 0.0)
-    private fun <T> await(what: String, get: () -> T?): T {
+    private fun <T> await(what: () -> String, get: () -> T?): T {
         val end = System.nanoTime() + 30_000_000_000L
         while (System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); get()?.let { return it }; Thread.sleep(10) }
-        throw AssertionError("never: $what")
+        throw AssertionError("never: ${what()}")
     }
     private fun goOn(ms: Long) { val end = System.nanoTime() + ms * 1_000_000; while (System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(10) } }
 
@@ -73,8 +73,8 @@ class BackOnAPageTest {
     /** [flow] looked at until [ready], left, [meanwhile], and looked at again: the first things it says, nothing else having run. */
     private fun <T : Any> back(flow: StateFlow<T?>, ready: (T) -> Boolean, meanwhile: () -> Unit): Back<T> {
         out()
-        val look = main.launch { flow.collect { } }
-        await("a first state") { flow.value?.takeIf(ready) }
+        val look = main.launch { flow.collect { println("SEEN ${System.currentTimeMillis() % 1000000} ${it.toString().let { x -> x.substringAfter("zone=Asia/Dubai, now=", "").take(20) + " / " + x.takeLast(70) }}") } }
+        await({ "a first state, but ${flow.value}" }) { flow.value?.takeIf(ready) }
         goOn(200)
         look.cancel()
         out()
@@ -94,6 +94,7 @@ class BackOnAPageTest {
             Triple("six hours", at(25, 9, 0), at(25, 15, 40)), Triple("over Maghrib", maghrib.minusSeconds(40), maghrib.plusSeconds(30)),
             Triple("over midnight", at(25, 23, 59), at(26, 0, 1)), Triple("a night and a day", at(25, 21, 0), at(27, 8, 30)), Triple("the clock set back", at(27, 8, 30), at(25, 3, 0)),
         )) {
+            println("SEEN case $name $what from $from to $to")
             set(from)
             val old = right(from); val due = right(to)
             assertNotEquals("$name, $what: another state", old, due)
