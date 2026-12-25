@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -128,7 +127,8 @@ private fun WidgetRow(kind: WidgetKind, id: Int?, visit: Int, onClick: () -> Uni
             }
         }
         Spacer(Modifier.width(14.dp))
-        Text(stringResource(kind.nameRes), style = MaterialTheme.typography.bodyLarge, color = NoorTheme.colors.textPrimary, modifier = Modifier.weight(1f))
+        // (25 December 2026) No word broken beside the picture (German, large text: "Countdown-Rin / g").
+        com.noor.app.ui.components.WholeWords(stringResource(kind.nameRes), MaterialTheme.typography.bodyLarge, NoorTheme.colors.textPrimary, Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = NoorTheme.colors.textMuted.copy(alpha = 0.7f), modifier = Modifier.size(22.dp))
     }
 }
