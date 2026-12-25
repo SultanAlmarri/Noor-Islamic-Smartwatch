@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * (25 December 2026) The night the clocks change, far north: a Fajr (or the Isha of the evening before) that comes before
+ * (25 December 2026) The night the clocks change, from about 61 N up: a Fajr (or the Isha of the evening before) that comes before
  * the change was shown on the clock in force after it, an hour out ("02:58" in Tromso on 28 March 2027, an hour that
  * night does not have). [PrayerDay.instant], which the alarms and the countdown follow, was right and is not touched.
  */
@@ -21,6 +21,16 @@ class ClockChangeNightTest {
         assertEquals(tromso.minutes - Prayer.FAJR, tromso.clock - Prayer.FAJR)
         val nuuk = day(LocalDate.of(2026, 3, 28), 64.1835, -51.7216, "America/Nuuk")
         assertEquals(1, nuuk.clock.getValue(Prayer.ISHA)!! % 1440) // 00:01
+    }
+
+    /** Not the far north alone: the southernmost town of the app's list it reaches from 2026 to 2030, in the year the change comes latest in March. */
+    @Test fun finlandsSouthCoast() {
+        val hamina = day(LocalDate.of(2030, 3, 31), 60.5697, 27.1979, "Europe/Helsinki")
+        assertEquals(2 * 60 + 58, hamina.clock[Prayer.FAJR])
+        assertEquals(hamina.minutes - Prayer.FAJR, hamina.clock - Prayer.FAJR)
+        // The year before, the change comes on 25 March: Fajr is after it there, and nothing differs.
+        val earlier = day(LocalDate.of(2029, 3, 25), 60.5697, 27.1979, "Europe/Helsinki")
+        assertEquals(earlier.minutes, earlier.clock)
     }
 
     @Test fun everywhereElseAndEveryOtherDayAsBefore() {
@@ -39,7 +49,7 @@ class ClockChangeNightTest {
                 d = d.plusDays(1)
             }
         }
-        // One night a year at most, and never below the Arctic.
+        // One night a year at most, and of these places the three in the north alone.
         assertTrue(moved.isNotEmpty() && moved.all { it.startsWith("Europe/Oslo") || it.startsWith("America/Nuuk") || it.startsWith("Europe/Stockholm") }, "$moved")
         assertTrue(moved.groupBy { it.substringBefore('-') }.values.all { it.size <= 1 }, "$moved")
     }
