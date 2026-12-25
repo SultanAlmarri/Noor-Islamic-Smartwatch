@@ -176,7 +176,8 @@ class ForecastRateLimitTest {
     private var t = 1796785632L * 1000
 
     private inner class Net {
-        val asked = ArrayList<String>()
+        // (Three of the five are asked for at the same time.)
+        val asked: MutableList<String> = java.util.Collections.synchronizedList(ArrayList())
         var answer: (String) -> String = { url -> when {
             url.contains("air-quality") -> text("air.json")
             url.contains("marine") -> text("sea.json")

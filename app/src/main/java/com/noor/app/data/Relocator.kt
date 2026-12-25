@@ -106,8 +106,7 @@ class Relocator(
         _running.value = true
         try {
             // (0.35 bug hunt) Naming the place or saving it can fail (the settings file): the answer is "not found", not a
-            // closed app; the place on show stays. (25 December 2026: not saved is no answer of the button's: the settings
-            // have said it, and [NotSaved] ends the search here.)
+            // closed app; the place on show stays.
             val outcome = (try { find() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Outcome.NoFix })
                 ?: return null
             // (The first-time words are the home button's: a search from Settings does not use them up.)

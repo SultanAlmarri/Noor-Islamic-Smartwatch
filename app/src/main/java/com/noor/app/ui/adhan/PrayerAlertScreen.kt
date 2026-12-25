@@ -140,7 +140,7 @@ fun PrayerAlertScreen(
     val a = alerts.alert(prayer)
     val custom by vm.custom.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val rings = vm.ringsNow(s)
+    val rings by vm.rings.collectAsStateWithLifecycle()
     val ar = isArabicUi()
     val uiw = uiWords()
     val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
@@ -168,8 +168,7 @@ fun PrayerAlertScreen(
         PrayerHead(prayer, stringResource(R.string.adhan_alert_for, f.prayerName(prayer)),
             // (Polish hunt, 15 Dec 2026) The prayer's next time: "Tomorrow at" once today's has passed (it said "Today at
             // 5:34 AM" in the evening, when the next Fajr was tomorrow's, as the Adhan tab's own line said).
-            // (25 December 2026: until it is worked out the line is empty, its place held.)
-            if (rings.of == null) NBSP.toString() else (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
+            (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
                 val tomorrow = at.atZone(rings.zone).toLocalDate() != java.time.LocalDate.now(rings.zone)
                 stringResource(if (tomorrow) R.string.alarm_rings_tomorrow else R.string.a026_today_at, f.timeAt(at, rings.zone).together())
             }, on) { v ->
@@ -375,10 +374,8 @@ internal fun playsSign(p: Plays?): Pair<androidx.compose.ui.graphics.vector.Imag
 internal fun VolumeLine(value: Float, mixed: Boolean, key: Any?, label: String, f: Formatter, note: String? = null, onSet: (Int) -> Unit) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
-    // (25 December 2026) A volume that could not be saved does not stay on the slider: it goes back to the one that stands.
-    val refused by com.noor.app.data.NotSaved.times.collectAsStateWithLifecycle()
-    var vol by remember(key, refused) { mutableFloatStateOf(value) }
-    var moved by remember(key, refused) { mutableStateOf(false) }
+    var vol by remember(key) { mutableFloatStateOf(value) }
+    var moved by remember(key) { mutableStateOf(false) }
     // (0.26: named, with its figure, over a slider as wide as the row; 0.25's slider stood alone between a sign and a
     // figure, and the owner did not see what it set: "the master volume doesn't really make sense".)
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.Top) {
