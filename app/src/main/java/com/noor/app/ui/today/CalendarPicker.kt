@@ -179,19 +179,12 @@ private fun GregorianPicker(
         }
         Spacer(Modifier.height(6.dp))
 
-        // (0.36) Compose's slides are in screen pixels, not mirrored right to left: in Arabic and Urdu the next month
-        // (whose arrow is on the left there) now comes in from the left. Until 0.35 it came in from the right.
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = Triple(mode, month, yearPage),
             transitionSpec = {
                 val (m0, mo0, y0) = initialState; val (m1, mo1, y1) = targetState
-                if (m0 != m1) fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-                else {
-                    val fromRight = (if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0) != rtl
-                    (slideInHorizontally(tween(220)) { w -> if (fromRight) w / 3 else -w / 3 } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(180)) { w -> if (fromRight) -w / 3 else w / 3 } + fadeOut(tween(150)))
-                }
+                pageTurn(same = m0 == m1, later = if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0, rtl)
             },
             label = "calendar",
         ) { (m, ym, yp) ->
@@ -235,6 +228,20 @@ private fun GoToToday(there: Boolean, onClick: () -> Unit) {
 }
 
 private fun yearRange(page: Int): IntRange = (DateWindow.FIRST.year + page * 12).let { it until it + 12 }
+
+/**
+ * How either calendar turns: a later page comes in from the side its arrow is on, the old one goes out on the other;
+ * between days, months and years ([same] false) they change in place.
+ *
+ * (0.36) Compose's slides are in screen pixels, not mirrored right to left: in Arabic and Urdu the next month (whose arrow
+ * is on the left there) now comes in from the left. Until 0.35 it came in from the right.
+ */
+private fun pageTurn(same: Boolean, later: Boolean, rtl: Boolean): androidx.compose.animation.ContentTransform {
+    if (!same) return fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+    val fromRight = later != rtl
+    return (slideInHorizontally(tween(220)) { w -> if (fromRight) w / 3 else -w / 3 } + fadeIn(tween(220))) togetherWith
+        (slideOutHorizontally(tween(180)) { w -> if (fromRight) -w / 3 else w / 3 } + fadeOut(tween(150)))
+}
 
 /**
  * The same calendar by Hijri month (Umm al-Qura with the user's adjustment): the Hijri day large, the Gregorian day
@@ -287,25 +294,36 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
             }
         }
         Spacer(Modifier.height(6.dp))
-        when (mode) {
-            PickerMode.DAYS -> HijriDaysGrid(month, selected, today, adjust, f, onPick, onOpenDay)
-            PickerMode.MONTHS -> ChoiceGrid(
-                items = (1..12).map { com.noor.prayer.HijriMonth(month.year, it) },
-                label = { monthName(it) },
-                isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust) },
-                isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust) },
-                enabled = { it in first..last },
-                onClick = { month = it; mode = PickerMode.DAYS },
-                columns = 2,
-            )
-            PickerMode.YEARS -> ChoiceGrid(
-                items = ((first.year + yearPage * 12)..minOf(first.year + yearPage * 12 + 11, last.year)).toList(),
-                label = { f.number(it) },
-                isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust).year },
-                isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust).year },
-                enabled = { it in first.year..last.year },
-                onClick = { y -> month = com.noor.prayer.HijriMonth(y, month.month).let { if (it < first) first else if (it > last) last else it }; mode = PickerMode.MONTHS },
-            )
+        // (25 December 2026) Turned as the Gregorian months are; it jumped.
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        AnimatedContent(
+            targetState = Triple(mode, month, yearPage),
+            transitionSpec = {
+                val (m0, mo0, y0) = initialState; val (m1, mo1, y1) = targetState
+                pageTurn(same = m0 == m1, later = if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0, rtl)
+            },
+            label = "hijriCalendar",
+        ) { (m, hm, yp) ->
+            when (m) {
+                PickerMode.DAYS -> HijriDaysGrid(hm, selected, today, adjust, f, onPick, onOpenDay)
+                PickerMode.MONTHS -> ChoiceGrid(
+                    items = (1..12).map { com.noor.prayer.HijriMonth(hm.year, it) },
+                    label = { monthName(it) },
+                    isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust) },
+                    isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust) },
+                    enabled = { it in first..last },
+                    onClick = { month = it; mode = PickerMode.DAYS },
+                    columns = 2,
+                )
+                PickerMode.YEARS -> ChoiceGrid(
+                    items = ((first.year + yp * 12)..minOf(first.year + yp * 12 + 11, last.year)).toList(),
+                    label = { f.number(it) },
+                    isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust).year },
+                    isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust).year },
+                    enabled = { it in first.year..last.year },
+                    onClick = { y -> month = com.noor.prayer.HijriMonth(y, month.month).let { if (it < first) first else if (it > last) last else it }; mode = PickerMode.MONTHS },
+                )
+            }
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
