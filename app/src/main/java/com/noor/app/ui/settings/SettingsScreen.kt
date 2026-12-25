@@ -20,6 +20,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.AccessTime
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Email
@@ -94,7 +98,6 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSearchField
 import com.noor.app.ui.components.NoorSheet
-import com.noor.app.ui.components.findActivity
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.feel
 import com.noor.app.ui.theme.NoorTheme
@@ -119,6 +122,8 @@ private data class SettingRow(
     val choices: (@Composable () -> Unit)? = null,
     /** (0.27) Shown under the row, inside its card (the status-bar countdown's picture). */
     val below: (@Composable () -> Unit)? = null,
+    /** The name of the page it stands on, where that is not one of Settings' own (Home screen, Watch, Adhan): said in a search's answer. */
+    val where: String? = null,
 )
 
 /** Groups with no title (a row whose name says it all), by number. */
@@ -194,21 +199,16 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val locating by vm.locating.collectAsStateWithLifecycle()
     val located by vm.located.collectAsStateWithLifecycle()
     // (Precise and approximate together, as every other place asks: Android ignores a request for precise alone.)
-    val askContext = androidx.compose.ui.platform.LocalContext.current
     // (0.35 bug hunt) Refused: the row says the times stay for the place on show. Refused for good (Android no longer
     // shows its dialog): the row says where it can be allowed, and its next touch opens Android's page for the app.
     // Until then the first "Don't allow" sent the person straight to Android's App info.
+    val refusal = com.noor.app.ui.components.rememberRefusal(Manifest.permission.ACCESS_COARSE_LOCATION)
     val locationAsk = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r: Map<String, Boolean> ->
         if (r.values.any { it }) vm.refreshLocation()
-        else {
-            val perm = Manifest.permission.ACCESS_COARSE_LOCATION
-            val a = askContext.findActivity()
-            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(askContext, perm)
-            com.noor.app.ui.components.markRefused(askContext, perm)
-            vm.locateAnswer(if (forGood) com.noor.app.data.Relocator.Outcome.Blocked else com.noor.app.data.Relocator.Outcome.Refused(vm.currentPlace()))
-        }
+        // (Journeys, 25 December 2026) By the rule every place that asks shares ([Refusal]): the second "Don't allow" counted as for good.
+        else vm.locateAnswer(if (refusal.forGood()) com.noor.app.data.Relocator.Outcome.Blocked else com.noor.app.data.Relocator.Outcome.Refused(vm.currentPlace()))
     }
-    val askLocation = { locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    val askLocation = { refusal.asking(); locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
 
     val currentPlace = remember(s) { PrayerProvider.place(s.copy(profileId = null)) }
     val autoAuthority = currentPlace?.let { PrayerProvider.authority(s.copy(profileId = null), it) }
@@ -426,6 +426,35 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.support_kw), { onOpenRoute(Routes.SUPPORT) }))
         add(SettingRow(UNTITLED_3, Icons.Rounded.Lock, stringResource(R.string.privacy_title), null, stringResource(R.string.kw_privacy), { onOpenRoute(Routes.PRIVACY) }, page = SettingsPage.ABOUT))
 
+        // ---- (Journeys, 25 December 2026) For search alone: what stands on the pages opened from here, by the words those
+        // pages show; a touch opens the page. ("weather" said "No setting matches": its switch is on the page Home screen.)
+        run {
+            val home = stringResource(R.string.scenery_title); val open = { onOpenRoute(Routes.SCENERY) }
+            val on = stringResource(R.string.settings_on); val off = stringResource(R.string.settings_off)
+            @Composable fun there(icon: ImageVector, title: Int, detail: String?, keywords: String = "") =
+                add(SettingRow(R.string.settings_appearance, icon, stringResource(title), null, keywords, open, detail = detail, listed = false, where = home))
+            there(Icons.Rounded.Landscape, R.string.sky_graphics_title, stringResource(graphicsName(s.skyGraphics)),
+                com.noor.app.data.SkyGraphics.entries.map { stringResource(graphicsName(it)) }.joinToString(" "))
+            there(Icons.Rounded.LightMode, R.string.sun_path_switch, if (s.sunPathShown) on else off)
+            there(Icons.Rounded.Park, R.string.scenery_seasons_title, if (s.seasons) on else off)
+            there(Icons.Rounded.AutoAwesome, R.string.scenery_stars_title, if (s.trueStars) on else off)
+            // The degrees and the weather alerts stand on their page while the weather is on: until then its switch answers for them.
+            val degrees = stringResource(R.string.wx_celsius) + " " + stringResource(R.string.wx_fahrenheit)
+            val alerts = com.noor.app.weather.AlertKind.entries.joinToString(" ") { com.noor.app.weather.WeatherAlertWords.kindName(context, it) }
+            there(Icons.Rounded.Cloud, R.string.wx_switch, if (s.realWeather) on else off, stringResource(R.string.wx_switch_desc) + " " + stringResource(R.string.wx_open) +
+                if (s.realWeather) "" else " " + stringResource(R.string.wx_units) + " " + degrees + " " + stringResource(R.string.wxa_switch) + " " + alerts)
+            if (s.realWeather) {
+                there(Icons.Rounded.Thermostat, R.string.wx_units, stringResource(if (s.fahrenheit) R.string.wx_fahrenheit else R.string.wx_celsius), degrees)
+                there(Icons.Rounded.NotificationsActive, R.string.wxa_switch, null, alerts)
+            }
+            val adhan = stringResource(R.string.adhan_title)
+            add(SettingRow(R.string.settings_alerts, Icons.Rounded.NotificationsActive, stringResource(R.string.a026_devices), null, stringResource(R.string.adhan_dnd),
+                { onOpenRoute(Routes.ADHAN_DEVICES) }, listed = false, where = adhan))
+            add(SettingRow(R.string.settings_alerts, Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_my_sounds), null, "", { onOpenRoute(Routes.ADHAN_SOUNDS) }, listed = false, where = adhan))
+            add(SettingRow(R.string.settings_group_minhad, Icons.Rounded.Watch, stringResource(R.string.studio_title), null, stringResource(R.string.kw_watch), { onOpenRoute(Routes.WATCH) },
+                listed = false, where = stringResource(R.string.watch_title)))
+        }
+
         // ---- Prayer times: how they are worked out, and the Hijri date (0.27: it was under Language and region).
         // Set once by most people, so a page of its own (progressive disclosure), opened from the first page.
         val times = SettingsPage.TIMES
@@ -494,6 +523,14 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     // A page of Settings opens on top of the one it is opened from, as on iOS; Back (the chevron, the system's back) returns.
     androidx.activity.compose.BackHandler(enabled = page != SettingsPage.ROOT) { page = page.parent }
+    // (Journeys, 25 December 2026) A page keeps its place while one it opened is on show: Settings scrolled down to
+    // "Language & numerals" came back at its top, as every page that opens another here did (its scroll went with it).
+    // Only the pages on the way back keep theirs: a page opened again starts at its top.
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    androidx.compose.runtime.LaunchedEffect(page) {
+        val open = generateSequence(page) { p -> p.parent.takeIf { p != SettingsPage.ROOT } }.toSet()
+        for (p in SettingsPage.entries) if (p !in open) places.removeState(p)
+    }
     androidx.compose.animation.AnimatedContent(
         targetState = page, label = "settingsPage",
         transitionSpec = {
@@ -504,7 +541,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(com.noor.app.ui.components.NoorMotion.Quick))
         },
     ) { shown ->
-        when (shown) {
+        places.SaveableStateProvider(shown) { when (shown) {
             SettingsPage.ROOT -> NoorPage(stringResource(R.string.tab_settings), contentPadding) {
                 NoorSearchField(query, { query = it }, stringResource(R.string.settings_search))
                 val q = query.trim()
@@ -517,7 +554,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     val pageName = mapOf(SettingsPage.TIMES to stringResource(R.string.settings_calculation), SettingsPage.LANGUAGE to stringResource(R.string.settings_language),
                         SettingsPage.STATUS to stringResource(R.string.status_setting), SettingsPage.ABOUT to stringResource(R.string.about_title))
                     val found = rows.filter { r ->
-                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.keywords).joinToString(" ").let(MethodSearch::fold)
+                        val hay = listOf(r.title, r.value.orEmpty(), r.detail.orEmpty(), if (r.group <= 0) "" else stringResource(r.group), pageName[r.page].orEmpty(), r.where.orEmpty(), r.keywords).joinToString(" ").let(MethodSearch::fold)
                         words.all { it in hay }
                     }
                     if (found.isEmpty()) Text(stringResource(R.string.settings_no_results, q), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
@@ -525,7 +562,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     else SettingsSection(stringResource(R.string.settings_results)) {
                         found.forEachIndexed { i, r ->
                             if (i > 0) SettingsDivider()
-                            val where = pageName[r.page]
+                            val where = r.where ?: pageName[r.page]
                             // (A row of choices in sight is the control itself: where it lives is said by the page's
                             // name in its keywords; the others carry the breadcrumb under their title.)
                             item(if (where == null || r.choices != null) r else r.copy(value = listOfNotNull(stringResource(R.string.settings_found_in, where), r.value).joinToString(" · ")))
@@ -585,7 +622,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 Credit(R.string.credits_sounds, stringResource(R.string.credits_sounds_body))
                 Credit(R.string.credits_software, stringResource(R.string.credits_software_body) + "\n" + stringResource(R.string.credits_adb_body))
             }
-        }
+        } }
     }
 
     when (dialog) {

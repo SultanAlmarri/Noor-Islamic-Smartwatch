@@ -365,8 +365,8 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
     // The very capsule the prayers show, in the very same place (the sky line's middle, TodayScreen's PlaceSpot), so
     // opening the weather leaves it where it is. Scrolled, as Samsung's name does, it keeps its place and its size and
     // only its glass turns dark, so it reads over the cards: nothing else changes, and nothing is laid behind it.
-    // (10 December 2026, the owner, with Samsung's recording measured frame by frame: "Look at the text saying Madinat Al
-    // Mataar, I want Minhad to act in the exact same way".) At rest: the name alone over the scene, bold, white, 21 sp
+    // (10 December 2026, the owner, with Samsung's recording measured frame by frame: "Look at the text saying [the
+    // place's name], I want Minhad to act in the exact same way".) At rest: the name alone over the scene, bold, white, 21 sp
     // (Samsung's capitals 44 px tall at density 3), its pin at the line's start side; no capsule. Once the page is
     // scrolled ([pinned], run by the caller as Samsung's runs, 0..1 in 0.2 s): a dark capsule (#3F3D3B, 48 dp tall)
     // fades in under it in the first half, and the words settle to 17 sp (36 px capitals), the pin staying where it was.
@@ -577,10 +577,12 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
     fun close() { scope.launch { state.hide() }.invokeOnCompletion { w.managing = false } }
     fun show(page: Int) { scope.launch { w.pager.scrollToPage(page) }; close() }
     val prayerPoint = w.prayerPlace.value.point
+    val under = com.noor.app.ui.components.darkIconsUnderSheet()
     ModalBottomSheet(
         onDismissRequest = { w.managing = false }, sheetState = state, containerColor = Color(0xFF14243D), contentColor = Value, scrimColor = Color(0x4D000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), dragHandle = null, tonalElevation = 0.dp,
     ) {
+        com.noor.app.ui.components.SheetBars(under, darkSheet = true)
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).background(Brush.verticalGradient(listOf(Color(0xFF243C5E), Color(0xFF14243D), Color(0xFF0C1528))))) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(Color(0x59FFFFFF)))

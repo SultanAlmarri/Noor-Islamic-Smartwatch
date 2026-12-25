@@ -137,8 +137,7 @@ fun WeatherMapScreen(
     var gridFailure by remember { mutableStateOf<MapTileLooks.Failure?>(null) }
     var gridRetryAt by remember { mutableLongStateOf(0L) }
     var gridRetry by remember { mutableIntStateOf(0) }
-    // (Map round 14) The moment the map opened: Now on the time bar. The moment chosen is a time (null: Now).
-    val openedAt = rememberSaveable { Instant.now().epochSecond }
+    // (Map round 14) The moment chosen is a time (null: Now, [openedAt]).
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     var playing by remember { mutableStateOf(false) }
     // (Map round 17) While Play gathers its pictures: how many are in (0 to 1); null when it is not gathering.
@@ -146,6 +145,8 @@ fun WeatherMapScreen(
     // (Map round 17) A finger on the time bar; and the moment as a position between steps while Play or the finger moves
     // it (read only by the map's cross-fade and the bar's drawing: no composition per frame).
     var scrubbing by remember { mutableStateOf(false) }
+    // (Map round 14) The moment the map opened, or was looked at again ([rememberMapNow]): Now on the time bar.
+    val openedAt = rememberMapNow(moving = playing || scrubbing)
     val pos = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val playLoop = remember { mutableStateOf(emptyList<Int>()) }
     val movingShown = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -194,6 +195,16 @@ fun WeatherMapScreen(
     var cloudsDone by remember { mutableStateOf(false) }
     // (Map round 17: asked for as the map opens, not when the clouds are chosen: their list took 2 s, after the touch.)
     LaunchedEffect(point) { clouds = withTimeoutOrNull(SEEN_WAIT) { RadarSources.clouds(point) }; cloudsDone = true }
+    // (Night hunt, 25 December 2026) Now moved on (the map looked at again later): the pictures and the lists of tiles are
+    // asked for again (each kept a while where it is still new). Pictures that cannot be had stay while they are recent.
+    val firstNow = remember { openedAt }
+    LaunchedEffect(openedAt) {
+        if (openedAt == firstNow) return@LaunchedEffect
+        fun Radar.recent() = openedAt - (this.frames.lastOrNull()?.time ?: 0L) < SEEN_RECENT_S
+        launch { if (rainMaySee) { radar = withTimeoutOrNull(SEEN_WAIT) { RadarSources.load(context, point) } ?: radar?.takeIf { it.recent() } } }
+        launch { clouds = withTimeoutOrNull(SEEN_WAIT) { RadarSources.clouds(point) } ?: clouds?.takeIf { it.recent() } }
+        WorldTiles.Set.entries.forEach { s -> launch { WorldTiles.load(s).frames?.let { worldSets[s] = it } } }
+    }
     val seen = when (layer) { MapLayer.RAIN -> radar; MapLayer.CLOUDS -> clouds; else -> null }
     val seenPending = when (layer) { MapLayer.RAIN -> !radarDone; MapLayer.CLOUDS -> !cloudsDone; else -> false }
 
@@ -318,7 +329,8 @@ fun WeatherMapScreen(
 
     // ---- The time bar (MapTimeline): the pictures seen, Now, the forecast's hours.
     val anyGrid = fine ?: world ?: home
-    val forecastEnd = anyGrid?.time?.lastOrNull() ?: frames?.times?.last() ?: (openedAt / 3600 * 3600 + (WeatherGrids.HOURS - 1) * 3600L)
+    // (The grid's rain ends an hour sooner than its hours: the last one's is not known.)
+    val forecastEnd = anyGrid?.time?.lastOrNull()?.let { if (layer == MapLayer.RAIN) it - 3600 else it } ?: frames?.times?.last() ?: (openedAt / 3600 * 3600 + (WeatherGrids.HOURS - 1) * 3600L)
     val timeline = remember(seen, forecastEnd, openedAt) { MapTimeline(seen?.frames?.map { it.time }.orEmpty(), openedAt, forecastEnd) }
     val index = timeline.indexOf(chosen)
     val step = timeline.steps[index]
@@ -399,12 +411,24 @@ fun WeatherMapScreen(
         val key = tileKey
         // (None wanted: what is shown stays until another picture takes its place, or the next effect takes it away.)
         if (key == null || inMotion) return@LaunchedEffect
+        val had = MapTileLooks.given.get(); val lost = MapTileLooks.failed.get()
         c.ensureTiles(key, frames!!.url(tileIdx, tileLook!!), frames.maxZoom)
         if (!c.showing(key)) {
             // (Map round 17) Its tiles: from the phone at once if they were fetched ahead; else as they come, for at most
             // [TILE_WAIT_MS], then shown as they are, the rest coming in place (before: up to 8 s, all or nothing).
             withTimeoutOrNull(150) { MapTileLooks.net.first { it.busy(tileLook.family) } }
             withTimeoutOrNull(TILE_WAIT_MS) { MapTileLooks.net.first { !it.busy(tileLook.family) } }
+            if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
+            // (Night hunt, 25 December 2026) Not one tile yet: the last layer's picture goes, and the map goes on loading, or
+            // says why not, until one comes. After this second and a half it called an empty layer the forecast.
+            c.showTiles(key, WORLD_OPACITY)
+            c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
+            MapTileLooks.firstTile(tileLook.family, had, lost) {
+                // (Only on the screen, and not while the phone is offline: MapLibre then waits for the connection itself.)
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && org.maplibre.android.net.ConnectivityReceiver.instance(context.applicationContext).isConnected) {
+                    c.again(key, frames.url(tileIdx, tileLook), frames.maxZoom); c.showTiles(key, WORLD_OPACITY)
+                }
+            }
             if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
         }
         c.showTiles(key, WORLD_OPACITY)
@@ -451,8 +475,8 @@ fun WeatherMapScreen(
     // ---- The pictures seen: every frame a layer of its own, rain's and clouds' apart, added once (off). The frame shown is
     // on; its neighbours are fetched ahead onto the phone, not drawn (map round 17: before, two more frames were drawn
     // unseen and took the satellite's slow answers from the frame shown).
-    LaunchedEffect(style, radar) { style?.let { s -> radar?.let { addSeen(s, it, RAIN_SEEN) } } }
-    LaunchedEffect(style, clouds) { style?.let { s -> clouds?.let { addSeen(s, it, CLOUDS_SEEN) } } }
+    LaunchedEffect(style, radar) { style?.let { s -> addSeen(s, radar, RAIN_SEEN); canvas?.forget(RAIN_SEEN); warmed.removeAll { id -> id.startsWith(RAIN_SEEN) } } }
+    LaunchedEffect(style, clouds) { style?.let { s -> addSeen(s, clouds, CLOUDS_SEEN); canvas?.forget(CLOUDS_SEEN); warmed.removeAll { id -> id.startsWith(CLOUDS_SEEN) } } }
     // (Another layer's pictures seen stay until the new layer's picture is in: then they fade.)
     val revealed = wantedKey == null || drawnKey == wantedKey
     LaunchedEffect(canvas, radar, clouds, layer, seenFrame, revealed, inMotion) {
@@ -607,8 +631,13 @@ fun WeatherMapScreen(
     }
 
     // ---- What the map says over itself.
+    // (Night hunt, 25 December 2026) Without a connection MapLibre asks for nothing, so nothing fails: the wind and the rain
+    // were an empty dark map called "Now, forecast". Its own word on the connection is asked instead.
+    val online = rememberMapOnline(context)
+    AskAgainOnline(online, { gridFailure == MapTileLooks.Failure.OFFLINE }) { gridRetry++ }
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {
+        !online -> MapTileLooks.Failure.OFFLINE
         tilesFor && netFailure != null && drawnKey != wantedKey -> netFailure
         tilesFailed && usesGrid && world == null && fine == null -> gridFailure ?: worldFailure
         usesGrid && world == null && fine == null && gridBusy == 0 && gridFailure != null -> gridFailure
@@ -800,9 +829,10 @@ internal val MapLayer.worldSet: WorldTiles.Set? get() = when (this) {
 }
 
 /** Adds a source's pictures seen to the map, every frame unseen ([addSeen]'s caller shows them). */
-private fun addSeen(s: Style, r: Radar, prefix: String) {
+private fun addSeen(s: Style, r: Radar?, prefix: String) {
     s.layers.filter { it.id.startsWith(prefix) }.forEach { s.removeLayer(it) }
     s.sources.filter { it.id.startsWith(prefix) }.forEach { s.removeSource(it) }
+    if (r == null) return
     fun add(id: String, tiles: String, maxZoom: Float) {
         s.addSource(RasterSource("$prefix-s$id", TileSet("2.2.0", tiles).apply { this.maxZoom = maxZoom; attribution = r.credit }, r.tileSize)
             .apply { prefetchZoomDelta = MapPrefetch.SEEN_PARENTS })
@@ -927,6 +957,33 @@ private const val FORECAST_STEP_MS = 750L
  * (round 15 waited up to 8 s for all of them). Tiles fetched ahead are on the phone and come at once.
  */
 private const val TILE_WAIT_MS = 1_500L
+
+/** Whether the phone has a connection, as MapLibre knows it (it holds every request while there is none). */
+@Composable
+internal fun rememberMapOnline(context: android.content.Context): Boolean {
+    val receiver = remember { org.maplibre.android.net.ConnectivityReceiver.instance(context.applicationContext) }
+    var online by remember { mutableStateOf(receiver.isConnected) }
+    DisposableEffect(receiver) {
+        val l = org.maplibre.android.net.ConnectivityListener { online = it }
+        receiver.addListener(l); online = receiver.isConnected
+        onDispose { receiver.removeListener(l) }
+    }
+    return online
+}
+
+/**
+ * (Night hunt, 25 December 2026) What could not be had without a connection ([lacking]) is asked for [again] once it is back: a
+ * second after, and once more if the names or the way out were not there yet. Only the tiles came by themselves; the dust,
+ * the air and the clouds went on saying "No connection" until the map was moved.
+ */
+@Composable
+internal fun AskAgainOnline(online: Boolean, lacking: () -> Boolean, again: () -> Unit) {
+    LaunchedEffect(online) {
+        if (online) for (wait in longArrayOf(1_000L, 15_000L)) { delay(wait); if (!lacking()) break; again() }
+    }
+}
+/** How old the last picture seen may be to stay when newer ones cannot be had, in seconds. */
+private const val SEEN_RECENT_S = 3600L
 /** (Map round 17) While the moment moves, a picture is cross-faded in once its layer has been loading this long unseen. */
 private const val READY_MS = 120L
 /** Loading shown only after this long (stepping through what is loaded does not flicker). */

@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import com.noor.app.ui.today.Weather
 import com.noor.app.weather.Forecast
 import java.time.Instant
+import kotlin.math.abs
 import kotlin.math.exp
 
 /**
@@ -25,9 +26,17 @@ internal class Observed(
     /** For caching what is worked out from it: two days with the same weather share it. */
     val key: Int = listOf(low, mid, high, rain, thunder, showers, fog, dust).fold(start.hashCode()) { a, v -> 31 * a + v.contentHashCode() }
 
-    /** [v] at hour [h] of the day (0..24), straight between the hours. */
+    /**
+     * [v] at hour [h] of the day (0..24), straight between the hours. The rain, the thunder and the showers are those of the
+     * hour that begins at each: they hold through it, and pass to the next hour's in the half hour round its end (straight
+     * from hour to hour, a rain from 3 to 4 PM began at 2 and was over at 4, or before, at its end an hour late).
+     */
     fun at(v: FloatArray, h: Float): Float {
         val x = h.coerceIn(0f, 24f); val i = x.toInt().coerceAtMost(23); val f = x - i
+        if (v === rain || v === thunder || v === showers) {
+            val k = Math.round(x); val d = x - k
+            return if (k == 0 || abs(d) >= PASS) v[i] else v[k - 1] + (v[k] - v[k - 1]) * (d + PASS) / (2 * PASS)
+        }
         return v[i] + (v[i + 1] - v[i]) * f
     }
 
@@ -61,6 +70,9 @@ internal class Observed(
     }
 
     companion object {
+        /** How long before and after an hour's end its rain passes to the next hour's, in hours. */
+        private const val PASS = 0.25f
+
         /** Today's real weather for the home sky (null: the switch is off, or there is no forecast for today). */
         val today = mutableStateOf<Observed?>(null)
 
@@ -76,7 +88,8 @@ internal class Observed(
             val span = end.epochSecond - start.epochSecond
             val t = LongArray(25) { start.epochSecond + span * it / 24 }
             fun cover(v: FloatArray) = FloatArray(25) { (h.at(v, t[it]) / 100f).let { c -> if (c.isNaN()) 0f else c.coerceIn(0f, 1f) } }
-            val code = IntArray(25) { h.code.getOrElse(h.hourOf(t[it])) { -1 } }
+            // The clouds and the fog at each hour; the rain and the thunder of the hour that begins there ([Forecast.Hourly.over]).
+            val code = IntArray(25) { h.dryAt(t[it]) }; val wet = IntArray(25) { h.wetDuring(t[it]) }
             val dust = FloatArray(25) { k -> fc.air?.let { a -> a.at(a.dust, t[k]) }?.let { d -> if (d.isNaN()) 0f else smooth(60f, 500f, d) } ?: 0f }
             val fog = FloatArray(25) { k ->
                 val vis = h.at(h.visibility, t[k]); val hum = h.at(h.humidity, t[k])
@@ -87,9 +100,9 @@ internal class Observed(
             }
             return Observed(
                 start.epochSecond, cover(h.cloudLow), cover(h.cloudMid), cover(h.cloudHigh),
-                FloatArray(25) { rainLevel(h.at(h.rain, t[it])) },
-                FloatArray(25) { if (code[it] in 95..99) 1f else 0f },
-                FloatArray(25) { if (code[it] in 80..82 || code[it] in 85..86) 0.7f else 0f },
+                FloatArray(25) { rainLevel(h.during(h.rain, t[it])) },
+                FloatArray(25) { if (wet[it] in 95..99) 1f else 0f },
+                FloatArray(25) { if (wet[it] in 80..82 || wet[it] in 85..86) 0.7f else 0f },
                 fog, dust,
             )
         }

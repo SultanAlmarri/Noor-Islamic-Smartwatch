@@ -77,8 +77,18 @@ class Timetable(val id: String, private val days: Map<LocalDate, IntArray>) {
     /** A copy holding only the dates in [from]..[to] (for sending a short window to the watch). */
     fun window(from: LocalDate, to: LocalDate) = Timetable(id, days.filterKeys { it in from..to })
 
+    /** The dates it has times for (25 December 2026). */
+    val dates: Set<LocalDate> get() = days.keys
+
+    /** Only the days [keep] wants (25 December 2026). */
+    fun only(keep: (LocalDate) -> Boolean) = Timetable(id, days.filterKeys(keep))
+
+    /** This table and [newer]'s days: [newer]'s where both have one (25 December 2026). */
+    operator fun plus(newer: Timetable) = Timetable(id, days + newer.days)
+
+    /** (25 December 2026: in plain digits whatever the phone's language; until then in the phone's own, Arabic ones in Egypt.) */
     fun encode(): String = days.toSortedMap().entries.joinToString("\n") { (d, m) ->
-        d.toString() + "," + m.joinToString(",") { "%02d:%02d".format(it / 60, it % 60) }
+        d.toString() + "," + m.joinToString(",") { "%02d:%02d".format(java.util.Locale.ROOT, it / 60, it % 60) }
     }
 
     companion object {
@@ -86,13 +96,20 @@ class Timetable(val id: String, private val days: Map<LocalDate, IntArray>) {
         fun asrCalculated(profile: CalculationProfile, user: UserAdjustments): Boolean =
             user.asrSchool != null && user.asrSchool != profile.asrSchool
 
+        /**
+         * A time in full, "5:04" or "20:24". (25 December 2026) "20:2", the end of a file cut off while it was written,
+         * was read as 20:02: the last day of the table had a wrong Isha. That line is left out now, and its day calculated.
+         * (Any script's digits, as before: a table written until then may hold a phone's own, see [encode].)
+         */
+        private val TIME = Regex("""(\p{Nd}{1,2}):(\p{Nd}{2})""")
+
         fun parse(id: String, text: String): Timetable = Timetable(id, text.lineSequence()
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.startsWith("#") && it[0].isDigit() }
             .mapNotNull { line ->
                 runCatching {
                     val c = line.split(',')
-                    val values = c.subList(1, 7).map { t -> t.trim().split(':').let { it[0].toInt() * 60 + it[1].toInt() } }
+                    val values = c.subList(1, 7).map { t -> TIME.matchEntire(t.trim())!!.groupValues.let { it[1].toInt() * 60 + it[2].toInt() } }
                     require(values.zipWithNext().all { (a, b) -> a < b }) { "times out of order" }
                     LocalDate.parse(c[0].trim()) to values.toIntArray()
                 }.getOrNull()

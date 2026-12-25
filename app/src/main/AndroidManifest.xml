@@ -184,6 +184,10 @@
             </intent-filter>
         </receiver>
 
+        <!-- (25 December 2026) The widgets' and the countdown notification's minutes, where the battery saver held their
+             own alarms back (widget/SpareMinute.kt). -->
+        <receiver android:name=".widget.SpareMinuteReceiver" android:exported="false" />
+
         <!-- Answers "Sync with phone" on the watch by publishing the settings again. -->
         <service
             android:name=".data.WatchRequestService"

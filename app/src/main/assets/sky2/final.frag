@@ -14,6 +14,7 @@ uniform vec3 uPanelTint;  // the glass's own colour (display)
 uniform float uSceneBlur; // (10 Dec 2026) the scene out of focus behind the weather's scrolled cards, 0..1
 uniform float uFade;      // 0 = not yet shown (the waiting sky and the page's colour) .. 1 = fully shown
 uniform float uCover;     // how much of the sky is cloud, 0..1
+uniform vec4 uSunPart;    // w: how much of the day's light an overcast takes, 0..1 (scene.frag)
 out vec4 o;
 
 // Relative luminance at most `lim`, bright parts eased down rather than cut (their shapes stay).
@@ -103,6 +104,14 @@ void main() {
     vec3 d = toneLinear(c * ex);
     // The hour of colour is printed as a photographer prints it: a little richer than the rest of the day.
     d = clamp(mix(vec3(luma(d)), d, 1.07 + 0.24 * smoothstep(14.0, 3.0, uSunEl) * (1.0 - uNight)), 0.0, 1.0);
+    // (25 December 2026) By day the glare close round the Sun is as white as the Sun, and its path ended in nothing: where
+    // the sky there is nearly white it is turned to the pale gold of glare, so that the white disc is seen in it.
+    if (uSunEl > 4.0) {
+        vec3 sp0 = viewPoint(uSunDir);
+        float sd = length(vp - sp0.xy) / (0.00945 * uCam.x);
+        float crown = smoothstep(0.95, 1.20, sd) * exp(-pow(max(sd - 1.2, 0.0) / 2.4, 1.5)) * step(0.0, sp0.z) * smoothstep(5.0, 11.0, uSunEl) * mix(1.0, 0.35, uSunPart.w);
+        d = mix(d, vec3(1.0, 0.84, 0.52), 0.85 * crown * smoothstep(0.45, 0.80, luma(d)));
+    }
     // The graduated filter: one smooth darkening towards the text, as strong as the brightest thing likely to stand
     // behind it needs (a sunlit cloud when there are clouds, the sky itself when it is clear). Shapes and colours
     // keep their relations; only then is anything still too bright eased down.

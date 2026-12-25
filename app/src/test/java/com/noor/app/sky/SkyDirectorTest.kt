@@ -474,6 +474,48 @@ class SkyDirectorTest {
     }
 
     /**
+     * (25 December 2026) The air, the water, the snow, the northern lights and the Sun's window do not change at a stroke
+     * when one day becomes the next. Each day has its own (its [SkyDirector.weather], its own numbers), and until now only
+     * its clouds were eased over the clock's midnight ([theCloudsNeverChangeAtAStroke] stops short of it): at 00:00 the
+     * aurora jumped by up to half of its brightness and the sea by a third of its roughness, in one frame.
+     */
+    @Test fun midnightChangesNothingAtAStroke() {
+        fun seen(s: SkyState) = mapOf("haze" to s.haze / 3f, "mist" to s.mist, "dust" to s.dust, "wind" to s.wind, "snow" to s.snow, "aurora" to s.aurora,
+            "the water" to s.waterRough, "fog" to s.fog, "the Sun's window" to s.sunPart, "shade" to s.shade, "overcast" to s.overcast, "halo" to s.halo,
+            "rain" to s.rain, "wet" to s.wet)
+        val worst = HashMap<String, Pair<Float, String>>()
+        // The largest change of one minute: in the hours round midnight, and in all the others of the same days.
+        val near = HashMap<String, Pair<Float, String>>(); val usual = HashMap<String, Float>()
+        fun compare(a: SkyState, b: SkyState, most: Float, where: String) {
+            val x = seen(a); val y = seen(b)
+            for ((k, v) in x) { val d = abs(v - y.getValue(k)); if (d > most && d > (worst[k]?.first ?: 0f)) worst[k] = d to where }
+        }
+        // (A night of the middle latitudes; one of the far north's summer, the Sun just under the horizon at midnight and up before three.)
+        for ((el, rise, set) in listOf(Triple(-40.0, 6.2f, 17.9f), Triple(-2.0, 2.6f, 23.9f)))
+            for (biome in Biome.entries) for (year in listOf(0.02f, 0.3f, 0.5f)) for (day in 0 until 60) {
+                val a = SkyDirector.weather(day * 613L + biome.ordinal, biome, year); val b = SkyDirector.weather((day + 1) * 613L + biome.ordinal, biome, year)
+                fun at(w: com.noor.app.ui.today.Weather, m: Int) = SkyDirector.at(biome, w, m / 1440.0, el, year, 0.2f, rise, set)
+                compare(at(a, 1440), at(b, 0), 0.01f, "$biome at $year, day $day to ${day + 1}")
+                // And gently in the hour on either side (below).
+                for (m in 0 until 60) for ((x, y, where) in listOf(
+                    Triple(at(a, 1440 - m), at(a, 1439 - m), "$biome at $year, day $day, $m min before midnight"),
+                    Triple(at(b, m), at(b, m + 1), "$biome at $year, day ${day + 1}, $m min after midnight"))) {
+                    val p = seen(x); val q = seen(y)
+                    for ((k, v) in p) { val d = abs(v - q.getValue(k)); if (d > (near[k]?.first ?: 0f)) near[k] = d to where }
+                }
+                if (day % 6 == 0) {
+                    var before = seen(at(a, 61))
+                    for (m in 62..1379) { val now = seen(at(a, m)); for ((k, v) in now) usual[k] = max(usual[k] ?: 0f, abs(v - before.getValue(k))); before = now }
+                }
+            }
+        // (What passes over in an hour moves by at most a fortieth of the whole way in a minute, besides its usual change.
+        // The others follow the clouds, which clear over 24 minutes on either side of midnight: theCloudsNeverChangeAtAStroke.)
+        val hourly = setOf("haze", "mist", "dust", "wind", "snow", "aurora", "the water", "fog")
+        for ((k, v) in near) if (k in hourly && v.first > 1f / 40 + usual.getValue(k)) worst.merge(k, v) { x, y -> if (x.first > y.first) x else y }
+        assertTrue(worst.entries.joinToString("\n") { (k, v) -> "$k jumps by ${v.first}: ${v.second}" }, worst.isEmpty())
+    }
+
+    /**
      * (0.18) Every set that comes into the view was named as next on its way beforehand, so its pictures are read
      * ahead and it never appears for want of them; and nothing named ahead is in the view already.
      */

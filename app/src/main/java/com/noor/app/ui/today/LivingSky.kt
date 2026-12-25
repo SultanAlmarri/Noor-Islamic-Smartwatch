@@ -194,6 +194,17 @@ data class SkyScene(
     fun instantAt(fraction: Double): Instant =
         path.start.plusMillis(((path.end.toEpochMilli() - path.start.toEpochMilli()) * fraction.coerceIn(0.0, 1.0)).toLong())
     fun eveningAt(fraction: Double): Boolean = fraction > noonFraction
+    /**
+     * (25 December 2026) How far the morning has become the evening, 0..1: a half at solar noon, over the 1.7 hours on
+     * either side of it, and back again round true midnight, so that a day passes into the next. For what is lit from one
+     * side or coloured by the hour: until now that asked [eveningAt], and the painted land's light, the dawn's mist and
+     * the horizon's colour turned over in the one frame of solar noon. NoonTurnsGentlyTest.
+     */
+    fun eveningShare(fraction: Double): Float {
+        val side = (sin(2 * PI * (fraction - noonFraction)) / 0.4258).coerceIn(-1.0, 1.0)   // (0.4258: the sine 0.07 of a day on)
+        val t = ((side + 1) / 2).toFloat()
+        return t * t * (3 - 2 * t)
+    }
     /** (0.23) The Sun's real path across the sky that day, as seen facing the noon Sun ([SkyGeometry]). */
     internal val panorama: SunPanorama by lazy { SunPanorama.of(this) }
 }
@@ -443,6 +454,18 @@ internal data class Light(
     val sunCore: Color, val sunGlow: Color,
 )
 
+/** The light with the Sun at [elevation], [evening] (0..1) of the way from the morning's to the evening's ([SkyScene.eveningShare]). */
+internal fun lightAt(elevation: Double, evening: Float): Light {
+    val a = lightAt(elevation, evening >= 1f)
+    if (evening <= 0f || evening >= 1f) return a
+    val b = lightAt(elevation, true)
+    fun c(of: (Light) -> Color) = Sky.mix(of(a), of(b), evening)
+    return a.copy(
+        zenith = c { it.zenith }, mid = c { it.mid }, horizon = c { it.horizon }, mist = a.mist + (b.mist - a.mist) * evening,
+        cloudTop = c { it.cloudTop }, cloudBase = c { it.cloudBase }, cloudGlow = c { it.cloudGlow }, sunCore = c { it.sunCore }, sunGlow = c { it.sunGlow },
+    )
+}
+
 internal fun lightAt(elevation: Double, evening: Boolean): Light {
     val s = Sky.colors(elevation, evening)
     val e = elevation.toFloat()
@@ -519,8 +542,15 @@ internal fun LivingSky(
     cloudPrefer: ((Int, String) -> String)? = null,
     /** (15 December 2026) The ringing screen: called once, on the main thread, when the medium or low sky is drawn whole. */
     onWhole: (() -> Unit)? = null,
+    /**
+     * (25 December 2026) With [onWhole], medium graphics: told once the sky and the land are there, if the clouds are not lit
+     * within a moment ([CLOUDS_GRACE_MS]) of them; the clouds then come in together ([SetCloudPainter.hold]).
+     */
+    cloudsLater: Boolean = false,
     /** (16 December 2026) The ringing screen: the medium graphics' painted land reaches the screen's foot (PaintedLandPainter.draw). */
     landToFoot: Boolean = false,
+    /** (25 December 2026) Something opaque lies over the whole screen (the weather map): nothing here moves until it is gone. */
+    covered: () -> Boolean = { false },
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -553,7 +583,7 @@ internal fun LivingSky(
     val rtl = false
     // (0.19: under the low graphics nothing moves by itself: the clocks, the breathing ring and the birds rest.)
     val ambient = LocalAmbientMotion.current && !simple
-    val light = lightAt(scene.elevationAt(display), scene.eveningAt(display))
+    val light = lightAt(scene.elevationAt(display), scene.eveningShare(display))
     val spec = if (scrubbing || !ambient) snap<Color>() else tween(1200)
     val zenithState = animateColorAsState(light.zenith, spec, label = "zenith")
     val zenith by zenithState
@@ -571,6 +601,10 @@ internal fun LivingSky(
     val clock = remember { mutableFloatStateOf(stillTime ?: 0.13f) }
     // Height of the scene, kept outside the snapshot system: it only tells the clock whether the sky is still on screen.
     val heightPx = remember { floatArrayOf(Float.MAX_VALUE) }
+    val coveredNow = rememberUpdatedState(covered)
+    // (25 December 2026) And not covered: under the weather map the medium sky's clouds, stars and waves went on being
+    // drawn unseen, 16 to 36 times a second (the real sky stops there since 10 December). CoveredSkyRestsTest.
+    val seen: () -> Boolean = { parallax() < heightPx[0] && !coveredNow.value() }
     // (0.35) Under the real sky the renderer moves its own clouds, stars and birds, and this clock is read only by the
     // next prayer's breathing ring and the flock that crosses now and then (AmbientTick): it ticks as often as they
     // need, and not at all while neither is shown (until 0.34, about 30 times a second whatever was on screen, and each
@@ -585,7 +619,7 @@ internal fun LivingSky(
             var wait = AmbientTick.EVERY_MS
             withFrameNanos { t ->
                 // Scrolled out of sight, the sky rests.
-                if (parallax() < heightPx[0]) {
+                if (seen()) {
                     val v = ((offset + (t - origin) / 1e9 / CYCLE_SECONDS) % 1.0).toFloat()
                     if (realNow.value) wait = AmbientTick.realSky(v + OpeningSky.cloudLapse(opening()) / CYCLE_SECONDS.toFloat(), birdsNow.value, ringNow.value)
                     if (wait != AmbientTick.IDLE_MS) clock.floatValue = v
@@ -718,7 +752,7 @@ internal fun LivingSky(
         val start = withFrameNanos { it }
         val base = seaSeconds.floatValue
         while (true) {
-            withFrameNanos { t -> if (parallax() < heightPx[0]) seaSeconds.floatValue = base + (t - start) / 1e9f }
+            withFrameNanos { t -> if (seen()) seaSeconds.floatValue = base + (t - start) / 1e9f }
             delay(28)
         }
     }
@@ -735,7 +769,7 @@ internal fun LivingSky(
         val base = cloudSeconds.floatValue
         while (true) {
             withFrameNanos { t ->
-                if (parallax() < heightPx[0]) {
+                if (seen()) {
                     val sec = base + (t - start) / 1e9f
                     cloudSeconds.floatValue = sec
                     if (starry.value || sec - skySeconds.floatValue >= (if (decked.value) 0.25f else 1f)) skySeconds.floatValue = sec
@@ -759,10 +793,16 @@ internal fun LivingSky(
             cloudPainter.instant = true; landPainter?.instant = true
             val began = android.os.SystemClock.uptimeMillis()
             var lit = -1L
+            var grounded = 0L
             while (true) {
                 val land = landPainter
                 if (lit < 0 && inputsNow.value() != null) lit = android.os.SystemClock.uptimeMillis() - began
-                if (simple || (inputsNow.value() != null && cloudPainter.whole && (land == null || land.failed.value || land.whole))) break
+                val ground = simple || (inputsNow.value() != null && (land == null || land.failed.value || land.whole))
+                if (ground && (simple || cloudPainter.whole)) break
+                if (ground && cloudsLater) {
+                    if (grounded == 0L) grounded = android.os.SystemClock.uptimeMillis()
+                    if (android.os.SystemClock.uptimeMillis() - grounded >= CLOUDS_GRACE_MS) { cloudPainter.hold(); break }
+                }
                 delay(32)
             }
             android.util.Log.i("NoorSky", "Drawn sky whole after ${android.os.SystemClock.uptimeMillis() - began} ms (its light after $lit ms)")
@@ -990,7 +1030,7 @@ internal fun LivingSky(
         })
 
         // Rain falling here (0.9.9), in front of the land.
-        if (real == null && !simple) RainLayer(gpuInputs, ambient) { parallax() < heightPx[0] }
+        if (real == null && !simple) RainLayer(gpuInputs, ambient, seen)
 
         // 4b · The Sun's path (0.20): in front of the land, the same arch over every scenery and at every level. Until
         // 0.19 the land hid it where it stood in front (the owner: "part of it gets hidden behind mountains"). Where the
@@ -1268,6 +1308,8 @@ internal fun LivingSky(
 private const val NEXT_HALO = 4.5f / 5.5f
 
 private const val CYCLE_SECONDS = 240.0
+/** How long the ringing screen's sky and land wait for the clouds before they are shown without them ([LivingSky]'s cloudsLater). */
+private const val CLOUDS_GRACE_MS = 1_000L
 
 /**
  * (16 December 2026) Into [hole]: the part of the Sun's disc (centre on its path at [f] for the seen radius [seenR], drawn
@@ -1554,7 +1596,8 @@ private fun DrawScope.shootingStar(time: Float, night: Float, w: Float, maxY: Fl
     val rnd = java.util.Random(k * 7919L + 3)
     val p = local / 0.02f
     // High up and off to one side, clear of the countdown, falling across the corner of the sky.
-    val start = Offset(w * (0.70f + rnd.nextFloat() * 0.25f), maxY * (0.06f + rnd.nextFloat() * 0.22f))
+    // (25 December 2026: and under the top row's buttons, beside which it read as a scratch in the screen.)
+    val start = Offset(w * (0.70f + rnd.nextFloat() * 0.25f), 108.dp.toPx() + maxY * rnd.nextFloat() * 0.22f)
     val dir = Offset(-0.85f, 0.52f)
     val len = w * 0.22f
     val head = start + dir * (len * p)
@@ -1731,6 +1774,20 @@ private fun soilsOf(terrain: Terrain): List<Color> = when (terrain) {
     else -> List(4) { soilOf(terrain) }
 }
 
+internal object LandFoot {
+    /**
+     * (25 December 2026) How far above the header's foot the land begins to melt into a light page. Until then the nearest
+     * land alone took the page's colour, from its crest down: over the light theme's page it was a pale strip before dark
+     * dunes at dusk and at night, like snow. Over a dark page the nearest land still flows into it, as it did.
+     */
+    const val FADE_DP = 28f
+    /** 1 over a light page, 0 over a dark one (land_layer.agsl's lightPage). */
+    fun lightPage(page: Color): Float {
+        val t = ((0.2126f * page.red + 0.7152f * page.green + 0.0722f * page.blue - 0.35f) / 0.20f).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+}
+
 /**
  * Atmospheric perspective: the farthest land is nearly the colour of the air at the horizon, each nearer layer shows
  * more of the ground's own colour (as the light of the moment colours it) and is closer to the page colour, and the
@@ -1759,14 +1816,17 @@ private fun DrawScope.drawLand(shapes: LandField.Shapes, light: Light, horizon: 
     val haze = if (n == 5) floatArrayOf(0.58f, 0.36f, 0.22f, 0.10f, 0.03f) else floatArrayOf(0.58f, 0.32f, 0.14f, 0.04f)
     val toPage = if (n == 5) (if (dark) floatArrayOf(0.02f, 0.16f, 0.30f, 0.52f, 0.8f) else floatArrayOf(0.0f, 0.10f, 0.22f, 0.40f, 0.62f))
     else if (dark) floatArrayOf(0.02f, 0.24f, 0.52f, 0.8f) else floatArrayOf(0.0f, 0.14f, 0.36f, 0.62f)
+    // Over a light page only by day, when the land is light itself.
+    val own = LandFoot.lightPage(page)
+    val paling = 1f - own * (1f - wD)
     val mistColor = Sky.mix(horizon, Color.White, 0.5f)
     shapes.fills.forEachIndexed { i, fill ->
         val ground = groundOf(soils.getOrElse(i) { soils.last() })
-        val crest = Sky.mix(Sky.mix(ground, air, haze.getOrElse(i) { 0f }), page, toPage.getOrElse(i) { 1f })
+        val crest = Sky.mix(Sky.mix(ground, air, haze.getOrElse(i) { 0f }), page, toPage.getOrElse(i) { 1f } * paling)
         val nearest = i == n - 1
         val base = shapes.bases[i]
         val top = base - 40.dp.toPx()
-        val foot = if (nearest) page else Sky.mix(crest, page, 0.45f)
+        val foot = Sky.mix(crest, page, (if (nearest) 1f else 0.45f) * paling)
         drawPath(fill, Brush.verticalGradient(listOf(crest, foot), startY = top, endY = base + (if (nearest) 14.dp else 56.dp).toPx()))
         // Light along the crest: warm towards a low Sun, a whisper by day, faint moonlight at night.
         val rimAlpha = (0.9f * light.golden + 0.14f * light.day + 0.12f * light.night) * (1f - 0.2f * i)
@@ -1783,6 +1843,11 @@ private fun DrawScope.drawLand(shapes: LandField.Shapes, light: Light, horizon: 
             drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.7f to mistColor.copy(alpha = a), 1f to Color.Transparent, startY = y - hgt, endY = y + 8.dp.toPx()),
                 topLeft = Offset(0f, y - hgt), size = Size(w, hgt + 8.dp.toPx()))
         }
+    }
+    if (own > 0f) {
+        val fade = LandFoot.FADE_DP * density
+        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = own)), startY = size.height - fade, endY = size.height),
+            topLeft = Offset(0f, size.height - fade), size = Size(w, fade))
     }
 }
 

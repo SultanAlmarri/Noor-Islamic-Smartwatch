@@ -118,6 +118,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag as semanticsTag
 import androidx.compose.ui.semantics.contentDescription
@@ -176,13 +177,12 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
                 onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null, onOpenDua: (() -> Unit)? = null) {
     val uiState = vm.ui.collectAsStateWithLifecycle()
     val ui = uiState.value
-    LaunchedEffect(Unit) { vm.refreshTimetables() }
     // (0.22) Each time the app comes back to the front, not only when the home screen is first composed: until 0.22 an
     // app left in the background (Android keeps it for hours) came back with the place where it was opened first, the
     // name and the times of where the user had been, until it was closed or the background updates' six hours.
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshIfStale(); vm.resumedForLocate(); onPauseOrDispose { } }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshTimetables(); vm.refreshIfStale(); vm.resumedForLocate(); vm.checkAlerts(); onPauseOrDispose { } }
     val locate = rememberLocate(vm, onOpenLocation)
-    val notifications = com.noor.app.ui.components.rememberNotificationRequest()
+    val notifications = com.noor.app.ui.components.rememberNotificationRequest { vm.checkAlerts() }
     val u = ui ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = NoorTheme.colors.gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
     }
@@ -211,11 +211,29 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
-        }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
+        }, onAskNotifications = notifications, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
 private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
+
+/**
+ * (0.36) Gives the sky the real weather of [today] out of [forecast] (none: the switch is off, or no forecast yet).
+ * (25 December 2026) Before the sky is drawn, not in an effect after it: at midnight the new day's first picture had no
+ * real weather yet, and an overcast or rainy sky was a clear one of the app's own for a frame. SkyFollowsTheWeatherTest.
+ */
+@Composable
+internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, today: LocalDate, zone: java.time.ZoneId) {
+    remember(forecast, today, zone) {
+        val sky = com.noor.app.sky.Observed.today
+        sky.value = forecast?.let {
+            val start = today.atStartOfDay(zone).toInstant(); val end = today.plusDays(1).atStartOfDay(zone).toInstant()
+            val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
+            com.noor.app.sky.Observed.of(it, start, end)?.keeping(sky.value, nowH + 1.5f)
+        }
+        today
+    }
+}
 
 /**
  * (0.34) The locate button's touch: with the location permission, the search ([TodayViewModel.relocate]); without it,
@@ -401,6 +419,8 @@ fun TodayContent(
     onScrubbed: () -> Unit = {},
     /** A prayer's bell was touched (0.15): its alert on or off. */
     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> },
+    /** (25 December 2026) The bell of an alert Android stops was touched: ask for the notifications it needs. */
+    onAskNotifications: () -> Unit = {},
     /** (0.18.2) The moment to the second, for what counts seconds; [u]'s moment may be to the minute. */
     clock: () -> java.time.Instant = { u.now },
     /** Whether a moment on show is this moment (false for the old state shown a frame or two after a return, see [TodayScreen]). */
@@ -472,13 +492,7 @@ fun TodayContent(
     } else null
     // (0.36) The sky follows the real weather of today (see com.noor.app.sky.Observed); a newer forecast changes only
     // the hours still to come, so the clouds on show are not swapped when it arrives.
-    LaunchedEffect(wxOn, forecast, today, u.place.zone) {
-        val sky = com.noor.app.sky.Observed.today
-        if (!wxOn || forecast == null) { sky.value = null; return@LaunchedEffect }
-        val start = today.atStartOfDay(u.place.zone).toInstant(); val end = today.plusDays(1).atStartOfDay(u.place.zone).toInstant()
-        val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
-        sky.value = com.noor.app.sky.Observed.of(forecast, start, end)?.keeping(sky.value, nowH + 1.5f)
-    }
+    SkyFollowsTheWeather(forecast.takeIf { wxOn }, today, u.place.zone)
     var wxOpenTarget by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wxOn) { if (!wxOn) wxOpenTarget = false }
     val wxPending = com.noor.app.ui.weather.WeatherNav.pending.value
@@ -577,8 +591,9 @@ fun TodayContent(
         // Until the scene's first picture (a moment; longer the very first time, while the phone prepares its
         // shaders) a still, dusky sky holds its place over the page, so the white text written on the sky reads in
         // either theme. The renderer brings the scene in out of these same colours (final.frag).
-        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() }.background(RealSky.WAITING_SKY)) {
-            Box(Modifier.fillMaxSize().padding(top = home.heroHeight).background(pageColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
+        // (25 December 2026) With the weather open it stands still and reaches the screen's foot, as the scene does.
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() * (1f - wxOpenState.value) }.background(RealSky.WAITING_SKY)) {
+            Box(Modifier.fillMaxSize().padding(top = home.heroHeight).graphicsLayer { alpha = 1f - wxOpenState.value }.background(pageColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
         }
         // (Bug hunt, 10 December 2026) Hidden while the weather map (opaque, the whole screen) is over it: the sky went on
         // drawing unseen under the map.
@@ -619,25 +634,41 @@ fun TodayContent(
     // page's foot does (TabBarFade: from ABOVE over the bar to its middle), into the scene rather than a colour.
     val wxBarTop = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this) + (10.dp + 64.dp).toPx() }
     val wxBarFade = with(LocalDensity.current) { com.noor.app.TabBarFade.ABOVE.toPx() to 32.dp.toPx() }
+    // ([page]: the screen's own rectangle in what is drawn.)
+    val wxFade: androidx.compose.ui.graphics.drawscope.DrawScope.(androidx.compose.ui.geometry.Rect) -> Unit = { page ->
+        val o = wxOpenState.value
+        if (o > 0f) {
+            val k = (scroll.value / wxFadeIn).coerceIn(0f, 1f) * o
+            val solid = wxFadeSpan + (wxSolidAt - wxFadeSpan) * k
+            val clear = (wxClearTo * k / solid).coerceIn(0f, 0.999f)
+            val gone = Color.Black.copy(alpha = 1f - o)
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to gone, clear to gone, 1f to Color.Black, startY = page.top, endY = page.top + solid), page.topLeft, page.size,
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            val barTop = page.bottom - wxBarTop
+            val steps = 8
+            val stops = Array(steps + 1) { i -> (i / steps.toFloat()) to Color.Black.copy(alpha = 1f - o * com.noor.app.TabBarFade.alpha(i / steps.toFloat())) }
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops, startY = barTop - wxBarFade.first, endY = barTop + wxBarFade.second), page.topLeft, page.size,
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
+    }
+    // (25 December 2026) The medium and low skies are part of this page, not a scene behind it: the fade took them away
+    // with the cards, and the page's light grey showed under the clock and behind the tab bar (light theme, at night).
+    // There it is laid over the weather's words and cards alone ([wxFades]), and the sky and the weather's colours stay
+    // to both edges. [top]: where the screen begins in what is drawn.
+    fun wxFades(top: () -> Float): Modifier = if (realSky) Modifier else Modifier.drawWithContent {
+        if (wxOpenState.value <= 0f) { drawContent(); return@drawWithContent }
+        val page = androidx.compose.ui.geometry.Rect(Offset(0f, top()), androidx.compose.ui.geometry.Size(size.width, pagePx.second))
+        drawContext.canvas.saveLayer(page, androidx.compose.ui.graphics.Paint())
+        drawContent()
+        wxFade(page)
+        drawContext.canvas.restore()
+    }
     Column(Modifier.fillMaxSize()
-        .graphicsLayer { compositingStrategy = if (wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+        .graphicsLayer { compositingStrategy = if (realSky && wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
         .drawWithContent {
             drawContent()
-            val o = wxOpenState.value
-            if (o > 0f) {
-                val k = (scroll.value / wxFadeIn).coerceIn(0f, 1f) * o
-                val solid = wxFadeSpan + (wxSolidAt - wxFadeSpan) * k
-                val clear = (wxClearTo * k / solid).coerceIn(0f, 0.999f)
-                val gone = Color.Black.copy(alpha = 1f - o)
-                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to gone, clear to gone, 1f to Color.Black, startY = 0f, endY = solid),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-                val barTop = size.height - wxBarTop
-                val steps = 8
-                val stops = Array(steps + 1) { i -> (i / steps.toFloat()) to Color.Black.copy(alpha = 1f - o * com.noor.app.TabBarFade.alpha(i / steps.toFloat())) }
-                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops, startY = barTop - wxBarFade.first, endY = barTop + wxBarFade.second),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-            }
+            if (realSky) wxFade(androidx.compose.ui.geometry.Rect(Offset.Zero, size))
         }
         .verticalScroll(scroll)) {
         val todayDay = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(today)?.day }
@@ -667,7 +698,8 @@ fun TodayContent(
             // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
             // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
             // scene does, its foot melting into the cards (it lay behind the first card until then).
-            wxSkyLift = wxSkyLift, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
+            wxSkyLift = wxSkyLift, wxCovered = { wxMapOpen }, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
+            wxFade = wxFades { scroll.value.toFloat() },
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
@@ -759,6 +791,7 @@ fun TodayContent(
             // its 2520, 59 px above where this one stood: 20 dp higher.)
             val fade = 32.dp
             val lift = (home.heroHeight + 10.dp - pageHeight * 0.405f).coerceAtLeast(0.dp) + fade
+            val cardsAt = with(LocalDensity.current) { (home.heroHeight - lift).toPx() }
             val fadeAt = with(LocalDensity.current) { fade.toPx() } / toneEnd
             val ground = sceneryFoot(Biome.of(u.settings.scenery), t1)
             val turnAt = with(LocalDensity.current) { 260.dp.toPx() } / toneEnd
@@ -769,6 +802,7 @@ fun TodayContent(
                     val p = m.measure(c)
                     layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) }
                 }
+                .heightIn(min = pageHeight - home.heroHeight + lift)
                 // (10 December 2026, the owner's recording: "some of the information is just hidden through that gradual
                 // fade-in effect" and "the transition between the scenery and the data is still so abrupt") No sheet of
                 // colour under the cards any more: they stand on the scene itself, which stays still behind them, as
@@ -787,7 +821,8 @@ fun TodayContent(
                         (f0 * end + turnAt * toneEnd * 0.5f) / end to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), (f0 * end + turnAt * toneEnd) / end to skyTones[1],
                         maxOf(0.45f, (f0 * end + turnAt * toneEnd) / end + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = end)
                     translate(top = scroll.value.toFloat() - over) { drawRect(brush, size = androidx.compose.ui.geometry.Size(size.width, size.height + over)) }
-                }),
+                })
+                .then(wxFades { scroll.value - cardsAt - risePx * (1f - wxOpenState.value) }),
                 contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = com.noor.app.ui.weather.CardMargin, end = com.noor.app.ui.weather.CardMargin, top = fade - 10.dp)) {
                     com.noor.app.ui.weather.PlacesPager(wxPlaces, units, wxAt ?: u.now, u.now) {
@@ -804,8 +839,10 @@ fun TodayContent(
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
         Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             val shown = DateWindow.dateOf(pager.currentPage)
-            androidx.compose.runtime.SideEffect { viewingToday = shown == today }
             val todayPage = DateWindow.pageOf(today)
+            // (25 December 2026) At 00:00 the list follows a frame after the new day has come (just below): still on the day
+            // it took for today, it is not on another day, and the header's line read "Today, now" for that moment.
+            androidx.compose.runtime.SideEffect { viewingToday = shown == today || (todayPage != lastTodayPage && pager.currentPage == lastTodayPage) }
 
             // Follow the calendar over midnight when the user was looking at "today".
             LaunchedEffect(todayPage) {
@@ -848,7 +885,7 @@ fun TodayContent(
             HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
-                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock)
+                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock, onAskNotifications)
             }
             // Where the times come from and the method now live in Settings (0.9.2); the home screen is the day itself.
             Spacer(Modifier.height(contentPadding.calculateBottomPadding() + 10.dp))
@@ -890,8 +927,8 @@ fun TodayContent(
     // (The owner, 10 Dec 2026, Samsung's recording) Scrolled, the weather's top stays: a shade over the status bar so
     // the cards pass under it, the way back (sharp, never faded) and the place's name where it stood.
     // (Measured on the owner's Samsung recording: its name's dark capsule is whole within the first few dp of the scroll.)
-    // (10 December 2026, the owner's Samsung recording, frame by frame at 20 a second: "Look at the text saying Madinat Al
-    // Mataar, I want Minhad to act in the exact same way".) Samsung's name is not drawn into its capsule by the finger: once
+    // (10 December 2026, the owner's Samsung recording, frame by frame at 20 a second: "Look at the text saying [the
+    // place's name], I want Minhad to act in the exact same way".) Samsung's name is not drawn into its capsule by the finger: once
     // the page has gone some 20 dp, the capsule comes in by itself, its dark in a tenth of a second and the words settling
     // to their smaller size in two; scrolled back, it goes the same way.
     val wxPinnedOn by remember { androidx.compose.runtime.derivedStateOf { scroll.value > wxPinFrom } }
@@ -988,6 +1025,10 @@ private fun SkyHeader(
     wxSkyLift: Dp = 0.dp,
     /** (16 December 2026) How far out of focus the scene behind the weather's scrolled cards is (0..1), read in layers only. */
     wxBlur: () -> Float = { 0f },
+    /** (25 December 2026) How the weather's words fade out under the pills, where the sky is part of the page (medium, low). */
+    wxFade: Modifier = Modifier,
+    /** (25 December 2026) The weather map lies over the whole screen: the sky under it rests ([LivingSky]). */
+    wxCovered: () -> Boolean = { false },
 ) {
     val st = u.state ?: return
     val place = u.place ?: return
@@ -1015,6 +1056,9 @@ private fun SkyHeader(
     var textBottom by remember(hero) { mutableStateOf(hero.textBottom) }
     // (0.27 review) Where the Moon stands behind the header's text (its place is exact and stays), the text gets a deeper
     // shade round its letters (SkyText.Shadow): told where the text ends.
+    // (25 December 2026) In a short sky the line "Today, now" stands under the countdown only while another day is listed
+    // ([HeroGeometry.caption]): how tall it is, which the arch is not told, or it sank by 17 dp whenever the day changed.
+    val nowLinePx = remember { intArrayOf(0) }
     val textBottomPx = with(density) { textBottom.toPx() }
     androidx.compose.runtime.SideEffect { SkyText.textBottomPx.floatValue = textBottomPx; SkyText.dp.floatValue = density.density }
     // (0.20) The same horizon and the same arch over every scenery (0.18 lowered the horizon over a high skyline).
@@ -1039,6 +1083,7 @@ private fun SkyHeader(
     // (0.33: the clock read without making the whole header its reader for a second, as in Timeline; the value is the same.)
     val shown = remember { Animatable((previewScrub ?: (if (ambient) androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { path.fraction(clock()) }.coerceIn(0.0, 1.0) else scene.nowFraction)).toFloat()) }
     var scrubbing by remember { mutableStateOf(previewScrub != null) }
+    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { dayPaleness(current.elevationAt(shown.value.toDouble())) }.collect { SkyText.pale.floatValue = it } }
     // (0.36) The sky kept where a drag left it (the weather open), until "Now" or the weather closes.
     var held by remember { mutableStateOf(false) }
     var caught by remember { mutableStateOf<Pair<Prayer, java.time.Instant>?>(null) }
@@ -1169,6 +1214,10 @@ private fun SkyHeader(
     val elevation = scene.sunElevation.roundToInt()
     val desc = stringResource(if (elevation >= 0) R.string.sky_desc_up else R.string.sky_desc_down, f.number(abs(elevation))) + " " + stringResource(R.string.sky_scrub_hint)
     val totalPx = with(density) { height.toPx() }
+    // (25 December 2026) The moment shown is a share of its day, and is told the new day's a frame after the new day's path
+    // has come: at 00:00 the end of the day was drawn on the new path, and the Moon hopped to the next night's place and
+    // back. What `shown` still has from before is not drawn on another day's path.
+    val before = remember(today) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
 
     Box(
         Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }
@@ -1198,7 +1247,9 @@ private fun SkyHeader(
     ) {
         // (0.18) The moment is read inside its own scope: a drag or the opening's sweep recomposes the sky, not the
         // whole header with its text at every frame.
-        AtMoment(shown) { display ->
+        AtMoment(shown) { at ->
+            val display = if (at.toFloat() == before && !scrubbing && !intro && !held && !shown.isRunning)
+                androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { nowShown() }.toDouble() else at
             androidx.compose.runtime.SideEffect { OpeningSky.shownForTests = display }
             LivingSky(
                 scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
@@ -1213,13 +1264,13 @@ private fun SkyHeader(
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,
-                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() },
+                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered,
             )
         }
 
         Column(
             Modifier.fillMaxWidth().padding(top = top + 6.dp - HeroTuning.up(top)).padding(horizontal = 20.dp)
-                .onGloballyPositioned { c -> with(density) { textBottom = c.boundsInParent().bottom.toDp() } }
+                .onGloballyPositioned { c -> with(density) { textBottom = (c.boundsInParent().bottom - if (hero.caption || viewingToday) 0 else nowLinePx[0]).toDp() } }
                 .graphicsLayer {
                 alpha = (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
                 translationY = scroll.value * 0.3f
@@ -1265,7 +1316,7 @@ private fun SkyHeader(
                         Column(Modifier.weight(0.85f)) {
                             title(false)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(f.timeAt(shownAt, place.zone), style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
+                                SkyWords(f.timeAt(shownAt, place.zone), style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
                             }
                         }
                         Box(Modifier.weight(1.15f)) { LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax) }
@@ -1274,7 +1325,7 @@ private fun SkyHeader(
                         Box(Modifier.arrives(4, Opening.HEADER_AT, lift = 22.dp)) { LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax) }
                         // 0.15: what the number counts, in words ("until Maghrib", "since Asr began"): a sign alone
                         // had to be learned, and "+15:21" read as a time of day.
-                        if (hero.caption || !viewingToday) Text(
+                        if (hero.caption || !viewingToday) SkyWords(
                             when {
                                 !viewingToday -> stringResource(R.string.cd_today_now)
                                 !cd.elapsed -> stringResource(R.string.cd_until, f.prayerNameUntil(cd.event.prayer, cd.event.date))
@@ -1283,7 +1334,8 @@ private fun SkyHeader(
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, letterSpacing = 0.sp, shadow = SkyText.Shadow),
                             color = Sky.OnSkySecondary, maxLines = 1,
-                            modifier = Modifier.offset(y = (-4).dp).arrives(5, Opening.HEADER_AT, lift = 22.dp).clearAndSetSemantics { },
+                            // (There it stands closer under the digits, clear of the arch's top.)
+                            modifier = Modifier.onSizeChanged { nowLinePx[0] = it.height }.offset(y = if (hero.caption) (-4).dp else (-11).dp).arrives(5, Opening.HEADER_AT, lift = 22.dp).clearAndSetSemantics { },
                         )
                     }
                 }
@@ -1309,7 +1361,7 @@ private fun SkyHeader(
             val at = if (away) current.instantAt(f0) else u.now
             // (10 December 2026) The hero's words start where the cards' words do (16 dp to the card, 16 dp inside it), as
             // Samsung's line up with its cards' (it was 24 dp).
-            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp - HeroTuning.up(top) + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
+            Box(Modifier.fillMaxWidth().then(wxFade).padding(top = top + 6.dp - HeroTuning.up(top) + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
                 .graphicsLayer {
                     // (10 December 2026) The temperature grows out of the switch at the top start, where it was small,
                     // to its full size: from 62% and from above, on the opening's spring, as it comes into sight.
@@ -1392,12 +1444,12 @@ private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String
         heading()
         if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(comma)
     }) {
-        Text(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
+        SkyWords(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
             else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
         if (time != null) {
-            Text("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
+            SkyWords("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(time, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = (size * 0.68f).sp, fontWeight = FontWeight.Normal, shadow = SkyText.Shadow),
+                SkyWords(time, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = (size * 0.68f).sp, fontWeight = FontWeight.Normal, shadow = SkyText.Shadow),
                     color = Sky.OnSkySecondary, maxLines = 1)
             }
         }
@@ -1427,7 +1479,7 @@ private fun ScrubReadout(
                 val whole = abs(elevation.roundToInt())
                 val deg = f.number(whole)
                 // (0.32 review) Within half a degree of the horizon it says so, never "0° below the horizon".
-                Text(
+                SkyWords(
                     (if (whole == 0) stringResource(R.string.sky_sun_on_horizon)
                     else if (elevation >= 0) stringResource(R.string.sky_sun_above, deg) else stringResource(R.string.sky_sun_below, deg)).uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, shadow = SkyText.Shadow), color = Sky.OnSkyMuted,
@@ -1442,7 +1494,7 @@ private fun ScrubReadout(
                 fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky))
         }
         val d = scrubOffset(now, at)
-        Text(
+        SkyWords(
             when {
                 abs(d.toMinutes()) < 1 -> stringResource(R.string.now)
                 d.isNegative -> stringResource(R.string.time_ago, durationText(d.negated(), f))
@@ -1531,6 +1583,37 @@ private object SkyText {
         MoonLook.shown.value?.let { m -> m.y - m.radius < textBottomPx.floatValue } == true
     }
     val Shadow get() = if (moonBehind.value) halo else if (real) deep else soft
+
+    /** (25 December 2026) How pale a day's sky stands behind the letters, 0 (the Sun is down: nothing is added) to 1. */
+    val pale = androidx.compose.runtime.mutableFloatStateOf(0f)
+}
+
+/** How pale the sky behind the header is, 0..1, for the Sun's height in degrees; in twentieths, so a drag does not draw the letters at each frame. */
+internal fun dayPaleness(elevation: Double): Float {
+    val t = ((elevation + 2.0) / 12.0).coerceIn(0.0, 1.0)
+    return (t * t * (3 - 2 * t) * 20).roundToInt() / 20f
+}
+
+/**
+ * Text on the sky. (25 December 2026) By day white letters on white cloud had 1.3 to 2.4 to 1 at their edges. The sky keeps
+ * its light (the owner, 0.12: its darkened clouds were bland); the letters get a second, tight shade under the soft one, as
+ * strong as the sky is pale and none once the Sun is down. [share]: how much of it, less for half-transparent letters,
+ * through which it shows.
+ */
+@Composable
+private fun SkyWords(
+    text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE, softWrap: Boolean = true, textAlign: TextAlign? = null, share: Float = 1f,
+) {
+    val laid = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
+    Text(text, style = style, color = color, maxLines = maxLines, softWrap = softWrap, textAlign = textAlign, onTextLayout = { laid[0] = it },
+        modifier = modifier.drawBehind {
+            val a = 0.70f * share * SkyText.pale.floatValue
+            val l = laid[0]
+            // (The letters themselves all but unseen: a shade that is not solid keeps its own strength.)
+            if (a > 0.01f && l != null) drawText(l, color = Color.White.copy(alpha = 0.004f),
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF050A18).copy(alpha = a), Offset(0f, 1f), 3.dp.toPx()))
+        })
 }
 
 /**
@@ -1644,7 +1727,7 @@ private fun RollingChar(ch: Char, style: androidx.compose.ui.text.TextStyle, i: 
     AnimatedContent(ch, contentAlignment = Alignment.BottomCenter, transitionSpec = {
         (slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -it / 3 } + fadeIn(tween(NoorMotion.Standard))) togetherWith
             (slideOutVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 } + fadeOut(tween(NoorMotion.Quick))) using SizeTransform(clip = false)
-    }, label = "digit$i") { d -> Text(d.toString(), style = style, maxLines = 1, softWrap = false) }
+    }, label = "digit$i") { d -> SkyWords(d.toString(), style = style, maxLines = 1, softWrap = false, share = if (style.color.alpha < 0.6f) 0.5f else 1f) }
 }
 
 /**
@@ -1717,19 +1800,19 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
         Row(modifier.offset(x = fit[3].toDp()).clearAndSetSemantics { contentDescription = if (suffix == null) t else "$t $suffix"; semanticsTag = "scrub_time" }) {
             // (Every part on the digits' line, the small AM/PM too.)
             @Composable fun ch(c: Char, width: androidx.compose.ui.unit.Dp? = if (isDigitChar(c)) slot else null) =
-                Text(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                SkyWords(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                     modifier = Modifier.alignByBaseline().then(if (width != null) Modifier.width(width) else Modifier))
             // (The hour's first slot is narrower than the digit's advance: a Text given less than its width is laid out from
             // its start and clipped at the slot's end. Centred over the slot, unbounded, its ink stands where `fit` reckons.)
             if (hour.length >= 2) Box(Modifier.alignByBaseline().width(fit[0].toDp())) {
-                Text(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
+                SkyWords(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
             }
             else Spacer(Modifier.width(fit[0].toDp()))
             hour.lastOrNull()?.let { ch(it) }
             rest.forEach { ch(it) }
             if (suffix != null) {
                 Spacer(Modifier.width(fit[2].toDp()))
-                Text(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
+                SkyWords(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
             }
         }
     }
@@ -1942,7 +2025,7 @@ private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
  */
 @Composable
 private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: TodayUi, f: Formatter, home: HomeLayout, onOpenPrayer: (Prayer) -> Unit = {},
-                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }) {
+                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }, onAskNotifications: () -> Unit = {}) {
     val c = NoorTheme.colors
     val st = u.state
     val current = if (isToday) st?.current?.takeIf { it.date == date }?.prayer else null
@@ -2000,6 +2083,11 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
         // 0.14: the bell says what will happen at this time (the Adhan or a sound, a quiet notification, nothing).
         val alert = u.settings.alerts.alert(p)
         val alerting = u.settings.alerts.enabled && alert.enabled
+        // (25 December 2026) An alert Android stops (Minhad's notifications refused, the Adhan's category off) has the
+        // silent bell's look and says "Will not sound", as the Adhan tab does; its touch puts it right, as the tab's button.
+        val stopped = com.noor.app.ui.adhan.alertStopped(u.readiness, u.settings.alerts, p, onAskNotifications)
+        val bellNow = if (stopped != null) com.noor.prayer.alerts.Bell.SILENT else u.settings.alerts.bell(p)
+        val wontSound = stringResource(R.string.adhan_hero_blocked)
         TimelineRow(
             p, f.prayerName(p, date), day.minutes[p]?.let { f.time(it) },
             // (Worked out where it is shown: "in 2 h 5 min" reads the clock, so only that line follows it.)
@@ -2007,7 +2095,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                 listOfNotNull(
                     when {
                         isCurrent -> stringResource(R.string.now)
-                        isNext && st != null -> stringResource(R.string.today_in, durationText(Duration.between(clock(), st.next.at), f))
+                        isNext && st != null -> stringResource(R.string.today_in, durationText(timeLeft(clock(), st.next.at), f))
                         else -> null
                     },
                     if (ramadan && p == Prayer.FAJR) suhoor else if (ramadan && p == Prayer.MAGHRIB) iftar else null,
@@ -2025,17 +2113,17 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign, so colour is never the only difference.
             // 0.30, the owner: silent is the struck-through bell again; off is its hollow outline, in faint grey.)
             // (0.31, the owner: silent is the grey struck-through bell of 0.26 again; off is hollow and fainter.)
-            bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(u.settings.alerts.bell(p)),
-            bellTone = com.noor.app.ui.adhan.bellTone(u.settings.alerts.bell(p)),
+            bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(bellNow),
+            bellTone = com.noor.app.ui.adhan.bellTone(bellNow),
             bellOn = alerting,
-            bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
-            onClick = { onOpenPrayer(p) }, onBell = { on -> onToggleAlert(p, on) },
+            bellText = stringResource(R.string.today_row_alert, if (stopped != null) wontSound else stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
+            onClick = { onOpenPrayer(p) }, onBell = { on -> if (stopped != null) stopped.onAction?.invoke() else onToggleAlert(p, on) }, bellChange = stopped?.action,
             // (0.35) What the touch makes it, said in the row: the same step the touch saves (bellNext).
-            bellAfter = {
+            bellAfter = if (stopped != null) { { BellAnswer(com.noor.app.ui.adhan.bellSign(bellNow), com.noor.app.ui.adhan.bellTone(bellNow), wontSound) } } else { {
                 val after = u.settings.alerts.bellNext(p)
                 val b = after.bell(p)
                 BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))
-            },
+            } },
             modifier = Modifier.arrives(i + 1, Opening.PANEL_AT),
             stacked = stacked,
         )
@@ -2062,6 +2150,10 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
 private fun rowTimeStyle(typo: androidx.compose.material3.Typography, minor: Boolean, bold: Boolean) =
     typo.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Light)
 
+/** (25 December 2026) The time left to the next prayer as the countdown has it, a second at least: in the last second its row said "in 0 min". */
+internal fun timeLeft(now: java.time.Instant, at: java.time.Instant): Duration =
+    com.noor.prayer.Countdowns.timeLeft(now, at).coerceAtLeast(Duration.ofSeconds(1))
+
 @Composable
 private fun durationText(d: Duration, f: Formatter): String {
     val (h, m) = f.hoursMinutes(d)
@@ -2080,7 +2172,7 @@ private fun TimelineRow(
     height: Dp = 54.dp, minor: Boolean = false,
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
     bellTone: com.noor.app.ui.adhan.BellTone = if (bellOn) com.noor.app.ui.adhan.BellTone.GOLD else com.noor.app.ui.adhan.BellTone.GREY,
-    onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, bellChange: String? = null, modifier: Modifier = Modifier,
     stacked: Boolean = false,
 ) {
     val c = NoorTheme.colors
@@ -2146,7 +2238,7 @@ private fun TimelineRow(
         // 0.27: one touch moves it round Sound, Notification and Silent. Gold when it will alert: it can be acted on.
         if (bell != null) {
             val haptics = LocalHapticFeedback.current
-            val change = stringResource(R.string.a027_bell_change)
+            val change = bellChange ?: stringResource(R.string.a027_bell_change)
             // (0.35) The bell answers the touch with a small spring (with animations off Android ends it at once).
             val pop = remember { androidx.compose.animation.core.Animatable(1f) }
             val scope = androidx.compose.runtime.rememberCoroutineScope()

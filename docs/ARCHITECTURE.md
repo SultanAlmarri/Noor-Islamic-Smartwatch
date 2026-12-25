@@ -113,7 +113,11 @@ Full details and sources: `AUTHORITIES.md`.
   category (official timetable / validated calculation / authority parameters / recognised method) and source URL.
 - **Official timetables** (`authority/Timetable.kt`, `assets/timetables`): IACAD Dubai (carried days) and MUIS Singapore
   2024–2026 are used exactly as published when the user is in the authority's area; MUIS is refreshed from data.gov.sg
-  (open data) at most weekly when in use. The watch receives the next eight weeks of official times in `WatchConfig`.
+  (open data) when Minhad is opened and the table is in use: at most weekly, daily while the table has under 14 days left
+  or is over; a look that failed again after 15 minutes (`TimetableUpdater`). The downloaded table is joined to the carried
+  one. A day further than 10 minutes from the calculation is left out and calculated; a new year with more than 5 such or
+  missing days is refused. The watch receives the next eight weeks of official times in `WatchConfig`; a watch used
+  without the phone has the carried table only and calculates the days after it (known; Singapore from 1 January 2027).
 - **Reference points** apply only within 60 km: IACAD's city timetable for Dubai, but IACAD's conventions at the user's
   own position elsewhere.
 - **Flags** (`geo/Flags.kt`): shared by phone and watch; Israel shows the Palestinian flag (product decision).

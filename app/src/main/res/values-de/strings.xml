@@ -388,7 +388,7 @@
     <string name="since_prayer">Zeit seit Beginn des Gebets</string>
     <string name="since_sunrise">Zeit seit Sonnenaufgang</string>
     <string name="loc_title">Standort</string>
-    <string name="loc_search_hint">Stadt, Gebiet, Adresse oder Koordinaten</string>
+    <string name="loc_search_hint">Ort, Adresse oder Koordinaten</string>
     <string name="loc_now_for">Gebetszeiten gelten für</string>
     <string name="loc_now_auto">Ihr aktueller Standort (automatisch)</string>
     <!-- long -->
@@ -751,6 +751,7 @@
     <!-- long -->
     <string name="welcome_not_now">Nicht jetzt</string>
     <string name="welcome_sky_desc">Der Himmel im Lauf eines Tages, mit den fünf Gebeten auf der Bahn der Sonne. Ziehen, um die Sonne zu bewegen.</string>
+    <string name="welcome_sky_still_desc">Der Himmel im Lauf eines Tages, mit den fünf Gebeten auf der Bahn der Sonne.</string>
     <string name="welcome_finding">Ihr Ort wird gesucht…</string>
     <string name="welcome_place_next">%1$s. Nächstes Gebet: %2$s, %3$s.</string>
     <string name="welcome_listen">Den Adhan anhören</string>

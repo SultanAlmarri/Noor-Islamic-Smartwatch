@@ -126,7 +126,13 @@ internal class MoonMonth(val month: YearMonth, val lit: FloatArray, val waxing: 
             val b = month.plusMonths(1).atDay(1).atStartOfDay(zone).toEpochSecond().toDouble()
             for (k in 0..3) {
                 var t = Moon.nextPhase(a, k)
-                while (t < b) { principal[Instant.ofEpochSecond(t.toLong()).atZone(zone).dayOfMonth] = k; t = Moon.nextPhase(t + 86400.0, k) }
+                // (Night hunt, 25 December 2026) Only this month's: a phase in the hour before it (looked for from there) is the
+                // month before's, and was marked on this month's day of the same number.
+                while (t < b) {
+                    val on = Instant.ofEpochSecond(t.toLong()).atZone(zone).toLocalDate()
+                    if (YearMonth.from(on) == month) principal[on.dayOfMonth] = k
+                    t = Moon.nextPhase(t + 86400.0, k)
+                }
             }
             return MoonMonth(month, lit, wax, principal)
         }

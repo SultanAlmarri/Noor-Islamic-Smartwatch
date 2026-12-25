@@ -16,7 +16,9 @@ import androidx.wear.protolayout.layout.spacer
 import androidx.wear.protolayout.material3.icon
 import androidx.wear.protolayout.material3.materialScope
 import androidx.wear.protolayout.material3.primaryLayout
+import androidx.wear.protolayout.modifiers.LayoutModifier
 import androidx.wear.protolayout.modifiers.clickable
+import androidx.wear.protolayout.modifiers.contentDescription
 import androidx.wear.protolayout.types.argb
 import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
@@ -67,11 +69,16 @@ class WeatherTileService : TileService() {
             .build()
 
     companion object {
-        private const val RESOURCES_VERSION = "1"
+        private const val RESOURCES_VERSION = "2"
+
+        /** The sign of "Updated". */
+        private const val UPDATED = "updated"
 
         fun resources(): ResourceBuilders.Resources = ResourceBuilders.Resources.Builder().setVersion(RESOURCES_VERSION).apply {
             for ((i, res) in WeatherWords.ICONS.withIndex()) addIdToImageMapping("wx$i", ResourceBuilders.ImageResource.Builder()
                 .setAndroidResourceByResId(ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(res).build()).build())
+            addIdToImageMapping(UPDATED, ResourceBuilders.ImageResource.Builder()
+                .setAndroidResourceByResId(ResourceBuilders.AndroidImageResourceByResId.Builder().setResourceId(R.drawable.ic_sync).build()).build())
         }.build()
 
         /**
@@ -95,13 +102,15 @@ class WeatherTileService : TileService() {
             id = "weather",
         )
 
-        /** The next prayer after [atMs] and its forecast ("Asr 3:21 PM · 33°"), when the snapshot reaches it. */
-        fun prayerLine(words: WeatherWords, config: WatchConfig?, w: WatchWeather?, atMs: Long): String? {
+        /** The next prayer after [atMs] and its forecast ("Asr 3:21 PM · 33°"), when the snapshot reaches it. [short]: without AM/PM where the prayer says it ([PrayerTileService.impliedBy]). */
+        fun prayerLine(words: WeatherWords, config: WatchConfig?, w: WatchWeather?, atMs: Long, short: Boolean = false): String? {
             if (config == null || w == null || w.hours.isEmpty()) return null
             val next = Intervals.upcoming(config, Instant.ofEpochMilli(atMs)).firstOrNull() ?: return null
             val at = next.end.epochSecond
             if (at > w.hours.last().at + 3600L) return null
-            return words.t.name(next.next) + " " + words.t.time(next.end, config.zone) + " · " + words.deg(w.temperatureAt(at))
+            val time = if (short && PrayerTileService.impliedBy(next.next.prayer, next.end.atZone(config.zone).hour)) words.t.timeShort(next.end, config.zone)
+                else words.t.time(next.end, config.zone)
+            return words.t.name(next.next) + " " + time + " · " + words.deg(w.temperatureAt(at))
         }
 
         /** The hours shown under the weather now: every [step] hours from the next whole hour, [count] of them. */
@@ -120,61 +129,124 @@ class WeatherTileService : TileService() {
             val title = words.place.ifEmpty { context.getString(R.string.wxg_name) }
             return materialScope(context, device, allowDynamicTheme = false, defaultColorScheme = PrayerTileService.Scheme) {
                 fun sign(id: String, size: Float, color: Int) = icon(id, width = dp(size), height = dp(size), tintColor = color.argb)
-                if (!fresh) return@materialScope primaryLayout(
-                    titleSlot = { PrayerTileService.label(title, 14f, PrayerTileService.GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD) },
-                    mainSlot = {
-                        column(
-                            row(sign(WeatherWords.iconId(null, false), if (small) 26f else 30f, PrayerTileService.QUIET), spacer(width = dp(6f)),
-                                PrayerTileService.label(WeatherWords.NONE, if (small) 28f else 32f, PrayerTileService.QUIET, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                                verticalAlignment = LayoutElementBuilders.VERTICAL_ALIGN_CENTER),
-                            spacer(height = dp(6f)),
-                            PrayerTileService.label(words.why(atMs).orEmpty(), if (small) 12f else 13f, PrayerTileService.INK, maxLines = 2),
-                            spacer(height = dp(3f)),
-                            PrayerTileService.label(if (m.state == WatchWeather.State.STALE) context.getString(R.string.wxg_stale_hint) else "",
-                                if (small) 11f else 12f, PrayerTileService.QUIET, maxLines = 2),
-                        )
-                    },
-                    onClick = open(context),
-                )
+                val fit = TileFit(context, device)
+                val bold = LayoutElementBuilders.FONT_WEIGHT_BOLD
+                /** The middle's width as the tile's renderer gives it (measured: 0.754 of the screen and a little more). */
+                val within = device.screenWidthDp * 0.75f
+                if (!fresh) {
+                    // (0.37: why there is no weather, and what to do, in whole sentences: up to three lines each, stepping down
+                    // together to 11 dp, the empty temperature first. Until 0.36 two lines ended in dots in half the languages,
+                    // French and Russian at normal text already, and at the largest text the second sentence was cut through.)
+                    val why = words.why(atMs).orEmpty()
+                    val hint = if (m.state == WatchWeather.State.STALE) context.getString(R.string.wxg_stale_hint) else ""
+                    val noneSp = if (small) 28f else 32f; val cloud = if (small) 26f else 30f
+                    val whySp = if (small) 12f else 13f; val hintSp = if (small) 11f else 12f
+                    fun drawn(sp: Float, q: Float) = (fit.dp(sp) * q).coerceAtLeast(minOf(11f, fit.dp(sp)))
+                    fun tall(q: Float): Float {
+                        val (a, whyTall) = fit.block(why, drawn(whySp, q), within - 4f)
+                        val (b, hintTall) = if (hint.isEmpty()) 0 to 0f else fit.block(hint, drawn(hintSp, q), within - 4f)
+                        return if (a > 3 || b > 3) Float.MAX_VALUE else maxOf(cloud * q * q, fit.height(WeatherWords.NONE, fit.dp(noneSp) * q * q, bold)) + 9f + whyTall + hintTall
+                    }
+                    val q = fit.share(fit.roomAlone(title, fit.dp(14f), bold)) { tall(it) }
+                    return@materialScope primaryLayout(
+                        titleSlot = { PrayerTileService.label(title, 14f, PrayerTileService.GOLD, bold) },
+                        mainSlot = {
+                            column(
+                                row(sign(WeatherWords.iconId(null, false), cloud * q * q, PrayerTileService.QUIET), spacer(width = dp(6f)),
+                                    PrayerTileService.label(WeatherWords.NONE, fit.size(noneSp, fit.dp(noneSp) * q * q), PrayerTileService.QUIET, bold),
+                                    verticalAlignment = LayoutElementBuilders.VERTICAL_ALIGN_CENTER),
+                                spacer(height = dp(6f)),
+                                PrayerTileService.label(why, fit.size(whySp, drawn(whySp, q)), PrayerTileService.INK, maxLines = 3),
+                                spacer(height = dp(3f)),
+                                PrayerTileService.label(hint, fit.size(hintSp, drawn(hintSp, q)), PrayerTileService.QUIET, maxLines = 3),
+                            )
+                        },
+                        onClick = open(context),
+                    )
+                }
                 val ahead = if (w == null) emptyList() else hoursAhead(w, atMs, if (small) 3 else 4)
-                val prayer = prayerLine(words, config, w, atMs)
+                // 0.37: the next prayer's line is last, and was the one to go when the rest took its room (Arabic, Urdu and
+                // Bengali's taller letters; the largest text). Now the rest steps down, the temperature first and furthest
+                // ([TileFit]), and the sky's word gives way if that is not enough: its sign says it already.
+                val updated = words.updated(atMs)
+                val updatedSp = if (small) 10f else 11f
+                // (0.37: "Updated 11:54 AM" has less than half the screen at the tile's foot, and was cut in half the languages.
+                // Where its words do not fit at nearly their own size: the time alone, behind the sign of an update.)
+                val footRoom = device.screenWidthDp * 0.48f - 3f
+                val updatedDp = fit.line(updated, updatedSp, footRoom, 0f)
+                val inWords = updatedDp >= maxOf(9.5f, fit.dp(updatedSp) * 0.9f)
+                val updatedTime = words.updatedTime()
+                val foot = if (inWords) updated to updatedDp else updatedTime to fit.line(updatedTime, updatedSp, footRoom - 15f, 9.5f)
+                val tempSp = if (small) 28f else 34f; val sideSp = if (small) 11f else 12f; val skySp = if (small) 12f else 14f
+                val hourSp = if (small) 10f else 11f; val degSp = if (small) 12f else 13f; val prayerSp = if (small) 12f else 13f
+                val gap = if (small) 4f else 6f
+                val side = m.highLow?.let { (hi, lo) -> listOf(context.getString(R.string.wxg_high, words.deg(hi)), context.getString(R.string.wxg_low, words.deg(lo))) }.orEmpty()
+                val hours = ahead.map { words.hour(Instant.ofEpochSecond(it.at)) to words.deg(it.temperature) }
+                fun own(text: String, sp: Float, least: Float, q: Float, weight: Int = TileFit.MEDIUM) = fit.line(text, sp, fit.middle, least, weight, q)
+                fun skyDp(q: Float) = fit.line(m.condition, skySp, within - 1f, 11f, q = q)
+                // (The prayer's line has less than the middle's width: it stands lower, where the round tile is narrower. A long
+                // name, "Sonnenaufgang", goes without its AM/PM rather than under 12 dp.)
+                val low = device.screenWidthDp * 0.735f
+                val prayer = prayerLine(words, config, w, atMs).let { s ->
+                    if (s != null && fit.line(s, prayerSp, low, 0f, bold) < minOf(12f, fit.dp(prayerSp)) - 0.05f) prayerLine(words, config, w, atMs, short = true) else s
+                }
+                fun prayerDp(q: Float) = fit.line(prayer.orEmpty(), prayerSp, low, 10.5f, bold, q)
+                fun gapDp(q: Float) = if (q == 1f) gap else 2f
+                fun tall(q: Float, sky: Boolean): Float =
+                    maxOf(if (small) 26f else 32f, fit.height(m.temp, own(m.temp, tempSp, 18f, q, bold), bold), side.sumOf { fit.height(it, own(it, sideSp, 10f, q)).toDouble() }.toFloat()) +
+                        (if (sky) fit.height(m.condition, skyDp(q)) else 0f) + 2 * gapDp(q) + 4f + (if (small) 16f else 18f) +
+                        (hours.maxOfOrNull { (a, b) -> fit.height(a, own(a, hourSp, 10f, q)) + fit.height(b, own(b, degSp, 11f, q)) } ?: 0f) +
+                        fit.height(prayer.orEmpty(), prayerDp(q), bold)
+                val room = fit.room(title, fit.dp(14f), bold, foot = foot, footLeast = if (inWords) 0f else 13f)
+                val sky = fit.share(room) { tall(it, true) }.let { tall(it, true) <= room }
+                val q = fit.share(room) { tall(it, sky) }
+                // (As many of the hours as stand whole beside each other: a fourth was cut at the largest text, "7 p...".)
+                val hourGap = if (small) 10f else 12f; val hourSign = if (small) 16f else 18f
+                fun hourDp(i: Int) = own(hours[i].first, hourSp, 10f, q)
+                fun degDp(i: Int) = own(hours[i].second, degSp, 11f, q)
+                fun wide(n: Int) = (0 until n).sumOf { maxOf(hourSign, fit.width(hours[it].first, hourDp(it)), fit.width(hours[it].second, degDp(it))).toDouble() } + hourGap * (n - 1)
+                val shown = ahead.take((hours.size downTo 1).firstOrNull { wide(it) <= within } ?: 0)
                 primaryLayout(
                     titleSlot = { PrayerTileService.label(title, 14f, PrayerTileService.GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD) },
                     mainSlot = {
-                        column(
+                        column(*listOfNotNull(
                             // Now: the sign, the temperature large and the day's high over its low; the sky's word under them
                             // (whole: beside them "Partly cloudy" was cut on a 450 px watch).
                             row(*listOfNotNull(
                                 sign(WeatherWords.iconId(m.sky, m.night), if (small) 26f else 32f, PrayerTileService.INK),
                                 spacer(width = dp(5f)),
-                                PrayerTileService.label(m.temp, if (small) 28f else 34f, PrayerTileService.INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                                m.highLow?.let { spacer(width = dp(8f)) },
-                                m.highLow?.let { (hi, lo) ->
+                                PrayerTileService.label(m.temp, fit.size(tempSp, own(m.temp, tempSp, 18f, q, bold)), PrayerTileService.INK, bold),
+                                if (side.isEmpty()) null else spacer(width = dp(8f)),
+                                if (side.isEmpty()) null else {
                                     column(
-                                        PrayerTileService.label(context.getString(R.string.wxg_high, words.deg(hi)), if (small) 11f else 12f, PrayerTileService.QUIET),
-                                        PrayerTileService.label(context.getString(R.string.wxg_low, words.deg(lo)), if (small) 11f else 12f, PrayerTileService.QUIET),
+                                        *side.map { PrayerTileService.label(it, fit.size(sideSp, own(it, sideSp, 10f, q)), PrayerTileService.QUIET) }.toTypedArray(),
                                         horizontalAlignment = if (words.t.lang.rtl) LayoutElementBuilders.HORIZONTAL_ALIGN_END else LayoutElementBuilders.HORIZONTAL_ALIGN_START,
                                     )
                                 },
                             ).let { if (words.t.lang.rtl) it.reversed() else it }.toTypedArray(), verticalAlignment = LayoutElementBuilders.VERTICAL_ALIGN_CENTER),
-                            PrayerTileService.label(m.condition, if (small) 12f else 14f, PrayerTileService.INK),
-                            spacer(height = dp(if (small) 4f else 6f)),
+                            if (sky) PrayerTileService.label(m.condition, fit.size(skySp, skyDp(q)), PrayerTileService.INK) else null,
+                            spacer(height = dp(gapDp(q))),
                             // The next hours, each with its time, its sign and its temperature (read in the language's direction).
-                            row(*(if (words.t.lang.rtl) ahead.reversed() else ahead).flatMapIndexed { i, h ->
-                                listOfNotNull(if (i > 0) spacer(width = dp(if (small) 10f else 12f)) else null,
+                            row(*(if (words.t.lang.rtl) shown.withIndex().reversed() else shown.withIndex()).flatMapIndexed { place, (i, h) ->
+                                listOfNotNull(if (place > 0) spacer(width = dp(hourGap)) else null,
                                     column(
-                                        PrayerTileService.label(words.hour(Instant.ofEpochSecond(h.at)), if (small) 10f else 11f, PrayerTileService.QUIET),
+                                        PrayerTileService.label(hours[i].first, fit.size(hourSp, hourDp(i)), PrayerTileService.QUIET),
                                         spacer(height = dp(2f)),
-                                        sign(WeatherWords.iconId(h.kind, h.night), if (small) 16f else 18f, PrayerTileService.INK),
+                                        sign(WeatherWords.iconId(h.kind, h.night), hourSign, PrayerTileService.INK),
                                         spacer(height = dp(2f)),
-                                        PrayerTileService.label(words.deg(h.temperature), if (small) 12f else 13f, PrayerTileService.INK),
+                                        PrayerTileService.label(hours[i].second, fit.size(degSp, degDp(i)), PrayerTileService.INK),
                                     ))
                             }.toTypedArray()),
-                            spacer(height = dp(if (small) 4f else 6f)),
-                            PrayerTileService.label(prayer.orEmpty(), if (small) 12f else 13f, PrayerTileService.GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                        )
+                            spacer(height = dp(gapDp(q))),
+                            PrayerTileService.label(prayer.orEmpty(), fit.size(prayerSp, prayerDp(q)), PrayerTileService.GOLD, bold),
+                        ).toTypedArray())
                     },
-                    bottomSlot = { PrayerTileService.label(words.updated(atMs), if (small) 10f else 11f, PrayerTileService.QUIET) },
+                    bottomSlot = {
+                        val since = PrayerTileService.label(foot.first, fit.size(updatedSp, foot.second), PrayerTileService.QUIET)
+                        if (inWords) since else row(*listOf(sign(UPDATED, 12f, PrayerTileService.QUIET), spacer(width = dp(3f)), since)
+                            .let { if (words.t.lang.rtl) it.reversed() else it }.toTypedArray(),
+                            verticalAlignment = LayoutElementBuilders.VERTICAL_ALIGN_CENTER, modifier = LayoutModifier.contentDescription(updated))
+                    },
                     onClick = open(context),
                 )
             }

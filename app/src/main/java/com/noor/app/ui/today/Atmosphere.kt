@@ -256,7 +256,8 @@ internal object Atmosphere {
         radiance(cos(89 * DEG) * sin(0.0), sin(89 * DEG), cos(89 * DEG), sl, sp, w, z)
         val side = sunAz + PI / 2
         radiance(cos(4 * DEG) * sin(side), sin(4 * DEG), cos(4 * DEG) * cos(side), sl, sp, w, hz)
-        val exposure = min(600.0, targetLuminance(sunEl) / max(luma(z[0], z[1], z[2]), 1e-9))
+        val metered = min(600.0, targetLuminance(sunEl) / max(luma(z[0], z[1], z[2]), 1e-9))
+        val exposure = metered * afterglowHold(sunEl, sunAz, metered, sl, sp, w)
         val night = night(sunEl)
         val c = w.out; val tm = w.tone
         // First the sky as the eye would see it (display values, kept linear for the next step)...
@@ -317,6 +318,19 @@ internal object Atmosphere {
             light.ambLow[k] = hz[k] * exposure + NIGHT_TOP[k] * night * 2.4
         }
         return light
+    }
+
+    /**
+     * (25 December 2026) What the exposure is held to (0..1 of it) by the glow low over the horizon once the Sun is well
+     * down, as assets/sky2/meter.frag holds the real sky's (told there): metered by the zenith alone, the horizon came up
+     * again nearly as bright as at sunset an hour after it. AfterglowTest.
+     */
+    private fun afterglowHold(sunEl: Double, sunAz: Double, exposure: Double, sl: DoubleArray, sp: DoubleArray, w: Work): Double {
+        if (sunEl >= -2) return 1.0
+        val c = DoubleArray(3)
+        radiance(cos(1 * DEG) * sin(sunAz), sin(1 * DEG), cos(1 * DEG) * cos(sunAz), sl, sp, w, c)
+        val held = min(1.0, 0.103 * exp(0.24 * (sunEl + 8)) / max(luma(c[0], c[1], c[2]) * exposure, 1e-9))
+        return 1 + (held - 1) * (1 - smooth(-5.0, -2.0, sunEl))
     }
 
     /** Keeps a display colour's relative luminance at most [max], darkening it without changing its hue. */

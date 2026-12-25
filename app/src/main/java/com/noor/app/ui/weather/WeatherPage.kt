@@ -529,12 +529,14 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
     val air = r.fc.air
     return buildList {
         add(stringResource(R.string.wx_feels_title) to units.temp(h.at(h.feelsLike, s)))
-        add(stringResource(R.string.wx_rain_chance) to share(f, h.rainChance.getOrElse(idx) { 0f }))
+        add(stringResource(R.string.wx_rain_chance) to share(f, r.rainChanceAt(t)))
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_gusts) to units.speed(h.at(h.gusts, s)) + " " + stringResource(speedUnit(units)))
+        add(stringResource(R.string.wx_gusts) to units.speed(h.during(h.gusts, s)) + " " + stringResource(speedUnit(units)))
         add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
-        add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_clouds) to share(f, h.cloud.getOrElse(idx) { 0f }))
+        // (Night hunt, 25 December 2026) As the tiles give them: the UV between the hours, the cloud as it is seen (it was the
+        // model's bare total: "Clouds 100%" for thin cirrus, under a clear sky's sign and over a tile saying 40%).
+        add(stringResource(R.string.wx_uv) to pct(f, h.at(h.uv, s)))
+        add(stringResource(R.string.wx_clouds) to share(f, r.coverAt(s)))
         if (air != null) add(stringResource(R.string.wx_air) to air.at(air.usAqi, s).let { if (it.isNaN()) "–" else f.number(it.roundToInt()) })
     }
 }
@@ -564,7 +566,12 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
             } ?: 58.dp)
         }
     }
-    var picked by remember(r) { mutableStateOf<Int?>(null) }
+    // (Night hunt, 25 December 2026) The hour opened is kept as itself (its kind and its time), not as a place in the row
+    // of one reading: the page makes a new reading every minute, and an hour touched closed by itself as it turned. "Now"
+    // stays "Now" as it moves; an hour stays that hour as the row moves on, until it has gone.
+    fun ofColumn(c: WeatherReading.Column) = c.kind to (if (c.kind == WeatherReading.Column.Kind.NOW) null else c.at)
+    var opened by remember(r.fc.latitude to r.fc.longitude) { mutableStateOf<Pair<WeatherReading.Column.Kind, Instant?>?>(null) }
+    val picked = opened?.let { o -> cols.indexOfFirst { ofColumn(it) == o } }?.takeIf { it >= 0 }
     val shownIdx = cols.indexOfLast { it.at <= at }.coerceAtLeast(0)
     val band = hoursBand(r, cols)   // (Plan 036 places) the forecast's confidence, ConfidenceUi.kt
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -593,7 +600,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                     Column(
                         Modifier.width(colW)
                             .then(if (isPrayer || picked == i) Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (picked == i) Color(0x38FFFFFF) else Color(0x1FFFFFFF)) else Modifier)
-                            .clickable { picked = if (picked == i) null else i }.padding(vertical = 8.dp),
+                            .clickable { opened = if (picked == i) null else ofColumn(c) }.padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(label, style = TextStyle(fontSize = 13.sp, fontWeight = if (isPrayer) FontWeight.SemiBold else FontWeight.Normal), color = if (isPrayer) Value else Label, maxLines = 1)
@@ -696,10 +703,22 @@ private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) 
 
 /**
  * (Polish hunt, 15 December 2026) [time] (the clock time of [t]) with "tomorrow" ([tomorrow]) when [t] falls on the day
- * after [after]'s, in [zone]. Later days do not come up here: the page's notes look a day ahead at most.
+ * after [after]'s, in [zone]. (Night hunt, 25 December 2026) And with its weekday ([later]) when it is later than the day
+ * after [now]'s: dust is followed for up to two and a half days, and its end on Friday was "tomorrow" on Wednesday.
  */
-internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String): String =
-    if (t.atZone(zone).toLocalDate().isAfter(after.atZone(zone).toLocalDate())) tomorrow(time) else time
+internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String, now: Instant = after,
+    later: (java.time.DayOfWeek, String) -> String = { d, s -> "$d $s" }): String =
+    t.atZone(zone).toLocalDate().let { d ->
+        if (!d.isAfter(after.atZone(zone).toLocalDate())) time
+        else if (d.isAfter(now.atZone(zone).toLocalDate().plusDays(1))) later(d.dayOfWeek, time) else tomorrow(time)
+    }
+
+/** [t]'s clock time, with its day where that is not [after]'s ([dayTime]): "3:00 PM tomorrow", "Fri 3:00 PM". */
+@Composable
+internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: WxUnits): String {
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    return dayTime(units.time(t, r.zone), t, after, r.zone, { res.getString(R.string.wxa_tomorrow, it) }, r.now) { d, s -> units.f.weekdayShort(d) + " " + s }
+}
 
 /** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
 internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
@@ -713,8 +732,7 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
     val f = units.f; val zone = r.zone
     // (Polish hunt, 15 December 2026) A time on another day than the one before it says so ("12:00 PM tomorrow"): at
     // 10:39 PM the card said "In the air 12:00 PM – 1:00 PM", as if at noon today, long past.
-    val res = androidx.compose.ui.platform.LocalContext.current.resources
-    fun at(t: Instant, after: Instant) = dayTime(units.time(t, zone), t, after, zone) { res.getString(R.string.wxa_tomorrow, it) }
+    @Composable fun at(t: Instant, after: Instant) = timeWithDay(t, after, r, units)
     val hl = when (item) {
         is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, at(item.from, r.now)), f.percent(item.chance))
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
@@ -1013,7 +1031,9 @@ private fun TileRow(content: @Composable (Modifier) -> Unit) {
 }
 
 internal val UV_COLORS = listOf(Color(0xFF5BD06A), Color(0xFFF2D64B), Color(0xFFF29A3C), Color(0xFFE5484D), Color(0xFF9B59D0))
-internal fun uvBand(uv: Float) = when { uv.isNaN() || uv < 3 -> 0; uv < 6 -> 1; uv < 8 -> 2; uv < 11 -> 3; else -> 4 }
+/** The band of the UV index, a whole number as the WHO gives it and as it is shown (0–2, 3–5, 6–7, 8–10, 11 and up):
+ *  5.6 is shown as 6, and was called "Moderate" beside it. */
+internal fun uvBand(uv: Float) = when (if (uv.isNaN()) 0 else uv.roundToInt()) { in Int.MIN_VALUE..2 -> 0; in 3..5 -> 1; 6, 7 -> 2; in 8..10 -> 3; else -> 4 }
 internal val UV_WORDS = listOf(R.string.wx_uv_0, R.string.wx_uv_1, R.string.wx_uv_2, R.string.wx_uv_3, R.string.wx_uv_4)
 
 /**
@@ -1046,6 +1066,9 @@ private fun AirCard(r: WeatherReading, units: WxUnits, onClick: () -> Unit) {
 /** The Beaufort scale's words for a wind of [kmh] (Samsung's "There is a light breeze"). */
 internal fun beaufort(kmh: Float): Int = when { kmh.isNaN() || kmh < 2 -> 0; kmh < 6 -> 1; kmh < 12 -> 2; kmh < 20 -> 3; kmh < 29 -> 4; kmh < 39 -> 5; kmh < 62 -> 6; else -> 7 }
 internal val BFT = listOf(R.string.wx_bft_0, R.string.wx_bft_1, R.string.wx_bft_2, R.string.wx_bft_3, R.string.wx_bft_4, R.string.wx_bft_5, R.string.wx_bft_6, R.string.wx_bft_7)
+
+/** A change with its sign, to a tenth ("+1.2", "-0.8"); one that rounds to nothing has none (it was "-0.0"). */
+internal fun signedTenth(v: Float): String = String.format(java.util.Locale.ROOT, "%+.1f", v).let { if (it == "-0.0" || it == "+0.0") "0.0" else it }
 
 internal fun mmText(units: WxUnits, mm: Float): String = if (mm.isNaN() || mm < 0.05f) units.f.number(0) else units.f.decimal(String.format(java.util.Locale.ROOT, if (units.fahrenheit) "%.2f" else "%.1f", (if (mm.isNaN()) 0f else mm) / (if (units.fahrenheit) 25.4f else 1f)))
 
@@ -1118,7 +1141,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             Tile(stringResource(R.string.wx_pressure), Glyph.GAUGE, stringResource(when { tr.isNaN() || abs(tr) < 0.6f -> R.string.wx_steady; tr > 0 -> R.string.wx_rising; else -> R.string.wx_falling }),
                 null, null, m, { onOpen(Detail.PRESSURE) }, accent = Color(0xFFB59CFF),
                 note = if (tr.isNaN()) null else stringResource(R.string.wx_note_hours,
-                    com.noor.app.util.ltrFigure(f.decimal(String.format(java.util.Locale.ROOT, "%+.1f", tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
+                    com.noor.app.util.ltrFigure(f.decimal(signedTenth(tr))) + " " + stringResource(R.string.wx_hpa_short), f.number(3))) {
                 PressureDial(r.pressure, tr, if (r.pressure.isNaN()) "–" else f.number(r.pressure.roundToInt()), stringResource(R.string.wx_hpa_short))
             }
             // Visibility: how far, in words; the distance.
@@ -1128,7 +1151,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
                 accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
-                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), t(at)) }
+                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
                     ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight()) })
         }
         TileRow { m ->
@@ -1147,7 +1170,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     else -> R.string.wx_feels_actual }, units.temp(r.temperature))) }))
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
-            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, t(next.epochSecond)) else stringResource(R.string.wx_rain_none),
+            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, timeWithDay(next, r.now, r, units)) else stringResource(R.string.wx_rain_none),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF)) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
             }
@@ -1192,7 +1215,7 @@ private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String
     val h = r.fc.hourly; if (h.size == 0) return null
     val i0 = h.hourOf(r.now.epochSecond)
     var first = -1; var last = -1
-    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (!h.uv[i].isNaN() && h.uv[i] >= 3f) { if (first < 0) first = i; last = i } }
+    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (uvBand(h.uv[i]) >= 1) { if (first < 0) first = i; last = i } }
     return when {
         first < 0 -> stringResource(R.string.wx_uv_rest)
         first == i0 -> stringResource(R.string.wx_uv_until, t(h.time[last] + 3600))
@@ -1227,8 +1250,7 @@ private fun humBand(dp: Float) = when { dp.isNaN() -> 1; dp < 10f -> 0; dp < 16f
 /** The coming day's chance of rain, hour by hour, as bars standing in faint tracks (the Rain tile's picture). */
 @Composable
 private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endLabel: String) {
-    val h = r.fc.hourly; val i0 = h.hourOf(r.now.epochSecond)
-    val v = (0 until 24).map { h.rainChance.getOrElse(i0 + it) { 0f }.let { c -> if (c.isNaN()) 0f else c } }
+    val v = (0 until 24).map { r.rainChanceAt(Instant.ofEpochSecond(r.hourStart + it * 3600L)).let { c -> if (c.isNaN()) 0f else c } }
     Column(Modifier.fillMaxSize()) {
         // (Round 9) A dry day (every hour under 10%): not 24 empty tracks (they read as a barcode) but the next chance of rain in the days
         // ahead, or how long it stays dry (Apple's "None expected in next 10 days").
@@ -1237,11 +1259,16 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
             val j0 = r.todayIndex
             val next = if (j0 < 0) -1 else ((j0 + 1) until dl.size).firstOrNull { dl.rainChance[it] >= 20f } ?: -1
             Row(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.DROP, 16.dp, RainBlue)
-                Spacer(Modifier.width(8.dp))
-                Text(if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.percent(dl.rainChance[next].roundToInt()))
+                // (25 December 2026) With large text the words have the drop's room and a third line, and are set smaller
+                // before they are cut: "Dry for the next 15 days" lost its "days" at 1.3 and at 2.0.
+                val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                if (!large) { GlyphIcon(Glyph.DROP, 16.dp, RainBlue); Spacer(Modifier.width(8.dp)) }
+                androidx.compose.foundation.text.BasicText(
+                    if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.percent(dl.rainChance[next].roundToInt()))
                     else stringResource(R.string.wx_rain_dry_days, units.f.number(maxOf(0, dl.size - 1 - maxOf(j0, 0)))),
-                    style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2)
+                    style = TextStyle(fontSize = 12.5.sp, lineHeight = (16f / 12.5f).em, fontWeight = FontWeight.Medium, color = Value).merge(Tabular),
+                    maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.5.sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp))
             }
             return@Column
         }

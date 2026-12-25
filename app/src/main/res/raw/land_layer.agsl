@@ -562,11 +562,11 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
             // (22 December 2026, the coordinator: still darker and browner than the photographs) Measured in them, the sand
             // the afterglow reaches is about rgb 110 77 58: red over green over blue as 1 : 0.70 : 0.52. Once the Sun is
             // down (before, the low Sun's own orange stays as it was), a fuller step for the faces the glow reaches...
-            lit = mix(lit, float3(luma(lit)) * float3(1.30, 0.92, 0.70) * 1.75, glowT * aft * sat(turned + 0.3) * 0.6);
+            lit = mix(lit, float3(luma(lit)) * float3(1.52, 0.90, 0.50) * 1.75, glowT * aft * sat(turned + 0.3) * 0.6);
             // (...and all of the sand, the far rows and the shaded faces too, takes that colour, lifted by the whole bright sky
             // after sunset: the shade measured about luma 59 against some 70 in the photographs, lit faces 79 against 90 to
             // 110. Each keeps its own value against the others, so the forms, crests and ripples stay.)
-            lit = mix(lit, float3(luma(lit)) * float3(1.32, 0.91, 0.68) * 1.45, glowT * aft * 0.75);
+            lit = mix(lit, float3(luma(lit)) * float3(1.52, 0.90, 0.50) * 1.45, glowT * aft * 0.75);
         }
     }
     // Rim of light along the crest when the Sun is low behind or beside it.
@@ -604,7 +604,12 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
         // (16 December 2026, the coordinator: at Maghrib the far humps olive-ochre, from the orange air) Around sunset
         // the far rows go a grey taupe, as the far dunes in photographs of the hour after sunset.
         float dusk = smoothstep(6.0, -1.0, uSunEl) * smoothstep(-12.0, -4.0, uSunEl);
-        c = mix(c, float3(luma(c)) * float3(1.05, 0.97, 0.95), dusk * 0.55);
+        c = mix(c, float3(luma(c)) * float3(1.24, 0.945, 0.80), dusk * 0.75);
+    }
+    // (25 December 2026) The horizon's orange air over the nearer dunes turned them khaki: after sunset they keep the photographs' hue.
+    if (isDunes() && farRow < 0.0) {
+        float dusk = smoothstep(1.0, -0.8, uSunEl) * smoothstep(-12.0, -4.0, uSunEl) * (1.0 - 0.7 * uWx.x);
+        c = mix(c, float3(luma(c)) * float3(1.30, 0.94, 0.66), dusk * 0.65);
     }
     // Mist in the valley at the foot of this layer.
     if (uMist > 0.001 && layer < 4) {
@@ -616,6 +621,9 @@ float3 shade(float2 fc, int layer, float topY, float slope) {
     }
     return c;
 }
+
+// 1 over a light page, 0 over a dark one (LandFoot.lightPage).
+float lightPage() { return smoothstep(0.35, 0.55, luma(uPage)); }
 
 // One layer's colour at a point, the nearest one fading into the page.
 float3 layerColor(float2 fc, int i, float topY) {
@@ -630,10 +638,13 @@ float3 layerColor(float2 fc, int i, float topY) {
     if (i == 4) {
         // The nearest land is the page: it fades into the page colour, exactly so at the bottom edge.
         // Mixed in linear light, so a dark dune meets a light page without a muddy grey band.
+        // (25 December 2026) Over a dark page only. Over a light one the nearest dune alone turned pale from its crest
+        // down while the dunes behind it lay dark: at dusk and at night it looked like snow. There the land keeps its own
+        // colour, and all of it melts into the page over its last few dp (render).
         float t = smoothstep(base - amp * landHeight(fc.x, i, base, amp) + 4.0 * uDp, uSize.y - 2.0 * uDp, fc.y);
         float3 cl = pow(sat3(c), float3(2.2));
         float3 pl = pow(sat3(uPage), float3(2.2));
-        c = pow(mix(mix(cl, pl, 0.22), pl, t * t * (3.0 - 2.0 * t)), float3(1.0 / 2.2));
+        c = mix(pow(mix(mix(cl, pl, 0.22), pl, t * t * (3.0 - 2.0 * t)), float3(1.0 / 2.2)), c, lightPage());
     }
     return c;
 }
@@ -665,6 +676,8 @@ float4 render(float2 fc) {
         int l = k == 0 ? l0 : (k == 1 ? l1 : l2);
         if (l >= 0) acc += float4(layerColor(fc, l, k == 0 ? t0 : (k == 1 ? t1 : t2)), 1.0) * (k == 0 ? c0 : (k == 1 ? c1 : c2));
     }
+    // (25 December 2026) Over a light page all the land melts into it together (LandFoot.FADE_DP), as the painted lands do.
+    acc = mix(acc, float4(uPage, 1.0), lightPage() * sat((fc.y - uSize.y) / (28.0 * uDp) + 1.0));
     acc.rgb += (hash12(fc) - 0.5) / 255.0 * acc.a;
     return acc;
 }

@@ -55,7 +55,7 @@ internal fun SimpleSkyLayer(
     // The scene changes once a minute (its "now"); what is built here depends only on the day, the place and the
     // scenery, so it is built once a day, not once a minute.
     val day = remember(scene.path, scene.events, scene.terrain, scene.landSeed, scene.hijriDay, scene.southernHemisphere) { scene }
-    val light = remember(day, display) { lightAt(day.elevationAt(display), day.eveningAt(display)) }
+    val light = remember(day, display) { lightAt(day.elevationAt(display), day.eveningShare(display)) }
     // Read while drawing, never in composition: a new moment draws again without building anything.
     val displayNow = rememberUpdatedState(display)
     val lightNow = rememberUpdatedState(light)
@@ -95,6 +95,7 @@ internal fun SimpleSkyLayer(
             val sun = SimpleSun(density)
             val brushes = BrushMemo()
             val fade = BrushMemo()
+            val foot = BrushMemo()
             onDrawBehind {
                 val l = lightNow.value
                 val d = displayNow.value
@@ -113,7 +114,7 @@ internal fun SimpleSkyLayer(
                 // The moon's light on the water at night, under where it truly is.
                 val m = MoonLook.at(day, g, d, l.night)
                 val moonOn = if (m.visibility > 0f) l.night * (1f - m.low) * m.illumination else 0f
-                shapes.draw(this, l, pg, brushes, fade, sunAt.x, up, m.x, moonOn)
+                shapes.draw(this, l, pg, brushes, fade, foot, sunAt.x, up, m.x, moonOn)
             }
         }
     }
@@ -269,7 +270,7 @@ internal class SimpleLand private constructor(
     /** (22 December 2026) The top of the land at [x] (px; the highest of the layers there), for the tests. */
     fun skylineAt(x: Float): Float = layers.minOf { it.topAt(x) }
 
-    fun draw(s: DrawScope, l: Light, page: Color, brushes: BrushMemo, fade: BrushMemo, sunX: Float, sunUp: Float, moonX: Float, moonOn: Float) = with(s) {
+    fun draw(s: DrawScope, l: Light, page: Color, brushes: BrushMemo, fade: BrushMemo, foot: BrushMemo, sunX: Float, sunUp: Float, moonX: Float, moonOn: Float) = with(s) {
         val dark = page.luminance() < 0.3f
         val wN = l.night.coerceIn(0f, 1f)
         val wG = (l.golden * (1f - wN)).coerceIn(0f, 1f)
@@ -308,9 +309,12 @@ internal class SimpleLand private constructor(
 
         val n = layers.size
         val toPage = if (dark) floatArrayOf(0.0f, 0.18f, 0.40f, 0.55f) else floatArrayOf(0.0f, 0.12f, 0.30f, 0.45f)
+        // (25 December 2026) Over a light page only by day, when the land is light itself (LandFoot).
+        val own = LandFoot.lightPage(page)
+        val paling = 1f - own * (1f - wD)
         layers.forEachIndexed { i, layer ->
             val nearest = i == n - 1
-            val pageShare = if (nearest) toPage[3] else toPage[min(i, 2)]
+            val pageShare = (if (nearest) toPage[3] else toPage[min(i, 2)]) * paling
             val ground = when (layer.kind) {
                 Kind.FOAM -> Sky.mix(snowLit(), lit(waterSoil), 0.25f)
                 else -> lit(layer.soil)
@@ -319,7 +323,11 @@ internal class SimpleLand private constructor(
             drawPath(layer.fill, crest)
             layer.snow?.let { drawPath(it, Sky.mix(Sky.mix(snowLit(), air, layer.haze * 0.8f), page, pageShare)) }
             // The nearest land flows into the page, where the day's times are written.
-            if (nearest) drawPath(layer.fill, fade.twoTone(page.copy(alpha = 0f), page, layer.top, layer.base + 16f * density))
+            if (nearest && paling > 0f) drawPath(layer.fill, fade.twoTone(page.copy(alpha = 0f), page.copy(alpha = paling), layer.top, layer.base + 16f * density))
+        }
+        if (own > 0f) {
+            val y = h - LandFoot.FADE_DP * density
+            drawRect(foot.twoTone(page.copy(alpha = 0f), page.copy(alpha = own), y, h), topLeft = Offset(0f, y), size = androidx.compose.ui.geometry.Size(size.width, h - y))
         }
     }
 

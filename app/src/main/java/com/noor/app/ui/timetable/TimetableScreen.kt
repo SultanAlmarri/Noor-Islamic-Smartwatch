@@ -358,6 +358,8 @@ private class TableMetrics(
     val hour1: Dp, val hour2: Dp, val minute: Dp, val rowHeight: Dp,
     /** A time's style at each weight it is drawn in (plain, today's, and the heavy ones), and the word under a Friday's noon. */
     val plain: TextStyle, val medium: TextStyle, val heavy: TextStyle, val label: TextStyle,
+    /** The six names over their columns, and the word under a Friday's noon, as they are written here (see [tableMetrics]). */
+    val names: List<String>, val friday: String,
     /** Measures the times as they are drawn (and remembers the measures: the same hours and minutes come again and again). */
     val measurer: TextMeasurer,
 )
@@ -388,9 +390,15 @@ private fun tableMetrics(width: Dp, f: Formatter, scale: Float, density: Density
     // A time takes at most 84% of its column; on a wide screen it is a little larger than on a phone.
     val unit = (2 * widest("00", heavy, 100f) + widthOf(":", heavy, 100f)) / 100f
     val time = minOf((if (column > 64f) 16f else if (column > 52f) 15f else 14.5f) * scale, column * 0.84f / unit)
-    val head = minOf(11.5f * grow, column * 0.94f / (Prayer.entries.maxOf { widthOf(f.prayerName(it), medium, 100f) } / 100f))
-    val friday = f.prayerName(Prayer.DHUHR, LocalDate.of(2026, 11, 6))
-    val label = minOf(10f * grow, column * 0.96f / (widthOf(friday, medium, 100f) / 100f))
+    // One long name sets the size of all six ("Sonnenaufgang", "Salida del sol": half the size of English's names on a
+    // phone). Where the full names would be too small to read well, the language's own short ones, as on the widgets; in
+    // the languages whose names fit they are the same names (25 December 2026).
+    fun headSize(names: List<String>) = minOf(11.5f * grow, column * 0.94f / (names.maxOf { widthOf(it, medium, 100f) } / 100f))
+    fun labelSize(word: String) = minOf(10f * grow, column * 0.96f / (widthOf(word, medium, 100f) / 100f))
+    val aFriday = LocalDate.of(2026, 11, 6)
+    val names = Prayer.entries.map { f.prayerName(it) }.takeIf { headSize(it) >= 10f } ?: Prayer.entries.map { f.prayerNameShort(it) }
+    val friday = f.prayerName(Prayer.DHUHR, aFriday).takeIf { labelSize(it) >= 8.5f } ?: f.prayerNameShort(Prayer.DHUHR, aFriday)
+    val head = headSize(names); val label = labelSize(friday)
     val figure = figures.copy(fontSize = time.sp, lineHeight = (time * 1.3f).sp, letterSpacing = 0.sp)
     return TableMetrics(
         side, dayWidth.dp, dayGap.dp, head.sp, weekday.sp, number.sp, small.sp,
@@ -398,6 +406,7 @@ private fun tableMetrics(width: Dp, f: Formatter, scale: Float, density: Density
         rowHeight = maxOf(46f, weekday * 1.35f + number * 1.3f + 10f, time * 1.3f + 2 * label * 1.35f + 6f).dp,
         plain = figure.copy(fontWeight = FontWeight.Normal), medium = figure.copy(fontWeight = FontWeight.Medium), heavy = figure.copy(fontWeight = FontWeight.SemiBold),
         label = medium.copy(fontSize = label.sp, lineHeight = (label * 1.3f).sp, letterSpacing = 0.sp),
+        names = names, friday = friday,
         measurer = measurer,
     )
 }
@@ -409,7 +418,9 @@ private fun Heads(m: TableMetrics, f: Formatter) {
     Row(Modifier.fillMaxWidth().height(38.dp).padding(horizontal = m.side), verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.width(m.dayWidth + m.dayGap))
         for (p in Prayer.entries) Text(
-            f.prayerName(p), Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
+            // (A screen reader says the name in full.)
+            m.names[p.ordinal], Modifier.weight(1f).then(if (m.names[p.ordinal] == f.prayerName(p)) Modifier else Modifier.semantics { contentDescription = f.prayerName(p) }),
+            textAlign = TextAlign.Center, maxLines = 1, softWrap = false,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = m.head, letterSpacing = 0.sp),
             // (Shuruq is not a prayer: its column is quieter, as its row is on the home screen.)
             color = if (p == Prayer.SHURUQ) c.textMuted else c.textSecondary,
@@ -537,7 +548,7 @@ private fun DayRow(
         Spacer(Modifier.width(m.dayGap))
         // The six times, drawn (not six texts): each set on its colon, in the middle of its column.
         val parts = remember(day, f) { Prayer.entries.map { p -> day.minutes[p]?.let { f.time(it).first.split(':') } } }
-        val friday = if (day.friday) f.prayerName(Prayer.DHUHR, day.date) else null
+        val friday = if (day.friday) m.friday else null
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val primary = c.textPrimary; val secondary = c.textSecondary; val muted = c.textMuted; val accent = c.goldText
         Canvas(Modifier.weight(1f).height(m.rowHeight).graphicsLayer { alpha = if (loaded) filled() else 1f }) {

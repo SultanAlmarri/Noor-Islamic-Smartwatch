@@ -65,7 +65,7 @@ fun AlertSection(c: WatchConfig, t: WearText, clock: () -> Instant = Instant::no
     Column(Modifier.fillMaxWidth().padding(top = 6.dp).background(Platter, PlatterShape).padding(horizontal = 12.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RoundSign(R.drawable.ic_bell, Tint.Red, size = 24.dp)
-            Text(stringResource(R.string.alerts_title), style = Type.row, color = Ink, maxLines = 1)
+            Text(stringResource(R.string.alerts_title), style = Type.label, color = Ink, maxLines = 2)
         }
         when {
             !notifGranted -> {

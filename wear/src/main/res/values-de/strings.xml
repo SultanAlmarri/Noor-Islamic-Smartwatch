@@ -36,7 +36,7 @@
     <!-- long -->
     <string name="try_again">Erneut versuchen</string>
     <string name="face_setup_title">Minhad-Zifferblatt</string>
-    <string name="alerts_title">Gebetserinnerungen</string>
+    <string name="alerts_title">Gebets&#173;erinne&#173;rungen</string>
     <string name="alerts_need_notifications">Lassen Sie Benachrichtigungen zu, damit Gebetserinnerungen auf dieser Uhr ertönen können.</string>
     <string name="alerts_need_exact">Lassen Sie genaue Wecker zu, damit Hinweise auf die Minute kommen.</string>
     <!-- long -->

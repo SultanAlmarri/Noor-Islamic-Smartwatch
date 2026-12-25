@@ -235,7 +235,9 @@ fun AlertSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                     item {
                         NoorChip(stringResource(R.string.alert_prayers), R.drawable.ic_prayer_dhuhr, a.onPrayers,
                             secondary = Prayer.entries.filter { it in setup.alertPrayers }.joinToString(t.comma) { t.name(it) }
-                                .ifEmpty { stringResource(R.string.alert_prayers_none) })
+                                .ifEmpty { stringResource(R.string.alert_prayers_none) },
+                            // (0.37: every prayer that alerts, by its whole name; two lines ended in dots after three or four.)
+                            secondaryLines = 5)
                     }
                     s.config?.let { c -> item { AlertSection(c, t) } }
                 }
@@ -383,7 +385,7 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
                             { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false, names = names)) },
                             // (Bug hunt, 11 December 2026) The region in Arabic where its Arabic name is known, as on
                             // the phone; until then always in English ("البرشاء" over "Dubai").
-                            secondary = ((if (t.arabic) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
+                            secondary = ((if (t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
                     }
                 }
                 item { Spacer(Modifier.height(6.dp)) }

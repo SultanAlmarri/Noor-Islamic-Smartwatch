@@ -763,6 +763,7 @@
     <string name="welcome_continue">Продолжить</string>
     <string name="welcome_not_now">Не сейчас</string>
     <string name="welcome_sky_desc">Небо в течение дня, пять намазов на пути Солнца. Проведите, чтобы сдвинуть Солнце.</string>
+    <string name="welcome_sky_still_desc">Небо в течение дня, пять намазов на пути Солнца.</string>
     <string name="welcome_finding">Определяем ваше место…</string>
     <string name="welcome_place_next">%1$s. Следующий намаз: %2$s, %3$s.</string>
     <string name="welcome_listen">Послушать азан</string>

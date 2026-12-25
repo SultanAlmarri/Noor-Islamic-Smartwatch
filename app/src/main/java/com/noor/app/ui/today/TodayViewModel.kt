@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
+import com.noor.app.ui.adhan.AdhanViewModel
 import com.noor.app.data.AppSettings
 import com.noor.app.data.LocationMode
 import com.noor.app.data.LocationRepository
@@ -43,6 +44,8 @@ data class TodayUi(
     val lastRefresh: com.noor.app.data.Relocator.Event?,
     /** (0.21) The official timetables' version: the days on show are worked out again when a newer table is stored. */
     val tablesVersion: Int = 0,
+    /** (25 December 2026) What Android lets this phone's alerts do, as the Adhan tab knows it: the bells tell by it. */
+    val readiness: com.noor.app.ui.adhan.Readiness = com.noor.app.ui.adhan.Readiness(),
 )
 
 /**
@@ -90,6 +93,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     private val container = (app as NoorApplication).container
     private val refreshing = MutableStateFlow(false)
+    private val readiness = MutableStateFlow(AdhanViewModel.lastReadiness ?: com.noor.app.ui.adhan.Readiness())
     private val cache = DayCache(container.timetables)
 
     /**
@@ -121,8 +125,8 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, container.relocator.running, container.relocator.last) { s, now, r, lr ->
-        val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr)
+    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, container.relocator.running, container.relocator.last, readiness) { s, now, r, lr, ready ->
+        val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr, readiness = ready)
         val profile = PrayerProvider.profile(s, place)
         val state = Schedule.state(now, place.zone) { d -> cache.get(s, place, profile, d) }
         val today = now.atZone(place.zone).toLocalDate()
@@ -130,7 +134,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         // side that the list of times can be swiped to.
         SunPaths.of(today, place.point, place.zone)
         cache.get(s, place, profile, today.minusDays(1)); cache.get(s, place, profile, today.plusDays(1))
-        TodayUi(s, place, profile, PrayerProvider.authority(s, place), now, state, today, r, lr, container.timetables.version)
+        TodayUi(s, place, profile, PrayerProvider.authority(s, place), now, state, today, r, lr, container.timetables.version, ready)
     }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Times for any date in [DateWindow], for the current place and settings, with their source. */
@@ -144,15 +148,14 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshTimetables() = viewModelScope.launch {
         val s = container.settings.current()
         val place = PrayerProvider.place(s) ?: return@launch
-        container.timetableUpdater.refreshIfDue(PrayerProvider.authority(s, place))
+        container.timetableUpdater.refreshIfDue(PrayerProvider.publishing(s, place))
     }
 
     /** Refresh on open when automatic and the last fix is older than 30 minutes. */
     fun refreshIfStale() = viewModelScope.launch {
         val s = container.settings.current()
         if (s.locationMode != LocationMode.AUTO) return@launch
-        val age = System.currentTimeMillis() - (s.lastLocation?.fixedAtEpochMs ?: 0L)
-        if (age > 30 * 60_000L) refresh()
+        if (placeStale(s.lastLocation?.fixedAtEpochMs, System.currentTimeMillis())) refresh()
     }
 
     /**
@@ -170,6 +173,18 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The sky has been drawn along: its hint has done its work (0.15). */
     fun scrubLearned() { viewModelScope.launch { container.settings.setScrubHintDone() } }
+
+    /** (25 December 2026) Asks Android again whether this phone's alerts can sound, as the Adhan tab does: each time the screen is taken up. */
+    fun checkAlerts() {
+        // (Asked again while an answer is on its way: only the last answer counts, never an older one after it.)
+        checking?.cancel()
+        checking = viewModelScope.launch {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AdhanViewModel.readinessOf(getApplication()) }
+            AdhanViewModel.lastReadiness = r
+            readiness.value = r
+        }
+    }
+    private var checking: kotlinx.coroutines.Job? = null
 
     /** The app's own look for the place (on opening): quiet, nothing on the screen says it. */
     fun refresh() = viewModelScope.launch {
@@ -215,3 +230,10 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
 /** How long before each second the home screen is given it (TodayViewModel's ticker): about the countdown roll's first half. */
 internal const val TICK_LEAD_MS = 110L
+
+/**
+ * Whether the place on show, fixed at [fixedAt] (null: never), is to be looked for again at [now]: half an hour old.
+ * (25 December 2026) Or from the future: fixed while the phone's clock was ahead, it counted as fresh until the clock
+ * came round to that moment again, days or years of travel later.
+ */
+internal fun placeStale(fixedAt: Long?, now: Long): Boolean = fixedAt == null || kotlin.math.abs(now - fixedAt) > 30 * 60_000L

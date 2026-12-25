@@ -29,6 +29,8 @@ internal class MapCanvas(private val style: org.maplibre.android.maps.Style, pri
     private val target = HashMap<String, Float>()
     /** (Map round 17) When each layer was last turned on (its tiles start loading then). */
     private val onSince = HashMap<String, Long>()
+    /** The layers whose names begin with [prefix] were made anew: what is remembered of the old ones no longer holds. */
+    fun forget(prefix: String) { target.keys.removeAll { it.startsWith(prefix) }; onSince.keys.removeAll { it.startsWith(prefix) } }
     private val later = android.os.Handler(android.os.Looper.getMainLooper())
     private fun RasterLayer.fadeTo(o: Float, ms: Long = fadeMs) {
         val lid = id
@@ -90,6 +92,9 @@ internal class MapCanvas(private val style: org.maplibre.android.maps.Style, pri
             PropertyFactory.rasterFadeDuration(if (motion) 180f else 0f)), MapStyle.BELOW)
         tiles[id] = PRELOAD
     }
+
+    /** Asks for the tiles [id] anew (all of them failed). */
+    fun again(id: String, url: String, maxZoom: Float) { drop(id); ensureTiles(id, url, maxZoom) }
 
     /** Shows tiles [id] at [opacity] over the others, which fade out ([keep] stay loaded, unseen). */
     fun showTiles(id: String?, opacity: Float, keep: Set<String> = emptySet()) {

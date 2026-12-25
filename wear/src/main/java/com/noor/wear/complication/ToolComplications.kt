@@ -72,7 +72,7 @@ internal object HijriData {
         val described = text(t.hijri(h))
         return when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(text(t.digits(h.day.toString())), described)
-                .setTitle(text(t.other?.let { t.digits(it.hijriMonth(h.month, short = true)) } ?: shortMonth(h, t.arabic)))
+                .setTitle(text(t.other?.let { t.digits(it.hijriMonth(h.month, short = true)) } ?: t.digits(shortMonth(h, t.arabic))))
                 .setMonochromaticImage(icon(context, R.drawable.ic_calendar))
                 .setTapAction(tap).build()
             ComplicationType.LONG_TEXT -> LongTextComplicationData.Builder(text(t.hijri(h) + " " + t.era), described)

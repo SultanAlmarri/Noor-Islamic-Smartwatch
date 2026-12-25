@@ -95,10 +95,12 @@ internal class LightWeights(val names: Array<String>, val w: FloatArray, val glo
 
         /**
          * [el]: the light's elevation (degrees); [side]: -1 light from the left (morning) .. +1 from the right;
-         * [under]: the picture has Suns under the horizon (clouds); [glow]: how strong the glow round a low Sun is, 0..1.
+         * [under]: the picture has Suns under the horizon (clouds); [glow]: how strong the glow round a low Sun is, 0..1,
+         * from [glowSide] (the Sun's side, also while the Moon is the light).
          */
-        fun of(el: Double, side: Double, under: Boolean, glow: Float): LightWeights {
+        fun of(el: Double, side: Double, under: Boolean, glow: Float, glowSide: Double = side): LightWeights {
             val wr = smooth(-1.0, 1.0, side); val wl = 1 - wr
+            val gr = smooth(-1.0, 1.0, glowSide)
             val a: String; val b: String; val f: Double; val ea: Double; val eb: Double
             var top = 0.0
             if (el >= SUN_EL[0] || !under) {
@@ -127,7 +129,7 @@ internal class LightWeights(val names: Array<String>, val w: FloatArray, val glo
             if (el < SUN_EL[0]) d[1] = sin(el * DEG)
             val len = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).coerceAtLeast(1e-6)
             return LightWeights(
-                names, FloatArray(5) { w[it].toFloat() }, floatArrayOf((wl * glow).toFloat(), (wr * glow).toFloat()),
+                names, FloatArray(5) { w[it].toFloat() }, floatArrayOf(((1 - gr) * glow).toFloat(), (gr * glow).toFloat()),
                 floatArrayOf((d[0] / len).toFloat(), (d[1] / len).toFloat(), (d[2] / len).toFloat()),
             )
         }
@@ -604,6 +606,15 @@ internal object SkyDirector {
         val el = sunEl.toFloat()
         val seed = w.seed
         fun day(k: Int) = CloudField.hash(seed, 7, k)                 // a number for the whole day
+        // (25 December 2026) One day passes into the next: what its own weather and its own numbers do to the air, the
+        // water, the snow and the northern lights is eased towards the middle over the hour on either side of midnight,
+        // as the clouds are ([midnight] below). Until then all of it changed in the one frame of 00:00: the aurora by up
+        // to half its brightness, the sea by a third of its roughness. (The real weather runs on from day to day.)
+        val h = (fraction * 24.0).toFloat()
+        val own = smooth(0f, 1f, min(h, 24f - h))
+        val drawn = if (w.real != null) 1f else own
+        fun eased(k: Int) = 0.5f + (day(k) - 0.5f) * own
+        val grey = s.overcast * drawn
         val low = smooth(0f, 1f, 1f - abs(el - 1.5f) / 9f)            // the Sun near the horizon: the hour of colour
         val night = 1f - smooth(-14f, -3f, el)
 
@@ -639,20 +650,20 @@ internal object SkyDirector {
         cirrus *= 1f - 0.5f * calm
 
         var haze = 1f; var mist = 0f; var dust = 0f; var snow = 0f; var season = summer; var aurora = 0f
-        var rain = s.rain; var showers = s.showers; var storm = s.storm
+        var rain = s.rain * drawn; var showers = s.showers * drawn; var storm = s.storm * drawn
         var rough = biome.waterRough
-        val windy = (0.12f + 0.5f * day(5) + 0.4f * storm).coerceIn(0f, 1f)
+        val windy = (0.12f + 0.5f * eased(5) + 0.4f * storm).coerceIn(0f, 1f)
         when (biome) {
             Biome.DUNES -> {
                 // Summer is hazy and white-skied; winter crisp. Rain is rare: a storm day raises dust instead.
-                haze = 1.05f + 0.9f * summer + 0.5f * day(6) * summer
+                haze = 1.05f + 0.9f * summer + 0.5f * eased(6) * summer
                 dust = (storm * 0.7f + rain * 0.5f).coerceIn(0f, 0.8f)
                 if (real == null) { rain *= 0.25f; showers *= 0.5f } else dust = 0f
                 kind = min(kind, 0.80f)
             }
             Biome.RAINFOREST -> {
                 haze = 1.25f
-                mist = (mistBase * 1.1f + 0.25f * s.overcast + 0.15f).coerceIn(0f, 1f)
+                mist = (mistBase * 1.1f + 0.25f * grey + 0.15f).coerceIn(0f, 1f)
                 snow = smooth(0.62f, 0.9f, winter)
                 season = year
                 cover = max(cover, 0.12f)
@@ -661,25 +672,25 @@ internal object SkyDirector {
                 haze = 0.85f
                 mist = 0.12f + 0.25f * mistBase
                 snow = 1f
-                aurora = night * (0.35f + 0.65f * day(8)) * (0.55f + 0.45f * winter) * (1f - 0.7f * s.overcast)
+                aurora = night * (0.35f + 0.65f * eased(8)) * (0.55f + 0.45f * winter) * (1f - 0.7f * grey)
                 kind = min(kind, 0.55f)
                 rain = 0f
             }
             Biome.OCEAN -> {
                 haze = 1.15f
                 mist = 0.10f * mistBase
-                rough = (0.34f + 0.3f * windy + 0.3f * winter * day(9) + 0.3f * storm).coerceIn(0.15f, 1f)
+                rough = (0.34f + 0.3f * windy + 0.3f * winter * eased(9) + 0.3f * storm).coerceIn(0.15f, 1f)
             }
             Biome.MEADOW -> {
                 // Green hills: soft air, mist in the hollows at dawn, snow only in the depth of winter.
                 haze = 1.1f + 0.25f * summer
                 mist = 0.35f * mistBase
-                snow = smooth(0.80f, 0.97f, winter) * (0.5f + 0.5f * day(10))
+                snow = smooth(0.80f, 0.97f, winter) * (0.5f + 0.5f * eased(10))
                 season = year
             }
             Biome.CANYON -> {
                 haze = 0.9f + 0.2f * summer
-                snow = smooth(0.72f, 0.95f, winter) * (0.5f + 0.5f * day(10))
+                snow = smooth(0.72f, 0.95f, winter) * (0.5f + 0.5f * eased(10))
                 // Summer afternoons build thunderstorms over the mesas.
                 storm = max(storm, 0f)
             }
@@ -693,7 +704,6 @@ internal object SkyDirector {
         // The clouds on show (see [legs]). By night the heaped clouds thin (unless a storm is on) and after sunset they
         // sink: smoothly, with the Sun's height. The day's sets end at midnight: the sky clears for a moment there,
         // so that nothing jumps.
-        val h = (fraction * 24.0).toFloat()
         // (0.36: under the real weather, whose nights may be overcast to the end, more slowly: over three quarters of an hour.)
         val midnight = smooth(0f, if (real != null) 0.8f else 0.4f, min(h, 24f - h))
         val amounts = floatArrayOf(1f - 0.5f * calm, 1f - 0.6f * calm, (1f - 0.55f * calm) * (1f - 0.45f * after))
@@ -712,7 +722,7 @@ internal object SkyDirector {
         // (0.14: by the sets that are on show, not by what the day's weather would have wanted.)
         val lowSky = clouds[2].sumOf { (it.weight * share(it.offset) * closedness(it.set) / 5f).toDouble() }.toFloat().coerceIn(0f, 1f)
         val often = (0.10f + 0.85f * lowSky).coerceIn(0f, 1f)
-        val covered = smooth(1f - often - 0.2f, 1f - often + 0.2f, hourNoise(seed, h, 0.75f, 71))
+        val covered = smooth(1f - often - 0.2f, 1f - often + 0.2f, hourNoise(seed, h, 0.75f, 71)) * own
         // (What the sets on show close of the sky: a closed sky hides the Sun whatever the hour's weather says, and
         // the land under it is in its even light, not in sunshine.)
         fun closed(level: Int) = clouds[level].sumOf { (it.weight * share(it.offset) * (CLOSES[it.set] ?: 0f)).toDouble() }.toFloat().coerceIn(0f, 1f)
@@ -734,7 +744,7 @@ internal object SkyDirector {
             Biome.DUNES -> 0.06f + 0.18f * winter
         }
         val fog = if (real != null) real.at(real.fog, h) else if (day(20) < fogChance && w.type != Weather.STORMY)
-            (0.55f + 0.45f * day(21)) * smooth(rise - 3.5f, rise - 1.2f, h) * (1f - smooth(rise + 0.7f, rise + 2.2f + 1.2f * day(22), h)) else 0f
+            (0.55f + 0.45f * day(21)) * smooth(rise - 3.5f, rise - 1.2f, h) * (1f - smooth(rise + 0.7f, rise + 2.2f + 1.2f * day(22), h)) * own else 0f
         // (0.14) It rains only out of a sky that is closed, as far as it is closed: rain out of a sunny sky with a
         // few clouds in it was a grey veil over the distance that nothing in the picture accounted for.
         val falling = rain * smooth(0.12f, 0.45f, overcast)
@@ -852,14 +862,16 @@ internal class RealSkyFrame(
      * waves' length follows the roughness while their phase runs on the renderer's clock (scene.frag, `waterSlope`:
      * `k·x − t·√(g·k)`, t in thousands of seconds), the swell raced and tumbled for seconds after every tap (the owner,
      * 29 November 2026: "When I tap the screen ... the water goes crazy"). `SkyTouchTest` locks it.
+     * (25 December 2026) And [run], how far the waves have run ([WaveClock]): the weather's own changes throw them on no more.
      */
-    private fun water(rough: Float, clear: Float): FloatArray = floatArrayOf(rough.coerceIn(0f, 1f), clear, 0f, 0f)
+    private fun water(rough: Float, clear: Float, run: Float): FloatArray = floatArrayOf(rough.coerceIn(0f, 1f), clear, run, 0f)
 
     /**
      * Writes the uniforms every pass reads; [time] is the renderer's clock, seconds. [gust] (0..1) is a breath of wind
      * from a touch, fading (the grass and the rain feel it; the water does not, [water]; nor, since 0.33, do the clouds: RealSkyEngine.cloudPlace).
+     * [waves]: the renderer's own, kept from picture to picture.
      */
-    fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f) {
+    fun fill(u: HashMap<String, FloatArray>, ui: HashMap<String, Int>, w: Float, h: Float, time: Float = 0f, gust: Float = 0f, waves: WaveClock = WaveClock()) {
         val t = if (still) 100f else time + lapse
         val s = state
         u["uView"] = floatArrayOf(w, h)
@@ -916,7 +928,8 @@ internal class RealSkyFrame(
         // scene swept the flakes sideways by hundreds of their own widths and raced them on while the breath died away,
         // as the water did until 0.30. SkyTouchTest.aTapDoesNotSweepTheSnow.
         u["uFog"] = floatArrayOf(fogShown ?: s.fog, s.wind, 0f, 0f)
-        u["uWater"] = water(s.waterRough, biome.waterClear)
+        // (Animations off: the clock stands, and the waves where that moment has them, whatever ran before.)
+        u["uWater"] = water(s.waterRough, biome.waterClear, (if (still) WaveClock() else waves).at(t, s.waterRough))
         u["uTouch"] = floatArrayOf(0f, 0f, 1000f, 0f)
         // Life: by day a flock of birds crosses the sky every few minutes (not in rain, nor under a storm); by night
         // a shooting star now and then. Nothing of either when animations are off.
@@ -930,9 +943,12 @@ internal class RealSkyFrame(
         val mk = (t / METEOR_EVERY).toInt()
         val mInto = t - mk * METEOR_EVERY
         val star = !still && night > 0.9f && mInto < 0.85f && CloudField.hash(seed.toInt(), mk, 61) < 0.6f
+        // (25 December 2026) Always aslant, 20 to 60 degrees from level, to either side, and under the top row's buttons: one
+        // that fell straight down beside the du'a button read as a scratch in the screen. ShootingStarSlantsTest.
+        val aside = if (CloudField.hash(seed.toInt(), mk, 65) < 0.5f) 1f else -1f
         u["uMeteor"] = if (star) floatArrayOf(
-            (mInto / 0.85f).coerceIn(0.001f, 1f), 0.15f + 0.7f * CloudField.hash(seed.toInt(), mk, 62), 0.05f + 0.35f * CloudField.hash(seed.toInt(), mk, 63),
-            -1.1f + 2.2f * CloudField.hash(seed.toInt(), mk, 64),
+            (mInto / 0.85f).coerceIn(0.001f, 1f), 0.5f + aside * (-0.42f + 0.47f * CloudField.hash(seed.toInt(), mk, 62)), 0.27f + 0.18f * CloudField.hash(seed.toInt(), mk, 63),
+            aside * (0.53f + 0.68f * CloudField.hash(seed.toInt(), mk, 64)),
         ) else floatArrayOf(0f, 0f, 0f, 0f)
         u["uText"] = floatArrayOf(textBottom, words, if (words > 0f) 0.04f * h else 0f, 0f)
         u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, (if (lightGlass) 1f else -1f) * panelShown.coerceIn(0f, 1f))
@@ -1071,12 +1087,17 @@ internal class RealSkyFrame(
             // will set in the afternoon); as the Sun nears the horizon it comes from the Sun as it is seen. Deep in the
             // night the Moon lights the scene the same way, from where it stands.
             val moonLight = el < -6.0
-            val side = if (moonLight) ((look.moonX - 0.5f * w) / (0.2f * w)).toDouble().coerceIn(-1.0, 1.0)
-            else ((display - scene.noonFraction) / 0.07).coerceIn(-1.0, 1.0) * view.geometry.travel * (if (flip) -1 else 1)
+            // (25 December 2026: over at noon and round true midnight, both gently, as SkyScene.eveningShare; in a night
+            // that is not dark the light changed sides in the one frame of 00:00.)
+            val sunSide = (sin(2 * PI * (display - scene.noonFraction)) / 0.4258).coerceIn(-1.0, 1.0) * view.geometry.travel * (if (flip) -1 else 1)
+            val side = if (moonLight) ((look.moonX - 0.5f * w) / (0.2f * w)).toDouble().coerceIn(-1.0, 1.0) else sunSide
+            // (25 December 2026) The glow is the Sun's own, over the horizon it went down behind. It went over to the Moon's
+            // side with the light, in one frame, six degrees under the horizon: a third of the clouds' brightness went at a
+            // stroke, evening and morning.
             val moonEl = max(asin(moonDir[1].toDouble().coerceIn(-1.0, 1.0)) / DEG, 0.7)
             val glow = (((12.0 - el) / 10.0).coerceIn(0.0, 1.0)).let { it * it * (3 - 2 * it) }.toFloat()
-            var lw = LightWeights.of(if (moonLight) moonEl else max(el, 0.7), side, false, glow)
-            var cw = LightWeights.of(if (moonLight) moonEl else el, side, true, glow)
+            var lw = LightWeights.of(if (moonLight) moonEl else max(el, 0.7), side, false, glow, sunSide)
+            var cw = LightWeights.of(if (moonLight) moonEl else el, side, true, glow, sunSide)
             // (The weights are found for the screen as it is seen; the scene's own x runs the other way when mirrored.)
             var light = if (moonLight && !moonUp) floatArrayOf(0f, 1f, 0f) else lw.dir
             if (flip) { lw = lw.mirrored(); cw = cw.mirrored(); light = floatArrayOf(-light[0], light[1], light[2]) }

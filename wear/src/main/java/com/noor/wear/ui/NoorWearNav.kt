@@ -1,15 +1,14 @@
 package com.noor.wear.ui
 
-import android.Manifest
 import android.app.RemoteInput
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
@@ -72,12 +71,12 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
     }
     LifecycleResumeEffect(Unit) { vm.refreshPhone(); onPauseOrDispose { } }
 
-    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted.values.any { it }) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) } else vm.locationDenied()
+    val askForLocation = rememberLocationRequest { granted ->
+        if (granted) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) } else vm.locationDenied()
     }
     val locateNow: () -> Unit = {
         if (vm.hasLocationPermission()) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) }
-        else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+        else askForLocation()
     }
     val searchLabel = stringResource(R.string.search_city)
     val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
@@ -102,7 +101,10 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                 }
                 composable(Dest.QIBLA) { config?.let { QiblaScreen(it, t) } }
                 composable(Dest.TASBIH) {
-                    DisposableEffect(Unit) { onDispose { vm.tasbihLeft() } }
+                    // 0.37 (bug hunt): whenever the counter is no longer shown: swiped away, or the Home button or the
+                    // screen going off with the counter still the app's page (until 0.36 only the first: the watch face
+                    // and the tile kept the count from before).
+                    LifecycleStartEffect(Unit) { onStopOrDispose { vm.tasbihLeft() } }
                     tasbih?.let { initial ->
                         TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, today = { LocalDate.now(placeZone) }, onChange = vm::saveTasbih,
                             onOpenPresets = { nav.navigate(Dest.TASBIH_OPTIONS) }))

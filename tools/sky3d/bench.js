@@ -209,10 +209,13 @@ function updateUniforms() {
   const noonF = moonLight ? (ch.noonF + age) % 1 : ch.noonF;
   let dF = lightF - noonF; dF -= Math.round(dF);
   // (0.23) The side of the sky the Sun is on: the afternoon's on the right where the Sun moves left to right.
-  const side = Math.max(-1, Math.min(1, dF / 0.07)) * ch.travel * (P.rtl ? -1 : 1);
+  const side = Math.max(-1, Math.min(1, Math.sin(2 * Math.PI * dF) / 0.4258)) * ch.travel * (P.rtl ? -1 : 1);
   const lw = lightWeights(lightEl, side, false);
   // (Clouds are lit from under the horizon too, after sunset and before sunrise.)
   const cw = lightWeights(moonLight ? Math.max(mel, 0.7) : el, side, true);
+  // (25 December 2026) The glow is the Sun's own: it keeps the Sun's side while the Moon is the light (RealSkyFrame.of).
+  const gr = smooth(-1, 1, Math.max(-1, Math.min(1, Math.sin(2 * Math.PI * (f - ch.noonF)) / 0.4258)) * ch.travel * (P.rtl ? -1 : 1));
+  lw.glow = [1 - gr, gr]; cw.glow = [1 - gr, gr];
   let light = lw.dir;
   if (moonLight && moonVis <= 0) light = [0, 1, 0];
   // (The weights are found for the screen as it is seen; the scene's own x runs the other way when mirrored.)
@@ -221,7 +224,7 @@ function updateUniforms() {
   Object.assign(u, {
     uView: [W, H], uTime: P.time, uFrame: G.frame,
     uCam: [P.focal * W, hz() * H, P.eye, P.rtl ? 1 : 0],
-    uWater: [P.waterRough, P.waterClear, 0, 0],
+    uWater: [P.waterRough, P.waterClear, P.time / Math.sqrt(0.35 + 0.65 * P.waterRough), 0],
     uSunDir: drawn, uLightDir: light, uSunTrue: dirAzEl(az, el * DEG), uSunEl: el,
     uMoon: [...moonDir, illum], uMoonLit: [...moonLitV, moonVis],
     uMoonF0: [...face[0], P.moon && P.moon.size ? P.moon.size : 1], uMoonF1: face[1], uMoonF2: face[2],

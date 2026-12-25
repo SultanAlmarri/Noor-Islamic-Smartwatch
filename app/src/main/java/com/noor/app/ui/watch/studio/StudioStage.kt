@@ -113,8 +113,12 @@ internal fun StudioStage(
         val w = constraints.maxWidth
         FaceCanvas(design, config, ambient, Modifier.fillMaxSize(), clock = clock, deviceArabic = deviceArabic, description = description)
         if (!editing) return@BoxWithConstraints
-        fun slotAt(o: Offset): Slot? = FaceGeometry.slotAt((o.x - w / 2f) / (w / 2f), (o.y - w / 2f) / (w / 2f), current)
-        fun centre(s: Slot): Offset = FaceGeometry.extent(s, current).let { Offset(w / 2f + it.cx * w / 2f, w / 2f + it.cy * w / 2f) }
+        // (0.37 bug hunt) The width now: the touches are read by one gesture loop for as long as the page is open, and
+        // the picture's size changes when the phone is turned. Until 0.36 the loop kept the first size, and after a turn
+        // a touch on one place opened its neighbour.
+        val side by rememberUpdatedState(w)
+        fun slotAt(o: Offset): Slot? = (side / 2f).let { r -> FaceGeometry.slotAt((o.x - r) / r, (o.y - r) / r, current) }
+        fun centre(s: Slot): Offset = FaceGeometry.extent(s, current).let { Offset(side / 2f * (1f + it.cx), side / 2f * (1f + it.cy)) }
 
         /** The piece comes down: into [to] (the two places swap) or back where it was. */
         fun drop(a: Slot, to: Slot?) {
@@ -212,6 +216,12 @@ private fun overlaps(a: FaceGeometry.Box, b: FaceGeometry.Box) = a.left < b.righ
 
 /** Room left round what a place holds, sideways (its words reach the ends of its box), in the face's radius. */
 private const val OUTLINE_PAD_X = 0.05f
+/**
+ * 0.37: half a side place's outline. It is drawn round the middle of what the place holds and holds all of it; where that
+ * leaves the middle's outline less than [OUTLINE_GAP], the middle's gives way. Until 0.36 the side's inner edge was moved
+ * in alone: the ring stood off the word's middle, and "Minhad" ran out of it on the right.
+ */
+internal const val SIDE_RING = 0.19f
 /** The least space between two places' outlines, in the face's radius. */
 internal const val OUTLINE_GAP = 0.05f
 
@@ -229,8 +239,8 @@ internal fun outlineBoxes(d: FaceDesign): Map<Slot, FaceGeometry.Box> {
     // left, top, right, bottom
     val r = shown.associateWith { s ->
         val b = outlineBase(s, d, shown)
-        val px = if (s.small) 0.02f else OUTLINE_PAD_X
-        floatArrayOf(b.left - px, b.top, b.right + px, b.bottom)
+        if (s.small) floatArrayOf(b.cx - SIDE_RING, b.top, b.cx + SIDE_RING, b.bottom)
+        else floatArrayOf(b.left - OUTLINE_PAD_X, b.top, b.right + OUTLINE_PAD_X, b.bottom)
     }
     for (i in shown.indices) for (j in i + 1 until shown.size) {
         val a = r.getValue(shown[i]); val b = r.getValue(shown[j])
@@ -239,6 +249,9 @@ internal fun outlineBoxes(d: FaceDesign): Map<Slot, FaceGeometry.Box> {
         if (ox < oy) {
             // Side by side: their facing sides.
             val (l, rr) = if (a[0] + a[2] < b[0] + b[2]) a to b else b to a
+            val still = shown[i].small != shown[j].small
+            if (still && (if (l === a) shown[i] else shown[j]).small) { rr[0] = maxOf(rr[0], l[2] + OUTLINE_GAP); continue }
+            if (still) { l[2] = minOf(l[2], rr[0] - OUTLINE_GAP); continue }
             val mid = (l[2] + rr[0]) / 2f
             l[2] = minOf(l[2], mid - OUTLINE_GAP / 2f); rr[0] = maxOf(rr[0], mid + OUTLINE_GAP / 2f)
         } else {
@@ -246,6 +259,11 @@ internal fun outlineBoxes(d: FaceDesign): Map<Slot, FaceGeometry.Box> {
             val mid = (t[3] + bb[1]) / 2f
             t[3] = minOf(t[3], mid - OUTLINE_GAP / 2f); bb[1] = maxOf(bb[1], mid + OUTLINE_GAP / 2f)
         }
+    }
+    // (A side's ring stays round its middle: what one neighbour takes above, it gives up below as well.)
+    for (s in shown) if (s.small) r.getValue(s).let { v ->
+        val cy = FaceGeometry.box(s, d).cy; val hh = minOf(cy - v[1], v[3] - cy)
+        v[1] = cy - hh; v[3] = cy + hh
     }
     return r.mapValues { (_, v) -> FaceGeometry.Box((v[0] + v[2]) / 2f, (v[1] + v[3]) / 2f, (v[2] - v[0]) / 2f, (v[3] - v[1]) / 2f) }
 }

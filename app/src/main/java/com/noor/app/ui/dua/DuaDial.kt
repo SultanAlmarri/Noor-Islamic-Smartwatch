@@ -45,7 +45,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +55,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
+import com.noor.app.ui.components.WholeWords
+import com.noor.app.ui.components.scaleForWords
+import com.noor.app.ui.components.scaled
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
@@ -107,28 +112,40 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
             ) {
                 Canvas(Modifier.size(d).clearAndSetSemantics { }) { dial(u, zone, sky, threads, first, clock(), c.gold, c.isDark) }
                 if (w != null) Column(Modifier.width(d * 0.58f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(windowName(w, f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp, lineBreak = LineBreak.Heading),
+                    // (Journeys, 25 December 2026) With the phone's text large, the name and the figure under it are written
+                    // smaller where the dial has no room for them ("Satu saat pada ha…", "3:18 دو").
+                    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp, lineBreak = LineBreak.Heading)
+                    val name = windowName(w, f)
+                    val measurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val k = remember(name, nameStyle, d, density) {
+                        val room = with(density) { (d * 0.58f).roundToPx() }
+                        var k = measurer.scaleForWords(name, nameStyle, room)
+                        while (k > 0.5f && measurer.measure(name, nameStyle.scaled(k), maxLines = 2, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room)).hasVisualOverflow) k -= 0.05f
+                        k
+                    }
+                    Text(name, style = nameStyle.scaled(k),
                         color = if (first != null) c.goldText else c.textPrimary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
                     val caption = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
                     when {
-                        first != null -> { Text(stringResource(R.string.w033_big_left), style = caption, color = c.textMuted, maxLines = 1); Countdown(first.end, clock, f, big = true) }
+                        first != null -> { WholeWords(stringResource(R.string.w033_big_left), caption, c.textMuted, asOneLine = true, least = 0.6f); Countdown(first.end, clock, f, big = true, room = d * 0.58f) }
                         // Under an hour away: the countdown. Further: the hour it begins, and how long until then (to the minute).
                         waitFrom != null && Duration.between(clock(), w.start) < Duration.ofHours(1) -> {
-                            Text(stringResource(R.string.dua_begins_in), style = caption, color = c.textMuted, maxLines = 1); Countdown(w.start, clock, f, big = true)
+                            WholeWords(stringResource(R.string.dua_begins_in), caption, c.textMuted, asOneLine = true, least = 0.6f); Countdown(w.start, clock, f, big = true, room = d * 0.58f)
                         }
                         waitFrom != null -> {
-                            Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
+                            WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(f.timeAt(w.start, zone), style = BigFigure(), color = c.textPrimary, maxLines = 1)
+                                WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
                             }
                             val left = Duration.between(clock(), w.start).let { it.minusSeconds(it.seconds % 60) }
-                            Text(stringResource(R.string.today_in, duaDuration(left, f)), style = caption.merge(Tabular), color = c.textSecondary, maxLines = 1)
+                            WholeWords(stringResource(R.string.today_in, duaDuration(left, f)), caption.merge(Tabular), c.textSecondary, asOneLine = true, least = 0.6f)
                         }
                         else -> {
-                            Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
+                            WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(f.timeAt(w.start, zone), style = BigFigure(), color = c.textPrimary, maxLines = 1)
+                                WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
                             }
                         }
                     }
@@ -166,21 +183,39 @@ internal val FajrBead = Color(0xFF8FB0E0)
 @Composable
 private fun NightLegend(n: NightMarks, zone: ZoneId, f: Formatter, open: (DuaItem) -> Unit) {
     val c = NoorTheme.colors
-    val marks: List<@Composable (Modifier) -> Unit> = listOf(
-        { m -> Mark(f.prayerName(Prayer.MAGHRIB), f.timeAt(n.maghrib, zone), MaghribBead, c.textSecondary, null, m) },
-        { m -> Mark(stringResource(R.string.dua_midnight), f.timeAt(n.midnight, zone), MidnightBead, c.textSecondary, { open(DuaItem.MIDNIGHT) }, m) },
-        { m -> Mark(stringResource(R.string.dua_last_third_short), f.timeAt(n.lastThird, zone), ThirdBead, c.goldText, { open(DuaItem.LAST_THIRD) }, m) },
-        { m -> Mark(f.prayerName(Prayer.FAJR), f.timeAt(n.fajr, zone), FajrBead, c.textSecondary, null, m) },
+    val marks: List<@Composable (TextStyle, Modifier) -> Unit> = listOf(
+        { s, m -> Mark(f.prayerName(Prayer.MAGHRIB), s, f.timeAt(n.maghrib, zone), MaghribBead, c.textSecondary, null, m) },
+        { s, m -> Mark(stringResource(R.string.dua_midnight), s, f.timeAt(n.midnight, zone), MidnightBead, c.textSecondary, { open(DuaItem.MIDNIGHT) }, m) },
+        { s, m -> Mark(stringResource(R.string.dua_last_third_short), s, f.timeAt(n.lastThird, zone), ThirdBead, c.goldText, { open(DuaItem.LAST_THIRD) }, m) },
+        { s, m -> Mark(f.prayerName(Prayer.FAJR), s, f.timeAt(n.fajr, zone), FajrBead, c.textSecondary, null, m) },
     )
-    // Large text: two by two, so no time breaks over two lines.
-    val rows = if (LocalDensity.current.fontScale >= 1.3f) marks.chunked(2) else listOf(marks)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in rows) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { it(Modifier.weight(1f)) } }
+    val names = listOf(f.prayerName(Prayer.MAGHRIB), stringResource(R.string.dua_midnight), stringResource(R.string.dua_last_third_short), f.prayerName(Prayer.FAJR))
+    val style = markName()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        fun room(across: Int) = with(density) { ((maxWidth - MarkGap * (across - 1)) / across - MarkBead - MarkBeadGap).toPx() }
+        val widest = names.maxOf { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width }
+        // Two by two with large text, so no time breaks over two lines, and where a name is longer than a quarter of
+        // the row ("Letztes Drittel", "Sepertiga akhir"), so none is cut; where one is longer than a half too, with the
+        // phone's largest text, the four are written smaller, together.
+        val rows = if (density.fontScale >= 1.3f || widest > room(4)) marks.chunked(2) else listOf(marks)
+        val fit = if (rows.size > 1 && widest > room(2)) style.copy(fontSize = style.fontSize * (0.98f * room(2) / widest)) else style
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in rows) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MarkGap)) { row.forEach { it(fit, Modifier.weight(1f)) } }
+        }
     }
 }
 
+private val MarkGap = 12.dp
+private val MarkBead = 7.dp
+private val MarkBeadGap = 5.dp
+
 @Composable
-private fun Mark(name: String, time: String, bead: Color, tint: Color, onClick: (() -> Unit)?, modifier: Modifier) {
+private fun markName() = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp)
+
+@Composable
+private fun Mark(name: String, style: TextStyle, time: String, bead: Color, tint: Color, onClick: (() -> Unit)?, modifier: Modifier) {
     val c = NoorTheme.colors
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).heightIn(min = 48.dp)
@@ -190,10 +225,10 @@ private fun Mark(name: String, time: String, bead: Color, tint: Color, onClick: 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // On the light page the pale beads (midnight's white, the last third's gold) get a fine dark rim to be seen.
-            Box(Modifier.size(7.dp).clip(CircleShape).background(bead)
+            Box(Modifier.size(MarkBead).clip(CircleShape).background(bead)
                 .then(if (c.isDark) Modifier else Modifier.border(0.8.dp, Color(0xFF0C1537).copy(alpha = 0.28f), CircleShape)))
-            Spacer(Modifier.width(5.dp))
-            Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(MarkBeadGap))
+            Text(name, style = style, color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(time, style = MaterialTheme.typography.bodyMedium.merge(Tabular).copy(fontSize = 15.sp), color = c.textPrimary, maxLines = 2, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 2.dp))

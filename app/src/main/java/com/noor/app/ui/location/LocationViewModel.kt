@@ -9,9 +9,11 @@ import com.noor.app.data.FoundPlace
 import com.noor.app.data.PickedPlace
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ResolvedPlace
+import com.noor.app.data.WorldStore
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.PrayerDay
 import com.noor.prayer.geo.Coordinates
+import com.noor.prayer.geo.PlaceSpellings
 import com.noor.prayer.geo.WorldPlaces
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -81,7 +83,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             delay(120)
             val w = world.value ?: store.places().also { world.value = it }
-            val offline = withContext(Dispatchers.Default) { w.search(q, 60).also { onOfflineSearch?.invoke(q) } }
+            val offline = withContext(Dispatchers.Default) { w.search(q, 60, store.countryNames(lang())).also { onOfflineSearch?.invoke(q) } }
             search.value = search.value.copy(offline = offline, online = emptyList(), searchingOnline = q.trim().length >= 3 && search.value.coordinates == null)
             if (q.trim().length < 3 || search.value.coordinates != null) return@launch
             delay(650)
@@ -89,7 +91,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             // Online results that are the same place as an offline one (within 1 km, same name) are not repeated.
             // (0.32 bug hunt: in Arabic too. The geocoder then names the place in Arabic, which never equalled the offline
             // list's English name, and the same city was listed twice.)
-            val fresh = online.filter { o -> offline.none { sameName(it, o.title) && com.noor.prayer.geo.Gazetteer.distanceKm(it.point, o.point) < 1.0 } }
+            val fresh = tellApart(online, offline, arabic, lang()).filter { o -> offline.none { sameName(it, o.title) && com.noor.prayer.geo.Gazetteer.distanceKm(it.point, o.point) < 1.0 } }
             search.value = search.value.copy(online = fresh, searchingOnline = false)
         }
     }
@@ -97,13 +99,54 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     fun pick(p: WorldPlaces.Place) = resolve(pinned = false, zoom = confirmZoom(p)) { store.picked(p) }
 
     internal companion object {
+        /** Two places of one name nearer than this are one place to a person looking for it. */
+        private const val SAME_PLACE_KM = 50.0
+
+        /**
+         * (25 December 2026) [online] without rows that read the same ("Abu Dhabi, United Arab Emirates" three times, and
+         * nothing told the three apart): the one nearest a place of that name in the offline list stays, or the first where
+         * the list has none; and none of them where a row of the offline list itself reads so ([readsTheSame]). Places of the
+         * same words in two districts, or more than [SAME_PLACE_KM] apart, are two places: each stays, with the district it
+         * lies in where the answer names one.
+         */
+        fun tellApart(online: List<FoundPlace>, offline: List<WorldPlaces.Place>, arabic: Boolean, lang: com.noor.prayer.text.Lang): List<FoundPlace> =
+            online.groupBy { Triple(it.title, it.subtitle, it.countryCode) }.values.flatMap { same ->
+                val listed = offline.filter { readsTheSame(it, same[0], lang) }
+                if (same.size == 1 && listed.isEmpty()) return@flatMap same
+                val named = offline.filter { sameName(it, same[0].title) }
+                val nearest = same.minBy { f -> named.minOfOrNull { com.noor.prayer.geo.Gazetteer.distanceKm(it.point, f.point) } ?: 0.0 }
+                val kept = ArrayList<FoundPlace>()
+                fun near(a: GeoPoint, b: GeoPoint) = com.noor.prayer.geo.Gazetteer.distanceKm(a, b) <= SAME_PLACE_KM
+                for (f in listOf(nearest) + same) {
+                    if (f.area == null && listed.any { near(it.point, f.point) }) continue
+                    if (kept.none { it.area == f.area && near(it.point, f.point) }) kept += f
+                }
+                if (kept.size == 1 && listed.isEmpty()) kept
+                else kept.map { f -> if (f.area == null) f else f.copy(subtitle = listOfNotNull(f.area, f.subtitle).joinToString(if (arabic) "، " else ", ")) }
+            }
+
+        /**
+         * Whether the row of [p] in the offline list tells all that the online result [o] does: its name, and every region
+         * and country named under it. (Not for a neighbourhood: its row says that it is one.)
+         */
+        private fun readsTheSame(p: WorldPlaces.Place, o: FoundPlace, lang: com.noor.prayer.text.Lang): Boolean {
+            if (p.neighbourhood || !sameName(p, o.title)) return false
+            val said = (listOfNotNull(p.regionName, p.regionNameAr, p.regionNameIn(lang), PlaceText.en(p.regionName, p.countryCode)) +
+                listOf(lang, com.noor.prayer.text.Langs.EN, com.noor.prayer.text.Langs.AR).map { WorldStore.countryName(p.countryCode, it) }).map(WorldPlaces::fold)
+            return o.subtitle.orEmpty().split(',', '،').map { WorldPlaces.fold(it.trim()) }.all { it.isEmpty() || it in said }
+        }
+
         /** For tests (0.33): told of each search of the offline list as it ends, on the thread that ran it. */
         @Volatile var onOfflineSearch: ((String) -> Unit)? = null
 
-        /** Whether an online result titled [title] names [p] (its English or Arabic name, folded as the search folds). */
+        /**
+         * Whether an online result titled [title] names [p] (its English or Arabic name, folded as the search folds, or
+         * another usual spelling of it: "Mecca" online is the list's "Makkah").
+         */
         fun sameName(p: WorldPlaces.Place, title: String): Boolean {
             val t = WorldPlaces.fold(title.trim())
-            return WorldPlaces.fold(p.name) == t || p.nameAr?.let { WorldPlaces.fold(it) == t } == true
+            return WorldPlaces.fold(p.name) == t || p.nameAr?.let { WorldPlaces.fold(it) == t } == true ||
+                PlaceSpellings.searchKey(title) in PlaceSpellings.of(p.countryCode, p.name)
         }
     }
     fun pin(point: GeoPoint, title: String? = null) = resolve(pinned = title == null) { store.pinned(point, title, lang()) }

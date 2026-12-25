@@ -76,6 +76,13 @@ internal object NightSky {
         )
     }
 
+    /**
+     * The sky's axes at [at] as the home [view] faces: the noon Sun, north in the southern hemisphere. (25 December 2026:
+     * until then the GPU's faint stars and Milky Way always faced south, so under a southern sky they were those behind
+     * the person, while the bright stars and the Moon over them faced north.) StarsFaceTheMoonTest.
+     */
+    fun axes(scene: SkyScene, view: SkyView, at: Instant): Frame = frame(at, scene.latitude, scene.longitude, view.facingNorth)
+
     @Volatile private var catalogue: List<Star>? = null
 
     fun stars(res: Resources): List<Star> = catalogue ?: synchronized(this) {

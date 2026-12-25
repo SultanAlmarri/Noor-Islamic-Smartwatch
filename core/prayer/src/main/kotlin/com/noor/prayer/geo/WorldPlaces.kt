@@ -187,24 +187,31 @@ class WorldPlaces private constructor(
     /**
      * Places whose name matches [query]: names that start with it first, then names with a word that starts with it,
      * then names that contain it; within each, towns and cities by size, then neighbourhoods. Latin queries ignore case
-     * and accents; Arabic queries ignore diacritics and the forms of alef, ta marbuta and alef maqsura.
+     * and accents; Arabic queries ignore diacritics and the forms of alef, ta marbuta and alef maqsura. (25 December 2026)
+     * A hyphen is a space and an apostrophe is nothing ("Al-Ain", "Taif", "Sana'a" found nothing), and a place is found by
+     * its other usual spellings too ([PlaceSpellings]: "Mecca" found nothing), as if its name began with them; so are the
+     * cities whose names the app has in its other languages ([com.noor.prayer.Places]: «Мекка», "Kairo", «مکہ»).
      */
     fun search(query: String, limit: Int = 60, countryCode: String? = null): List<Place> {
-        val needle = fold(query.trim())
+        val needle = PlaceSpellings.searchKey(query)
         if (needle.length < 2) return emptyList()
         val arabic = needle.any { it in '؀'..'ۿ' }
         val bytes = if (arabic) namesAr else names
         val starts = if (arabic) nameArStart else nameStart
         val range = countryCode?.let { countryRanges[it] } ?: (0 until size)
         val buf = CharArray(256)
+        /** The letters an apostrophe stood before: they begin a word. */
+        val begins = BooleanArray(256)
         val t = table
         val n0 = needle[0]
         val hits = ArrayList<Long>()
+        fun hit(tier: Int, row: Int) = (tier.toLong() shl 60) or (kind[row].toLong() shl 56) or ((Int.MAX_VALUE - pop[row]).toLong() shl 24) or row.toLong()
         for (row in range) {
             // Fold the row's name (UTF-8) into buf, then look for the needle in it.
             var p = starts[row]; val end = starts[row + 1] - 1
             if (end - p < needle.length) continue
             var len = 0
+            var after = false
             while (p < end && len < buf.size) {
                 val b0 = bytes[p].toInt() and 0xff
                 val cp: Int
@@ -213,7 +220,8 @@ class WorldPlaces private constructor(
                 else if (b0 < 0xF0) { cp = ((b0 and 0x0f) shl 12) or ((bytes[p + 1].toInt() and 0x3f) shl 6) or (bytes[p + 2].toInt() and 0x3f); p += 3 }
                 else { cp = 0xFFFD; p += 4 }
                 val f = t[cp]
-                if (f != DROP) buf[len++] = f
+                if (f == '\'') after = true
+                else if (f != DROP) { begins[len] = after; after = false; buf[len++] = if (f == '-') ' ' else f }
             }
             var tier = 3
             var i = 0
@@ -222,21 +230,73 @@ class WorldPlaces private constructor(
                     var k = 1
                     while (k < needle.length && buf[i + k] == needle[k]) k++
                     if (k == needle.length) {
-                        val tt = if (i == 0 || buf[i - 1] == '|') 0 else if (buf[i - 1] == ' ' || buf[i - 1] == '-' || buf[i - 1] == '\'') 1 else 2
+                        val tt = if (i == 0 || buf[i - 1] == '|') 0 else if (buf[i - 1] == ' ' || begins[i]) 1 else 2
                         if (tt < tier) tier = tt
                     }
                 }
                 i++
             }
-            if (tier < 3) hits += (tier.toLong() shl 60) or (kind[row].toLong() shl 56) or ((Int.MAX_VALUE - pop[row]).toLong() shl 24) or row.toLong()
+            if (tier < 3) hits += hit(tier, row)
+        }
+        val others = HashMap<Int, Int>()
+        for ((spelling, row) in spelled) if (row in range) {
+            val tier = if (spelling.startsWith(needle)) 0 else if (" $needle" in spelling) 1 else continue
+            others.merge(row, tier) { a, b -> minOf(a, b) }
+        }
+        if (others.isNotEmpty()) {
+            hits.removeAll { h -> val row = (h and 0xFFFFFF).toInt(); (row in others).also { if (it) others.merge(row, (h ushr 60).toInt()) { a, b -> minOf(a, b) } } }
+            others.mapTo(hits) { (row, tier) -> hit(tier, row) }
         }
         hits.sort()
         return hits.take(limit).map { place((it and 0xFFFFFF).toInt()) }
     }
 
+    /**
+     * [search], and where nothing has the whole text in its name, the place named with its country ("Birmingham UK",
+     * "Tripoli, Lebanon", «ليبيا طرابلس»), in either order (25 December 2026). [countries]: the countries' names, as
+     * [countryKey] writes them, and their codes. A name with a country's in it is so found by its name ("Mexico City").
+     */
+    fun search(query: String, limit: Int, countries: Map<String, Set<String>>): List<Place> {
+        val whole = search(query, limit)
+        if (whole.isNotEmpty()) return whole
+        val words = query.split(' ', ',', '،').filter { it.isNotBlank() }
+        for (n in words.size - 1 downTo 1) for ((country, name) in listOf(words.takeLast(n) to words.dropLast(n), words.take(n) to words.drop(n))) {
+            val found = countries[countryKey(country.joinToString(" "))].orEmpty().filter { it in countryRanges }.flatMap { search(name.joinToString(" "), limit, it) }
+            if (found.isNotEmpty()) return found.take(limit)
+        }
+        return emptyList()
+    }
+
+    /** The other spellings of [PlaceSpellings], each with the row of its place (the largest of that name in the country). */
+    private val spelled: List<Pair<String, Int>> by lazy {
+        PlaceSpellings.entries.groupBy { it.countryCode }.flatMap { (cc, entries) ->
+            val wanted = entries.associateBy { it.name }
+            val row = HashMap<String, Int>()
+            for (i in countryRanges[cc] ?: IntRange.EMPTY) {
+                val key = PlaceSpellings.searchKey(text(names, nameStart, i))
+                if (key in wanted && row[key].let { it == null || pop[i] > pop[it] }) row[key] = i
+            }
+            entries.flatMap { e -> row[e.name]?.let { r -> e.spellings.map { it to r } }.orEmpty() }
+        } + com.noor.prayer.Places.ALL.flatMap { city ->
+            // The town of that name there ("Al Ain" is the list's "Al Ain City"); a district of Dubai has none.
+            val key = PlaceSpellings.searchKey(city.nameEn)
+            (countryRanges[city.countryCode] ?: IntRange.EMPTY).filter { i ->
+                kind[i].toInt() == 0 && PlaceSpellings.searchKey(text(names, nameStart, i)).let { it == key || it.startsWith("$key ") } &&
+                    Gazetteer.distanceKm(GeoPoint(lat[i] / Q, lon[i] / Q), city.point) < 25.0
+            }.maxByOrNull { pop[it] }?.let { r -> city.names.values.map(PlaceSpellings::searchKey).distinct().map { it to r } }.orEmpty()
+        }
+    }
+
     companion object {
         private const val Q = 1e4
         private const val DROP = '\u0000'
+
+        /** A country's name as [search] compares it: [PlaceSpellings.searchKey] without full stops ("U.K."). */
+        fun countryKey(name: String): String = PlaceSpellings.searchKey(name.replace(".", ""))
+
+        /** The countries' usual short names, which no list of full names has. */
+        val COUNTRY_SHORT = mapOf("GB" to listOf("UK", "Britain", "بريطانيا"), "US" to listOf("USA", "US", "America", "أمريكا"),
+            "AE" to listOf("UAE", "Emirates", "الإمارات"), "SA" to listOf("KSA", "Saudi", "السعودية"), "TR" to listOf("Turkey"))
 
         /** Alphabetical order that ignores accents, case and leading marks such as ‘ in ‘Ayāl. */
         fun sortKey(name: String): String = fold(name).trimStart('\'', ' ', '-', '(')
@@ -269,6 +329,10 @@ class WorldPlaces private constructor(
                     ch == 'ة' -> 'ه'
                     ch == 'ى' || ch == 'ئ' -> 'ي'
                     ch == 'ؤ' -> 'و'
+                    // (25 December 2026) Persian's and Urdu's own forms of kaf, ya and ha: «مکہ» is «مكة».
+                    ch == 'ک' -> 'ك'
+                    ch == 'ی' || ch == 'ے' || ch == 'ۓ' -> 'ي'
+                    ch == 'ہ' || ch == 'ۂ' || ch == 'ۃ' || ch == 'ھ' || ch == 'ە' || ch == 'ۀ' -> 'ه'
                     ch == '’' || ch == '‘' || ch == 'ʼ' || ch == 'ʻ' -> '\''
                     // (0.35 bug hunt) Turkish dotless i has no accent to take off: "Diyarbakır" typed on a Turkish
                     // keyboard never found "Diyarbakir". (Dotted capital İ folds to i through its accent, below.)

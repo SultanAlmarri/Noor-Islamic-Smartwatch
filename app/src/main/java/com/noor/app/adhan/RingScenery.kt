@@ -269,7 +269,9 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
                 if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { whole = true }) { bridge.frame.value?.invoke() }
                 LivingSky(scene, laid, display = display, scrubbing = false, page = PAGE, description = "",
                     modifier = Modifier.fillMaxSize(), real = setup, simple = simple, pathShown = false, cloudPrefer = prefer,
-                    onWhole = if (setup == null) ({ whole = true }) else null, landToFoot = true)
+                    onWhole = if (setup == null) ({ whole = true }) else null, landToFoot = true,
+                    // (25 December 2026) With no picture to stand in for it, the sky and the land do not wait for the clouds.
+                    cloudsLater = pic == null && stand == null && fixed == null)
             }
         }
     }

@@ -106,6 +106,14 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         runCatching { com.noor.app.adhan.RingPicture.planAhead(context.applicationContext, rings, more) }
     }
     override val alertLanguage: String? get() = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales()[0]?.language
+        ?: if (android.os.Build.VERSION.SDK_INT < 33) chosenLanguage else null
+    /**
+     * (Journeys, 25 December 2026) The language chosen in Minhad (null: the phone's), from the settings: on Android 12
+     * and older AppCompat knows it only once a screen has been made, and a start without one (an alarm, the restart)
+     * named the notification categories in the phone's language. (From Android 13 the app's own words are already in the
+     * language Android keeps for it, which its settings page may have changed since.)
+     */
+    @Volatile private var chosenLanguage: String? = null
 
     /**
      * (0.37) An alarm's notice's Skip today and Undo: written as the alarms' list writes its own Skip and Undo
@@ -186,7 +194,13 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         started = container
         container.wear.start(container.scope)
         // (0.18.2) Off the main thread: every alert makes sure of its channels itself before it posts.
-        container.scope.launch { AlertNotifications.ensureChannels(this@NoorApplication) }
+        // (Named in the language chosen in Minhad, and again when it changes.)
+        container.scope.launch {
+            container.settings.settings.map { it.language }.distinctUntilChanged().collect {
+                chosenLanguage = it.lang?.tag
+                AlertNotifications.ensureChannels(this@NoorApplication)
+            }
+        }
         // (0.18.2) The small preference files the first screen reads, loaded in the background now, so that the first
         // frame does not wait for the disk (StrictMode found the home sky's quality read there).
         container.firstScreenFiles = container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {

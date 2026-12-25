@@ -96,8 +96,9 @@ class Relocator(
 
     /**
      * Looks for where the phone is now. Returns the outcome, or null when a search was already running (the touch is
-     * ignored). The answer is also posted to [last], but for [Outcome.NoPermission], which has no words: the caller asks
-     * for the permission (once: an answer kept in [last] would ask again each time the screen came back).
+     * ignored) or a city was chosen by hand meanwhile ([find]). The answer is also posted to [last], but for
+     * [Outcome.NoPermission], which has no words: the caller asks for the permission (once: an answer kept in [last]
+     * would ask again each time the screen came back).
      */
     suspend fun run(asker: Asker = Asker.HOME): Outcome? {
         if (!busy.compareAndSet(false, true)) return null
@@ -105,7 +106,8 @@ class Relocator(
         try {
             // (0.35 bug hunt) Naming the place or saving it can fail (the settings file): the answer is "not found", not a
             // closed app; the place on show stays.
-            val outcome = try { find() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Outcome.NoFix }
+            val outcome = (try { find() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { Outcome.NoFix })
+                ?: return null
             // (The first-time words are the home button's: a search from Settings does not use them up.)
             if (outcome != Outcome.NoPermission) post(outcome, firstTime = asker == Asker.HOME && outcome is Outcome.Found && runCatching { firstUse() }.getOrDefault(false), asker = asker)
             return outcome
@@ -125,13 +127,21 @@ class Relocator(
         }
     }
 
-    private suspend fun find(): Outcome {
+    /** Null when the person chose a city by hand while the search ran: their choice stays, and nothing is said. */
+    private suspend fun find(): Outcome? {
         if (!source.permitted()) return Outcome.NoPermission
         if (!source.servicesOn()) return Outcome.ServicesOff
         val before = settings.current()
         val shown = PrayerProvider.place(before)
         val fix = runCatching { source.freshFix(timeoutMs) }.getOrNull() ?: return Outcome.NoFix
         val known = source.describe(fix, before.lastLocation)
+        // (25 December 2026) The search takes up to fifteen seconds, and naming the place some more. A city chosen by hand
+        // in that time was thrown away when the position came after all: the times and the alarms were again for the place
+        // the person had just left. The later choice is the one that counts. (The city that was already chosen when the
+        // button was touched gives way, as the button means it to.)
+        val latest = settings.current()
+        if (latest.locationMode == LocationMode.MANUAL && (before.locationMode != LocationMode.MANUAL ||
+                latest.manualPlace?.point != before.manualPlace?.point || latest.manualCityId != before.manualCityId)) return null
         settings.saveAutomatic(known)
         val now = PrayerProvider.place(before.copy(locationMode = LocationMode.AUTO, lastLocation = known))!!
         return Outcome.Found(now, moved = shown == null || !samePlace(shown, now), switched = before.locationMode != LocationMode.AUTO)

@@ -731,6 +731,7 @@
     <!-- long -->
     <string name="welcome_not_now">Nanti saja</string>
     <string name="welcome_sky_desc">Langit sepanjang hari, dengan lima waktu salat di lintasan Matahari. Geser untuk menggerakkan Matahari.</string>
+    <string name="welcome_sky_still_desc">Langit sepanjang hari, dengan lima waktu salat di lintasan Matahari.</string>
     <string name="welcome_finding">Mencari tempat Anda…</string>
     <string name="welcome_place_next">%1$s. Salat berikutnya: %2$s, %3$s.</string>
     <string name="welcome_listen">Dengarkan azan</string>

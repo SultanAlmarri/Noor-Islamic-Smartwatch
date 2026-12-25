@@ -4,14 +4,18 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.widget.FrameLayout
 import android.widget.RemoteViews
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
 import com.noor.app.rememberSun
@@ -35,7 +39,10 @@ class WidgetConfigActivity : AppCompatActivity() {
     private var id = AppWidgetManager.INVALID_APPWIDGET_ID
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // (25 December 2026) See-through, with no plate of Android's own under the buttons, whatever the phone's theme; the
+        // icons' colour is the page's (below). Bare, both followed the phone: with Minhad dark on a phone in light the clock
+        // was black on black, and a light plate stood under the page.
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         // (Polish hunt, 16 December 2026) Upright on a phone, as the app ([com.noor.app.orientationFor]); this page is rebuilt
         // at a change of size, so a foldable opened or closed asks again here.
@@ -67,6 +74,12 @@ class WidgetConfigActivity : AppCompatActivity() {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
             NoorTheme(s.theme, rememberSun(s)) {
+                val dark = NoorTheme.colors.isDark
+                SideEffect {
+                    val bars = WindowCompat.getInsetsController(window, window.decorView)
+                    bars.isAppearanceLightStatusBars = !dark
+                    bars.isAppearanceLightNavigationBars = !dark
+                }
                 NoorBackground {
                     if (settings != null) WidgetEditor(kind, start, size,
                         onChange = { o ->

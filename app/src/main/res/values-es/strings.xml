@@ -374,7 +374,7 @@
     <!-- long -->
     <string name="since_sunrise">Tiempo desde la salida del sol</string>
     <string name="loc_title">Ubicación</string>
-    <string name="loc_search_hint">Ciudad, zona, dirección o coordenadas</string>
+    <string name="loc_search_hint">Lugar, dirección o coordenadas</string>
     <!-- long -->
     <string name="loc_now_for">Horarios de oración para</string>
     <string name="loc_now_auto">Tu ubicación actual (automática)</string>
@@ -741,6 +741,7 @@
     <string name="welcome_continue">Continuar</string>
     <string name="welcome_not_now">Ahora no</string>
     <string name="welcome_sky_desc">El cielo a lo largo de un día, con las cinco oraciones en el recorrido del Sol. Arrastra para mover el Sol.</string>
+    <string name="welcome_sky_still_desc">El cielo a lo largo de un día, con las cinco oraciones en el recorrido del Sol.</string>
     <string name="welcome_finding">Buscando tu lugar…</string>
     <string name="welcome_place_next">%1$s. Próxima oración: %2$s, %3$s.</string>
     <string name="welcome_listen">Escuchar el Adhan</string>

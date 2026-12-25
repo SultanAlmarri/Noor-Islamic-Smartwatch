@@ -1,5 +1,6 @@
 package com.noor.app.ui.weather.map
 
+import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.abs
 
 /**
@@ -136,3 +137,30 @@ class MapTimeline(seen: List<Long>, val now: Long, forecastEnd: Long) {
         const val MIN_SEEN = 0.22f
     }
 }
+
+/**
+ * The map's "Now" (epoch seconds): the moment it opened, and (night hunt, 25 December 2026) the moment it is looked at
+ * again. It was the moment it first opened for as long as the map lived: left open in an app taken up again in the
+ * evening, it showed the afternoon's hour and the afternoon's pictures as "Now". While the map is on the screen, Now
+ * more than [MAP_NOW_KEPT_S] old (or ahead of a clock set back) is the clock's again; not while Play or a finger moves the
+ * moment ([moving]).
+ */
+@androidx.compose.runtime.Composable
+internal fun rememberMapNow(moving: Boolean, clock: () -> Long = { java.time.Instant.now().epochSecond }): Long {
+    val at = androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(clock()) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    androidx.compose.runtime.LaunchedEffect(lifecycle, moving) {
+        if (moving) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                val now = clock()
+                if (now - at.value !in 0 until MAP_NOW_KEPT_S) at.value = now
+                kotlinx.coroutines.delay(60_000)
+            }
+        }
+    }
+    return at.value
+}
+
+/** How old the map's Now may be: a quarter of an hour, the time between two of the satellite's pictures. */
+internal const val MAP_NOW_KEPT_S = 15 * 60L

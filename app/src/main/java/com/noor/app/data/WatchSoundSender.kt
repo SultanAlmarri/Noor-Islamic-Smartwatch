@@ -12,6 +12,7 @@ import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.SoundIds
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -63,14 +64,7 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
                     .getCapability(com.noor.prayer.WatchConfig.CAPABILITY_WATCH, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE)
                     .await().nodes
                 val reports = reports()
-                for (node in nodes) for (id in toSend(want, reports[node.id]?.sounds.orEmpty(), resend + pending.of(node.id))) {
-                    // (0.33) Marked before the first byte and cleared only once the whole file has gone: a send cut short
-                    // (the 120 s limit, the watch out of reach, Minhad ended) is sent again next time, even though the
-                    // watch may hold, and report, the part it got.
-                    pending.add(node.id, id)
-                    send(node.id, id)
-                    pending.remove(node.id, id)
-                }
+                for (node in nodes) sendEach(node.id, toSend(want, reports[node.id]?.sounds.orEmpty(), resend + pending.of(node.id)), pending) { send(node.id, it) }
             }.onFailure { Log.i(TAG, "Sounds not sent to the watch now: ${it.message}") }
         }
     }
@@ -158,6 +152,28 @@ class WatchSoundSender(private val context: Context, private val custom: CustomS
         internal suspend fun releaseAfterAbort(closeChannel: suspend () -> Unit, out: java.io.OutputStream?) {
             val closed = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { closeChannel() } }.isSuccess
             if (closed) runCatching { out?.close() }
+        }
+
+        /**
+         * Sends [ids] to [node] one after the other. (0.37 bug hunt: one that cannot be sent, a long recording past the
+         * limit or a file that cannot be read, does not keep the others from the watch. Until 0.36 it ended the round,
+         * and the next round began with the same ones again.)
+         */
+        internal suspend fun sendEach(node: String, ids: Set<String>, pending: Pending, send: suspend (String) -> Unit) {
+            for (id in ids) {
+                // (0.33) Marked before the first byte and cleared only once the whole file has gone: a send cut short
+                // (the 120 s limit, the watch out of reach, Minhad ended) is sent again next time, even though the
+                // watch may hold, and report, the part it got.
+                pending.add(node, id)
+                try {
+                    send(id)
+                    pending.remove(node, id)
+                } catch (e: Exception) {
+                    // (The round itself called off ends here; the send's own time limit does not call it off.)
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    Log.i(TAG, "$id not sent to the watch now: ${e.message}")
+                }
+            }
         }
 
         /** Channel path: /noor/sound/<id>/<extension>. */

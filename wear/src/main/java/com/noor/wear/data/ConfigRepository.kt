@@ -86,7 +86,10 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     suspend fun currentOrPull(): WatchConfig? = current() ?: run { pullFromDataLayer(); current() }
 
     /** Stores a configuration from the phone. Returns true when it changed anything the watch shows. */
-    suspend fun save(encoded: String): Boolean {
+    suspend fun save(encoded: String): Boolean = store(encoded) { true }
+
+    /** Stores [encoded] if [still] holds of what is stored at the moment of writing. */
+    private suspend fun store(encoded: String, still: (stored: String?) -> Boolean): Boolean {
         val incoming = WatchConfig.decode(encoded) ?: return false
         // 0.22: the item already stored, read again from the Data Layer (each time the app opens, and while "Sync now"
         // waits), is not a new arrival. Until then it stamped "received" with the time of reading: Settings said
@@ -94,10 +97,12 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         // and "Sync now" stopped waiting for the phone's answer at its first look.
         if (context.store.data.first()[keyConfig] == encoded) return false
         val before = current()
+        var written = false
         context.store.edit { p ->
-            p[keyConfig] = encoded
-            p[keyReceived] = System.currentTimeMillis()
+            written = still(p[keyConfig])
+            if (written) { p[keyConfig] = encoded; p[keyReceived] = System.currentTimeMillis() }
         }
+        if (!written) return false
         val after = current()
         val changed = before?.copy(updatedAtEpochMs = 0) != after?.copy(updatedAtEpochMs = 0)
         if (changed) refreshSurfaces(context)
@@ -176,15 +181,26 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         // (0.33) A watch without Google Play services (those sold in China) has no phone link: it works on its own.
         if (!PlayServices.available(context)) return
         runCatching {
-            val items = Wearable.getDataClient(context).dataItems.await()
-            try {
-                items.firstOrNull { it.uri.path == WatchConfig.PATH }?.let { item ->
-                    DataMapItem.fromDataItem(item).dataMap.getString(KEY_CONFIG)?.let { save(it) }
+            pull {
+                val items = Wearable.getDataClient(context).dataItems.await()
+                try {
+                    items.firstOrNull { it.uri.path == WatchConfig.PATH }?.let { DataMapItem.fromDataItem(it).dataMap.getString(KEY_CONFIG) }
+                } finally {
+                    items.release()
                 }
-            } finally {
-                items.release()
             }
         }.onFailure { Log.w(TAG, "Data Layer not available", it) }
+    }
+
+    /**
+     * Stores what [read] finds waiting in the Data Layer. 0.37 (bug hunt): only if nothing arrived while it was being
+     * read. Until 0.36 newer settings the listener saved in that moment were overwritten by the older ones read just
+     * before, until the phone sent again or the app was next opened.
+     */
+    internal suspend fun pull(read: suspend () -> String?) {
+        val before = context.store.data.first()[keyConfig]
+        val found = read() ?: return
+        store(found) { it == before }
     }
 
     companion object {

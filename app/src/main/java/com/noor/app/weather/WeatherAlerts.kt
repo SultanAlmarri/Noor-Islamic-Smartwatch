@@ -65,27 +65,26 @@ object WeatherAlerts {
         val dustOf = { t: Long -> r.fc.air?.let { it.at(it.dust, t) }?.takeUnless { it.isNaN() } ?: 0f }
         fun v(a: FloatArray, i: Int) = a.getOrElse(i) { Float.NaN }
 
-        // Thunder: the weather code's thunderstorms (95, 96, 99) in the coming hours.
-        spell(r) { _, i -> h.code.getOrElse(i) { -1 } in THUNDER_CODES }?.let { (a, b) ->
-            val c = v(h.rainChance, h.hourOf(a))
+        // Thunder: the weather code's thunderstorms (95, 96, 99) in the coming hours. (It, the rain and the gusts are those of
+        // the hour that begins at each time: [Forecast.Hourly.over].)
+        spell(r) { t, _ -> h.wetDuring(t) in THUNDER_CODES }?.let { (a, b) ->
+            val c = h.during(h.rainChance, a)
             out += WxAlert(AlertKind.THUNDER, Instant.ofEpochSecond(a), Instant.ofEpochSecond(b), a <= now, if (c.isNaN()) -1f else roundTen(c))
         }
         // Rain: the page's note, and the hours of its spell (a chance of 40% or more, hour after hour).
         insights.filterIsInstance<WeatherReading.Insight.Rain>().firstOrNull()?.let { ins ->
-            var end = ins.from.epochSecond
-            val last = h.time[h.size - 1]
-            while (end + 3600 <= last && v(h.rainChance, h.hourOf(end + 3600)) >= RAIN_CHANCE) end += 3600
-            // (Bug hunt) Under way: the hour holding now qualifies too. Then it starts at that hour and is ongoing (as
-            // thunder's spell is), so its start does not move on with every hour of the spell (it did, and the
-            // notification was posted again each hour with a later start).
-            val hour = now / 3600 * 3600
-            val under = ins.from.epochSecond == hour + 3600 && hour >= h.time[0] && v(h.rainChance, h.hourOf(hour)) >= RAIN_CHANCE
-            out += WxAlert(AlertKind.RAIN, if (under) Instant.ofEpochSecond(hour) else ins.from, Instant.ofEpochSecond(end + 3600), under, ins.chance.toFloat())
+            // (Bug hunt) Under way: it is the hour holding now. Then it starts at that hour and is ongoing (as thunder's spell
+            // is), so its start does not move on with every minute of the spell.
+            val under = ins.from.epochSecond <= now
+            val start = if (under) r.hourStart else ins.from.epochSecond
+            var end = start + 3600
+            while (h.during(h.rainChance, end) >= RAIN_CHANCE) end += 3600
+            out += WxAlert(AlertKind.RAIN, Instant.ofEpochSecond(start), Instant.ofEpochSecond(end), under, ins.chance.toFloat())
         }
         // Dust: the page's note; it interrupts when heavy or when it lowers visibility under 2 km.
         insights.filterIsInstance<WeatherReading.Insight.Dust>().firstOrNull()?.let { ins ->
             var peak = 0f; var vis = Float.NaN
-            var t = ins.from.epochSecond / 3600 * 3600
+            var t = if (ins.now) r.hourStart else ins.from.epochSecond
             while (t < ins.until.epochSecond) {
                 val d = dustOf(t); peak = max(peak, d)
                 if (d >= WeatherReading.DUSTY) v(h.visibility, h.hourOf(t)).takeUnless { it.isNaN() }?.let { vis = if (vis.isNaN()) it else min(vis, it) }
@@ -99,7 +98,8 @@ object WeatherAlerts {
         spell(r) { t, i ->
             val code = h.code.getOrElse(i) { -1 }
             val vis = v(h.visibility, i)
-            val rain = v(h.rain, i).let { if (it.isNaN()) 0f else it }
+            // (The view at a moment: rain in the hour before it or after it.)
+            val rain = maxOf(v(h.rain, i).let { if (it.isNaN()) 0f else it }, h.during(h.rain, t).let { if (it.isNaN()) 0f else it })
             (code == 45 || code == 48 || (!vis.isNaN() && vis < FOG_VISIBILITY_M)) && dustOf(t) < WeatherReading.DUSTY && rain < 0.2f && dawnWindow(r, t)
         }?.let { (a, b) ->
             var low = Float.NaN
@@ -114,9 +114,9 @@ object WeatherAlerts {
             out += WxAlert(AlertKind.HEAT, Instant.ofEpochSecond(a), Instant.ofEpochSecond(b), a <= now, peak)
         }
         // Strong wind: a wind of 40 km/h or gusts of 60 km/h.
-        spell(r) { _, i -> v(h.wind, i) >= WIND_KMH || v(h.gusts, i) >= GUST_KMH }?.let { (a, b) ->
+        spell(r) { t, i -> v(h.wind, i) >= WIND_KMH || h.during(h.gusts, t) >= GUST_KMH }?.let { (a, b) ->
             var peak = 0f; var t = a
-            while (t < b) { val i = h.hourOf(t); peak = max(peak, max(v(h.gusts, i).let { if (it.isNaN()) 0f else it }, v(h.wind, i).let { if (it.isNaN()) 0f else it })); t += 3600 }
+            while (t < b) { val i = h.hourOf(t); peak = max(peak, max(h.during(h.gusts, t).let { if (it.isNaN()) 0f else it }, v(h.wind, i).let { if (it.isNaN()) 0f else it })); t += 3600 }
             out += WxAlert(AlertKind.WIND, Instant.ofEpochSecond(a), Instant.ofEpochSecond(b), a <= now, peak)
         }
         return out.sortedBy { it.kind.ordinal }
@@ -242,7 +242,7 @@ object WeatherAlerts {
      */
     private fun spell(r: WeatherReading, test: (Long, Int) -> Boolean): Pair<Long, Long>? {
         val h = r.fc.hourly
-        val start = r.now.epochSecond / 3600 * 3600
+        val start = r.hourStart   // (the forecast's own hour, in a half-hour zone too)
         val last = h.time[h.size - 1]
         var a: Long? = null; var b = 0L
         for (k in 0..HORIZON_HOURS) {

@@ -76,6 +76,9 @@ import com.noor.app.ui.components.HeroCard
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSheet
 import com.noor.app.ui.components.PrayerIcon
+import com.noor.app.ui.components.WholeWords
+import com.noor.app.ui.components.breakable
+import com.noor.app.ui.components.scaleForWords
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.ChoiceDialog
@@ -260,7 +263,15 @@ fun AdhanScreen(
             // (The room HeroCard leaves its subtitle: its padding, the seal and the gap after it, the gap before the
             // switch, and the switch.)
             val room = constraints.maxWidth - with(density) { (40 + 56 + 16 + 12 + 52).dp.roundToPx() }
-            val line = if (shortNext != null && measurer.measure(status, subStyle).size.width > room) shortNext else status
+            // (Journeys, 25 December 2026) Where even that is too wide, on a 320 dp screen at text 1.3, the time goes
+            // under the prayer's name, whole: as one piece it broke into "6:59 P" and "M".
+            val apart = n?.let { f.prayerName(it.planned.prayer, it.planned.date).together() + " " + f.timeAt(it.planned.at, it.zone).together() }
+            fun tooWide(s: String) = measurer.measure(s, subStyle, softWrap = false, maxLines = 1).size.width > room
+            val line = when {
+                shortNext == null || !tooWide(status) -> status
+                nextDay != null || !tooWide(shortNext) -> shortNext
+                else -> apart ?: shortNext
+            }
             HeroCard(
                 icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.NotificationsActive),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
@@ -279,6 +290,21 @@ fun AdhanScreen(
         // or two, and its switch. The row opens the prayer. (0.15: listed also while the alerts are off, quiet and
         // switched off; a prayer's switch turned on then turns the alerts on for that prayer alone.)
         SettingsSection("") {
+            val (nameStyle, timeStyle, markStyle) = rowStyles()
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // (Journeys, 25 December 2026) Where one prayer's name and time have no room beside each other (a 320 dp screen,
+            // Android's largest display size, or large text), the time stands under the name in all six rows.
+            val names = Prayer.entries.map { f.prayerName(it) }
+            val times = Prayer.entries.map { p -> rings.today[p]?.let { f.clockAt(it, rings.zone) } }
+            val under = remember(names, times, nameStyle, timeStyle, markStyle, constraints.maxWidth, density) {
+                fun wide(s: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width
+                // (What a row holds besides them: the disc and its gaps, the arrow, the switch and its gaps.)
+                val room = constraints.maxWidth - with(density) { (14 + 38 + 12 + 24 + 4 + 6 + 52 + 14).dp.roundToPx() }
+                names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
+            }
+            Column {
             Prayer.entries.forEachIndexed { i, p ->
                 if (i > 0) RowDivider(66.dp)
                 val x = a.alert(p)
@@ -287,13 +313,15 @@ fun AdhanScreen(
                 // does not vanish behind six "Off"s; a prayer switched off says Off.)
                 val facts = if (!x.enabled) listOf(stringResource(R.string.adhan_off))
                     else prayerFacts(p, x, vm.library, custom, ar) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
-                PrayerRow(p, f.prayerName(p), rings.today[p]?.let { f.clockAt(it, rings.zone) }, facts, on = on, live = a.enabled,
+                PrayerRow(p, names[i], times[i], under, facts, on = on, live = a.enabled,
                     onOpen = { onOpenPrayer(p) }, onToggle = { v ->
                         if (v && !a.enabled) {
                             vm.enableOnly(p)
                             if (ready.canRequestNotifications && a.device.includes(AlertDevice.PHONE)) notifPermission()
                         } else vm.setPrayer(p) { it.copy(enabled = v) }
                     })
+            }
+            }
             }
         }
 
@@ -403,7 +431,20 @@ internal fun FixCard(issues: List<Issue>, headline: String?, f: Formatter) {
     val count = pluralStringResource(R.plurals.adhan_fix_count, issues.size, f.number(issues.size))
     val fix = stringResource(R.string.adhan_fix)
     val act: () -> Unit = { if (one != null) one.onAction?.invoke() else open = true }
+    val said = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp)
+    val fixStyle = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
+    @Composable fun Fix(m: Modifier) = Text(fix, style = fixStyle, color = c.onGold, maxLines = 1,
+        modifier = m.clip(RoundedCornerShape(50)).background(c.goldFill).padding(horizontal = 18.dp, vertical = 8.dp))
     GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // (Journeys, 25 December 2026) Where the sentence's longest word has no room beside the button ("Sperrbildschir / m",
+        // German, a 320 dp screen), the button stands under the sentence.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val under = one != null && remember(one.text, fix, said, fixStyle, constraints.maxWidth, density) {
+            val room = constraints.maxWidth - with(density) { (16 + 32 + 14 + 12 + 36 + 12).dp.roundToPx() } - measurer.measure(fix, fixStyle, softWrap = false, maxLines = 1).size.width
+            room <= 0 || measurer.scaleForWords(one.text.breakable(), said, room) < 0.95f
+        }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 60.dp).clickable(role = Role.Button, onClickLabel = fix, onClick = withTick(act))
                 .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
@@ -412,15 +453,15 @@ internal fun FixCard(issues: List<Issue>, headline: String?, f: Formatter) {
             IconTile(one?.icon ?: Icons.Rounded.WarningAmber, if (issues.any { it.blocking }) Tints.Red else Tints.Orange)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                if (one != null) Text(one.text, style = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), color = c.textPrimary)
+                if (one != null) WholeWords(one.text, said, c.textPrimary)
                 else {
                     Text(headline ?: count, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
                     if (headline != null) Text(count, style = FootnoteStyle, color = c.textSecondary)
                 }
+                if (under) Fix(Modifier.padding(top = 8.dp))
             }
-            Spacer(Modifier.width(12.dp))
-            Text(fix, style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold), color = c.onGold, maxLines = 1,
-                modifier = Modifier.clip(RoundedCornerShape(50)).background(c.goldFill).padding(horizontal = 18.dp, vertical = 8.dp))
+            if (!under) { Spacer(Modifier.width(12.dp)); Fix(Modifier) }
+        }
         }
     }
     // (The sheet, once open, stays until it is closed or nothing is left: also with one thing left of several.)
@@ -446,7 +487,7 @@ internal fun FixList(issues: List<Issue>, title: String) {
  * here: it is not a fault.)
  */
 @Composable
-private fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, forAlarms: Boolean, onRequestNotifications: () -> Unit): List<Issue> = buildList {
+internal fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, forAlarms: Boolean, onRequestNotifications: () -> Unit): List<Issue> = buildList {
     // (What makes a sound: an alarm that rings, not one that only posts a notification; a prayer that plays one.)
     val audible = if (forAlarms) a.alarms.any { it.enabled && it.sound != AlarmSound.NOTIFICATION }
         else a.enabled && Prayer.entries.any { a.alert(it).enabled && a.alert(it).mode.playsAudio }
@@ -538,12 +579,10 @@ internal fun RowDivider(start: androidx.compose.ui.unit.Dp) =
  * the words grey, so the prayers that will sound stand out.
  */
 @Composable
-private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, facts: List<String>, on: Boolean, live: Boolean, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val ink = if (on) c.textPrimary else c.textSecondary
-    // (With large text the time grows by a tenth at most, and the chevron gives its place to the name: "Maghrib 5:32 PM"
-    // still on one line on a 360 dp phone at 1.3.)
-    val grow = com.noor.app.ui.components.limitedGrowth(1.1f)
+    val (nameStyle, timeStyle, markStyle) = rowStyles()
     val roomy = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -555,13 +594,10 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, fac
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
                 // width: with the time beside it, "Adhan · Makkah" broke over two lines on some rows and not others.)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = ink, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
+                NameAndTime(timeUnder) {
+                    WholeWords(name, nameStyle, ink, asOneLine = true)
                     // (The time as the home screen writes it: light figures, the AM or PM small beside them.)
-                    if (time != null) ClockText(time, MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light, letterSpacing = (-0.2).sp),
-                        ink, markerStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp * grow, letterSpacing = 0.sp))
+                    if (time != null) ClockText(time, timeStyle, ink, markerStyle = markStyle)
                 }
                 FactsLine(facts, FootnoteStyle, if (on) c.textSecondary else c.textMuted)
             }
@@ -572,6 +608,33 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, fac
         }
         Box(Modifier.padding(start = 6.dp, end = 14.dp)) { NamedSwitch(name, on, onToggle) }
     }
+}
+
+/** How a prayer's row writes its name, its time, and the time's AM or PM. */
+@Composable
+private fun rowStyles(): Triple<androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle> {
+    // (With large text the time grows by a tenth at most, and the chevron gives its place to the name: "Maghrib 5:32 PM"
+    // still on one line on a 360 dp phone at 1.3.)
+    val grow = com.noor.app.ui.components.limitedGrowth(1.1f)
+    return Triple(
+        MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
+        MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light, letterSpacing = (-0.2).sp),
+        MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp * grow, letterSpacing = 0.sp),
+    )
+}
+
+/**
+ * (Journeys, 25 December 2026) A prayer's name and its time on one line, the time at its end; or, where there is no room
+ * for both, the time [under] the name. In a row the name took what it needed first, and the time lost its "M".
+ */
+@Composable
+private fun NameAndTime(under: Boolean, content: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(content, Modifier.fillMaxWidth()) { parts, cs ->
+    val both = parts.map { it.measure(cs.copy(minWidth = 0, minHeight = 0)) }
+    val name = both.first(); val time = both.getOrNull(1); val w = cs.maxWidth
+    if (time == null || !under && name.width + 8.dp.roundToPx() + time.width <= w) {
+        val h = both.maxOf { it.height }
+        layout(w, h) { name.placeRelative(0, (h - name.height) / 2); time?.placeRelative(w - time.width, (h - time.height) / 2) }
+    } else layout(w, name.height + time.height) { name.placeRelative(0, 0); time.placeRelative(0, name.height) }
 }
 
 internal fun modeLabel(m: AlertMode) = when (m) {

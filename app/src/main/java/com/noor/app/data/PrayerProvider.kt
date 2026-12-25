@@ -110,6 +110,11 @@ object PrayerProvider {
     fun authority(s: AppSettings, place: ResolvedPlace): Authority? =
         if (s.profileId != null) Authorities.forProfile(s.profileId) else Authorities.forPlace(place.countryCode ?: Places.nearest(place.point).countryCode, place.regionCode ?: Places.nearest(place.point).region)
 
+    /** [authority] where its own published table is what [place]'s times come from (as [resolve] has it), else null (25 December 2026). */
+    fun publishing(s: AppSettings, place: ResolvedPlace): Authority? = profile(s, place).let { profile ->
+        authority(s, place)?.takeIf { it.timetableId != null && it.profile.id == profile.id && PrayerEngine.referencePointFor(profile, place.point) != null }
+    }
+
     fun profile(s: AppSettings, place: ResolvedPlace): CalculationProfile =
         s.profileId?.let { Profiles.byId(it) } ?: authority(s, place)?.profile ?: Profiles.MWL
 

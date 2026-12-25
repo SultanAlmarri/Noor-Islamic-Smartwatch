@@ -55,6 +55,8 @@ data class PickedPlace(
 data class FoundPlace(
     val point: GeoPoint, val title: String, val subtitle: String?, val countryCode: String?, val online: Boolean,
     val offline: WorldPlaces.Place? = null,
+    /** (25 December 2026) The county or district it lies in, said only where two results would read the same without it. */
+    val area: String? = null,
 )
 
 /**
@@ -87,6 +89,20 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
         val z = timeZones().zoneAt(p.latitude, p.longitude)
         if (runCatching { ZoneId.of(z) }.isSuccess) z
         else places().nearest(p, 100.0)?.zoneId?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: ZoneId.systemDefault().id
+    }
+
+    /** What [countryNames] made last, and for which language. */
+    @Volatile private var named: Pair<Lang, Map<String, Set<String>>>? = null
+
+    /**
+     * (25 December 2026) The countries of the offline list by name, for a search of a city with its country: in [lang], in
+     * English and in Arabic, and the usual short ones ("UK"). The names are the ones the app shows ([countryName]).
+     */
+    suspend fun countryNames(lang: Lang): Map<String, Set<String>> = named?.takeIf { it.first == lang }?.second ?: withContext(Dispatchers.Default) {
+        val m = HashMap<String, MutableSet<String>>()
+        for (cc in places().countries()) for (name in setOf(lang, Langs.EN, Langs.AR).map { countryName(cc, it) } + WorldPlaces.COUNTRY_SHORT[cc].orEmpty())
+            m.getOrPut(WorldPlaces.countryKey(name)) { LinkedHashSet() } += cc
+        m.also { named = lang to it }
     }
 
     /** A place from the offline list, chosen in the browser or the search. */
@@ -165,9 +181,11 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
             val title = a.featureName?.takeIf { it.isNotBlank() && !it.matches(Regex("^[0-9\\s\\-]+$")) && it != label?.primary } ?: label?.primary ?: return@mapNotNull null
             val sub = listOfNotNull(label?.primary?.takeIf { it != title }, a.locality?.takeIf { it != title && it != label?.primary }, a.adminArea?.takeIf { it != title }, countryName(a))
                 .distinct().joinToString(if (arabic) "، " else ", ")
-            FoundPlace(GeoPoint(a.latitude, a.longitude), title, sub.ifBlank { null }, a.countryCode, online = true)
+            FoundPlace(GeoPoint(a.latitude, a.longitude), title, sub.ifBlank { null }, a.countryCode, online = true,
+                area = a.subAdminArea?.takeIf { it.isNotBlank() && it != title && it !in sub })
         } else photon(q, arabic)
-        found.orEmpty()
+        // (25 December 2026) One row for a place answered twice: "mecca" brought Mecca, Ohio twice at one point.
+        found.orEmpty().distinctBy { Triple(it.point.latitude, it.point.longitude, it.title) }
     }
 
     private fun Address.parts() = AddressParts(subLocality, locality, subAdminArea, adminArea, countryCode, countryName(this))
@@ -226,7 +244,8 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
                 (if (k == "country" && com.noor.prayer.geo.Flags.displayCountry(cc) == "PS") countryName("PS", arabic) else pr.optString(k)).ifBlank { null }?.takeIf { it != name }
             }.distinct()
                 .joinToString(if (arabic) "، " else ", ")
-            FoundPlace(GeoPoint(xy.getDouble(1), xy.getDouble(0)), name, sub.ifBlank { null }, cc, online = true)
+            FoundPlace(GeoPoint(xy.getDouble(1), xy.getDouble(0)), name, sub.ifBlank { null }, cc, online = true,
+                area = pr.optString("county").takeIf { it.isNotBlank() && it != name && it !in sub })
         }
     }.onFailure { Log.i("NoorPlaces", "photon: ${it.message}") }.getOrNull()
 

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -54,14 +55,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -206,7 +210,7 @@ internal fun NoorChip(
     secondary: String? = null,
     enabled: Boolean = true,
     iconTint: Color = Tint.Gold,
-    labelLines: Int = 2,
+    labelLines: Int = 3,
     secondaryLines: Int = 2,
     secondaryColor: Color = Quiet,
     container: Color = Platter,
@@ -226,7 +230,7 @@ internal fun NoorChip(
     ) {
         if (leading != null) leading() else if (icon != null) RoundSign(icon, if (prominent) OnGold else iconTint)
         Column(Modifier.weight(1f)) {
-            Text(label, style = Type.row, color = if (prominent) OnGold else Ink, maxLines = labelLines, overflow = TextOverflow.Ellipsis)
+            Text(label, style = Type.label, color = if (prominent) OnGold else Ink, maxLines = labelLines, overflow = TextOverflow.Ellipsis)
             if (secondary != null) Text(secondary, style = Type.detail, color = if (prominent) OnGold.copy(alpha = 0.82f) else secondaryColor, maxLines = secondaryLines, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke()
@@ -276,7 +280,7 @@ internal fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 8.dp).size(18.dp), tint = OnGold)
-        Text(text, style = Type.row, color = OnGold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text, style = Type.label, color = OnGold, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -303,11 +307,42 @@ internal fun NoorSwitch(
     )
 }
 
+/**
+ * 0.37: the largest style, [style] or as much smaller as it takes, in which [text] stands whole in [width] by [height] on
+ * at most [lines] lines: no word cut, no dots, no break inside a word. Not under [least]; null when even that is too large.
+ */
+@Composable
+internal fun rememberWhole(text: String, style: TextStyle, width: Dp, height: Dp, lines: Int, least: Dp = 11.dp): TextStyle? {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, style, width, height, lines, density) {
+        with(density) {
+            val own = style.fontSize.toPx(); val step = 0.25f.dp.toPx()
+            generateSequence(own) { it - step }.takeWhile { it == own || it >= least.toPx() }.map { px ->
+                style.copy(fontSize = px.toSp(), lineHeight = (style.lineHeight.toPx() * px / own).toSp())
+            }.firstOrNull { s ->
+                val r = measurer.measure(text, s, softWrap = lines > 1, constraints = Constraints(maxWidth = if (lines > 1) width.roundToPx() else Constraints.Infinity))
+                r.lineCount <= lines && r.size.width <= width.roundToPx() && r.size.height <= height.roundToPx() &&
+                    (0 until r.lineCount - 1).all { i -> text[r.getLineEnd(i) - 1].let { it.isWhitespace() || it == '-' } }
+            }
+        }
+    }
+}
+
+/** [text] whole in its place ([rememberWhole]). */
+@Composable
+internal fun WholeText(text: String, style: TextStyle, color: Color, width: Dp, height: Dp, lines: Int, modifier: Modifier = Modifier, least: Dp = 11.dp) {
+    val whole = rememberWhole(text, style, width, height, lines, least)
+    // (Wider than the column it stands in, where the round screen has the room at its height.)
+    Text(text, modifier.wrapContentWidth(unbounded = true).widthIn(max = width), style = whole ?: style.copy(fontSize = with(LocalDensity.current) { least.toSp() }), color = color,
+        textAlign = TextAlign.Center, maxLines = lines, overflow = TextOverflow.Ellipsis)
+}
+
 /** The page's title: white and confident, a fifth of the way down the screen, 8 dp over the first row. */
 @Composable
 internal fun Header(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 4.dp),
-        style = Type.title, color = Ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        style = Type.title.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto), color = Ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 /** A quiet label over a group of rows. */

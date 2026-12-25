@@ -72,10 +72,7 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
             _sync.value = Progress.WORKING
             val before = noor.config.receivedAt.first()
             val sent = noor.phone.requestSync()
-            // The phone answers by publishing its settings again; wait briefly for them to arrive.
-            var arrived = false
-            if (sent) repeat(16) { if (!arrived) { delay(500); noor.config.pullFromDataLayer(); arrived = noor.config.receivedAt.first() != before } }
-            _sync.value = if (sent) Progress.DONE else Progress.FAILED
+            _sync.value = answer(sent) { delay(500); noor.config.pullFromDataLayer(); noor.config.receivedAt.first() != before }
             delay(4000)
             if (_sync.value != Progress.WORKING) _sync.value = Progress.IDLE
         }
@@ -133,4 +130,18 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     fun setTasbihVibrate(on: Boolean) { viewModelScope.launch { getApplication<Application>().wearPrefs.edit { it[keyVibrate] = on } } }
 
     fun openPhoneDownload() { viewModelScope.launch { noor.phone.openDownloadOnPhone() } }
+
+    companion object {
+        /**
+         * "Sync with phone" once the request has gone ([sent]): looks [tries] times whether the phone's answer has come
+         * ([look]). 0.37 (bug hunt): done only when it has. Until 0.36 the watch said "Up to date" whenever the request
+         * could be sent, though nothing came back (Minhad not set up on the phone, or too slow to start): now it says to
+         * open Minhad on the phone.
+         */
+        internal suspend fun answer(sent: Boolean, tries: Int = 16, look: suspend () -> Boolean): Progress {
+            var arrived = false
+            if (sent) repeat(tries) { if (!arrived) arrived = look() }
+            return if (arrived) Progress.DONE else Progress.FAILED
+        }
+    }
 }

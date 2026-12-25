@@ -70,19 +70,30 @@ fun HeroCard(
             .padding(horizontal = 20.dp, vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        androidx.compose.foundation.layout.BoxWithConstraints {
+        // (Journeys, 25 December 2026) No word of the title breaks: on a narrow screen it is written smaller, and where that
+        // would make it too small the seal gives it its place (German's "Gebetserinnerungen", 320 dp or large text).
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val head = MaterialTheme.typography.headlineSmall.copy(fontSize = titleSize, lineHeight = titleSize * 1.25f, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
+        val whole = constraints.maxWidth - if (trailing == null) 0 else with(density) { (12 + 52).dp.roundToPx() }
+        val beside = whole - with(density) { (56 + 16).dp.roundToPx() }
+        val (seal, titleScale) = androidx.compose.runtime.remember(title, head, whole, beside, density) {
+            val k = measurer.scaleForWords(title.breakable(), head, beside)
+            if (k >= 0.78f) true to k else false to measurer.scaleForWords(title.breakable(), head, whole).coerceAtLeast(0.6f)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Medallion(icon)
-            Spacer(Modifier.width(16.dp))
+            if (seal) { Medallion(icon); Spacer(Modifier.width(16.dp)) }
             Column(Modifier.weight(1f)) {
                 // (0.21: two lines at most; on one, large text cut "PRAYER TIMES ARE FOR" to "PRAYER TIMES".)
                 // (Polish hunt, 16 December 2026: three; with the phone's text at 2.0 two lines cut it to "PRAYER TIMES ARE …".)
                 if (overline != null) Text(overline.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), color = c.goldText, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 1.0.sp, fontWeight = FontWeight.SemiBold))
-                Text(title, color = c.textPrimary,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontSize = titleSize, lineHeight = titleSize * 1.25f, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp))
-                if (subtitle != null) Text(subtitle, color = subtitleColor ?: c.textSecondary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+                Text(title.breakable(), Modifier.saying(title), color = c.textPrimary, style = head.scaled(titleScale))
+                if (subtitle != null) WholeWords(subtitle, MaterialTheme.typography.bodyMedium, subtitleColor ?: c.textSecondary, Modifier.padding(top = 2.dp))
             }
             if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing() }
+        }
         }
         below?.invoke(this)
     }

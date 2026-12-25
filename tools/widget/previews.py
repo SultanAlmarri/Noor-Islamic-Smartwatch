@@ -1,22 +1,24 @@
 #!/usr/bin/env python3
 """
-The widget picker's pictures for launchers before Android 12 (0.23): converts the renders WidgetGalleryTest writes to
-app/build/widgets/previews into app/src/main/res/drawable-nodpi/widget_preview_*.webp. Run from the repository root
-after the test:
+The widget picker's pictures: copies the drawings WidgetPickerPicturesTest writes to app/build/widgets/picker into
+app/src/main/res (the same folder names). Run from the repository root after the test, then look at them:
 
-    python3 tools/widget/previews.py
+    python3 tools/widget/previews.py [name ...]
+
+With names ("widget_preview_sky"), only those. (25 December 2026: until then WidgetGalleryTest's own drawings, which named
+an area finer than a city, were converted here with PIL.)
 """
 import os
-from PIL import Image
+import shutil
+import sys
 
-SRC = os.path.join("app", "build", "widgets", "previews")
-DST = os.path.join("app", "src", "main", "res", "drawable-nodpi")
-for f in sorted(os.listdir(SRC)):
-    if not f.endswith(".png"):
-        continue
-    im = Image.open(os.path.join(SRC, f)).convert("RGBA")
-    # About twice the size the picker shows (the renders are at 3x).
-    im = im.resize((im.width * 2 // 3, im.height * 2 // 3), Image.LANCZOS)
-    out = os.path.join(DST, f[:-4] + ".webp")
-    im.save(out, "WEBP", quality=88, method=6)
-    print(out, im.size, os.path.getsize(out))
+SRC = os.path.join("app", "build", "widgets", "picker")
+DST = os.path.join("app", "src", "main", "res")
+only = set(sys.argv[1:])
+for folder in sorted(d for d in os.listdir(SRC) if d.startswith("drawable-")):
+    os.makedirs(os.path.join(DST, folder), exist_ok=True)
+    for f in sorted(os.listdir(os.path.join(SRC, folder))):
+        if not f.endswith(".webp") or (only and f[:-5] not in only):
+            continue
+        shutil.copyfile(os.path.join(SRC, folder, f), os.path.join(DST, folder, f))
+        print(folder, f, os.path.getsize(os.path.join(DST, folder, f)))
