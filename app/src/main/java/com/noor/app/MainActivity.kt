@@ -427,6 +427,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     val veiled = opening.veiled
     val picture = com.noor.app.ui.components.PageBars.darkGround.takeIf { !veiled }
     val lightPage = if (picture != null) !picture else !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING
+    val weather = route == Routes.PRAYERS && com.noor.app.ui.weather.WeatherNav.open.value
     // (And once more when the launch screen has gone: MainActivity.launchGone.)
     androidx.compose.runtime.key(launchGone) {
         SideEffect {
@@ -434,7 +435,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                 WindowCompat.getInsetsController(w, view).apply {
                     isAppearanceLightStatusBars = lightPage
                     // (0.33: the welcome's foot is the page's own colour, as the home screen's.)
-                    isAppearanceLightNavigationBars = if (picture != null) !picture else !dark && !veiled
+                    // (25 December 2026: the weather, opened over it, is dark down to the foot.)
+                    isAppearanceLightNavigationBars = if (picture != null) !picture else !dark && !veiled && !weather
                 }
             }
         }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Lizenzierte Aufnahme</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Ein Haussperling, Krim</string>
+    <string name="library_note_sparrow">Ein Haussperling: „tschilp, tschilp“; in der vollen Fassung tschilpt er weiter.</string>
+    <string name="library_place_wren">Ein Hauszaunkönig, Rocky-Mountain-Nationalpark</string>
+    <string name="library_note_wren">Der sprudelnde Gesang eines Hauszaunkönigs: erst kurz, dann das ganze Lied immer wieder.</string>
+    <string name="library_place_handbell">Eine kleine Handglocke, geläutet</string>
+    <string name="library_note_handbell">Eine kleine Glocke, ein paarmal mit der Hand geläutet.</string>
+    <string name="library_place_chime">Eine Glocke in Bienenkorbform, einmal angeschlagen</string>
+    <string name="library_note_chime">Ein sanfter Glockenschlag, der langsam ausklingt.</string>
+    <string name="library_place_digital_alarm">Ein digitaler Wecker am Bett</string>
+    <string name="library_note_digital_alarm">Das Piepen eines echten digitalen Weckers: viermal kurz, zweimal hintereinander, dann immer weiter.</string>
+</resources>

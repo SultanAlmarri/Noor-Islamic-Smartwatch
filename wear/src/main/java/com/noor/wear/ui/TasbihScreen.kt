@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,15 +43,18 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,6 +71,9 @@ import com.noor.wear.WearText
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.sqrt
 
 /** Settings the counter needs from outside; replaceable in tests. */
 data class TasbihControls(
@@ -134,23 +141,31 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
         ) {
             // The phrase's progress round the edge; it glides to each count.
             Ring(s.stepProgress, Modifier.fillMaxSize().padding(4.dp), stroke = 6.dp)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp).offset(y = 5.dp)) {
-                Phrase(s.step, t)
+            // A phrase that needs more than its line stands by itself, clear of the clock, the ring and the two buttons; the rest under it.
+            val above = rememberAbove(s.step, t)
+            above?.lines?.forEach { Put(it.text, it.style, it.px, if (it.quiet) Quiet else Ink, it.baseline, line = it.line) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp)
+                .then(if (above == null) Modifier.offset(y = 5.dp) else Modifier.align(Alignment.TopCenter).padding(top = above.bottom))) {
+                if (above == null) Phrase(s.step, t)
                 // The count as large as its digits allow between the two buttons.
                 val digits = s.count.toString().length
-                val size = when {
+                val own = when {
                     digits <= 2 -> Screen.sp(62f, 76f)
                     digits == 3 -> Screen.sp(46f, 58f)
                     digits == 4 -> Screen.sp(35f, 45f)
                     else -> Screen.sp(27f, 36f)
                 }
-                Numeral(t.digits(s.count.toString()), size, Modifier.padding(vertical = 3.dp).scale(bump.value))
+                // (0.37: smaller beside a phrase that needs the room: the last one after the prayer is said once.)
+                val size = above?.count?.let { with(LocalDensity.current) { it.toSp() } }?.takeIf { it.value < own.value } ?: own
+                Numeral(t.digits(s.count.toString()), size, Modifier.padding(vertical = if (above == null) 3.dp else 0.dp).scale(bump.value))
                 // The target, and which phrase of the set this is: a dot for each, gold up to this one.
                 val steps = s.preset.steps.size
                 val stepWords = stringResource(R.string.tasbih_target_step, t.digits(s.target.toString()), t.digits((s.stepIndex + 1).toString()), t.digits(steps.toString()))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    modifier = Modifier.height(18.dp).semantics(mergeDescendants = true) { if (s.target > 0 && steps > 1) contentDescription = stepWords }) {
-                    if (s.target > 0) Text(stringResource(R.string.tasbih_target, t.digits(s.target.toString())), style = Type.detail, color = Quiet, maxLines = 1)
+                    modifier = Modifier.heightIn(min = 18.dp).semantics(mergeDescendants = true) { if (s.target > 0 && steps > 1) contentDescription = stepWords }) {
+                    // (0.37: a long "of" gives way, not the rounds beside it: Malay's "daripada 33" left "×" without its number.)
+                    if (s.target > 0) BasicText(stringResource(R.string.tasbih_target, t.digits(s.target.toString())), Modifier.weight(1f, fill = false), style = Type.detail.copy(color = Quiet),
+                        maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = Type.detail.fontSize, stepSize = 0.25.sp))
                     if (s.target > 0 && steps > 1) Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         repeat(steps) { i -> Box(Modifier.size(5.dp).background(if (i <= s.stepIndex) Gold else PlatterHigh, CircleShape)) }
                     }
@@ -158,10 +173,11 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
                 }
                 // At nought (in Arabic-Indic digits a lone dot) the line says what to do; after that, today's total.
                 if (s.count == 0) {
-                    Text(stringResource(R.string.tasbih_start), style = Type.note, color = Quiet, textAlign = TextAlign.Center, maxLines = 1)
+                    WholeText(stringResource(R.string.tasbih_start), Type.note, Quiet, width = Screen.width() * 0.54f, height = 20.dp, lines = 1, least = 9.dp)
                 } else {
-                    Text(stringResource(R.string.tasbih_today, t.count(s.todayOn(controls.today()).toLong())),
-                        style = Type.detail.copy(fontWeight = FontWeight.SemiBold), color = Gold, textAlign = TextAlign.Center, maxLines = 1)
+                    // (0.37: whole, and inside the ring: French "Aujourd’hui 1 254" ran into it at the largest text.)
+                    WholeText(stringResource(R.string.tasbih_today, t.count(s.todayOn(controls.today()).toLong())),
+                        Type.detail.copy(fontWeight = FontWeight.SemiBold), Gold, width = Screen.width() * 0.54f, height = 24.dp, lines = 1, least = 9.dp)
                 }
             }
             // Undo and options flank the number at 9 and 3 o'clock, where a round screen is widest: 44 dp discs
@@ -206,6 +222,100 @@ private fun RoundDone(key: Int, t: WearText) {
     }
 }
 
+/** The words over the count where they need more than a line: where each stands (px below the screen's middle), and what is left under them. */
+private class Above(val lines: List<Placed>, val bottom: Dp, val count: Dp)
+private class Placed(val text: String, val style: TextStyle, val px: Float, val line: Float, val baseline: Float, val quiet: Boolean)
+
+private val LongPhrase = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, lineHeight = 15.sp)
+
+/**
+ * 0.37: a long phrase whole. Until 0.36 the last phrase after the prayer ("La ilaha illallahu wahdahu la sharika lah,
+ * lahul-mulku...") ended in dots after its third line in every language but Arabic and Urdu, on every watch, and the
+ * English meaning of "La ilaha illallah" after its first words. Their lines are parted so that each is clear of the ring,
+ * the clock and the two round buttons at its own height; the count (up to 1 there) takes what is left. Null: one line holds
+ * the phrase, one its meaning.
+ */
+@Composable
+private fun rememberAbove(step: DhikrStep, t: WearText): Above? {
+    val d = step.dhikr ?: return null
+    val main = if (arabicWords(t)) d.ar else d.translit
+    val long = main.length > 24
+    if (!long && (t.lang != com.noor.prayer.text.Langs.EN || rememberWhole(d.en, Type.note, Screen.width() - 60.dp, 20.dp, 1, least = 9.dp) != null)) return null
+    val fonts = LocalFontFamilyResolver.current
+    val density = LocalDensity.current
+    val width = Screen.width(); val side = width / 2 - Screen.dp(31f, 33f); val disc = Screen.dp(40f, 44f) / 2
+    val small = Screen.dp(28f, 40f); val large = Screen.dp(62f, 76f); val title = Screen.sp(16f, 19f)
+    return remember(main, density, width, fonts) {
+        with(density) {
+            val inks = Inks(fonts)
+            val screen = CounterRoom(width.toPx() / 2 - 12.5.dp.toPx(), side.toPx(), disc.toPx() + 2.5.dp.toPx())
+            val top = -width.toPx() / 2 + 26.dp.toPx()
+            // What stands under the words: the count, the target's line, and the hint's, down to where the ring lets it be 0.54 wide.
+            val under = maxOf(Type.note.lineHeight.toPx(), Type.detail.lineHeight.toPx()) + maxOf(18.dp.toPx(), Type.detail.lineHeight.toPx()) + 2.dp.toPx()
+            val room = screen.down(width.toPx() * 0.27f) - under
+            val style = if (long) LongPhrase else Type.note
+            // The phrase over its meaning is a line of its own.
+            val head = if (long) null else TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold)
+            val headInk = head?.let { inks.of(main, it) }
+            val seen = HashMap<String, Extent>()
+            // The creed ("La ilaha illallah") is never parted.
+            val whole = if (!long) 1 else if (arabicWords(t)) 4 else 3
+            val ways = part(if (long) main else d.en, if (long) 5 else 3).filter { it.size == 1 || it.first().count { c -> c == ' ' } >= whole - 1 }
+                .map { ls -> Way(ls.joinToString("\n"), ls.map { l -> seen.getOrPut(l) { inks.of(l, style) } }, ls.dropLast(1).count { it.last() == ',' || it.last() == '،' }) }
+            var best: Above? = null; var bestScore = Float.NEGATIVE_INFINITY
+            fun attempt(px: Float, headPx: Float, anyway: Boolean) {
+                for (down in 0..5) for (w in ways) {
+                    var y = top + down * 3.dp.toPx(); var air = Float.POSITIVE_INFINITY
+                    var headAt = 0f
+                    if (headInk != null) {
+                        headAt = y + headInk.up * headPx
+                        air = screen.half(y, headAt + headInk.down * headPx) - headInk.half * headPx
+                        y = headAt + headInk.down * headPx + 4.dp.toPx()
+                    }
+                    val first = y + w.lines.first().up * px
+                    w.lines.forEachIndexed { i, l -> val b = first + i * w.line * px; y = b + l.down * px; air = minOf(air, screen.half(b - l.up * px, y) - l.half * px) }
+                    val left = (room - y - 3.dp.toPx()) / 1.12f
+                    if (!anyway && (air < 0f || left < small.toPx())) continue
+                    // Large type, few and even lines, parted after a comma, a large count; and what is free is free above as below.
+                    val spare = (left - large.toPx()) / 1.dp.toPx()
+                    val score = 2f * px / 1.dp.toPx() - 2f * w.lines.size + 1.5f * w.commas - 6f * maxOf(0f, 0.55f - w.even) +
+                        0.5f * minOf(air / 1.dp.toPx(), 4f) + 0.1f * minOf(spare, 0f) - 0.15f * abs(maxOf(spare, 0f) * 1.12f - down * 3f)
+                    if (score > bestScore) {
+                        bestScore = score
+                        best = Above(listOfNotNull(head?.let { Placed(main, it, headPx, 1.22f, headAt, false) }, Placed(w.text, style, px, w.line, first, !long)),
+                            (y + width.toPx() / 2 + 3.dp.toPx()).toDp(), max(left, small.toPx()).toDp())
+                    }
+                }
+            }
+            val own = style.fontSize.toPx(); val least = minOf(own, 10.dp.toPx())
+            for (i in 0..8) attempt(own + (least - own) * i / 8f, title.toPx() * (1f - 0.2f * i / 8f), anyway = false)
+            // (No room at all: as small as it goes, rather than nothing.)
+            if (best == null) attempt(least, title.toPx() * 0.8f, anyway = true)
+            best
+        }
+    }
+}
+
+/** One way to part the words into lines; [line]: how far apart they are for a size of 1; [even]: the shortest line against the longest. */
+private class Way(val text: String, val lines: List<Extent>, val commas: Int) {
+    val line = max(1.22f, lines.maxOf { it.up } + lines.maxOf { it.down } + 0.15f)
+    val even = lines.minOf { it.half } / lines.maxOf { it.half }
+}
+
+/** What is free on the counter's screen, px from its middle: inside the ring ([inner]) and beside the two discs ([side] out, [disc] with their air). */
+private class CounterRoom(private val inner: Float, private val side: Float, private val disc: Float) {
+    /** How far to each side a line from [top] to [bottom] may reach. */
+    fun half(top: Float, bottom: Float): Float {
+        val far = maxOf(-top, bottom)
+        if (far >= inner) return -inner
+        val near = if (top <= 0f && bottom >= 0f) 0f else minOf(abs(top), abs(bottom))
+        val ring = sqrt(inner * inner - far * far)
+        return if (near >= disc) ring else minOf(ring, side - sqrt(disc * disc - near * near))
+    }
+    /** How far down something may stand that reaches [half] to each side. */
+    fun down(half: Float): Float = sqrt(inner * inner - half * half)
+}
+
 /**
  * The phrase being said: in Arabic script when the watch is in Arabic; in English, its transliteration with the meaning
  * beneath, so an English screen carries no Arabic text.
@@ -218,15 +328,11 @@ private fun Phrase(step: DhikrStep, t: WearText) {
         return
     }
     // (Bug hunt, 22 December 2026) Arabic-script languages (Urdu) read the Arabic words: an Urdu watch wrote "SubhanAllah".
-    val main = if (arabicWords(t)) d.ar else d.translit
-    val long = main.length > 24
-    Text(
-        main, style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = if (long) 11.sp else Screen.sp(16f, 19f), lineHeight = if (long) 15.sp else 23.sp),
-        color = Ink, textAlign = TextAlign.Center, maxLines = if (long) 3 else 1, overflow = TextOverflow.Ellipsis,
-        modifier = if (long) Modifier.padding(horizontal = 6.dp) else Modifier,
-    )
+    // 0.37: whole on one line, a little smaller where it must be ("لا حول ولا قوة إلا بالله" ended in dots on a small watch); a longer one: [rememberAbove].
+    WholeText(if (arabicWords(t)) d.ar else d.translit, TextStyle(fontFamily = Plex, fontWeight = FontWeight.SemiBold, fontSize = Screen.sp(16f, 19f), lineHeight = 23.sp), Ink,
+        width = Screen.width() - 60.dp, height = 40.dp, lines = 1, least = 9.dp)
     // The meaning is in English only: shown in English only (German, Russian... watches showed "Glory be to Allah").
-    if (t.lang == com.noor.prayer.text.Langs.EN && !long) Text(d.en, style = Type.note, color = Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (t.lang == com.noor.prayer.text.Langs.EN) WholeText(d.en, Type.note, Quiet, width = Screen.width() - 60.dp, height = 20.dp, lines = 1, least = 9.dp)
 }
 
 private fun phraseLabel(step: DhikrStep, t: WearText): String = step.dhikr?.let { if (arabicWords(t)) it.ar else it.translit } ?: ""
@@ -249,7 +355,9 @@ fun TasbihOptionsScreen(s: TasbihState, t: WearText, vibrate: Boolean, today: Lo
                         label = when {
                             p == TasbihPreset.AFTER_PRAYER -> stringResource(R.string.tasbih_after_prayer)
                             first == null -> stringResource(R.string.tasbih_free_title)
-                            t.arabic -> first.ar
+                            // (0.37: the page follows the counter ([Phrase]): on an Urdu watch it wrote "SubhanAllah", and under
+                            // the phrases the English meaning in every language but Arabic.)
+                            arabicWords(t) -> first.ar
                             else -> first.translit
                         },
                         icon = null,
@@ -257,8 +365,8 @@ fun TasbihOptionsScreen(s: TasbihState, t: WearText, vibrate: Boolean, today: Lo
                         secondary = when {
                             p == TasbihPreset.AFTER_PRAYER -> t.digits("33 + 33 + 33 + 1")
                             p.roundTotal == 0 -> stringResource(R.string.tasbih_no_target)
-                            t.arabic -> stringResource(R.string.tasbih_times, t.digits(p.roundTotal.toString()))
-                            else -> first?.en + " · ×" + p.roundTotal
+                            t.lang == com.noor.prayer.text.Langs.EN -> first?.en + " · ×" + p.roundTotal
+                            else -> stringResource(R.string.tasbih_times, t.digits(p.roundTotal.toString()))
                         },
                         labelLines = 2,
                         container = if (chosen) PlatterHigh else Platter,

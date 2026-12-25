@@ -57,7 +57,16 @@ enum class PlaceMode { FULL, AREA, OFF }
 /** (0.24) As in the app, or this widget's own. */
 enum class TimeChoice { APP, H12, H24 }
 enum class DigitChoice { APP, WESTERN, ARABIC_INDIC }
-enum class LanguageChoice { APP, ENGLISH, ARABIC }
+/**
+ * (25 December 2026: any of the app's eleven, until then English or Arabic) The widget's own language, or [APP]'s. The
+ * names are what is saved: those of [com.noor.app.data.Language]; an earlier version reads one it does not know as [APP].
+ */
+enum class LanguageChoice(val language: com.noor.app.data.Language? = null) {
+    APP, ENGLISH(com.noor.app.data.Language.ENGLISH), ARABIC(com.noor.app.data.Language.ARABIC),
+    INDONESIAN(com.noor.app.data.Language.INDONESIAN), MALAY(com.noor.app.data.Language.MALAY), TURKISH(com.noor.app.data.Language.TURKISH),
+    FRENCH(com.noor.app.data.Language.FRENCH), GERMAN(com.noor.app.data.Language.GERMAN), SPANISH(com.noor.app.data.Language.SPANISH),
+    RUSSIAN(com.noor.app.data.Language.RUSSIAN), URDU(com.noor.app.data.Language.URDU), BENGALI(com.noor.app.data.Language.BENGALI),
+}
 
 /** (0.24) The day's prayers already past: quieter, as the others, or not shown. */
 enum class PastStyle { DIM, NORMAL, HIDE }
