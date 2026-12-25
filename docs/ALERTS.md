@@ -710,6 +710,10 @@ that is Android's rule.
 Eighteen Adhan recordings from Wikimedia Commons (CC0, public domain, CC BY 3.0, CC BY-SA 3.0 and 4.0) and fourteen
 original alert sounds. Credits, licences, provenance and the exact edits: [SOUNDS.md](SOUNDS.md). Pipeline: `tools/sounds/README.md`.
 
+(25 December 2026) The library's own words on its page (where a sound was recorded, "Licensed recording", an effect's description)
+are in all eleven languages (`strings_library.xml`, `SoundTitles`); `library.json` has them in English and Arabic only, and the
+page was English in the other nine. The credit (the recordist's name, the licence, the addresses) stays as the licence gives it.
+
 ## Verified so far
 
 | What | How | Result |

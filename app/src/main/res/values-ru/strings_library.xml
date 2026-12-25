@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Лицензированная запись</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Домовый воробей, Крым</string>
+    <string name="library_note_sparrow">Домовый воробей: «чик-чирик»; в полной версии он чирикает дальше.</string>
+    <string name="library_place_wren">Домовый крапивник, национальный парк Роки-Маунтин</string>
+    <string name="library_note_wren">Журчащая песня домового крапивника: сначала коротко, потом вся песня снова и снова.</string>
+    <string name="library_place_handbell">Маленький ручной колокольчик</string>
+    <string name="library_note_handbell">Маленький колокольчик, в который несколько раз звонят рукой.</string>
+    <string name="library_place_chime">Колокол в форме улья, один удар</string>
+    <string name="library_note_chime">Один мягкий удар колокола, который звучит, пока не затихнет.</string>
+    <string name="library_place_digital_alarm">Цифровой будильник у кровати</string>
+    <string name="library_note_digital_alarm">Сигналы настоящего цифрового будильника: четыре подряд, дважды, затем без остановки.</string>
+</resources>

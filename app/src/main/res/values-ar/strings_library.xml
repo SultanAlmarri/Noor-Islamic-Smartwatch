@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">تسجيل مرخّص</string>
+    <string name="library_reciter_dubai">عبد الرحمن الهندي</string>
+    <string name="library_place_sparrow">عصفور دوري، القرم</string>
+    <string name="library_note_sparrow">عصفور دوري يزقزق مرتين، والنسخة الكاملة تواصل الزقزقة.</string>
+    <string name="library_place_wren">صعو المنازل، متنزه جبال روكي الوطني</string>
+    <string name="library_note_wren">تغريد صعو المنازل المتدفّق: دفقة قصيرة، ثم الأغنية كاملة مرة بعد مرة.</string>
+    <string name="library_place_handbell">جرس يدوي صغير يُقرع</string>
+    <string name="library_note_handbell">جرس صغير يُقرع باليد بضع مرات.</string>
+    <string name="library_place_chime">جرس على هيئة خلية نحل، يُقرع مرة واحدة</string>
+    <string name="library_note_chime">ضربة واحدة هادئة على جرس، تُترك لترنّ حتى تخفت.</string>
+    <string name="library_place_digital_alarm">منبّه رقمي بجانب السرير</string>
+    <string name="library_note_digital_alarm">صفير منبّه رقمي حقيقي: أربع صفّارات، مرتين، ثم يتكرّر.</string>
+</resources>
