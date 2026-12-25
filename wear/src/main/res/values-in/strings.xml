@@ -33,7 +33,7 @@
     <string name="face_permission_settings">Izin ditolak. Untuk memakai Minhad sebagai tampilan jam, tekan lama tampilan jam saat ini dan pilih Minhad, atau izinkan di Setelan › Aplikasi › Minhad.</string>
     <string name="try_again">Coba lagi</string>
     <string name="face_setup_title">Tampilan jam Minhad</string>
-    <string name="alerts_title">Peringatan salat</string>
+    <string name="alerts_title">Peringat&#173;an salat</string>
     <string name="alerts_need_notifications">Izinkan notifikasi agar peringatan salat bisa berbunyi di jam ini.</string>
     <string name="alerts_need_exact">Izinkan alarm tepat waktu agar peringatan datang tepat pada menitnya.</string>
     <string name="alerts_allow">Izinkan</string>
@@ -112,7 +112,7 @@
     <string name="asr">Ashar</string>
     <string name="asr_standard">Standar</string>
     <string name="asr_hanafi">Hanafi</string>
-    <string name="alerts_on_watch">Peringatan salat</string>
+    <string name="alerts_on_watch">Peringat&#173;an salat</string>
     <string name="alert_sound">Suara</string>
     <string name="alert_style_adhan">Awal azan</string>
     <string name="alert_style_chime">Denting lembut</string>

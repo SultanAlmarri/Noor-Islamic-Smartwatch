@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -275,7 +276,10 @@ private fun StaticQibla(q: QiblaResult, t: WearText, note: String) {
         RoundSign(R.drawable.ic_qibla, Tint.Gold, size = 34.dp)
         Numeral(t.degrees(q.bearingDeg), Screen.sp(44f, 52f), Modifier.padding(top = 4.dp))
         Text(stringResource(R.string.qibla_true_north), style = Type.row, color = Gold, textAlign = TextAlign.Center)
-        Text(note, style = Type.detail, color = Quiet, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        // (0.37: at the largest text the note stands lower, where the round screen is narrower: whole there too, a little smaller.)
+        val large = LocalDensity.current.fontScale > 1.1f
+        WholeText(note, Type.detail, Quiet, width = if (large) Screen.width() * 0.6f else Screen.width() - 56.dp, height = if (large) 44.dp else 54.dp, lines = 3,
+            modifier = Modifier.padding(top = 6.dp), least = 10.dp)
     }
 }
 
