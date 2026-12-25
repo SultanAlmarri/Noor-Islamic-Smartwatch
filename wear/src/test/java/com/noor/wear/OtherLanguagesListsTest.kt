@@ -64,4 +64,15 @@ class OtherLanguagesListsTest {
         }
         assertEquals(wrong.joinToString("\n") + "\n", 0, wrong.size)
     }
+
+    @Test fun aFoundTownsRegionIsInArabicLettersOnAnUrduWatchToo() {
+        val results = listOf(GazPlace(1, "Al Barsha", "البرشاء", GeoPoint(25.11, 55.20), "AE", "03", "Dubai", 50_000, "Asia/Dubai", admin1NameAr = "دبي"))
+        rule.setContent { NoorWearTheme(TestConfigs.dubai("ur")) { t -> LocationScreen(t, LocateStatus.Idle, results, false, {}, {}, {}) } }
+        rule.waitForIdle()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("البرشاء", substring = true))
+        rule.waitForIdle()
+        val said = texts()
+        assertTrue("the town by its Arabic name: $said", said.any { "البرشاء" in it })
+        assertTrue("its region in Latin letters: $said", said.none { it == "Dubai" })
+    }
 }
