@@ -1027,7 +1027,7 @@ the look of every page at once, through the parts they share:
   few faint stars at night; in the light theme the same sky washed pale. As Apple's Weather app lives in its
   weather, Noor lives in its light. The home screen keeps its real sky.
   (25 December 2026) On every page but the home screen that sky lives (`ui/components/alive/LivingBackdrop.kt`): four soft
-  masses of the hour's own colours wander over it in half a minute to a minute, lighter on the side where the Sun
+  masses of the hour's own colours go round over it, once in 48 seconds and never at rest, lighter on the side where the Sun
   stands; round sunrise and sunset the horizon glows at the foot, round the tab bar, on the Sun's side; at night the
   stars beside the title are the real ones over the place. Warm colours only at the foot: among the cards, dimmed as
   the text needs it, amber was brown. **One way for every phone**: a picture of 27 by 60 points, painted by the
