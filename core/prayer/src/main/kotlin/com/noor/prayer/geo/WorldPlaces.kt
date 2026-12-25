@@ -246,6 +246,22 @@ class WorldPlaces private constructor(
         return hits.take(limit).map { place((it and 0xFFFFFF).toInt()) }
     }
 
+    /**
+     * [search], and where nothing has the whole text in its name, the place named with its country ("Birmingham UK",
+     * "Tripoli, Lebanon", «ليبيا طرابلس»), in either order (25 December 2026). [countries]: the countries' names, as
+     * [countryKey] writes them, and their codes. A name with a country's in it is so found by its name ("Mexico City").
+     */
+    fun search(query: String, limit: Int, countries: Map<String, Set<String>>): List<Place> {
+        val whole = search(query, limit)
+        if (whole.isNotEmpty()) return whole
+        val words = query.split(' ', ',', '،').filter { it.isNotBlank() }
+        for (n in words.size - 1 downTo 1) for ((country, name) in listOf(words.takeLast(n) to words.dropLast(n), words.take(n) to words.drop(n))) {
+            val found = countries[countryKey(country.joinToString(" "))].orEmpty().filter { it in countryRanges }.flatMap { search(name.joinToString(" "), limit, it) }
+            if (found.isNotEmpty()) return found.take(limit)
+        }
+        return emptyList()
+    }
+
     /** The other spellings of [PlaceSpellings], each with the row of its place (the largest of that name in the country). */
     private val spelled: List<Pair<String, Int>> by lazy {
         PlaceSpellings.entries.groupBy { it.countryCode }.flatMap { (cc, entries) ->
@@ -262,6 +278,13 @@ class WorldPlaces private constructor(
     companion object {
         private const val Q = 1e4
         private const val DROP = '\u0000'
+
+        /** A country's name as [search] compares it: [PlaceSpellings.searchKey] without full stops ("U.K."). */
+        fun countryKey(name: String): String = PlaceSpellings.searchKey(name.replace(".", ""))
+
+        /** The countries' usual short names, which no list of full names has. */
+        val COUNTRY_SHORT = mapOf("GB" to listOf("UK", "Britain", "بريطانيا"), "US" to listOf("USA", "US", "America", "أمريكا"),
+            "AE" to listOf("UAE", "Emirates", "الإمارات"), "SA" to listOf("KSA", "Saudi", "السعودية"), "TR" to listOf("Turkey"))
 
         /** Alphabetical order that ignores accents, case and leading marks such as ‘ in ‘Ayāl. */
         fun sortKey(name: String): String = fold(name).trimStart('\'', ' ', '-', '(')
