@@ -53,7 +53,7 @@ class RainTileTomorrowTest {
         }
         rule.waitForIdle()
         fun count(s: String) = rule.onAllNodesWithText(s, substring = true).fetchSemanticsNodes().size
-        val all = count("Likely from 1:00 PM"); val withDay = count("Likely from 1:00 PM tomorrow")
+        val all = count("Likely 1:00 PM"); val withDay = count("Likely 1:00 PM tomorrow – 4:00 PM")
         assertTrue("the tile and the page's line at least (the note too, where it counts the hour the same way): $all", all >= 2)
         assertEquals("each says tomorrow", all, withDay)
         assertEquals("the lowest visibility's day", 1, count("Lowest 3.0 km at 6:00 AM tomorrow"))

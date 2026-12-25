@@ -20,12 +20,24 @@ internal fun pct(f: Formatter, v: Float, unit: String = ""): String = if (v.isNa
  *  German, "%50" in Turkish; the weather added a bare "%" ("%٠" in Arabic). */
 internal fun share(f: Formatter, v: Float): String = if (v.isNaN()) "–" else f.percent(v.roundToInt())
 
+/** "Updated 9:40 PM (Thu)": the time, with the day when it was not today. */
 @Composable
-internal fun updatedLine(r: WeatherReading, units: WxUnits): String {
+private fun updatedAt(r: WeatherReading, units: WxUnits): String {
     val at = Instant.ofEpochSecond(r.fc.fetchedAt)
     val day = at.atZone(r.zone).toLocalDate()
     val time = units.time(at, r.zone) +
         if (day == r.today) "" else " (" + day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, units.f.locale) + ")"
-    val updated = stringResource(R.string.wx_updated, time)
-    return if (r.stale) updated + "\n" + stringResource(R.string.wx_stale) else updated
+    return stringResource(R.string.wx_updated, time)
 }
+
+@Composable
+internal fun updatedLine(r: WeatherReading, units: WxUnits): String =
+    updatedAt(r, units).let { if (r.stale) it + "\n" + stringResource(R.string.wx_stale) else it }
+
+/**
+ * (Night hunt, 25 December 2026) "Weather out of date · Updated 9:40 PM (Thu)", in the widget's own words: over the hours in
+ * the place of the day's sentence once the forecast is more than six hours old ([WeatherReading.stale]). "Sunny, 22° around
+ * Asr." is just what an old forecast cannot say, and that it was old stood only at the page's foot.
+ */
+@Composable
+internal fun oldLine(r: WeatherReading, units: WxUnits): String = stringResource(R.string.wg_old_title) + " · " + updatedAt(r, units)

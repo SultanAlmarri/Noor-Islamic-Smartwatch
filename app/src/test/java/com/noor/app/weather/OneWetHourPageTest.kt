@@ -55,8 +55,8 @@ class OneWetHourPageTest {
         }
         rule.waitForIdle()
         fun count(s: String) = rule.onAllNodesWithText(s, substring = true).fetchSemanticsNodes().size
-        assertEquals("the note, the tile and the Rain page", 3, count("Likely from 3:00 PM"))
-        assertEquals("nothing likely from another hour", 3, count("Likely from"))
+        assertEquals("the note, the tile and the Rain page", 3, count("Likely 3:00 PM – 4:00 PM"))
+        assertEquals("nothing likely from another hour", 3, count("Likely "))
         assertEquals("the Rain page's sentence", 1, count("most likely at 3:00 PM"))
         assertEquals("the Wind page's sentence", 1, count("Gusts reach 70 km/h at 3:00 PM"))
         // The hour opened.

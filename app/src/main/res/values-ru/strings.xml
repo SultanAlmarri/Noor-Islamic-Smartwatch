@@ -1355,6 +1355,8 @@
     <string name="wx_uv_until">Сильный до %1$s</string>
     <string name="wx_feels_actual">Фактическая температура %1$s</string>
     <string name="wx_rain_from">Вероятен с %1$s</string>
+    <string name="wx_rain_between">Вероятен %1$s – %2$s</string>
+    <string name="wx_rain_until">Вероятен до %1$s</string>
     <string name="wx_rain_none">Сегодня не ожидается</string>
     <string name="wx_rain_sub">За последние %2$s ч: %1$s</string>
     <string name="wx_sunshine">Солнце</string>
