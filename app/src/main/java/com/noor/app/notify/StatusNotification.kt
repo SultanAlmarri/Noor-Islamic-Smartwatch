@@ -1144,7 +1144,10 @@ class StatusRefreshReceiver : BroadcastReceiver() {
         // (24 December 2026) Let go before the next ring, the rebuild going on (HeldBroadcast).
         val done = com.noor.alerts.HeldBroadcast.hold(app, goAsync())
         CoroutineScope(Dispatchers.Default).launch {
-            try { StatusNotification.refresh(app) } catch (_: Exception) { } finally { done() }
+            try {
+                if (com.noor.app.util.saysMinhadsLanguage(intent, app.packageName)) runCatching { com.noor.app.util.followAndroidsLanguage(app as NoorApplication) }
+                StatusNotification.refresh(app)
+            } catch (_: Exception) { } finally { done() }
         }
     }
 }

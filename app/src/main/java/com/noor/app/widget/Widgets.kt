@@ -78,7 +78,8 @@ object Widgets {
     /** The time, for updates that do not say when they are for (a test sets its own). */
     internal var clock: () -> Instant = Instant::now
 
-    internal fun refreshFrom(receiver: BroadcastReceiver, context: Context, aheadOf: Long = 0L, systemUpdate: Boolean = false) {
+    /** [said]: the message that asks for the update, where it may say that Minhad's language was changed in Android. */
+    internal fun refreshFrom(receiver: BroadcastReceiver, context: Context, aheadOf: Long = 0L, systemUpdate: Boolean = false, said: Intent? = null) {
         // (24 December 2026) Let go before the next ring, the update going on: the minute's update comes 0.9 s before the
         // minute and is held until just before it turns (ahead), the very moment an Adhan is due (HeldBroadcast).
         val done = com.noor.alerts.HeldBroadcast.hold(context, receiver.goAsync())
@@ -86,6 +87,7 @@ object Widgets {
         scope.launch {
             try {
                 com.noor.app.util.SlowForTest.widgetMs.takeIf { it > 0L }?.let { android.util.Log.i("NoorWidgets", "Update made $it ms slower (debug)"); kotlinx.coroutines.delay(it) }
+                if (said != null && com.noor.app.util.saysMinhadsLanguage(said, app.packageName)) runCatching { com.noor.app.util.followAndroidsLanguage(app as NoorApplication) }
                 if (aheadOf > 0L) ahead(app, aheadOf) else if (systemUpdate && restingOff(app)) Unit else refresh(app) }
             catch (e: Exception) { failed(app, e) }
             finally { done() }
@@ -705,5 +707,5 @@ object Widgets {
 /** The widgets' own update time, a restart, an app update, a clock, time-zone or language change. */
 class WidgetRefreshReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) =
-        Widgets.refreshFrom(this, context, aheadOf = intent.getLongExtra(Widgets.EXTRA_AT, 0L))
+        Widgets.refreshFrom(this, context, aheadOf = intent.getLongExtra(Widgets.EXTRA_AT, 0L), said = intent)
 }
