@@ -1760,6 +1760,20 @@ private fun soilsOf(terrain: Terrain): List<Color> = when (terrain) {
     else -> List(4) { soilOf(terrain) }
 }
 
+internal object LandFoot {
+    /**
+     * (25 December 2026) How far above the header's foot the land begins to melt into a light page. Until then the nearest
+     * land alone took the page's colour, from its crest down: over the light theme's page it was a pale strip before dark
+     * dunes at dusk and at night, like snow. Over a dark page the nearest land still flows into it, as it did.
+     */
+    const val FADE_DP = 28f
+    /** 1 over a light page, 0 over a dark one (land_layer.agsl's lightPage). */
+    fun lightPage(page: Color): Float {
+        val t = ((0.2126f * page.red + 0.7152f * page.green + 0.0722f * page.blue - 0.35f) / 0.20f).coerceIn(0f, 1f)
+        return t * t * (3f - 2f * t)
+    }
+}
+
 /**
  * Atmospheric perspective: the farthest land is nearly the colour of the air at the horizon, each nearer layer shows
  * more of the ground's own colour (as the light of the moment colours it) and is closer to the page colour, and the
@@ -1788,14 +1802,17 @@ private fun DrawScope.drawLand(shapes: LandField.Shapes, light: Light, horizon: 
     val haze = if (n == 5) floatArrayOf(0.58f, 0.36f, 0.22f, 0.10f, 0.03f) else floatArrayOf(0.58f, 0.32f, 0.14f, 0.04f)
     val toPage = if (n == 5) (if (dark) floatArrayOf(0.02f, 0.16f, 0.30f, 0.52f, 0.8f) else floatArrayOf(0.0f, 0.10f, 0.22f, 0.40f, 0.62f))
     else if (dark) floatArrayOf(0.02f, 0.24f, 0.52f, 0.8f) else floatArrayOf(0.0f, 0.14f, 0.36f, 0.62f)
+    // Over a light page only by day, when the land is light itself.
+    val own = LandFoot.lightPage(page)
+    val paling = 1f - own * (1f - wD)
     val mistColor = Sky.mix(horizon, Color.White, 0.5f)
     shapes.fills.forEachIndexed { i, fill ->
         val ground = groundOf(soils.getOrElse(i) { soils.last() })
-        val crest = Sky.mix(Sky.mix(ground, air, haze.getOrElse(i) { 0f }), page, toPage.getOrElse(i) { 1f })
+        val crest = Sky.mix(Sky.mix(ground, air, haze.getOrElse(i) { 0f }), page, toPage.getOrElse(i) { 1f } * paling)
         val nearest = i == n - 1
         val base = shapes.bases[i]
         val top = base - 40.dp.toPx()
-        val foot = if (nearest) page else Sky.mix(crest, page, 0.45f)
+        val foot = Sky.mix(crest, page, (if (nearest) 1f else 0.45f) * paling)
         drawPath(fill, Brush.verticalGradient(listOf(crest, foot), startY = top, endY = base + (if (nearest) 14.dp else 56.dp).toPx()))
         // Light along the crest: warm towards a low Sun, a whisper by day, faint moonlight at night.
         val rimAlpha = (0.9f * light.golden + 0.14f * light.day + 0.12f * light.night) * (1f - 0.2f * i)
@@ -1812,6 +1829,11 @@ private fun DrawScope.drawLand(shapes: LandField.Shapes, light: Light, horizon: 
             drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.7f to mistColor.copy(alpha = a), 1f to Color.Transparent, startY = y - hgt, endY = y + 8.dp.toPx()),
                 topLeft = Offset(0f, y - hgt), size = Size(w, hgt + 8.dp.toPx()))
         }
+    }
+    if (own > 0f) {
+        val fade = LandFoot.FADE_DP * density
+        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = own)), startY = size.height - fade, endY = size.height),
+            topLeft = Offset(0f, size.height - fade), size = Size(w, fade))
     }
 }
 
