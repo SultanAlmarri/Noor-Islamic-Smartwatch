@@ -328,7 +328,7 @@ class StatusNotificationFitTest {
                         assertTrue("$label ${v.measuredHeight / dm.density} dp", v.measuredHeight <= 48 * dm.density + 0.5f)
                         val line = v.findViewById<TextView>(R.id.status_line)
                         // (The date and place line is held whole down to a fifth narrower than estimated; a third narrower, a
-                        // long line would need less than its smallest size, 7 sp: the first row is held there too.)
+                        // long line would need less than its smallest size, 7 dp: the first row is held there too.)
                         if (spread >= 0.8f) assertTrue("$label: the date and place line is cut: ${line.text}", whole(line))
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
                         // (Polish hunt, 15 December 2026) The invisible marks that keep an Arabic line's parts in their own direction aside.
