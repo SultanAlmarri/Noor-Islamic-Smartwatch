@@ -3,7 +3,10 @@ package com.noor.app.ui.adhan
 import android.content.res.Resources
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,11 +23,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
@@ -34,6 +37,7 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -157,7 +161,9 @@ internal object AlarmSky {
 
 /**
  * The moment an alarm's sky shows, travelling to the one it is to show: along the time, the shorter way round the clock, as a
- * weight on a spring that arrives without a bounce (some 400 ms); a new moment asked for on the way carries its speed on.
+ * weight on a spring that arrives without a bounce (some 400 ms); a new moment asked for on the way carries its speed on. A long
+ * way from rest (another prayer, another hour) sets off gently instead and is there in under half a second: on the spring, which
+ * is fastest at its start, the whole dusk between Maghrib and Isha was over in a tenth of a second.
  *
  * [turn]: days since the midnight that began [first]; its fraction is the time of day. The date is apart ([shift], whole days
  * at rest): from tonight's Isha to tomorrow's Fajr the hours go the short way while the date, by which the Moon stands, goes
@@ -172,6 +178,9 @@ internal class SkyTravel(private val place: RingPlace, at: Instant) {
     private val hours = Animatable(turnOf(at, scene).toFloat(), 1e-6f)
     private val date = Animatable(0f, 1e-4f)
     private var goal = hours.value.toDouble()
+    /** The speeds (days a second) it goes at now; kept here, for an animation that is broken off forgets its own. */
+    private var hoursSpeed = 0f
+    private var dateSpeed = 0f
 
     val turn: Double get() = hours.value.toDouble()
     val shift: Double get() = date.value.toDouble()
@@ -186,10 +195,13 @@ internal class SkyTravel(private val place: RingPlace, at: Instant) {
         val to = turnOf(at, s)
         goal = if (motion) AlarmSky.shortWay(turn, to) else to
         val days = to - goal
-        if (!motion) { hours.snapTo(goal.toFloat()); date.snapTo(days.toFloat()); return }
+        if (!motion) { hours.snapTo(goal.toFloat()); date.snapTo(days.toFloat()); hoursSpeed = 0f; dateSpeed = 0f; return }
+        val far = kotlin.math.abs(goal - turn) > FAR
+        val gently = far && kotlin.math.abs(hoursSpeed) < 1e-3f
+        fun way(end: Float): AnimationSpec<Float> = if (gently) tween(GENTLE_MS, easing = Gentle) else spring(1f, if (far) FAR_STIFFNESS else STIFFNESS, end)
         kotlinx.coroutines.coroutineScope {
-            launch { date.animateTo(days.toFloat(), spring(1f, STIFFNESS, 1e-4f)) }
-            hours.animateTo(goal.toFloat(), spring(1f, STIFFNESS, 1e-6f))
+            launch { date.animateTo(days.toFloat(), way(1e-4f), dateSpeed) { dateSpeed = velocity }; dateSpeed = 0f }
+            hours.animateTo(goal.toFloat(), way(1e-6f), hoursSpeed) { hoursSpeed = velocity }; hoursSpeed = 0f
         }
     }
 
@@ -199,7 +211,14 @@ internal class SkyTravel(private val place: RingPlace, at: Instant) {
         return a + (turn + shift - ChronoUnit.DAYS.between(first, s.path.date)) * (b - a)
     }
 
-    private companion object { const val STIFFNESS = 220f }
+    private companion object {
+        const val STIFFNESS = 220f
+        const val FAR_STIFFNESS = 140f
+        /** Farther than this (days: 25 minutes) is a long way. */
+        const val FAR = 25.0 / 1440
+        const val GENTLE_MS = 460
+        val Gentle = CubicBezierEasing(0.42f, 0f, 0.45f, 1f)
+    }
 }
 
 /** What stays the same while the hours turn: the day, the window's size, the land's shapes. */
@@ -233,7 +252,11 @@ private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density
         return (words * air * moon * DIM).roundToInt()
     }
     val moonR = SkyMoon.radiusPx(w) * 1.25f
-    companion object { const val DIM = 8 }
+    companion object {
+        const val DIM = 8
+        /** How high (dp) the nearest dune's edge ([front]) reaches from the window's foot, and a little more. */
+        const val EDGE = 20f
+    }
 }
 
 /** One moment, worked out whole: everything the frame draws agrees, whatever moment is asked for meanwhile. */
@@ -365,16 +388,20 @@ internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = 
                 }.let { (st, a) -> androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { stage = st; air = a } }
             }
         }
-        Spacer(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+        Spacer(Modifier.fillMaxSize().graphicsLayer { }.drawWithCache {
             val moon = SkyMoonPainter()
             val dots = Paint().apply { strokeCap = StrokeCap.Round }
             val sun = Sun(this.density)
             val a1 = BrushMemo(); val a2 = BrushMemo(); val a3 = BrushMemo()
+            // (Only the strip the nearest dune's edge runs through is drawn on a layer of its own, for the card to be cut into
+            // it, not the whole window.)
+            val cut = floor(size.height - Stage.EDGE * this.density)
+            val strip = Rect(0f, cut, size.width, size.height); val layer = Paint()
             onDrawBehind {
                 val st = stage; val a = air
                 val hy = st.view.horizonY
                 drawImage(a.picture, IntOffset.Zero, IntSize(a.picture.width, a.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
-                drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
+                drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, cut - hy))
                 if (a.starLight > 0.01f) drawIntoCanvas { c ->
                     for (i in a.stars.indices) {
                         if (a.stars[i].isEmpty() || i % (Stage.DIM + 1) == 0) continue
@@ -392,8 +419,17 @@ internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = 
                 val up = sunGlowShown(a.look.elevation) * (a.look.sunHorizon?.let { SunSink.glow(SunSink.seen(sunAt.y, it, r)) } ?: 1f)
                 if (up > 0f || disc > 0f) with(sun) { draw(sunAt, a.light, up, disc) }
                 val moonOn = if (a.moon.visibility > 0f) a.light.night * (1f - a.moon.low) * a.moon.illumination else 0f
-                st.land.draw(this, a.light, landFoot(a.light), a1, a2, a3, sunAt.x, up, a.moon.x, moonOn)
-                drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
+                fun land() = st.land.draw(this, a.light, landFoot(a.light), a1, a2, a3, sunAt.x, up, a.moon.x, moonOn)
+                clipRect(bottom = cut) { land() }
+                drawIntoCanvas { c ->
+                    c.saveLayer(strip, layer)
+                    clipRect(top = cut) {
+                        drawRect(a.light.horizon, strip.topLeft, strip.size)
+                        land()
+                        drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
+                    }
+                    c.restore()
+                }
             }
         })
     }
