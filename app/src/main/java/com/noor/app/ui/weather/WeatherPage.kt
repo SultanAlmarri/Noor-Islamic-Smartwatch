@@ -222,25 +222,36 @@ internal object HeroGap {
  * (Night hunt, 25 December 2026) The Sun and the Moon keep the light the sky gives them. The hero's soft shade and its words' wide
  * shadows lay over them: the rising Sun was a grey disc in English, the setting one in Arabic and Urdu. What is soft opens
  * round a disc now, by one curve ([discFall]), and by the same curve the letters near it get a close shadow of their own.
+ * (For the Moon behind a word: narrow and strong, so that the letters read, over 3 to 1, and more of the disc stays bright.)
+ *
+ * [onLand]: the two small lines stand on the scenery's land, white on white over the arctic's lit snow (2 to 1 beside the letters).
+ * They have a close shadow everywhere; over dark land it is not seen.
  */
 @Composable
-private fun SkyLine(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+private fun SkyLine(text: String, style: TextStyle, modifier: Modifier = Modifier, onLand: Boolean = false) {
     val discs = com.noor.app.ui.today.LocalSkyDiscs.current
     val mine = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val laid = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
     Text(text, style = style, color = Sky.OnSky, maxLines = 1, onTextLayout = { laid[0] = it },
-        modifier = if (discs == null) modifier else modifier.onPlaced { mine[0] = it }.drawWithContent {
+        modifier = if (discs == null && !onLand) modifier else modifier.onPlaced { mine[0] = it }.drawWithContent {
             val line = androidx.compose.ui.geometry.Rect(Offset.Zero, size); val words = laid[0]
             val near = discs.near(mine[0], line)
-            if (words == null || near.isEmpty()) { drawContent(); return@drawWithContent }
             // (Letters all but clear: only their shadow is seen, which has its own strength.)
             val ghost = Sky.OnSky.copy(alpha = 1f / 255f)
-            openAtDiscs(near, line.inflate(64.dp.toPx())) { drawText(words, color = ghost) }
+            val land = androidx.compose.ui.graphics.Shadow(Color(0xCC050A18), Offset.Zero, 3.dp.toPx())
+            if (words == null || near.isEmpty()) {
+                if (onLand && words != null) drawText(words, color = ghost, shadow = land)
+                drawContent(); return@drawWithContent
+            }
+            openAtDiscs(near, line.inflate(64.dp.toPx())) {
+                drawText(words, color = ghost)
+                if (onLand) drawText(words, color = ghost, shadow = land)
+            }
             // (Warm at the Sun: a blue one turned the piece of the disc beside a letter grey.)
-            val sun = mine[0]?.let { discs.sunIn(it) }
+            val sun = mine[0]?.let { discs?.sunIn(it) }
             for (d in near) {
-                val close = androidx.compose.ui.graphics.Shadow(if (d == sun) Color(0xA6462A08) else Color(0xA6050A18), Offset.Zero, 4.dp.toPx())
-                keptAtDisc(d, line.inflate(12.dp.toPx())) { repeat(2) { drawText(words, color = ghost, shadow = close) } }
+                val close = androidx.compose.ui.graphics.Shadow(if (d == sun) Color(0xBF462A08) else Color(0xBF050A18), Offset.Zero, 2.dp.toPx())
+                keptAtDisc(d, line.inflate(12.dp.toPx())) { repeat(3) { drawText(words, color = ghost, shadow = close) } }
             }
             drawText(words, color = Sky.OnSky, shadow = androidx.compose.ui.graphics.Shadow.None)
         })
@@ -349,9 +360,9 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
                 // (Polish hunt, 15 December 2026) Each figure whole in the page's direction: with Arabic-Indic digits held left to
                 // right (Formatter.withDegree), the slash between them joined the two, and the arrows swapped figures.
                 SkyLine(com.noor.app.util.bidiJoined(listOf("↑" + units.temp(hi), "↓" + units.temp(lo)), " / ",
-                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight))
+                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), onLand = true)
                 SkyLine(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
-                    style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight))
+                    style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), onLand = true)
             }
             if (shownAway > 0f) {
                 // (The owner, 10 Dec 2026: "the button to go back now is like slightly covered and blurred") Solid, not
