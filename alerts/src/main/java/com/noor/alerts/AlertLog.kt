@@ -54,6 +54,11 @@ enum class AlertOutcome {
     ALARM_SKIPPED,
     /** (0.37) A skip ([ALARM_SKIPPED]) lifted before its ring while the alarm was still on (Undo, or the alarm changed): it rings as set. */
     ALARM_SKIP_UNDONE,
+    /**
+     * (25 December 2026) A prayer or an alarm still to come, whose time then moved (another place, another method) to one
+     * more than ten minutes past: it did not sound. [AlertRecord.dueAtMs]: the new time.
+     */
+    TIME_MOVED,
 }
 
 /**

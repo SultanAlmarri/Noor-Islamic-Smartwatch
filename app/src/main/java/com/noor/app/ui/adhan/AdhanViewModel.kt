@@ -141,7 +141,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             val r = if (c == null) Rings() else {
                 val todayTimes = timesOn(java.time.LocalDate.now(c.zone))
                 Rings(
-                    AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now),
+                    AlertScheduler.toCome(getApplication<Application>(), c, AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now)),
                     todayTimes,
                     c.zone,
                     skippedRings(c, c.alerts?.alarms.orEmpty(), now),

@@ -659,6 +659,14 @@ that is Android's rule.
   theClockRunDaysAheadAndPutRightSilencesNoRealPrayer` holds it. (25 December 2026) The user's alarms have the same:
   a ring marked by a clock that ran ahead made the real one, the same day and time, look like its second delivery
   (`theClockRunAheadAndPutRightSilencesNoAlarm`).
+- **The times may move while a ring is near** (25 December 2026, `MovedTimesTest`): Minhad opened in the last minute before
+  Maghrib brings a new position, and Maghrib is a minute earlier or later. A prayer, one of the user's alarms or a
+  reminder that was armed and has not come, and whose new time has just passed, comes at once (a prayer or an alarm up to
+  the ten minutes a late one may ring; until then the next day's took its place and that day's was silent). One that has
+  come does not come again: an alarm and a reminder are remembered by their prayer's date and by what the person set
+  ("10 minutes before Fajr"), no longer by the exact moment, with the prayers' own rule for another place (more than 25
+  km away and more than 30 minutes later is another ring). An alarm the person changes, or turns off and on, is a new one;
+  one they set to a time already past is the next day's.
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own

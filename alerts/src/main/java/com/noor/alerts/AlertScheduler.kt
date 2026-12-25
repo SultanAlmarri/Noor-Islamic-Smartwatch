@@ -105,16 +105,20 @@ object AlertScheduler {
         val alerts = config?.alerts
         // (0.22: a prayer of a day already dealt with is never planned again; one armed and due but not yet delivered is
         // kept, not replaced by the next day's.)
+        val place = AlertStore.placeKey(config)
         val plan = if (host != null && alerts != null) AlertPlanner.plan(config, alerts, host.alertDevice, now,
-            AlertStore.handled(context, config), AlertStore.pending(context)) else emptyList()
+            AlertStore.handled(context, config), AlertStore.pending(context).mapValues { (p, a) -> justPassed(config, p, a, now) }) else emptyList()
         // (0.36: a reminder due and not yet delivered keeps its time, as the prayers' and the alarms' do.)
         val reminders = if (host != null && alerts != null) AlertPlanner.keepDueReminders(config, alerts, host.alertDevice, now,
-            AlertPlanner.reminders(config, alerts, host.alertDevice, now) + AlertPlanner.afterReminders(config, alerts, host.alertDevice, now),
-            runCatching { AlertStore.armedReminders(context) }.getOrDefault(emptyList())) else emptyList()
+            (AlertPlanner.reminders(config, alerts, host.alertDevice, now) + AlertPlanner.afterReminders(config, alerts, host.alertDevice, now))
+                .mapNotNull { notShownYet(context, config, alerts, host.alertDevice, it, place) },
+            runCatching { AlertStore.armedReminders(context) }.getOrDefault(emptyList()).map { justPassed(config, it, now) }) else emptyList()
         // (0.17: the alarms ring on the phone only, whichever device the Adhan is on, and whether or not it is on.)
-        val alarms = if (host?.ringsAlarms == true && config != null && alerts != null) keepDue(context, config, alerts, AlarmPlanner.plan(config, alerts, now), now) else emptyList()
-        applyAlarms(context, alarms)
-        runCatching { AlertStore.setArmedAlarms(context, alarms) }
+        val alarms = if (host?.ringsAlarms == true && config != null && alerts != null) keepDue(context, config, alerts,
+            AlarmPlanner.plan(config, alerts, now).mapNotNull { notRungYet(context, config, it, place) }, now) else emptyList()
+        if (host != null && alerts != null) runCatching { tellMoved(context, config, alerts, host, now, place) }
+        applyAlarms(context, alarms, place)
+        runCatching { AlertStore.setArmedAlarms(context, alarms, alerts?.alarms?.filter { it.enabled }?.map { it.id }?.toSet()) }
         if (host?.ringsAlarms == true) runCatching { rearmSnoozes(context) }
         // (0.37) Each alarm's notice, 30 minutes before its ring ("Alarm at 5:30 AM", Skip today), from the same rings.
         val notices = runCatching { UpcomingAlarms.apply(context, if (host?.ringsAlarms == true) config else null, alarms, now) }
@@ -165,8 +169,16 @@ object AlertScheduler {
     private fun keepDue(context: Context, config: WatchConfig, alerts: com.noor.prayer.alerts.AlertSettings, planned: List<PlannedAlarm>, now: Instant): List<PlannedAlarm> {
         val armed = runCatching { AlertStore.armedAlarms(context) }.getOrDefault(emptyMap())
         if (armed.isEmpty()) return planned
+        val rules = runCatching { AlertStore.armedRules(context) }.getOrDefault(emptyMap())
+        val place = AlertStore.placeKey(config)
         val due = alerts.alarms.filter { it.enabled }.mapNotNull { a ->
             val was = armed[a.id] ?: return@mapNotNull null
+            // (25 December 2026) Its prayer has moved earlier, and with it this ring, to a moment just past: it rings now, as a
+            // prayer does ([justPassed]). Only where the person changed nothing: a time they set that has passed is tomorrow's.
+            if (rules[a.id] == AlertStore.ruleOf(a) && a.on(was.date.dayOfWeek) && !a.skips(was.date)) config.day(was.date).instant(a.prayer)?.let { p ->
+                val ring = PlannedAlarm(a, was.date, p, p.plus(a.offset))
+                if (ring.at.isBefore(was.at) && passed(ring.at, now) && !AlertStore.hasRung(context, ring, place)) return@mapNotNull ring
+            }
             // (0.36: kept up to [AlarmPlanner.MISSED_LIMIT], not ten minutes: delivered more than ten minutes late it does
             // not ring, but it says it was missed; until 0.35 one past ten minutes was replaced by tomorrow's without a word.)
             if (was.at.isAfter(now) || java.time.Duration.between(was.at, now) > AlarmPlanner.MISSED_LIMIT) return@mapNotNull null
@@ -181,11 +193,77 @@ object AlertScheduler {
         return (planned.filterNot { it.alarm.id in ids } + due).sortedBy { it.at }
     }
 
+    // ---- (25 December 2026) the times move while a ring is near ----
+
+    /**
+     * What was armed of [p] ([a]), at the time [config] gives it now where that has just passed: Minhad opened in the last
+     * minute before Maghrib brought a new position, Maghrib was a minute earlier, already past, and the next day's was
+     * armed in its place: that day's Adhan never rang. Kept as due, at its own new time, it is delivered at once and rings,
+     * late by no more than an alarm delivered late may be. (One that has rung is dealt with, and never planned again.)
+     */
+    private fun justPassed(config: WatchConfig, p: Prayer, a: com.noor.prayer.alerts.Armed, now: Instant): com.noor.prayer.alerts.Armed {
+        val at = config.day(a.date).instant(p) ?: return a
+        return if (at.isBefore(a.at) && passed(at, now)) a.copy(at = at) else a
+    }
+
+    /** As [justPassed], for a reminder armed ([r]); [AlertPlanner.keepDueReminders] decides whether it is still of use. */
+    private fun justPassed(config: WatchConfig, r: PlannedReminder, now: Instant): PlannedReminder {
+        val at = config.day(r.date).instant(r.prayer) ?: return r
+        val remindAt = at.plus(java.time.Duration.between(r.at, r.remindAt))
+        return if (remindAt.isBefore(r.remindAt) && !remindAt.isAfter(now)) r.copy(at = at, remindAt = remindAt) else r
+    }
+
+    private fun passed(at: Instant, now: Instant) = !at.isAfter(now) && java.time.Duration.between(at, now) <= AlertPlanner.MAX_LATENESS
+
+    /** [ring], or, where that one has rung before its prayer moved ([AlertStore.hasRung]), the alarm's next after it. */
+    private fun notRungYet(context: Context, config: WatchConfig, ring: PlannedAlarm, place: String?): PlannedAlarm? {
+        var r: PlannedAlarm? = ring
+        while (r != null && AlertStore.hasRung(context, r, place)) r = AlarmPlanner.next(config, r.alarm, r.at)
+        return r
+    }
+
+    /** [rings] (each alarm's next, by its id) as they are armed: one that has rung before its prayer moved is followed by the next. For the alarms' list. */
+    fun toCome(context: Context, config: WatchConfig, rings: Map<Int, PlannedAlarm>): Map<Int, PlannedAlarm> {
+        val place = AlertStore.placeKey(config)
+        return rings.values.mapNotNull { notRungYet(context, config, it, place) }.associateBy { it.alarm.id }
+    }
+
+    /**
+     * What was still to come and by its new time went by more than the ten minutes a ring may be late (another method, a
+     * place further east): it does not sound, and the history says why.
+     */
+    private suspend fun tellMoved(context: Context, config: WatchConfig, alerts: com.noor.prayer.alerts.AlertSettings, host: AlertHost, now: Instant, place: String?) {
+        fun gone(at: Instant, was: Instant) = was.isAfter(now) && java.time.Duration.between(at, now).let { it > AlertPlanner.MAX_LATENESS && it <= AlertPlanner.LATE_LIMIT }
+        for ((p, a) in AlertStore.pending(context)) {
+            val at = config.day(a.date).instant(p) ?: continue
+            if (!gone(at, a.at) || !alerts.alertsOn(p, host.alertDevice, a.date) || AlertStore.isHandled(context, p, a.date, at, place)) continue
+            AlertLog.add(context, AlertDispatcher.recordFor(context, p, false, at.toEpochMilli(), now.toEpochMilli(), AlertOutcome.TIME_MOVED, detail = "was due ${a.at}"))
+        }
+        if (!host.ringsAlarms) return
+        val rules = AlertStore.armedRules(context); val armed = AlertStore.armedAlarms(context)
+        for (a in alerts.alarms) {
+            val was = armed[a.id]?.takeIf { a.enabled && rules[a.id] == AlertStore.ruleOf(a) && a.on(it.date.dayOfWeek) && !a.skips(it.date) } ?: continue
+            val prayerAt = config.day(was.date).instant(a.prayer) ?: continue
+            val ring = PlannedAlarm(a, was.date, prayerAt, prayerAt.plus(a.offset))
+            if (!gone(ring.at, was.at) || AlertStore.hasRung(context, ring, place)) continue
+            AlertLog.add(context, AlertDispatcher.recordFor(context, a.prayer, false, ring.at.toEpochMilli(), now.toEpochMilli(), AlertOutcome.TIME_MOVED, detail = "was due ${was.at}")
+                .copy(id = -(now.toEpochMilli() * 32 + a.id), alarm = AlertText(context, config).alarmTitle(a, was.date)))
+        }
+    }
+
+    /** As [notRungYet], for a reminder. */
+    private fun notShownYet(context: Context, config: WatchConfig, alerts: com.noor.prayer.alerts.AlertSettings, device: com.noor.prayer.alerts.AlertDevice,
+                            reminder: PlannedReminder, place: String?): PlannedReminder? {
+        if (!AlertStore.hasReminded(context, reminder, place)) return reminder
+        val then = if (reminder.after) AlertPlanner.afterReminders(config, alerts, device, reminder.remindAt) else AlertPlanner.reminders(config, alerts, device, reminder.remindAt)
+        return then.firstOrNull { it.prayer == reminder.prayer && it.date != reminder.date }
+    }
+
     /**
      * 0.17: one alarm-clock alarm for each of the user's alarms that is on (its next ring), as the Clock app sets them:
      * exact even in deep sleep, and shown by Android as the next alarm.
      */
-    private fun applyAlarms(context: Context, alarms: List<PlannedAlarm>) {
+    private fun applyAlarms(context: Context, alarms: List<PlannedAlarm>, place: String?) {
         val am = context.getSystemService(AlarmManager::class.java)
         val exact = canScheduleExact(context)
         val byId = alarms.associateBy { it.alarm.id }
@@ -195,14 +273,15 @@ object AlertScheduler {
                 alarmPending(context, id, null, PendingIntent.FLAG_NO_CREATE)?.let { pi -> am?.cancel(pi); pi.cancel() }
                 continue
             }
-            val pi = alarmPending(context, id, p, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
+            val pi = alarmPending(context, id, p, PendingIntent.FLAG_UPDATE_CURRENT, place) ?: continue
             arm(context, am, p.at.toEpochMilli(), pi, exact)
         }
     }
 
-    private fun alarmPending(context: Context, id: Int, p: PlannedAlarm?, flag: Int): PendingIntent? {
+    private fun alarmPending(context: Context, id: Int, p: PlannedAlarm?, flag: Int, place: String? = null): PendingIntent? {
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_ALARM).putExtra(EXTRA_ALARM, id)
         if (p != null) intent.putExtra(EXTRA_DATE, p.date.toString()).putExtra(EXTRA_AT, p.at.toEpochMilli())
+            .putExtra(EXTRA_RULE, AlertStore.ruleOf(p.alarm)).putExtra(EXTRA_PLACE, place)
         return PendingIntent.getBroadcast(context, REQUEST_BASE + ALARM_OFFSET + id, intent, flag or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -236,6 +315,9 @@ object AlertScheduler {
     internal const val CALL_SNOOZE_LIMIT_MS = 60 * 60_000L
     /** (15 December 2026) How many times the ring a snooze brings has been snoozed (Samsung's Repeat counts them). */
     const val EXTRA_SNOOZE_COUNT = "snoozeCount"
+    /** (25 December 2026) What the person set of the alarm's time, and the place it was armed for ([AlertStore.claimAlarm]). */
+    internal const val EXTRA_RULE = "rule"
+    internal const val EXTRA_PLACE = "place"
 
     /** (15 December 2026) A snooze kept: "alarmId|date|at|alarmText|count" (the count since 15 December; 0 before). */
     private class Kept(val alarmId: Int, val date: String, val at: Long, val alarmText: String?, val count: Int)

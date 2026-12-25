@@ -274,6 +274,7 @@
     <string name="history_o_no_notifications">تعذّر عرض أي شيء أو تشغيله: الإشعارات متوقفة لتطبيق منهاد.</string>
     <string name="history_o_late">كان الهاتف نائمًا: تأخر أكثر من عشر دقائق، فجاء إشعار هادئ بدلًا منه.</string>
     <string name="history_o_alarm_missed">فات المنبه: كان الهاتف مغلقًا أو نائمًا، وتأخر أكثر من عشر دقائق، فجاء إشعار هادئ بدلًا منه.</string>
+    <string name="history_o_moved">لم يُشغَّل: تغيّر وقته، وكان الوقت الجديد قد مضى عليه أكثر من عشر دقائق.</string>
     <string name="history_o_no_settings">لم يكن لدى منهاد موقع أو إعدادات بعد، فتعذّر معرفة الصلاة التي حان وقتها.</string>
     <plurals name="history_late">
         <item quantity="zero">متأخر %1$s دقيقة</item>
