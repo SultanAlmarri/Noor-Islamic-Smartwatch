@@ -195,10 +195,13 @@ class AdhanService : Service() {
                 // as a notification while an Adhan plays, but an alarm due in the same minute as a prayer is sent before
                 // the Adhan has begun (both alarms arrive at once): it reached here second and replaced the Adhan a
                 // moment after it began. Here the order is known: the Adhan stays, the alarm comes as a notification.
-                current?.takeIf { it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
+                // (Nor does a ring that goes on take the place of one begun since: its spare came due between that one's start and
+                // this moment, when nothing sounded yet. It is closed, as [RingNet.fired] closes one that comes a moment later.)
+                current?.takeIf { req.closedMs > 0 || it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
                     val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz, test = adhan.test)
                     // (25 December 2026: refused, the Adhan goes on as it was, and the alarm is still told.)
                     runCatching { foreground(playingId, n) }
+                    if (req.closedMs > 0) { RingNet.close(this, req, req.closedMs); return START_NOT_STICKY }
                     AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body, Instant.ofEpochMilli(req.atMs),
                         timeoutMs = if (req.nextPrayerAtMs > 0) AlertNotifications.prayerNoteStays(req.nextPrayerAtMs) else AlertNotifications.NOTE_STAYS_MS)
                     return START_NOT_STICKY
