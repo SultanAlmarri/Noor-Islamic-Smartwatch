@@ -102,11 +102,11 @@ internal object AlarmSky {
      */
     const val TOP = 20f
     /** Under the words: air, the noon Sun ([ARC]), the horizon ([HORIZON]) and the land down to the window's foot. */
-    const val BELOW = 128f
-    private const val ARC = 30f
-    private const val HORIZON = 94f
+    const val BELOW = 100f
+    private const val ARC = 24f
+    private const val HORIZON = 74f
     /** The Moon at the zenith (the winter's full Moon stands higher than the noon Sun): this far under the words. */
-    private const val ZENITH = 14f
+    private const val ZENITH = 12f
 
     fun layout(h: Float, density: Float): SceneLayout {
         val foot = h - BELOW * density
@@ -119,6 +119,18 @@ internal object AlarmSky {
         val room = (ARC - ZENITH) * density
         return arcTopY - (arcTopY - y) / (0.70f * arcTopY) * room
     }
+    /**
+     * How the air's heights fill the window: by day as on the home screen ([SkyView.altitudeAt]). At dawn and dusk its lowest
+     * degrees, where the colours burn, get twice their share: this sky is two thirds as high as the home screen's, and by the
+     * same share the orange was a hard stripe (measured against the home screen at the same minutes, 25 December 2026).
+     */
+    fun airAltitude(y: Float, horizonY: Float, elevation: Double): Double =
+        SkyView.ALT_TOP * ((horizonY - y) / horizonY).toDouble().coerceIn(0.0, 1.0).pow(1.25 + 0.54 * lowSun(elevation))
+    /** 1 with the Sun low or down, 0 from 20 degrees up, evenly between. */
+    fun lowSun(elevation: Double): Float = 1f - SkyLook.smooth(6f, 20f, elevation.toFloat())
+    /** How much greyer the air is made at [share] of the sky's height over the horizon, so the wider colours are not louder too. */
+    fun mute(share: Float, elevation: Double): Float = 0.25f * lowSun(elevation) * (1f - SkyLook.smooth(0f, 0.35f, share))
+
     /** The soft shade under the words, as on the home screen's sky. */
     val WordShade = Shadow(Color(0x59081530), Offset(0f, 1.5f), 10f)
 
@@ -204,16 +216,21 @@ private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density
         lineTo(w, h + 1f); lineTo(0f, h + 1f); close()
     }
 
-    /** How strongly a star at [x], [y] shines (0..[DIM] steps): behind the words it is faint, so no point is read as a dot. */
-    fun starStep(x: Float, y: Float, moonX: Float, moonY: Float): Int {
-        val inX = w * 0.42f - kotlin.math.abs(x - w / 2)
-        val deep = minOf(inX, wordsFoot + 6f * density - y) / (22f * density)
-        // (Nor before the Moon, which is drawn larger than it is: they go out round it.)
+    /**
+     * How strongly a star at [x], [y] ([alt] degrees high) shines (0..[DIM] steps): fainter behind the words, so no point is read
+     * as a dot, and from there evenly to its own light, with no edge; low down the air dims it, as it does; and none stands
+     * before the Moon, which is drawn larger than it is.
+     */
+    fun starStep(x: Float, y: Float, alt: Double, moonX: Float, moonY: Float): Int {
+        val mid = (AlarmSky.TOP * density + wordsFoot) / 2
+        val off = kotlin.math.hypot((x - w / 2) / (0.36f * w), (y - mid) / (wordsFoot - mid))
+        val words = 0.25f + 0.75f * SkyLook.smooth(0.6f, 1.7f, off)
+        val air = 0.45f + 0.55f * SkyLook.smooth(0f, 16f, alt.toFloat())
         val moon = SkyLook.smooth(1.3f, 3f, kotlin.math.hypot(x - moonX, y - moonY) / moonR)
-        return ((1f - SkyLook.smooth(0f, 1f, deep.coerceIn(0f, 1f))) * moon * DIM).roundToInt()
+        return (words * air * moon * DIM).roundToInt()
     }
     val moonR = SkyMoon.radiusPx(w) * 1.25f
-    companion object { const val DIM = 4 }
+    companion object { const val DIM = 8 }
 }
 
 /** One moment, worked out whole: everything the frame draws agrees, whatever moment is asked for meanwhile. */
@@ -222,7 +239,6 @@ private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLoo
         private const val ROWS = 48
         /** The catalogue down to this magnitude: what is seen in a window this small. */
         private const val FAINTEST = 4.6f
-        fun strength(step: Int) = 0.08f + 0.92f * step / Stage.DIM
         /** The stars' sizes (dp) and strengths, brightest first, and the magnitude each group ends at. */
         val SIZES = floatArrayOf(2.5f, 1.8f, 1.3f, 1.0f)
         val STRENGTH = floatArrayOf(1f, 0.86f, 0.66f, 0.42f)
@@ -233,11 +249,14 @@ private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLoo
             val f = turn - floor(turn)
             val look = SkyLook.at(s, view, f)
             val lut = IntArray(Atmosphere.NX * Atmosphere.NY)
-            Atmosphere.frame(look.elevation.toDouble(), look.sunAzimuth.toDouble(), look.drawAltitude.toDouble(), view.fov, NO_LIMIT, lut)
+            // (The glow where the Sun is drawn, by this window's own map; under the horizon at its true depth: SkyLook.at.)
+            val drawn = Math.toRadians(AlarmSky.airAltitude(look.sunY, view.horizonY, look.elevation) + minOf(look.elevation, 0.0))
+            Atmosphere.frame(look.elevation.toDouble(), look.sunAzimuth.toDouble(), drawn, view.fov, NO_LIMIT, lut)
             val px = IntArray(Atmosphere.NX * ROWS)
             for (r in 0 until ROWS) {
-                val v = Atmosphere.rowOf(view.altitudeAt((r + 0.5f) / ROWS * view.horizonY))
-                for (i in 0 until Atmosphere.NX) px[r * Atmosphere.NX + i] = Atmosphere.sample(lut, i / (Atmosphere.NX - 1.0), v)
+                val v = Atmosphere.rowOf(AlarmSky.airAltitude((r + 0.5f) / ROWS * view.horizonY, view.horizonY, look.elevation))
+                val grey = AlarmSky.mute(1f - (r + 0.5f) / ROWS, look.elevation)
+                for (i in 0 until Atmosphere.NX) px[r * Atmosphere.NX + i] = greyer(Atmosphere.sample(lut, i / (Atmosphere.NX - 1.0), v), grey)
             }
             quieten(px, stage)
             fun mean(row: Int): Color {
@@ -253,6 +272,14 @@ private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLoo
             val starLight = SkyLook.smooth(0.35f, 1f, look.night)
             return Air(Bitmap.createBitmap(px, Atmosphere.NX, ROWS, Bitmap.Config.ARGB_8888).asImageBitmap(), look, moon, light,
                 if (starLight > 0.01f) stars(stage, at, moon, res) else emptyList(), starLight)
+        }
+
+        /** [p] taken [k] (0..1) of the way to the grey as light as itself. */
+        private fun greyer(p: Int, k: Float): Int {
+            val r = p shr 16 and 255; val g = p shr 8 and 255; val b = p and 255
+            val l = 0.299f * r + 0.587f * g + 0.114f * b
+            fun to(c: Int) = (c + (l - c) * k).roundToInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (to(r) shl 16) or (to(g) shl 8) or to(b)
         }
 
         /** (The table's own limit for text lifts within 15 degrees, a step in a window this low: [quieten] instead.) */
@@ -304,7 +331,7 @@ private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLoo
                 if (kotlin.math.abs(az) > view.fov / 2) continue
                 val sx = (view.w * (0.5 + az / view.fov)).toFloat()
                 val sy = (view.horizonY * (1 - (alt / SkyView.ALT_TOP).pow(1 / SkyView.ALT_POW))).toFloat()
-                val g = out[TO.indexOfFirst { star.mag <= it } * (Stage.DIM + 1) + stage.starStep(sx, sy, moonX, moonY)]
+                val g = out[TO.indexOfFirst { star.mag <= it } * (Stage.DIM + 1) + stage.starStep(sx, sy, alt, moonX, moonY)]
                 g += sx; g += sy
             }
             return out.map { it.toFloatArray() }
@@ -347,9 +374,9 @@ internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = 
                 drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
                 if (a.starLight > 0.01f) drawIntoCanvas { c ->
                     for (i in a.stars.indices) {
-                        if (a.stars[i].isEmpty()) continue
+                        if (a.stars[i].isEmpty() || i % (Stage.DIM + 1) == 0) continue
                         val k = i / (Stage.DIM + 1)
-                        dots.color = Color.White.copy(alpha = a.starLight * Air.STRENGTH[k] * Air.strength(i % (Stage.DIM + 1))); dots.strokeWidth = Air.SIZES[k] * this.density
+                        dots.color = Color.White.copy(alpha = a.starLight * Air.STRENGTH[k] * (i % (Stage.DIM + 1)) / Stage.DIM); dots.strokeWidth = Air.SIZES[k] * this.density
                         c.drawRawPoints(PointMode.Points, a.stars[i], dots)
                     }
                 }
