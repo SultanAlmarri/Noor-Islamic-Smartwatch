@@ -5,12 +5,27 @@ import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.noor.app.R
+import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.components.NoorMotion
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertMode
@@ -35,6 +50,74 @@ internal fun bellSign(b: Bell): ImageVector = when (b) {
     Bell.NOTIFICATION -> Icons.Rounded.NotificationsNone
     Bell.SILENT -> Icons.Rounded.NotificationsOff
     Bell.OFF -> Icons.Outlined.NotificationsOff
+}
+
+/**
+ * (25 December 2026) The bell of the Adhan tab's head card, which was a ringing bell in every state: it says the same as
+ * the line beside it, with the home screen's signs. The [next] alert's own; where Android stops them all ([stopped], "Will
+ * not sound") the silent bell, as on the home screen; hollow and struck through while they are off or no prayer is on. With
+ * no next alert to go by (the watch alone alerts), the loudest of the prayers' own.
+ */
+internal fun headBell(a: AlertSettings, stopped: Boolean, next: Prayer?): Bell = when {
+    !a.enabled -> Bell.OFF
+    stopped -> Bell.SILENT
+    next != null -> a.bell(next)
+    else -> Prayer.entries.minOf { a.bell(it) }
+}
+
+/**
+ * (25 December 2026) [bell]'s sign as a picture that lives: when the alerts are switched off, or Android stops them, the
+ * slash draws itself through the bell, and it goes back the way it came when they sound again; a bell that stays struck
+ * fills in or empties. At rest, as the page opens, and with "Remove animations", it is the plain sign ([bellSign]).
+ */
+@Composable
+internal fun rememberLivingBell(bell: Bell): Painter {
+    val signs = Bell.entries.map { rememberVectorPainter(bellSign(it)) }
+    val struck = bell == Bell.SILENT || bell == Bell.OFF
+    // (Going back to a whole bell, the struck one is still the one it was; going to a struck one, the whole one is.)
+    val last = remember { arrayOf(Bell.SOUND, Bell.OFF) }
+    last[if (struck) 1 else 0] = bell
+    val spec = if (LocalAmbientMotion.current) tween<Float>(SLASH_MS, easing = NoorMotion.Ease) else snap()
+    val slash = animateFloatAsState(if (struck) 1f else 0f, spec, label = "slash")
+    // (The one that is not to be seen yet is the right one before the slash uncovers it.)
+    val from = remember(bell) { Snapshot.withoutReadObservation { slash.value } }
+    val solid = animateFloatAsState(if (last[1] == Bell.SILENT) 1f else 0f, if (from <= 0f) snap() else spec, label = "struck bell")
+    val rings = animateFloatAsState(if (last[0] == Bell.SOUND) 1f else 0f, if (from >= 1f) snap() else spec, label = "whole bell")
+    return remember(signs) { LivingBell(signs, slash, solid, rings) }
+}
+
+/** How long the slash takes, end to end (with the two frames until it moves, done within 300 ms of the touch). */
+private const val SLASH_MS = 260
+
+private class LivingBell(private val signs: List<Painter>, private val slash: State<Float>, private val solid: State<Float>, private val rings: State<Float>) : Painter() {
+    private var alpha = 1f
+    private var tint: ColorFilter? = null
+    private val behind = Path()
+    override val intrinsicSize: Size = signs[0].intrinsicSize
+    override fun applyAlpha(alpha: Float): Boolean { this.alpha = alpha; return true }
+    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean { tint = colorFilter; return true }
+
+    // (Read here, in the drawing: nothing is composed again while it moves.)
+    override fun DrawScope.onDraw() {
+        val s = slash.value
+        when {
+            s <= 0f -> whole()
+            s >= 1f -> struck()
+            else -> {
+                // The slash runs from the upper left to the lower right: where its end is, the new sign is behind it.
+                val reach = (size.width + size.height) * s
+                behind.rewind(); behind.moveTo(0f, 0f); behind.lineTo(reach, 0f); behind.lineTo(0f, reach); behind.close()
+                clipPath(behind, ClipOp.Difference) { whole() }
+                clipPath(behind) { struck() }
+            }
+        }
+    }
+    private fun DrawScope.whole() = blend(signs[Bell.NOTIFICATION.ordinal], signs[Bell.SOUND.ordinal], rings.value)
+    private fun DrawScope.struck() = blend(signs[Bell.OFF.ordinal], signs[Bell.SILENT.ordinal], solid.value)
+    private fun DrawScope.blend(from: Painter, to: Painter, k: Float) {
+        if (k < 1f) with(from) { draw(size, this@LivingBell.alpha, tint) }
+        if (k > 0f) with(to) { draw(size, this@LivingBell.alpha * k, tint) }
+    }
 }
 
 /**
