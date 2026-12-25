@@ -61,6 +61,7 @@ import com.noor.app.ui.components.scaled
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.dua.DuaItem
@@ -137,7 +138,7 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
                         waitFrom != null -> {
                             WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
+                                f.timeAt(w.start, zone).let { WholeWords(it, BigFigure(it), c.textPrimary, asOneLine = true, least = 0.5f) }
                             }
                             val left = Duration.between(clock(), w.start).let { it.minusSeconds(it.seconds % 60) }
                             WholeWords(stringResource(R.string.today_in, duaDuration(left, f)), caption.merge(Tabular), c.textSecondary, asOneLine = true, least = 0.6f)
@@ -145,7 +146,7 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
                         else -> {
                             WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
+                                f.timeAt(w.start, zone).let { WholeWords(it, BigFigure(it), c.textPrimary, asOneLine = true, least = 0.5f) }
                             }
                         }
                     }
@@ -171,7 +172,7 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
 
 /** The large figure in the dial's middle: the countdown's or the hour's. */
 @Composable
-internal fun BigFigure() = MaterialTheme.typography.displaySmall.merge(Tabular).copy(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
+internal fun BigFigure(text: String) = MaterialTheme.typography.displaySmall.merge(Tabular).copy(fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Light).tight(text, (-1).sp)
 
 // The night's four moments, in the same colours on the dial and under it.
 internal val MaghribBead = Color(0xFFE59A62)

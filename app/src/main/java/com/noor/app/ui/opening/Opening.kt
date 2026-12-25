@@ -166,7 +166,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     var veil by mutableStateOf(veil)
         private set
     /** The home screen is the page on show (told by the app's frame; a return replays the opening only there). */
-    @Volatile var onHome = false
+    var onHome by mutableStateOf(false)
     /** Counts the openings, so each part can start again with each. */
     var run by mutableIntStateOf(0)
         private set

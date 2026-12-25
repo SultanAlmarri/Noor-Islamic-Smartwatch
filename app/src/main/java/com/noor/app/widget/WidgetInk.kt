@@ -49,7 +49,7 @@ internal object WidgetInk {
         typeface = face(context, r.weight); textSize = r.size; color = r.color
         // Figures of one width, so the times line up and a countdown does not shift as it changes.
         fontFeatureSettings = "'tnum' 1, 'lnum' 1"
-        if (r.weight == Weight.SEMIBOLD) letterSpacing = -0.01f
+        if (r.weight == Weight.SEMIBOLD) letterSpacing = com.noor.prayer.text.Tight.of(r.text, -0.01f)
     }
 
     fun width(context: Context, line: Line): Float = line.runs.sumOf { (paint(context, it).measureText(it.text) + it.gapBefore).toDouble() }.toFloat()

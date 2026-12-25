@@ -1141,6 +1141,7 @@
     <string name="wx_line_dust">Udara berdebu %1$s.</string>
     <string name="wx_after">selepas %1$s</string>
     <string name="wx_before_fajr">sebelum Subuh</string>
+    <string name="wx_from_hour">mulai %1$s</string>
     <string name="wx_now">Sekarang</string>
     <string name="wx_today">Hari ini</string>
     <string name="wx_yesterday">Semalam</string>

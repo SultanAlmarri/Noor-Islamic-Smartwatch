@@ -54,9 +54,22 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
   share a radius).
 - **The ring** (`Ring`). One drawing for the interval to the next prayer and a phrase of the tasbih: a track, the
   part done in gold, a bright head, a gap at the top for the clock. Plain colours (no gradient on a stroke).
-- **Motion.** Things that can be pressed give a little and spring back (`pressable`); the tasbih ring glides to each
-  count; the Qibla's check lands with a spring. All of it follows the watch's "Remove animations" setting, because
+- **Motion.** Things that can be pressed give a little and spring back (`pressable`); a bead of the tasbih goes over at
+  each count; the Qibla's check lands with a spring. All of it follows the watch's "Remove animations" setting, because
   Compose scales its animations by the system's animator scale.
+- **What moves by itself (0.38, `ui/Alive.kt`).** Short movements that say something true, each over by itself; at rest
+  nothing is drawn again. None is on a watch face or a tile, and all are off with "Remove animations" and in the battery
+  saver. No time waits for one: the words stand whole from the first picture (`AliveTest`).
+  - The app is opened: the ring draws itself to now (400 ms).
+  - A prayer comes in while the page is looked at: the interval that is over runs out of the ring, the old words go up and
+    out, the next prayer's come after them, and the gold pane goes down to its row (700 ms). TalkBack hears the new words only.
+  - The sign of each time of prayer (`PrayerSky`) is a small window on the sky as it is then, in the app's sky colours
+    (`SkyPalette`): Fajr's band of light, the Sun rising, high, low and setting, the crescent. When the day's times are
+    first turned to, the light goes once through them, Fajr to Isha (420 ms).
+  - The page is turned away with the crown: the near dune goes with it, the far one a little behind, the sky least.
+  - The tasbih's ring is a string of beads, as many as the phrase is said (33 where one counts freely): each count takes one
+    over the free thread, by touch or as far as the crown is turned; let go part of the way, it goes back. A phrase done, the
+    string goes back for the next.
 
 ## The Noor watch face (0.9.8)
 
@@ -359,6 +372,7 @@ is off on your phone". Weather never changes prayer times. Versions: phone 0.36.
 | `ui/NoorWearUi.kt` | Home screen (`HomeScreen`) and `NoorWearContent` (no-navigation entry for tests) |
 | `ui/QiblaScreen.kt`, `ui/TasbihScreen.kt`, `ui/CalendarScreen.kt`, `ui/SettingsScreens.kt` | The screens; each takes plain state so tests render them directly |
 | `ui/Theme.kt`, `ui/Components.kt` | Colours (`Platter`, `Tint`), the type scale (`Type`), screen-size scaling, haptics; the shared parts of 0.25: the platter row (`NoorChip`), `RoundSign`, `NoorSwitch`, `PrimaryButton`, `Numeral`, `Ring`, `Header`, `Caption` |
+| `ui/Alive.kt` | 0.38: what moves in the app, and when: whether it may, once at each opening |
 | `tile/ToolsTimeline.kt` | 0.25: the stretches of the Minhad tile's timeline (pure Kotlin, tested) |
 | `ui/WatchSky.kt` | 0.25: the sky behind the home screen: its colours for a Sun height (pure functions, tested), the stars, the dunes |
 | `data/ConfigRepository.kt` | Phone config, watch setup, the choice between them, rebuilding, refreshing tiles and complications |

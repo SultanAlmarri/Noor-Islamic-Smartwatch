@@ -58,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.noor.app.R
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.util.hourString
 import com.noor.app.weather.OfficialForecast
 import com.noor.app.weather.OfficialForecasts
 import com.noor.app.weather.OfficialWarning
@@ -211,7 +212,7 @@ internal fun InForce(items: List<OfficialWarning>, source: WarningSource, r: War
                 Text("›", style = TextStyle(fontSize = 20.sp), color = Label, modifier = Modifier.align(Alignment.CenterVertically).padding(start = 8.dp))
             }
         }
-        Text(stringResource(R.string.wxw_checked, stringResource(source.credit), units.time(Instant.ofEpochSecond(r.checkedAt), zone)),
+        Text(hourString(R.string.wxw_checked, stringResource(source.credit), units.time(Instant.ofEpochSecond(r.checkedAt), zone)),
             style = TextStyle(fontSize = 12.sp, lineHeight = 16.sp).merge(Tabular), color = Label,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp))
     }
@@ -252,7 +253,7 @@ internal fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUn
                 Spacer(Modifier.height(4.dp))
                 val credit = stringResource(source.credit)
                 Text(listOfNotNull(w.sender?.takeIf { it.isNotBlank() && !it.contains('@') }, credit).distinct().joinToString("\n") + "\n" + stringResource(R.string.wxw_unaltered) +
-                    if (checkedAt > 0) "\n" + stringResource(R.string.wxw_checked_at, units.time(Instant.ofEpochSecond(checkedAt), zone)) else "",
+                    if (checkedAt > 0) "\n" + hourString(R.string.wxw_checked_at, units.time(Instant.ofEpochSecond(checkedAt), zone)) else "",
                     style = TextStyle(fontSize = 12.5.sp, lineHeight = 18.sp).merge(Tabular), color = Label)
                 Spacer(Modifier.height(12.dp))
             }

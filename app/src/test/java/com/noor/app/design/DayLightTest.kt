@@ -53,6 +53,9 @@ private class AdhanPage(private val rule: AppRule) {
 
     init {
         runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone(); app.container.settings.updateAlerts { it.copy(enabled = true) } }
+        // (What Android does not allow here is known, as from the second opening on: "3 things to fix" stands over the signs from the first
+        // frame. Coming late it opens within 320 ms, 26 December 2026, and moves the signs by parts of a pixel while they are looked at.)
+        com.noor.app.ui.adhan.AdhanViewModel.lastReadiness = com.noor.app.ui.adhan.AdhanViewModel.readinessOf(app)
         h = RenderHarness(rule).apply { ambient = true; tabRoute = Routes.ADHAN }
         // (The foot as the app gives it: what is in view ends where the tab bar begins.)
         val pad = PaddingValues(top = 28.dp, bottom = com.noor.app.TabBarSpace + com.noor.app.TabBarClear)
@@ -120,7 +123,7 @@ class DayLightTest {
 
         /** For each sign in view, how far its picture is from what it is at rest, frame after frame. */
         fun film(): Pair<List<List<Double>>, Double> {
-            // (Where the signs stand is read anew in every frame: "3 things to fix" comes in over them just after the page.)
+            // (Where the signs stand is read anew in every frame.)
             val all = (1..45).map { page.step(); val at = page.signs(); page.picture().let { b -> at.map { s -> page.sign(b, s) } } }
             val bar = page.bar(); val half = 19 * rule.density.density
             val inView = page.signs().indices.filter { page.signs()[it].second + half / 2 <= bar }

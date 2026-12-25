@@ -1206,6 +1206,7 @@
     <string name="wx_line_dust">Poussière %1$s.</string>
     <string name="wx_after">après %1$s</string>
     <string name="wx_before_fajr">avant le Fajr</string>
+    <string name="wx_from_hour">dès %1$s</string>
     <string name="wx_now">Maintenant</string>
     <string name="wx_today">Aujourd\'hui</string>
     <string name="wx_yesterday">Hier</string>

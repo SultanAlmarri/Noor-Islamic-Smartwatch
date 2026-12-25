@@ -21,6 +21,7 @@ import com.noor.app.ui.weather.SkyKind
 import com.noor.app.ui.weather.WeatherReading
 import com.noor.app.ui.weather.draw as drawSign
 import com.noor.app.util.Formatter
+import com.noor.app.util.hourString
 import com.noor.app.weather.Forecast
 import com.noor.app.widget.Sheet.Align
 import com.noor.app.widget.WidgetInk.Line
@@ -193,7 +194,7 @@ internal object WeatherWidgets {
         val parts = ArrayList<String>()
         parts += if (g.place != null) r.ctx.getString(R.string.wg_cd_now, g.place, g.temp, g.condition) else r.ctx.getString(R.string.wg_cd_now_noplace, g.temp, g.condition)
         if (g.high != null && g.low != null) parts += r.ctx.getString(R.string.wg_cd_hl, g.high, g.low)
-        g.next?.let { c -> parts += r.ctx.getString(R.string.wg_cd_prayer, c.name, c.time, c.temp) + (c.rain?.let { comma + r.ctx.getString(R.string.wg_cd_rain, it) } ?: "") }
+        g.next?.let { c -> parts += r.ctx.hourString(R.string.wg_cd_prayer, c.name, c.time, c.temp) + (c.rain?.let { comma + r.ctx.getString(R.string.wg_cd_rain, it) } ?: "") }
         g.updated?.let { parts += it }
         return parts.joinToString(". ")
     }
