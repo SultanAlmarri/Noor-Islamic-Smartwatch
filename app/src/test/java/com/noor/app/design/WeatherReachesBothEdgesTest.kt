@@ -69,9 +69,9 @@ class WeatherReachesBothEdgesTest {
     @Test fun noPageColourUnderTheClockOrBehindTheBar() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         fun text(name: String) = javaClass.getResource("/weather/$name")!!.readText()
-        val forecast = Forecast.parse(text("forecast.json"), text("air.json"), text("sea.json"), 1796785632L)
         val cache = DayCache(app.container.timetables)
         val night = ZonedDateTime.of(2026, 12, 9, 22, 30, 0, 0, ZoneId.of("Asia/Dubai")).toInstant()
+        val forecast = Forecast.parse(text("forecast.json"), text("air.json"), text("sea.json"), night.epochSecond - 1_800)
         fun ui(g: SkyGraphics): TodayUi {
             val s = RenderHarness.DUBAI.copy(realWeather = true, skyGraphics = g)
             val place = PrayerProvider.place(s)!!; val profile = PrayerProvider.profile(s, place)
