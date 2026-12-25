@@ -784,6 +784,7 @@
     <string name="welcome_continue">Continuer</string>
     <string name="welcome_not_now">Plus tard</string>
     <string name="welcome_sky_desc">Le ciel au fil d’une journée, avec les cinq prières sur la course du Soleil. Faites glisser pour déplacer le Soleil.</string>
+    <string name="welcome_sky_still_desc">Le ciel au fil d’une journée, avec les cinq prières sur la course du Soleil.</string>
     <string name="welcome_finding">Recherche de votre lieu…</string>
     <string name="welcome_place_next">%1$s. Prochaine prière&#160;: %2$s, %3$s.</string>
     <string name="welcome_listen">Écouter l’Adhan</string>
