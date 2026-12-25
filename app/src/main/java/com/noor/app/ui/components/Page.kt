@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -114,7 +115,10 @@ fun NoorPage(
     val over = with(density) { (if (large) 8.dp else 2.dp).toPx() }
     val bar: () -> Float = { ((scroll.value - from) / over).coerceIn(0f, 1f) }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+        // (Journeys, 25 December 2026) What scrolls ends at the keyboard while it is up, and the field being typed in is
+        // brought over it: a new alarm's name was written unseen under the keyboard. (The app draws from edge to edge,
+        // so Android moves nothing by itself.) The bars, and a field already in sight, stay where they are.
+        Column(Modifier.fillMaxSize().imePadding().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
                 Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth()
                     .padding(top = top + if (large) 0.dp else Page.BarHeight, bottom = contentPadding.calculateBottomPadding())

@@ -141,6 +141,12 @@ class MainActivity : AppCompatActivity() {
     private var stoppedAt = 0L
     /** (0.23) The page a home-screen widget's tap asks for (a [com.noor.app.widget.WidgetTap]'s name), until it is opened. */
     private var widgetOpen by mutableStateOf<String?>(null)
+    /**
+     * (Journeys, 25 December 2026) The launch screen has gone. Its library then sets the theme's own bar icons, white, over
+     * those of the page: where no opening follows (Android had taken the screen away while the app went on running) they
+     * stayed white on a light page until another page was opened. So the page sets its own once more.
+     */
+    private var launchGone by mutableStateOf(false)
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -176,7 +182,10 @@ class MainActivity : AppCompatActivity() {
         val settingsFlow = container.settings.settings
         // (0.35 bug hunt C8) Only a fresh start follows a widget's tap: the launch intent is kept when Android restores the
         // app or rebuilds it for a change of language, and until 0.34 the app jumped back to the page the tap had asked for.
-        widgetOpen = if (savedInstanceState == null) intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN) else null
+        // (Journeys, 25 December 2026) Nor is it followed again from Android's recent apps: Back ends a screen a widget
+        // opened, and hours later the list started it with the old tap's intent, on the old tap's page.
+        val again = savedInstanceState != null || (intent?.flags ?: 0) and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        widgetOpen = if (again) null else intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN)
         val restored = savedInstanceState != null
 
         // The launch screen stays until the first real frame is there (no blank page in between), and then hands over
@@ -190,6 +199,7 @@ class MainActivity : AppCompatActivity() {
             }.getOrNull()
             opening.start()
             provider.remove()
+            launchGone = true
         }
         lifecycleScope.launch {
             val s = settingsFlow.first()
@@ -226,7 +236,7 @@ class MainActivity : AppCompatActivity() {
             NoorTheme(s.theme, rememberSun(s)) {
                 CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening) {
                     NoorBackground {
-                        if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen) { widgetOpen = null }
+                        if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen, launchGone) { widgetOpen = null }
                         OpeningVeil(opening)
                     }
                 }
@@ -394,7 +404,7 @@ private val popExit: Scope.() -> ExitTransition = {
 }
 
 @Composable
-private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?, widgetOpen: String? = null, onWidgetOpened: () -> Unit = {}) {
+private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?, widgetOpen: String? = null, launchGone: Boolean = false, onWidgetOpened: () -> Unit = {}) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
     // Where the app starts is decided once. (Were it read from the settings each time, finishing the welcome page
@@ -417,12 +427,15 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     val view = LocalView.current
     val veiled = opening.veiled
     val lightPage = !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING
-    SideEffect {
-        (view.context as? Activity)?.window?.let { w ->
-            WindowCompat.getInsetsController(w, view).apply {
-                isAppearanceLightStatusBars = lightPage
-                // (0.33: the welcome's foot is the page's own colour, as the home screen's.)
-                isAppearanceLightNavigationBars = !dark && !veiled
+    // (And once more when the launch screen has gone: MainActivity.launchGone.)
+    androidx.compose.runtime.key(launchGone) {
+        SideEffect {
+            (view.context as? Activity)?.window?.let { w ->
+                WindowCompat.getInsetsController(w, view).apply {
+                    isAppearanceLightStatusBars = lightPage
+                    // (0.33: the welcome's foot is the page's own colour, as the home screen's.)
+                    isAppearanceLightNavigationBars = !dark && !veiled
+                }
             }
         }
     }

@@ -38,11 +38,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.Tabular
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -144,6 +147,53 @@ fun Wheel(
             val drop = with(LocalDensity.current) { ((size - unitSize) * 0.36f * grow).sp.toDp() }
             Text(unit, maxLines = 1, softWrap = false, style = MaterialTheme.typography.labelLarge.copy(fontSize = unitSize.sp * grow, letterSpacing = 0.sp),
                 color = c.textSecondary, modifier = Modifier.weight(1f - numberShare).padding(start = 3.dp, top = drop))
+        }
+    }
+}
+
+/** One wheel of a row of them, for [wheelsThatFit]: the words it can show, as [Wheel] is asked to write them, and its [share] of the row where all have room. */
+internal data class WheelWords(
+    val items: List<String>, val size: Float, val weight: FontWeight, val share: Float,
+    val unit: String? = null, val unitSize: Float = 13f, val numberShare: Float = 0.5f,
+)
+
+/** How a row of wheels is set: each one's share of the row, its numbers' share of itself, and the scale of everything written on them. */
+internal class WheelRow(val shares: List<Float>, val numberShares: List<Float>, val scale: Float)
+
+/**
+ * (Journeys, 25 December 2026) The shares a row of wheels was given, where every word fits its wheel in them. Where one
+ * does not (the alarm editor on a 320 dp screen, Android's largest display size: "min" and "before" lost their last
+ * letters), each wheel is as wide as its longest word, measured, with the room left over shared between them; and where
+ * even that is wider than the row, all of them are written smaller, together. [room]: the row less the gaps in it.
+ */
+@Composable
+internal fun wheelsThatFit(room: Dp, wheels: List<WheelWords>): WheelRow {
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val row = MaterialTheme.typography.titleLarge
+    val small = MaterialTheme.typography.labelLarge
+    val grow = limitedGrowth(1.1f)
+    return remember(room, wheels, density, row, small, grow) {
+        // (As Wheel writes the chosen row and the unit.)
+        fun width(text: String, style: TextStyle): Float = with(density) { measurer.measure(text, style, softWrap = false, maxLines = 1).size.width.toDp().value }
+        val words = wheels.map { w ->
+            val style = row.copy(fontSize = w.size.sp * grow, fontWeight = w.weight).let { if (w.unit == null) it else it.merge(Tabular) }
+            w.items.maxOf { width(it, style) }
+        }
+        val units = wheels.map { w -> w.unit?.let { width(it, small.copy(fontSize = w.unitSize.sp * grow, letterSpacing = 0.sp)) } ?: 0f }
+        val all = wheels.sumOf { it.share.toDouble() }.toFloat()
+        val fits = wheels.indices.all { i ->
+            val w = wheels[i]; val wide = room.value * w.share / all
+            if (w.unit == null) words[i] <= wide else words[i] <= wide * w.numberShare && units[i] + 3f <= wide * (1f - w.numberShare)
+        }
+        if (fits) WheelRow(wheels.map { it.share }, wheels.map { it.numberShare }, 1f)
+        else {
+            // (Three dp stand between a number and its unit; one more on each side of a wheel, for the rounding to pixels.)
+            val still = wheels.map { if (it.unit == null) 2f else 5f }
+            val scale = ((room.value - still.sum()) / (words.sum() + units.sum())).coerceAtMost(1f)
+            val spare = (room.value - still.sum() - (words.sum() + units.sum()) * scale).coerceAtLeast(0f) / wheels.size
+            val wide = wheels.indices.map { (words[it] + units[it]) * scale + still[it] + spare }
+            WheelRow(wide, wheels.indices.map { i -> if (wheels[i].unit == null) wheels[i].numberShare else (words[i] * scale + 1f + spare / 2f) / wide[i] }, scale)
         }
     }
 }

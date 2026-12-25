@@ -140,6 +140,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noor.alerts.AlertPlayer
@@ -197,7 +198,9 @@ import com.noor.app.ui.components.feel
  * 3. **The Adhan**: a round button in the sky plays the first seconds of the Adhan's default voice; "Turn on the
  *    Adhan" asks for what Android needs for it, one after another in this same moment (notifications on Android 13
  *    and later; then, only where Android does not yet let Minhad ring at an exact time, the words change to say why
- *    and the button opens Android's page for it). "Not now" always ends the welcome.
+ *    and the button opens Android's page for it). "Not now" always ends the welcome. (Journeys, 25 December 2026:
+ *    with notifications refused no alert can sound at all, so the words say that first, with the button to turn them
+ *    on; exact alarms, which only make the Adhan late, are spoken of once notifications are allowed.)
  *
  * The way out: the words go, the Sun goes round to the hour it really is, and the home screen comes in over the same
  * sky with its own opening ([OpeningState.begin]).
@@ -214,6 +217,8 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     var step by rememberSaveable { mutableIntStateOf(COVER) }
     /** The Adhan's second ask (exact alarms) is on show. */
     var exact by rememberSaveable { mutableStateOf(false) }
+    /** The Adhan was turned on and notifications are off, so nothing can sound: said, with the way to turn them on. */
+    var muted by rememberSaveable { mutableStateOf(false) }
     /** The Adhan was turned on here, so "Not now" after going back turns it off again. */
     var adhanChosen by rememberSaveable { mutableStateOf(false) }
     /** The location page was opened from here: coming back from it goes on to the Adhan. */
@@ -332,11 +337,22 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     // not lost if Android rebuilt the activity meanwhile. Each of the three asks one thing at a time: a second tap
     // while Android's dialog is on its way does nothing, `rememberSingleLauncher`.)
     val exactAlarms = rememberSingleLauncher(ActivityResultContracts.StartActivityForResult()) { _ -> finish() }
-    fun afterAdhan() { if (AlertScheduler.canScheduleExact(context)) finish() else exact = true }
-    // (0.32 bug hunt: allowed, the countdown notification is shown at once; it is on by default, so no setting changes.)
-    val notifications = rememberSingleLauncher(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) com.noor.app.notify.StatusNotification.refreshAsync(context)
-        afterAdhan()
+    // What is still missing for the Adhan, one thing at a time and the worst first; with nothing missing, the way out.
+    fun afterAdhan() {
+        muted = !com.noor.app.ui.components.notificationsOn(context)
+        exact = !muted && !AlertScheduler.canScheduleExact(context)
+        if (!muted && !exact) finish()
+    }
+    // (Allowed, the countdown notification is shown at once, `rememberNotificationRequest`. Refused for good, the button
+    // opens Android's page.)
+    val notifications = com.noor.app.ui.components.rememberNotificationRequest { afterAdhan() }
+    // Back from Android's settings (its page, or the shade): the words follow what is allowed there now.
+    LifecycleResumeEffect(muted) {
+        if (muted && !leaving && com.noor.app.ui.components.notificationsOn(context)) {
+            com.noor.app.notify.StatusNotification.refreshAsync(context)
+            afterAdhan()
+        }
+        onPauseOrDispose { }
     }
     fun primary() = act {
         when {
@@ -347,10 +363,12 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             // Android shows its precise/approximate choice; Minhad works with either.
             step == PLACE && locationOff -> runCatching { locationSettings.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }.onFailure { toCity() }
             step == PLACE -> foreground.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            // (Before Android 13 there is nothing to ask: notifications are turned on in Android's settings.)
+            muted -> if (Build.VERSION.SDK_INT >= 33) notifications() else context.open(com.noor.app.ui.components.notificationSettings(context))
             !exact -> {
                 listen.stop()
                 vm.setAlertsEnabled(true); adhanChosen = true
-                if (Build.VERSION.SDK_INT >= 33) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else afterAdhan()
+                notifications()
             }
             // (Only met on Android 12 and later. A phone without that page: the Adhan tab says what to do.)
             else -> runCatching {
@@ -362,7 +380,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         when {
             seeking -> {}
             step == PLACE -> toCity()
-            step == ADHAN && !exact -> { if (adhanChosen) { vm.setAlertsEnabled(false); adhanChosen = false }; finish() }
+            step == ADHAN && !exact && !muted -> { if (adhanChosen) { vm.setAlertsEnabled(false); adhanChosen = false }; finish() }
             step == ADHAN -> finish()
         }
     }
@@ -372,6 +390,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         when {
             seeking -> seeking = false
             locationOff -> locationOff = false
+            muted -> muted = false
             exact -> exact = false
             step == ADHAN -> step = PLACE
             step == PLACE -> step = COVER
@@ -447,7 +466,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val c = NoorTheme.colors
     val page = c.background
-    val state = Shown(step = step, exact = exact, seeking = seeking, found = found, leaving = leaving)
+    val state = Shown(step = step, exact = exact, muted = muted, seeking = seeking, found = found, leaving = leaving)
 
     // What is in the sky comes and goes on springs (read in layers: nothing is recomposed by them).
     val motion = if (ambient) spring<Float>(dampingRatio = 0.82f, stiffness = 170f) else snap()
@@ -463,11 +482,11 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
     val leave: () -> Float = { (out.value * 3f).coerceIn(0f, 1f) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(page)) {
-        val titles = listOf(R.string.onboarding_tagline, R.string.perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title, R.string.welcome_location_off_title).map { stringResource(it) }
-        val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body, R.string.welcome_location_off_body).map { stringResource(it) }
+        val titles = listOf(R.string.onboarding_tagline, R.string.perm_title, R.string.onb_adhan_title, R.string.welcome_exact_title, R.string.welcome_location_off_title, R.string.onb_adhan_title).map { stringResource(it) }
+        val bodies = listOf(R.string.sky_scrub_hint_short, R.string.perm_body, R.string.onb_adhan_body, R.string.welcome_exact_body, R.string.welcome_location_off_body, R.string.adhan_warn_notifications).map { stringResource(it) }
         val warning = stringResource(R.string.adhan_warn_volume); val turnUp = stringResource(R.string.welcome_volume_up)
         val spec = rememberSpec(maxWidth, maxHeight, contentPadding, titles, bodies, warning, turnUp)
-        val which = if (step == ADHAN && exact) 3 else if (step == PLACE && locationOff && !seeking) LOCATION_OFF else step
+        val which = if (step == ADHAN && muted) MUTED else if (step == ADHAN && exact) 3 else if (step == PLACE && locationOff && !seeking) LOCATION_OFF else step
         val corner = if (spec.row) Alignment.TopStart else Alignment.TopCenter
 
         // ---- The sky -------------------------------------------------------------------------------------------------
@@ -515,7 +534,9 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                 transitionSpec = {
                     // Forward, the next words come from where reading goes; back, from where it came. The words before
                     // are gone before these are in: never two lines through each other.
-                    val way = (if (targetState > initialState) 1 else -1) * (if (rtl) -1 else 1)
+                    // (The silenced Adhan's words come between its question and the exact alarms.)
+                    val place = { w: Int -> if (w == MUTED) ADHAN + 0.5f else w.toFloat() }
+                    val way = (if (place(targetState) > place(initialState)) 1 else -1) * (if (rtl) -1 else 1)
                     (fadeIn(tween(240, delayMillis = 130, easing = NoorMotion.Ease)) + slideInHorizontally(spring(dampingRatio = 0.86f, stiffness = 220f)) { way * it / 9 }) togetherWith
                         (fadeOut(tween(130)) + slideOutHorizontally(spring(dampingRatio = 1f, stiffness = 300f)) { -way * it / 14 })
                 },
@@ -532,7 +553,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
                 // main one stays, and says "Continue".)
                 val busy = seeking
                 GoldButton(stringResource(when {
-                    step == COVER || busy -> R.string.welcome_continue; step == PLACE && locationOff -> R.string.locate_turn_on; step == PLACE -> R.string.perm_allow; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
+                    step == COVER || busy -> R.string.welcome_continue; step == PLACE && locationOff -> R.string.locate_turn_on; step == PLACE -> R.string.perm_allow; muted -> R.string.adhan_action_notifications; !exact -> R.string.onb_adhan_on; else -> R.string.welcome_exact_allow
                 }), ambient, spec.button, spec.label) { primary() }
                 // The other way: quiet, but a button, and always there to be taken (not while the place is shown: there
                 // is nothing to choose then, and TalkBack does not meet a button that cannot be seen).
@@ -585,6 +606,8 @@ internal const val PLACE = 1
 internal const val ADHAN = 2
 /** (0.35) The words of the place's moment when the phone's location is off (not a step: the place's own moment). */
 private const val LOCATION_OFF = 4
+/** The words of the Adhan's moment when notifications are refused (not a step either). */
+private const val MUTED = 5
 /** The way out: the words go in the first third, the day turns to the hour it is. */
 private const val LEAVE_MS = 900
 /** After a tap, nothing else is taken for this long (the next moment's words are in by then). */
@@ -603,7 +626,7 @@ internal const val WELCOME_MARKER = "welcomeMarker"
 internal const val WELCOME_VOLUME = "welcomeVolume"
 
 /** What the welcome shows (for tests). */
-internal data class Shown(val step: Int, val exact: Boolean, val seeking: Boolean, val found: PlaceFound?, val leaving: Boolean)
+internal data class Shown(val step: Int, val exact: Boolean, val muted: Boolean, val seeking: Boolean, val found: PlaceFound?, val leaving: Boolean)
 @Volatile internal var shownForTests: Shown? = null
 @Volatile internal var composedForTests = 0
 /** For tests: the welcome's day (where its Sun stands). */

@@ -46,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -172,12 +173,27 @@ private fun NightLegend(n: NightMarks, zone: ZoneId, f: Formatter, open: (DuaIte
         { m -> Mark(stringResource(R.string.dua_last_third_short), f.timeAt(n.lastThird, zone), ThirdBead, c.goldText, { open(DuaItem.LAST_THIRD) }, m) },
         { m -> Mark(f.prayerName(Prayer.FAJR), f.timeAt(n.fajr, zone), FajrBead, c.textSecondary, null, m) },
     )
-    // Large text: two by two, so no time breaks over two lines.
-    val rows = if (LocalDensity.current.fontScale >= 1.3f) marks.chunked(2) else listOf(marks)
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in rows) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { row.forEach { it(Modifier.weight(1f)) } }
+    val names = listOf(f.prayerName(Prayer.MAGHRIB), stringResource(R.string.dua_midnight), stringResource(R.string.dua_last_third_short), f.prayerName(Prayer.FAJR))
+    val style = markName()
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val room = with(density) { ((maxWidth - MarkGap * 3) / 4 - MarkBead - MarkBeadGap).toPx() }
+        // Two by two with large text, so no time breaks over two lines, and where a name is longer than a quarter of
+        // the row ("Letztes Drittel", "Sepertiga akhir"), so none is cut.
+        val rows = if (density.fontScale >= 1.3f || names.any { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width > room }) marks.chunked(2) else listOf(marks)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (row in rows) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(MarkGap)) { row.forEach { it(Modifier.weight(1f)) } }
+        }
     }
 }
+
+private val MarkGap = 12.dp
+private val MarkBead = 7.dp
+private val MarkBeadGap = 5.dp
+
+@Composable
+private fun markName() = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp)
 
 @Composable
 private fun Mark(name: String, time: String, bead: Color, tint: Color, onClick: (() -> Unit)?, modifier: Modifier) {
@@ -190,10 +206,10 @@ private fun Mark(name: String, time: String, bead: Color, tint: Color, onClick: 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             // On the light page the pale beads (midnight's white, the last third's gold) get a fine dark rim to be seen.
-            Box(Modifier.size(7.dp).clip(CircleShape).background(bead)
+            Box(Modifier.size(MarkBead).clip(CircleShape).background(bead)
                 .then(if (c.isDark) Modifier else Modifier.border(0.8.dp, Color(0xFF0C1537).copy(alpha = 0.28f), CircleShape)))
-            Spacer(Modifier.width(5.dp))
-            Text(name, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 0.sp), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(MarkBeadGap))
+            Text(name, style = markName(), color = tint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(time, style = MaterialTheme.typography.bodyMedium.merge(Tabular).copy(fontSize = 15.sp), color = c.textPrimary, maxLines = 2, textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 2.dp))
