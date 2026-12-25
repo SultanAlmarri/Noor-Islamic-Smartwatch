@@ -177,6 +177,7 @@
 
     <string name="core_app_name">Minhad</string>
     <string name="core_open_app">Откройте Minhad</string>
+    <string name="core_tomorrow">Завтра</string>
     <!-- long -->
     <string name="core_heart_unit">уд/мин</string>
     <string name="core_steps_unit">шагов</string>

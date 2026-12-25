@@ -144,6 +144,24 @@ class RingNetLeavesItTest {
         assertEquals("Time for Asr", note(asr.notificationId))
     }
 
+    /**
+     * The spare comes due between another alert's start and the service hearing of it: nothing sounds yet, so the ring is sent on
+     * its way, and reaches the service second. What has just begun stays, one of the user's alarms or the next prayer.
+     */
+    @Test fun aRingThatGoesOnNeverTakesThePlaceOfOneBegunSince() {
+        for (begun in listOf(alarm, asr.copy(notificationId = AlertNotifications.idFor(Prayer.MAGHRIB), title = "Time for Maghrib", logId = 0L))) {
+            phone()
+            service = Robolectric.buildService(AdhanService::class.java).create()
+            send(begun.toIntent(app))
+            send(asr.copy(fromMs = 28_000L, closedMs = 10_000L).toIntent(app)); pass(3)
+            assertEquals(begun.title, AdhanService.nowPlaying.value?.title)
+            assertEquals("the net is still the one's that sounds", begun.title, shadowOf(spares().single().operation).savedIntent.getStringExtra("title"))
+            assertEquals("the prayer's note", "Time for Asr", note(asr.notificationId))
+            assertEquals("the history: ${entry()}", 10_000L to 10_000L, entry().closedMs to entry().playedMs)
+            service!!.destroy()
+        }
+    }
+
     /** Stop (a key, the screen, the notification) before the sound has begun: the service hears of it a moment later, and until then no spare may be set. */
     @Test fun aStopBeforeTheSoundLeavesNoSpare() {
         service = Robolectric.buildService(AdhanService::class.java).create()

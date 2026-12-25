@@ -65,6 +65,8 @@
     <string name="credits_times_body">Resmî takvimler: IACAD Dubai (iacad.gov.ae) ve MUIS Singapur (data.gov.sg, Singapore Open Data Licence). Güneş’in konumu, I. Reda ve A. Andreas’ın (NREL) Solar Position Algorithm’ini izler.</string>
     <string name="credits_sky">Gökyüzü ve kara</string>
     <string name="credits_sky_body">Kaya, toprak ve bitki taramaları: Poly Haven ve ambientCG (CC0). Yükselti: USGS 3DEP. Yıldız ve Ay haritaları: NASA/Goddard Space Flight Center Scientific Visualization Studio. Kartverket (Norveç Haritacılık Kurumu) verisi içerir, Nasjonal høydemodell, CC BY 4.0. Değiştirilmiş Copernicus DEM verisi içerir: © DLR e.V. 2010-2014 ve © Airbus Defence and Space GmbH 2014-2018, Avrupa Birliği ve ESA tarafından COPERNICUS kapsamında sağlanmıştır; tüm hakları saklıdır. Bulutlar, CGHEVEN’in bulut hacimlerinden oluşturuldu.</string>
+    <string name="credits_hadith">Hadisler</string>
+    <string name="credits_hadith_body">HadeethEnc.com’dan çeviriler: ezanın sözleri ve yedi dilde ezandan sonraki dua.\nHadislerin İngilizcesi: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan ve Darussalam.</string>
     <string name="credits_sounds">Kayıtlar</string>
     <string name="credits_sounds_body">Her kaydın sahibi, kaynağı ve lisansı, ezan kitaplığında kaydın kendi sayfasındadır.</string>
     <string name="credits_software">Yazılım</string>
@@ -1671,9 +1673,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Ezandan sonra dua</string>
-    <string name="ring_dua_hadiths">Sünnetten</string>
     <string name="ring_dua_transliteration">Okunuşu</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Sizin tarafınızdan atlandı: bu sefer çalmaz. Bir sonraki gününde yeniden çalar.</string>
     <string name="history_o_alarm_skip_undone">Atlandı, sonra vaktinden önce geri alındı: ayarlandığı gibi çalar.</string>
+    <string name="not_saved">Kaydedilemedi.</string>
 </resources>

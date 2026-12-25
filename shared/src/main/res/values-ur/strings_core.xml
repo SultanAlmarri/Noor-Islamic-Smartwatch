@@ -185,6 +185,7 @@
 
     <string name="core_app_name">منہاد</string>
     <string name="core_open_app">منہاد کھولیں</string>
+    <string name="core_tomorrow">کل</string>
     <string name="core_heart_unit">د/م</string>
     <string name="core_steps_unit">قدم</string>
 

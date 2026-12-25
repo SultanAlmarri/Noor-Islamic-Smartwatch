@@ -13,15 +13,10 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextMeasurer
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.dua.EvidenceSheetContent
@@ -76,12 +71,7 @@ class EnglishOnUrduSheetsTest {
             assertEquals("$where: every published translation is there", texts, got.size)
             for (n in got) {
                 val t = n.config.getOrNull(SemanticsProperties.Text).orEmpty().joinToString { it.text }
-                // (The layout a Text gives to a test is made again without the screen's direction: its English is from the left whatever
-                // is drawn, and this test saw nothing wrong on the old sheet. So it is laid out here as Compose draws it.)
-                val given = mutableListOf<TextLayoutResult>().also { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.single()
-                val laid = given.layoutInput.let { i ->
-                    TextMeasurer(i.fontFamilyResolver, i.density, i.layoutDirection).measure(AnnotatedString(t), i.style, constraints = Constraints(maxWidth = n.size.width))
-                }
+                val laid = n.drawnLayout()!!
                 assertEquals("$where: laid out as it is drawn", n.size.height, laid.size.height)
                 looked++
                 for (l in 0 until laid.lineCount) {

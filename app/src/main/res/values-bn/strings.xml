@@ -67,6 +67,8 @@
     <string name="credits_times_body">সরকারি সময়সূচি: IACAD Dubai (iacad.gov.ae) এবং MUIS Singapore (data.gov.sg, Singapore Open Data Licence)। সূর্যের অবস্থান I. Reda ও A. Andreas (NREL)-এর Solar Position Algorithm অনুসারে।</string>
     <string name="credits_sky">আকাশ ও ভূমি</string>
     <string name="credits_sky_body">পাথর, মাটি ও গাছপালার স্ক্যান: Poly Haven ও ambientCG (CC0)। উচ্চতা: USGS 3DEP। তারা ও চাঁদের মানচিত্র: NASA/Goddard Space Flight Center Scientific Visualization Studio। এতে Kartverket (নরওয়ের মানচিত্র কর্তৃপক্ষ)-এর ডেটা আছে, Nasjonal høydemodell, CC BY 4.0। এতে Copernicus DEM-এর পরিবর্তিত ডেটা আছে: © DLR e.V. 2010-2014 ও © Airbus Defence and Space GmbH 2014-2018, ইউরোপীয় ইউনিয়ন ও ESA কর্তৃক COPERNICUS-এর অধীনে প্রদত্ত; সর্বস্বত্ব সংরক্ষিত। মেঘ CGHEVEN-এর মেঘের ভলিউম থেকে রেন্ডার করা।</string>
+    <string name="credits_hadith">হাদিস</string>
+    <string name="credits_hadith_body">HadeethEnc.com থেকে নেওয়া অনুবাদ: আজানের বাক্যগুলো, এবং সাতটি ভাষায় আজানের পর দোয়া।\nইংরেজিতে হাদিস: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan ও Darussalam।</string>
     <string name="credits_sounds">রেকর্ডিং</string>
     <string name="credits_sounds_body">প্রতিটি রেকর্ডিংয়ের রচয়িতা, উৎস ও লাইসেন্স আজানের লাইব্রেরিতে, রেকর্ডিংটির নিজস্ব পাতায় আছে।</string>
     <string name="credits_software">সফটওয়্যার</string>
@@ -1634,9 +1636,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">আজানের পর দোয়া</string>
-    <string name="ring_dua_hadiths">সুন্নাহ থেকে</string>
     <string name="ring_dua_transliteration">প্রতিবর্ণীকরণ</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">আপনি এড়িয়ে গেছেন: এবার এটি বাজবে না। পরের দিন আবার বাজবে।</string>
     <string name="history_o_alarm_skip_undone">এড়িয়ে যাওয়া হয়েছিল, পরে সময়ের আগেই ফিরিয়ে আনা হয়েছে: যেমন ঠিক করা তেমন বাজবে।</string>
+    <string name="not_saved">এটি সংরক্ষণ করা যায়নি।</string>
 </resources>

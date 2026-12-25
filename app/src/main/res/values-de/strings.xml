@@ -72,6 +72,8 @@
     <string name="credits_times_body">Offizielle Gebetspläne: IACAD Dubai (iacad.gov.ae) und MUIS Singapur (data.gov.sg, Singapore Open Data Licence). Der Sonnenstand folgt dem Solar Position Algorithm von I. Reda und A. Andreas (NREL).</string>
     <string name="credits_sky">Himmel und Land</string>
     <string name="credits_sky_body">Scans von Gestein, Boden und Pflanzen: Poly Haven und ambientCG (CC0). Höhendaten: USGS 3DEP. Stern- und Mondkarten: NASA/Goddard Space Flight Center Scientific Visualization Studio. Enthält Daten von Kartverket (der norwegischen Vermessungsbehörde), Nasjonal høydemodell, CC BY 4.0. Enthält veränderte Copernicus-DEM-Daten: © DLR e.V. 2010-2014 und © Airbus Defence and Space GmbH 2014-2018, bereitgestellt im Rahmen von COPERNICUS durch die Europäische Union und die ESA; alle Rechte vorbehalten. Wolken gerendert aus Wolkenvolumen von CGHEVEN.</string>
+    <string name="credits_hadith">Hadithe</string>
+    <string name="credits_hadith_body">Übersetzungen von HadeethEnc.com: die Worte des Adhan und, in sieben Sprachen, die Dua nach dem Adhan.\nDie Hadithe auf Englisch: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan und Darussalam.</string>
     <string name="credits_sounds">Aufnahmen</string>
     <string name="credits_sounds_body">Urheber, Quelle und Lizenz jeder Aufnahme stehen in der Adhan-Bibliothek, auf der Seite der jeweiligen Aufnahme.</string>
     <string name="credits_software">Software</string>
@@ -1713,9 +1715,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Dua nach dem Adhan</string>
-    <string name="ring_dua_hadiths">Aus der Sunna</string>
     <string name="ring_dua_transliteration">Umschrift</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Von Ihnen übersprungen: Dieses Mal klingelt er nicht. Am nächsten Tag klingelt er wieder.</string>
     <string name="history_o_alarm_skip_undone">Übersprungen, dann vor seiner Zeit rückgängig gemacht: Er klingelt wie eingestellt.</string>
+    <string name="not_saved">Das konnte nicht gespeichert werden.</string>
 </resources>
