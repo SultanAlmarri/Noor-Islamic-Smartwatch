@@ -161,10 +161,12 @@ internal fun DetailSheet(open: Opened, r: WeatherReading, units: WxUnits, point:
                          onDay: (LocalDate) -> Unit, onClose: () -> Unit, onFindMoon: (() -> Unit)?) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val mood = weatherMood(r, r.now)
+    val under = com.noor.app.ui.components.darkIconsUnderSheet()
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = state, containerColor = mood[2], contentColor = Value, scrimColor = Color(0x4D000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), dragHandle = null, tonalElevation = 0.dp,
     ) {
+        com.noor.app.ui.components.SheetBars(under, darkSheet = true)
         // (10 December 2026, the owner: "so much empty space") As tall as the page, at most 92% of the screen: a short page
         // (the sea, a day with little to show) was a sheet 92% tall with its foot empty.
         // (A cap, not a size: 92% of the window, as fillMaxHeight(0.92f) gave before. The sheet's own constraints leave out

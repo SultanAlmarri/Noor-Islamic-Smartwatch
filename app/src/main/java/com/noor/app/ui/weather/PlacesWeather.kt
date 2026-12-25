@@ -577,10 +577,12 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
     fun close() { scope.launch { state.hide() }.invokeOnCompletion { w.managing = false } }
     fun show(page: Int) { scope.launch { w.pager.scrollToPage(page) }; close() }
     val prayerPoint = w.prayerPlace.value.point
+    val under = com.noor.app.ui.components.darkIconsUnderSheet()
     ModalBottomSheet(
         onDismissRequest = { w.managing = false }, sheetState = state, containerColor = Color(0xFF14243D), contentColor = Value, scrimColor = Color(0x4D000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), dragHandle = null, tonalElevation = 0.dp,
     ) {
+        com.noor.app.ui.components.SheetBars(under, darkSheet = true)
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.9f).background(Brush.verticalGradient(listOf(Color(0xFF243C5E), Color(0xFF14243D), Color(0xFF0C1528))))) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(Color(0x59FFFFFF)))
