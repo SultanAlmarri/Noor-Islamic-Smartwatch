@@ -148,6 +148,8 @@ class BackOnTodayTest {
     private fun start(ambient: Boolean) {
         com.noor.app.sky.RealSky.forceOff = true
         rule.mainClock.autoAdvance = false
+        // (The hint "Drag the sky" comes a frame after the page, once the width it must fit in is measured: it says nothing of the clock.)
+        runBlocking { app.container.settings.setScrubHintDone() }
         vm = ViewModelProvider(rule.activity)[TodayViewModel::class.java]
         val h = RenderHarness(rule)
         h.tabRoute = Routes.PRAYERS; h.ambient = ambient
@@ -191,6 +193,7 @@ class BackOnTodayTest {
         val place = PrayerProvider.place(s)!!; val profile = PrayerProvider.profile(s, place)
         val maghrib = PrayerProvider.resolve(at(25, 12, 0, 0).atZone(dubai).toLocalDate(), place, profile, s, app.container.timetables).day.instant(Prayer.MAGHRIB)!!
         return listOf(
+            Case("four seconds", at(25, 14, 0, 10), at(25, 14, 0, 14)),
             Case("70 seconds", at(25, 14, 0, 10), at(25, 14, 1, 20)),
             Case("an hour", at(25, 13, 20, 5), at(25, 14, 20, 5)),
             Case("over Maghrib", maghrib.minusSeconds(40), maghrib.plusSeconds(30)),
