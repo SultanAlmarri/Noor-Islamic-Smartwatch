@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
@@ -42,7 +43,15 @@ object Noor {
 /** The app's background (0.15): the sky of the moment at the user's place ([com.noor.app.ui.theme.SkyBackdrop]). */
 @Composable
 fun NoorBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    com.noor.app.ui.theme.SkyBackdrop(modifier, content = content)
+    // (25 December 2026) The page's sky lives (ui/components/alive/LivingBackdrop.kt); while the place is not known yet it is
+    // the still sky, as until then. What stands on it keeps its place either way.
+    val light = com.noor.app.ui.components.alive.LocalPageLight.current
+    val life = androidx.compose.runtime.remember { com.noor.app.ui.components.alive.BackdropLife() }
+    Box(modifier.fillMaxSize().nestedScroll(life.scrolls)) {
+        if (light != null) com.noor.app.ui.components.alive.LivingBackdrop(light, life)
+        else com.noor.app.ui.theme.SkyBackdrop()
+        androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.components.alive.LocalBackdropLife provides life) { content() }
+    }
 }
 
 /** The lit edge of a pane of glass: bright along its top, fading towards its foot. */
