@@ -68,6 +68,7 @@
     <string name="noor_channel_upcoming">آنے والے الارم</string>
     <string name="noor_channel_upcoming_desc">ہر الارم بجنے سے پہلے ایک خاموش اطلاع (الارم کی ترتیبات میں نہ بدلیں تو آدھا گھنٹہ پہلے)، بند کرنے کے اختیار کے ساتھ۔</string>
     <string name="noor_upcoming_alarm">آنے والا الارم</string>
+    <string name="noor_upcoming_not_saved">محفوظ نہیں ہو سکا۔ آپ کا الارم پھر بھی بجے گا۔</string>
     <string name="noor_upcoming_skipped_title">چھوڑ دیا گیا</string>
     <string name="noor_upcoming_skipped">آپ کا %1$s کا الارم آج نہیں بجے گا</string>
     <string name="noor_upcoming_undo">واپس لیں</string>

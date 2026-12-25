@@ -71,6 +71,7 @@
     <string name="noor_channel_upcoming">Upcoming alarms</string>
     <string name="noor_channel_upcoming_desc">A quiet notice before each of your alarms rings (30 minutes unless changed in the Alarms tab\'s settings), with Dismiss.</string>
     <string name="noor_upcoming_alarm">Upcoming alarm</string>
+    <string name="noor_upcoming_not_saved">This could not be saved. Your alarm will still ring.</string>
     <string name="noor_upcoming_skipped_title">Skipped</string>
     <string name="noor_upcoming_skipped">Your %1$s alarm won’t ring today</string>
     <string name="noor_upcoming_undo">Undo</string>

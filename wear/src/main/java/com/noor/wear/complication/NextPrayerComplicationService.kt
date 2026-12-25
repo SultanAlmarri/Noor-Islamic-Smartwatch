@@ -48,6 +48,7 @@ class NextPrayerComplicationService : SuspendingTimelineComplicationDataSourceSe
         val repo = (application as NoorWearApp).config
         // (0.22: the watch's own settings take up newer official times here too, every few hours, app opened or not.)
         runCatching { repo.refreshLocal() }
+        repo.alarmsRight()
         val config = repo.currentOrPull()
             ?: return ComplicationDataTimeline(NoDataComplicationData(), emptyList())
         val now = Instant.now()

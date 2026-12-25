@@ -81,6 +81,7 @@
     <string name="noor_channel_upcoming">المنبهات القادمة</string>
     <string name="noor_channel_upcoming_desc">إشعار هادئ قبل رنين كل منبه (قبله بنصف ساعة ما لم تغيّر ذلك في إعدادات المنبهات)، مع خيار إلغائه.</string>
     <string name="noor_upcoming_alarm">منبه قادم</string>
+    <string name="noor_upcoming_not_saved">تعذّر الحفظ. سيرنّ المنبه.</string>
     <string name="noor_upcoming_skipped_title">تم التخطّي</string>
     <string name="noor_upcoming_skipped">لن يرنّ منبه الساعة %1$s اليوم</string>
     <string name="noor_upcoming_undo">تراجع</string>

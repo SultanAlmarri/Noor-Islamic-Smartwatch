@@ -76,8 +76,9 @@ class Relocator(
     /**
      * (0.35 bug hunt) Who asked: only that screen shows the answer. A search started from Settings' "Refresh location
      * now" was announced on Settings and again on the home screen, and used up the home button's first-time words.
+     * PLACE: "Use my current location" on the location page, with a place chosen by hand (25 December 2026).
      */
-    enum class Asker { HOME, SETTINGS }
+    enum class Asker { HOME, SETTINGS, PLACE }
 
     /**
      * An answer to show once: [id] tells a new one from the last; [firstTime]: the button's first place found; [asker]:

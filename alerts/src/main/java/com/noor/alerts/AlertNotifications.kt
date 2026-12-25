@@ -261,7 +261,7 @@ object AlertNotifications {
 
     /** The ongoing notification while a sound plays, with Stop. */
     internal fun playing(context: Context, title: String, body: String, at: Instant, detail: String?, stopLabel: String, snoozeLabel: String? = null,
-                         alertAgain: Boolean = false, id: Int = ID_PLAYING, buzz: Boolean = false): Notification {
+                         alertAgain: Boolean = false, id: Int = ID_PLAYING, buzz: Boolean = false, test: Boolean = false): Notification {
         val stop = PendingIntent.getService(context, 1, Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return base(context, if (buzz) CHANNEL_ADHAN_BUZZ else CHANNEL_ADHAN, title, body, at)
@@ -291,7 +291,7 @@ object AlertNotifications {
             }
             .addAction(0, stopLabel, stop)
             .setDeleteIntent(stop)
-            .apply { folded(context, title, body, stopLabel, stop)?.let { setCustomContentView(it) } }
+            .apply { folded(context, title, body, stopLabel, stop, test)?.let { setCustomContentView(it) } }
             .apply { fullScreen(context)?.let { setFullScreenIntent(it, true) } }
             .also { b -> runCatching { context.alertHost?.decoratePlaying(context, id, b, title) } }
             .build()
@@ -303,7 +303,7 @@ object AlertNotifications {
      * with its actions. From Android 12, which frames an app's view as its own (icon, colour, arrow); before it, and on a
      * watch, as it was. The words have their own ground in the card's colour, should a phone not paint the card with it.
      */
-    private fun folded(context: Context, title: String, body: String, stopLabel: String, stop: PendingIntent): android.widget.RemoteViews? {
+    private fun folded(context: Context, title: String, body: String, stopLabel: String, stop: PendingIntent, test: Boolean): android.widget.RemoteViews? {
         if (android.os.Build.VERSION.SDK_INT < 31 || context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_WATCH)) return null
         val dip = android.util.TypedValue.COMPLEX_UNIT_DIP
         // (In large text the button and the second line stop growing, so that the prayer's name and its time have room.)
@@ -311,7 +311,8 @@ object AlertNotifications {
         return android.widget.RemoteViews(context.packageName, R.layout.notification_ringing).apply {
             setInt(R.id.ringing_ground, "setColorFilter", GOLD)
             setTextViewText(R.id.ringing_title, title); setTextViewText(R.id.ringing_body, body); setTextViewText(R.id.ringing_stop, stopLabel)
-            setTextViewTextSize(R.id.ringing_body, dip, minOf(sp, 20f)); setTextViewTextSize(R.id.ringing_stop, dip, minOf(sp, 18f))
+            // (A test's line does not grow at all: beside Stop on a narrow phone "Aviso de prueba" lost its "prueba".)
+            setTextViewTextSize(R.id.ringing_body, dip, minOf(sp, if (test) 14f else 20f)); setTextViewTextSize(R.id.ringing_stop, dip, minOf(sp, 18f))
             setOnClickPendingIntent(R.id.ringing_stop, stop)
         }
     }

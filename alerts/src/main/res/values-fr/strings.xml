@@ -74,6 +74,7 @@
     <string name="noor_channel_upcoming">Alarmes à venir</string>
     <string name="noor_channel_upcoming_desc">Un avis discret avant que chacune de vos alarmes sonne (une demi-heure avant, sauf changement dans les paramètres de l’onglet Alarmes), avec la possibilité de l’ignorer.</string>
     <string name="noor_upcoming_alarm">Alarme à venir</string>
+    <string name="noor_upcoming_not_saved">Impossible d’enregistrer. Votre alarme sonnera quand même.</string>
     <string name="noor_upcoming_skipped_title">Passée</string>
     <string name="noor_upcoming_skipped">Votre alarme de %1$s ne sonnera pas aujourd’hui</string>
     <string name="noor_upcoming_undo">Annuler</string>

@@ -80,6 +80,7 @@
     <string name="noor_channel_upcoming">Предстоящие будильники</string>
     <string name="noor_channel_upcoming_desc">Тихое уведомление перед каждым вашим будильником (за полчаса, если не изменить это в настройках вкладки «Будильники»), с кнопкой «Закрыть».</string>
     <string name="noor_upcoming_alarm">Предстоящий будильник</string>
+    <string name="noor_upcoming_not_saved">Не удалось сохранить. Ваш будильник всё равно прозвенит.</string>
     <string name="noor_upcoming_skipped_title">Пропущен</string>
     <string name="noor_upcoming_skipped">Ваш будильник на %1$s сегодня не прозвенит</string>
     <string name="noor_upcoming_undo">Отменить</string>

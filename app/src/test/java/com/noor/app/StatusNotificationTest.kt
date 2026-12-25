@@ -34,6 +34,8 @@ import java.time.ZonedDateTime
 @Config(sdk = [34])
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 class StatusNotificationTest {
+    @org.junit.After fun restore() { StatusNotification.clock = java.time.Instant::now }
+
     @Test fun showsTheNextPrayerAndUpdatesAtItsTime() = runBlocking {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val repo = app.container.settings
@@ -105,6 +107,10 @@ class StatusNotificationTest {
         assertFalse(Regex("[A-Za-z]").containsMatchIn(ar.prayer + ar.time + ar.line))
 
         // 2 · Posted for real: silent, ongoing, its own low-importance category, the next update armed (non-waking).
+        // (25 December 2026: at a time of the test's own. By the machine's clock the alarm asked for below was another one
+        // where a prayer, the end of its half hour or midnight fell between this rebuild and the question.)
+        val now = java.time.Instant.parse("2026-12-25T06:00:10Z")
+        StatusNotification.clock = { now }
         repo.setManualCity("dxb"); repo.setLocationMode(LocationMode.MANUAL); repo.setOnboardingDone(); repo.setStatusNotification(true)
         StatusNotification.refresh(app)
         val nm = app.getSystemService(NotificationManager::class.java)
@@ -114,7 +120,6 @@ class StatusNotificationTest {
         assertNull(nm.getNotificationChannel(StatusNotification.CHANNEL).sound)
         assertEquals(NotificationCompat.CATEGORY_STATUS, posted.category)
         assertNotNull(posted.contentView)
-        val now = java.time.Instant.now()
         val expected = StatusNotification.content(config, base, now, arabic = false)
         val title = posted.extras.getString(NotificationCompat.EXTRA_TITLE)!!
         assertTrue(title, Prayer.entries.any { title.startsWith(it.en) } || title.startsWith("Jumu’ah"))

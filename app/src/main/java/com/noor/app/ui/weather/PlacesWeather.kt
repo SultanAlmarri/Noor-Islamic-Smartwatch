@@ -573,7 +573,7 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
         note = null
         if (query.trim().length < 2 || world == null) { found = emptyList(); return@LaunchedEffect }
         delay(150)
-        found = runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { PlaceText.search(world.places(), query, 12) } }.getOrDefault(emptyList())
+        found = com.noor.app.util.orNull { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { PlaceText.search(world.places(), query, 12) } }.orEmpty()
     }
     fun close() { scope.launch { state.hide() }.invokeOnCompletion { w.managing = false } }
     fun show(page: Int) { scope.launch { w.pager.scrollToPage(page) }; close() }

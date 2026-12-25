@@ -6,8 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
 import com.noor.app.data.FoundPlace
+import com.noor.app.data.LocationMode
 import com.noor.app.data.PickedPlace
 import com.noor.app.data.PrayerProvider
+import com.noor.app.data.Relocator
 import com.noor.app.data.ResolvedPlace
 import com.noor.app.data.WorldStore
 import com.noor.prayer.GeoPoint
@@ -21,6 +23,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -87,7 +91,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             search.value = search.value.copy(offline = offline, online = emptyList(), searchingOnline = q.trim().length >= 3 && search.value.coordinates == null)
             if (q.trim().length < 3 || search.value.coordinates != null) return@launch
             delay(650)
-            val online = runCatching { store.searchOnline(q, arabic, lang()) }.getOrDefault(emptyList())
+            val online = com.noor.app.util.orNull { store.searchOnline(q, arabic, lang()) }.orEmpty()
             // Online results that are the same place as an offline one (within 1 km, same name) are not repeated.
             // (0.32 bug hunt: in Arabic too. The geocoder then names the place in Arabic, which never equalled the offline
             // list's English name, and the same city was listed twice.)
@@ -204,8 +208,27 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
     fun hasLocationPermission() = container.location.hasForegroundPermission()
     /** (0.35 bug hunt) Whether the phone's location is switched on (off: "Use my current location" could find nothing). */
     fun locationServicesOn() = container.location.servicesOn()
-    /** Automatic mode at once; the first fix arrives in the background (the home screen shows it when it comes). */
-    fun useAutomatic(done: () -> Unit) = viewModelScope.launch {
+    /** (25 December 2026) True while a position is looked for, and the answer to this page's own search ([useAutomatic]). */
+    val locating: StateFlow<Boolean> = container.relocator.running
+    val located: StateFlow<Relocator.Event?> = container.relocator.last.map { e -> e?.takeIf { it.asker == Relocator.Asker.PLACE } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /**
+     * The place follows the phone from now on; [done] closes the page.
+     *
+     * (25 December 2026) A place chosen by hand stays, with its times and its alarms, until the phone's position is
+     * there, and then gives way in one step, as at the home screen's locate button ([Relocator]). Until now the place
+     * was automatic at once and the position looked for afterwards: with none ever saved the place was gone and every
+     * alarm with it, until one came (indoors: perhaps never); with an old one saved, the times and the alarms were
+     * meanwhile those of a city left long ago. The page stays while it looks, and says when nothing was found.
+     *
+     * With no place yet there is nothing to lose: automatic at once, and the first position arrives in the background
+     * (the home screen shows it when it comes).
+     *
+     * One at a time: a touch while the page's last one is not finished starts nothing new. (Two quick touches both waited
+     * for the one search, and both closed the page.)
+     */
+    fun useAutomatic(done: () -> Unit): Job = ownSearch?.takeIf { it.isActive } ?: viewModelScope.launch {
         // (Bug hunt, 10 December 2026) With the phone's location off, nothing could be found: the times, Qibla and alarms
         // quietly moved to the last saved position (or "Set location"). Android's location page is opened instead, and
         // the chosen place stays until the person comes back with location on.
@@ -213,10 +236,20 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { getApplication<Application>().startActivity(android.content.Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
             return@launch
         }
-        container.settings.setLocationMode(com.noor.app.data.LocationMode.AUTO)
+        val before = container.settings.current()
+        if (before.locationMode == LocationMode.MANUAL && PrayerProvider.place(before) != null) {
+            // (In the app's own scope: it is found and saved even if the page is left meanwhile.)
+            container.scope.launch { runCatching { container.relocator.run(Relocator.Asker.PLACE) } }.join()
+            // (A search already begun elsewhere, by the home screen's button, does the same and is waited for.)
+            container.relocator.running.first { !it }
+            if (container.settings.current().locationMode == LocationMode.AUTO) done()
+            return@launch
+        }
+        container.settings.setLocationMode(LocationMode.AUTO)
         container.scope.launch { runCatching { container.location.refresh() } }
         done()
-    }
+    }.also { ownSearch = it }
+    private var ownSearch: Job? = null
 
     /**
      * The phone's last known position, for the map's "my location" (null without permission or a fix). (0.33 bug hunt:

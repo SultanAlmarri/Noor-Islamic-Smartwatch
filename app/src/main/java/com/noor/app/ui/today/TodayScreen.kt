@@ -150,6 +150,7 @@ import com.noor.app.sky.RealSkyLayer
 import com.noor.app.sky.RealSkySetup
 import com.noor.app.R
 import com.noor.app.data.ResolvedDay
+import com.noor.app.data.ResolvedPlace
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.isArabicUi
@@ -1353,38 +1354,44 @@ private fun SkyHeader(
                     val cd = com.noor.prayer.Countdowns.of(st, u.now, u.settings.elapsedAfterPrayer)
                     val shownAt = cd.event.at
                     val label = stringResource(when { !cd.elapsed -> R.string.next_prayer; cd.event.prayer == com.noor.prayer.Prayer.SHURUQ -> R.string.since_sunrise; else -> R.string.since_prayer })
-                    val title: @Composable (Boolean) -> Unit = { inline ->
-                        AnimatedContent(cd.event.prayer to cd.event.date, transitionSpec = {
-                            (fadeIn(tween(NoorMotion.Standard)) + slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 }) togetherWith fadeOut(tween(NoorMotion.Quick))
-                        }, label = "nextName") { (p, d) ->
-                            PrayerTitle(f.prayerName(p, d), f.arabic, hero.titleSize, time = if (inline) f.timeAt(shownAt, place.zone) else null, spoken = label)
-                        }
+                    val words = when {
+                        !viewingToday -> stringResource(R.string.cd_today_now)
+                        !cd.elapsed -> stringResource(R.string.cd_until, f.prayerNameUntil(cd.event.prayer, cd.event.date))
+                        cd.event.prayer == com.noor.prayer.Prayer.SHURUQ -> stringResource(R.string.cd_since_sunrise)
+                        else -> stringResource(R.string.cd_since, f.prayerName(cd.event.prayer, cd.event.date))
                     }
-                    if (hero.sideBySide) Row(Modifier.fillMaxWidth().arrives(2, Opening.HEADER_AT, lift = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(0.85f)) {
-                            title(false)
-                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                SkyWords(f.timeAt(shownAt, place.zone), style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
+                    // (25 December 2026) Each part is given all it says ([NextShown]): what goes keeps its own time.
+                    val next = NextShown(place, cd.event, f.prayerName(cd.event.prayer, cd.event.date), f.timeAt(shownAt, place.zone), label, words)
+                    val title: @Composable (Boolean) -> Unit = { inline ->
+                        NextChanges(next, "nextName", slide = true) { n ->
+                            if (inline) PrayerTitle(n.name, f.arabic, hero.titleSize, time = n.time, spoken = n.spoken)
+                            // (As wide as its half of the line: the name that goes and the one that comes both stand at its start.)
+                            else Column(Modifier.fillMaxWidth()) {
+                                PrayerTitle(n.name, f.arabic, hero.titleSize, spoken = n.spoken)
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    SkyWords(n.time, style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
+                                }
                             }
                         }
-                        Box(Modifier.weight(1.15f)) { LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax) }
+                    }
+                    val countdown: @Composable () -> Unit = {
+                        NextChanges(next, "nextCountdown") { n -> LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax, of = n.event) }
+                    }
+                    if (hero.sideBySide) Row(Modifier.fillMaxWidth().arrives(2, Opening.HEADER_AT, lift = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(0.85f)) { title(false) }
+                        Box(Modifier.weight(1.15f)) { countdown() }
                     } else {
                         Box(Modifier.arrives(2, Opening.HEADER_AT, lift = 12.dp)) { title(true) }
-                        Box(Modifier.arrives(4, Opening.HEADER_AT, lift = 22.dp)) { LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax) }
+                        Box(Modifier.arrives(4, Opening.HEADER_AT, lift = 22.dp)) { countdown() }
                         // 0.15: what the number counts, in words ("until Maghrib", "since Asr began"): a sign alone
                         // had to be learned, and "+15:21" read as a time of day.
-                        if (hero.caption || !viewingToday) SkyWords(
-                            when {
-                                !viewingToday -> stringResource(R.string.cd_today_now)
-                                !cd.elapsed -> stringResource(R.string.cd_until, f.prayerNameUntil(cd.event.prayer, cd.event.date))
-                                cd.event.prayer == com.noor.prayer.Prayer.SHURUQ -> stringResource(R.string.cd_since_sunrise)
-                                else -> stringResource(R.string.cd_since, f.prayerName(cd.event.prayer, cd.event.date))
-                            },
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, letterSpacing = 0.sp, shadow = SkyText.Shadow),
-                            color = Sky.OnSkySecondary, maxLines = 1,
-                            // (There it stands closer under the digits, clear of the arch's top.)
-                            modifier = Modifier.onSizeChanged { nowLinePx[0] = it.height }.offset(y = if (hero.caption) (-4).dp else (-11).dp).arrives(5, Opening.HEADER_AT, lift = 22.dp).clearAndSetSemantics { },
-                        )
+                        // (There it stands closer under the digits, clear of the arch's top.)
+                        if (hero.caption || !viewingToday) Box(Modifier.onSizeChanged { nowLinePx[0] = it.height }.offset(y = if (hero.caption) (-4).dp else (-11).dp).arrives(5, Opening.HEADER_AT, lift = 22.dp)) {
+                            NextChanges(next, "nextWords") { n ->
+                                SkyWords(n.words, style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, letterSpacing = 0.sp, shadow = SkyText.Shadow),
+                                    color = Sky.OnSkySecondary, maxLines = 1, modifier = Modifier.clearAndSetSemantics { semanticsTag = "counts:" + n.words })
+                            }
+                        }
                     }
                 }
                 if (readout) AtMoment(shown) { f0 ->
@@ -1490,6 +1497,30 @@ private fun SkyHeader(
         } }
     }
 }
+
+/** (25 December 2026) All the head says of the prayer it counts to (or from): what belongs together changes together. */
+private data class NextShown(val place: ResolvedPlace, val event: com.noor.prayer.TimedEvent, val name: String, val time: String, val spoken: String, val words: String)
+
+/**
+ * (25 December 2026) One part of the head (the name with its time, the countdown, the words under it) as it goes on to
+ * another prayer: the old goes whole, with its own time and number, and then the new comes. All parts are given the same
+ * [next] in the same frame and keep the same time, so no prayer's name ever stands beside another's time (filmed after a
+ * change of place: "Asr · 5:40 PM" over "−1427:49"; and so half an hour after every prayer). Each second is given
+ * [TICK_LEAD_MS] ahead: the old goes in just that time, its last number right to the end, and the new comes on the second.
+ * Within one prayer nothing here moves: the digits roll by themselves, and words change as they did.
+ *
+ * All of it is new at once with another place, as the place's name above it is (its name never stands over the times of
+ * the place just left), and where Android's animations are off.
+ */
+@Composable
+private fun NextChanges(next: NextShown, label: String, slide: Boolean = false, content: @Composable (NextShown) -> Unit) =
+    androidx.compose.runtime.key(next.place, next.event.takeIf { !com.noor.app.ui.components.LocalAmbientMotion.current }) {
+        AnimatedContent(next, contentKey = { it.event }, contentAlignment = Alignment.TopCenter, transitionSpec = {
+            val out = TICK_LEAD_MS.toInt()
+            val come = fadeIn(tween(NoorMotion.Standard, delayMillis = out))
+            (if (slide) come + slideInVertically(tween(NoorMotion.Standard, delayMillis = out, easing = NoorMotion.Ease)) { it / 3 } else come) togetherWith fadeOut(tween(out)) using null
+        }, label = label) { content(it) }
+    }
 
 /**
  * The next prayer's name in the user's language (Kufi in Arabic), with its time beside it on the same line, so the
@@ -1683,10 +1714,24 @@ internal fun terrainFor(s: com.noor.app.data.Scenery): Terrain = Terrain.of(com.
 /** "−1:10:34" before a prayer, "+04:12" after it (0.9.7): a true minus sign, the same in both languages, as in the notification. */
 internal fun countdownText(c: com.noor.prayer.Countdown, f: Formatter): String = (if (c.elapsed) "+" else "\u2212") + f.timer(c.duration)
 
-/** (0.18.2) The countdown, worked out from the clock in a scope of its own: only it is composed again each second. */
+/**
+ * (0.18.2) The countdown, worked out from the clock in a scope of its own: only it is composed again each second.
+ * [of]: the prayer it counts to or from. Once the head has gone on to another ([NextChanges]), this one goes on with its
+ * own count while it goes, and stays at the last number where its time is up.
+ */
 @Composable
-private fun LiveCountdown(st: com.noor.prayer.ScheduleState, clock: () -> java.time.Instant, elapsedAfter: Boolean, f: Formatter, maxSp: Float) {
-    Countdown(countdownText(com.noor.prayer.Countdowns.of(st, clock(), elapsedAfter), f), maxSp)
+private fun LiveCountdown(st: com.noor.prayer.ScheduleState, clock: () -> java.time.Instant, elapsedAfter: Boolean, f: Formatter, maxSp: Float, of: com.noor.prayer.TimedEvent) {
+    val t = clock()
+    val now = com.noor.prayer.Countdowns.of(st, t, elapsedAfter)
+    val last = remember { arrayOfNulls<com.noor.prayer.Countdown>(1) }
+    val own = last[0]
+    val shown = when {
+        now.event == of || own == null -> now
+        !t.isBefore(own.changesAt) || own.elapsed && t.isBefore(of.at) -> own
+        else -> own.copy(duration = if (own.elapsed) java.time.Duration.between(of.at, t) else com.noor.prayer.Countdowns.timeLeft(t, of.at))
+    }
+    androidx.compose.runtime.SideEffect { last[0] = shown }
+    Countdown(countdownText(shown, f), maxSp)
 }
 
 /** "2:10" large, ":39" quieter; the changing digits roll into place. Fitted to the width, so it never wraps. */

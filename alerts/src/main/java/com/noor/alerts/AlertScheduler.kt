@@ -86,7 +86,7 @@ object AlertScheduler {
     suspend fun reschedule(context: Context): ScheduleStatus {
         rescheduling.withLock { rescheduleNow(context) }?.let { return it }
         // (The lock is free meanwhile, and the alarms stand as they stood.)
-        kotlinx.coroutines.delay(ASK_AGAIN_MS)
+        beforeAskingAgain()
         return rescheduling.withLock { rearm(context, configFor(context)) }
     }
 
@@ -97,6 +97,9 @@ object AlertScheduler {
      * settings were being written it found none, and every alarm was gone until the app next started.
      */
     private const val ASK_AGAIN_MS = 300L
+
+    /** The wait itself; a test ends it by its own hand, however slow its machine. */
+    @Volatile internal var beforeAskingAgain: suspend () -> Unit = { kotlinx.coroutines.delay(ASK_AGAIN_MS) }
 
     /**
      * (0.37) [block] with no re-arming running meanwhile; [block] re-arms with [rescheduleNow] (the lock is not

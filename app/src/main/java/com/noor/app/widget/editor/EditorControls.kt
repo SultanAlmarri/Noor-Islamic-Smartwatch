@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -287,7 +288,9 @@ internal fun PictureTile(name: String, selected: Boolean, boxW: Dp, boxH: Dp, on
     // backgrounds none of which was ticked.
     val bring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
     if (selected) androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { bring.bringIntoView() } }
-    Column(modifier.width(boxW + 8.dp).bringIntoViewRequester(bring).clip(RoundedCornerShape(16.dp))
+    // (25 December 2026) As wide as its longest word where that is wider than the picture: "Automatisch" was broken under the
+    // first shape ("Automatis / ch"). The row scrolls sideways, so there is room.
+    Column(modifier.width(IntrinsicSize.Min).bringIntoViewRequester(bring).clip(RoundedCornerShape(16.dp))
         .selectable(selected, interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.RadioButton, onClick = withFeel(Feel.TICK, onClick)),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(boxW + 8.dp, boxH + 8.dp), contentAlignment = Alignment.Center) {

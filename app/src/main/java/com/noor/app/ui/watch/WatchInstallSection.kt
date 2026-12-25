@@ -83,8 +83,8 @@ import kotlinx.coroutines.delay
  * which calls it in one line.
  */
 
-/** A watch whose Minhad is older and takes its updates from the phone over Bluetooth. */
-internal data class BluetoothOffer(val nodeId: String, val watchName: String, val report: WatchReport)
+/** A watch whose Minhad is older and takes its updates from the phone over Bluetooth. [alone]: the only watch there is. */
+internal data class BluetoothOffer(val nodeId: String, val watchName: String, val report: WatchReport, val alone: Boolean = true)
 
 /** The install over Wi-Fi: [update] when the watch has a Minhad too old to take updates over Bluetooth ([watchVersion]). */
 internal data class WifiOffer(val update: Boolean, val watchVersion: String?)
@@ -104,7 +104,7 @@ internal data class InstallOffers(val bluetooth: List<BluetoothOffer>, val wifi:
                 val has = id in state.withNoor
                 val r = state.reports[id]
                 when (WatchUpdate.offer(has, r?.appVersionCode, r?.updateLevel, carried.versionCode)) {
-                    WatchUpdate.Offer.BLUETOOTH -> bt += BluetoothOffer(id, name, r!!)
+                    WatchUpdate.Offer.BLUETOOTH -> bt += BluetoothOffer(id, name, r!!, alone = known.size == 1)
                     // (A watch out of reach without Minhad is not listed; one in reach without it is installed over Wi-Fi.)
                     WatchUpdate.Offer.WIFI -> if (has || state.connected.any { it.id == id }) wifi = wifi ?: WifiOffer(has, r?.appVersionName)
                     WatchUpdate.Offer.NONE -> {}
@@ -142,8 +142,8 @@ fun WatchInstallSection(state: WatchSetupState?, f: Formatter, openGuide: () -> 
     val now by produceState(System.currentTimeMillis()) { while (true) { delay(15_000); value = System.currentTimeMillis() } }
 
     // Paired over Wi-Fi before: look for the watch there while an update is offered, so the tap can take the quiet way.
-    if (paired && offers.bluetooth.isNotEmpty()) DisposableEffect(Unit) { vm.startFinding(); onDispose { vm.stopFinding() } }
-    for (o in offers.bluetooth) WatchUpdateCard(o, app, sends[o.nodeId], f, now, onUpdate = { vm.update(o.nodeId) }, onShow = { vm.showOnWatch(o.nodeId) })
+    if (paired && offers.bluetooth.any { it.alone }) DisposableEffect(Unit) { vm.startFinding(); onDispose { vm.stopFinding() } }
+    for (o in offers.bluetooth) WatchUpdateCard(o, app, sends[o.nodeId], f, now, onUpdate = { vm.update(o.nodeId, quietly = o.alone) }, onShow = { vm.showOnWatch(o.nodeId) })
     offers.wifi?.let { w -> WifiInstallCard(w, app, f, oldPhone = Build.VERSION.SDK_INT < 31, onOpen = { sheet = true }, onGuide = openGuide) }
 
     if (sheet) {

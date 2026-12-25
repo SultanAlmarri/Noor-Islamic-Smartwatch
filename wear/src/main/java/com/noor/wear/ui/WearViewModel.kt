@@ -69,9 +69,11 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
         if (_sync.value == Progress.WORKING) return
         viewModelScope.launch {
             _sync.value = Progress.WORKING
-            val before = noor.config.receivedAt.first()
-            val sent = noor.phone.requestSync()
-            _sync.value = answer(sent) { delay(500); noor.config.pullFromDataLayer(); noor.config.receivedAt.first() != before }
+            _sync.value = try {
+                val before = noor.config.receivedAt.first()
+                val sent = noor.phone.requestSync()
+                answer(sent) { delay(500); noor.config.pullFromDataLayer(); noor.config.receivedAt.first() != before }
+            } catch (e: java.io.IOException) { Progress.FAILED }   // (the watch's settings could not be read)
             delay(4000)
             if (_sync.value != Progress.WORKING) _sync.value = Progress.IDLE
         }
@@ -105,12 +107,16 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useWatchSettings(watch: Boolean) { viewModelScope.launch { noor.config.useWatchSettings(watch) } }
 
+    private var searchJob: Job? = null
+    /** (25 December 2026) A new search gives up the one before it, which else wrote its places over the newer answer. */
     fun search(query: String) {
         val q = query.trim()
-        if (q.length < 2) { _results.value = emptyList(); return }
-        viewModelScope.launch {
+        searchJob?.cancel()
+        if (q.length < 2) { _results.value = emptyList(); _searching.value = false; return }
+        searchJob = viewModelScope.launch {
             _searching.value = true
-            _results.value = runCatching { noor.gazetteer.get().search(q, limit = 12) }.getOrDefault(emptyList())
+            val found = try { noor.gazetteer.get().search(q, limit = 12) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
+            _results.value = found
             _searching.value = false
         }
     }
