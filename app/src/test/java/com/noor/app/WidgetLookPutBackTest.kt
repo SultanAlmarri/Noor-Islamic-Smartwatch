@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.settings.WidgetsScreen
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.widget.WidgetBackground
@@ -105,9 +106,15 @@ class WidgetLookPutBackTest {
 
         // The Widgets page, on show; its picture of the widget, and the widget's own.
         val list = ActivityScenario.launch(ComponentActivity::class.java)
-        list.onActivity { a -> a.setContent { CompositionLocalProvider(LocalAmbientMotion provides false) { NoorTheme(ThemeMode.DARK) { WidgetsScreen(PaddingValues()) {} } } } }
+        list.onActivity { a -> a.setContent { CompositionLocalProvider(LocalAmbientMotion provides false) { NoorTheme(ThemeMode.DARK) { NoorBackground { WidgetsScreen(PaddingValues()) {} } } } } }
         settle(20)
-        fun page(): Double { var b = 0.0; list.onActivity { a -> b = brightness(a.window.decorView) }; return b }
+        // (Its small pictures are made beside the main thread: it is looked at once it has stood still for a while.)
+        fun page(): Double {
+            var b = -1.0; var still = 0; val end = System.currentTimeMillis() + 30_000
+            while (still < 12 && System.currentTimeMillis() < end) { settle(3); val was = b; list.onActivity { a -> b = brightness(a.window.decorView) }; if (abs(b - was) < 0.005) still++ else still = 0 }
+            assertTrue("the page stands still", still >= 12)
+            return b
+        }
         fun widget() = brightness(shadow.getViewFor(id).also { v ->
             v.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)); v.layout(0, 0, 400, 200) })
         val pageDark = page(); val widgetDark = widget()
@@ -130,7 +137,8 @@ class WidgetLookPutBackTest {
         assertEquals("said once", said + 1, ShadowToast.shownToastCount())
         assertEquals("the options of before", before, own(id))
         assertTrue("the widget as before: ${widget()} (dark $widgetDark, light $widgetLight)", abs(widget() - widgetDark) < (widgetLight - widgetDark) / 4)
-        assertTrue("the Widgets page as before: ${page()} (dark $pageDark, light $pageLight)", abs(page() - pageDark) < (pageLight - pageDark) / 4)
+        val pageAfter = page()
+        assertTrue("the Widgets page as before: $pageAfter (dark $pageDark, light $pageLight)", abs(pageAfter - pageDark) < (pageLight - pageDark) / 4)
 
         // Back in the editor: it shows what stands; and leaving it without a new choice says nothing.
         editor.moveToState(Lifecycle.State.RESUMED); settle()
