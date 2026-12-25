@@ -3,7 +3,6 @@ package com.noor.app.adhan
 import android.content.Context
 import android.os.UserManager
 import android.view.View
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ActivityScenario
@@ -11,6 +10,7 @@ import com.noor.alerts.AdhanService
 import com.noor.alerts.AdhanService.Playing
 import com.noor.app.NoorApplication
 import com.noor.app.R
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.HighLatitudeRule
 import com.noor.prayer.Prayer
@@ -41,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-rUS-w360dp-h800dp-xhdpi")
 class RingBeforeUnlockLanguageTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private fun sounding(p: Playing?) {
         @Suppress("UNCHECKED_CAST")

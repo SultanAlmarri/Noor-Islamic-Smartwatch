@@ -21,13 +21,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
@@ -68,7 +68,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h3200dp-hdpi")
 class LargeTextWeatherDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var lang by mutableStateOf("en")
     private var fontScale by mutableStateOf(1f)

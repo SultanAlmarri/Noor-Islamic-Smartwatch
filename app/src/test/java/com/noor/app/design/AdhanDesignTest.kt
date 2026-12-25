@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -49,6 +48,7 @@ import com.noor.app.R
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.adhan.AdhanViewModel
 import com.noor.app.ui.adhan.FixList
 import com.noor.app.ui.adhan.Issue
@@ -87,7 +87,7 @@ import java.util.Locale
 abstract class AdhanDesignTest(part: Int) {
     /** (Round 11) Its pages in each language dealt among three processes side by side ([com.noor.app.Part]). */
     private val cases = com.noor.app.Part(part, 3)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var theme by mutableStateOf(ThemeMode.DARK)
     private var arabic by mutableStateOf(false)

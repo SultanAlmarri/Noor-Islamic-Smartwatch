@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
@@ -20,6 +19,7 @@ import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.design.RenderHarness
 import com.noor.app.design.drawnLayout
+import com.noor.app.testing.steadyComposeRule
 import com.noor.prayer.calendar.IslamicEvent
 import com.noor.prayer.calendar.evidence
 import com.noor.prayer.dua.DuaItem
@@ -45,7 +45,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1900dp-xhdpi")
 class HadithCreditTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theSourceOfTheTranslationsIsNamed() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

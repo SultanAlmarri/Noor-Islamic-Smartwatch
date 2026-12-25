@@ -5,12 +5,12 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Scenery
 import com.noor.app.data.SkyGraphics
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.MoonLook
 import com.noor.app.ui.today.SkyGeometry
@@ -47,7 +47,7 @@ import java.time.LocalDate
 abstract class TodaySunsetStripDesignTest(part: Int) {
     /** (Round 11) Its 18 contact sheets in [STRIP_PARTS] processes side by side ([com.noor.app.Part]). */
     private val cases = com.noor.app.Part(part, STRIP_PARTS)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun filmStrips() {
         val h = RenderHarness(rule)

@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +39,7 @@ import com.noor.app.adhan.RingPhase
 import com.noor.app.adhan.RingScreen
 import com.noor.app.adhan.RingSky
 import com.noor.app.adhan.ringUi
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
 import com.noor.prayer.Prayer
@@ -63,7 +63,7 @@ import java.time.ZoneId
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w900dp-h940dp-xhdpi")
 class RingConceptsDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun concepts() {
         val h = RingShots(rule)

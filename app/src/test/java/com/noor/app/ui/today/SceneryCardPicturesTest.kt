@@ -11,11 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.noor.app.sky.Biome
+import com.noor.app.testing.steadyComposeRule
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.HighLatitudeRule
 import com.noor.prayer.Prayer
@@ -43,7 +43,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class SceneryCardPicturesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val zone = ZoneId.of("Asia/Dubai")
     private val date = LocalDate.of(2026, 11, 4)

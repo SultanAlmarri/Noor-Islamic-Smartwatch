@@ -3,7 +3,6 @@ package com.noor.app.ui.watch
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModelProvider
@@ -11,6 +10,7 @@ import com.noor.app.R
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
@@ -45,7 +45,7 @@ import kotlin.concurrent.thread
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class UpdateTheTappedWatchTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val calls = AtomicInteger()
     private lateinit var paired: ServerSocket
 

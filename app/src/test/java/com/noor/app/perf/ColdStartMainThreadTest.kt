@@ -4,11 +4,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.opening.Opening
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -41,7 +41,7 @@ import org.robolectric.annotation.experimental.LazyApplication
 @LazyApplication(LazyApplication.LazyLoad.ON)
 class ColdStartMainThreadTest {
     @get:Rule(order = 0) val probes = ProbesRule()
-    @get:Rule(order = 1) val rule = createEmptyComposeRule()
+    @get:Rule(order = 1) val rule = steadyEmptyComposeRule()
 
     private fun seen(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     private fun list(touches: List<FileTouch>) = touches.groupingBy { it.toString() }.eachCount().entries.joinToString("\n") { "  ${it.value} × ${it.key}" }

@@ -34,7 +34,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -51,6 +50,7 @@ import com.noor.app.data.LocationMode
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.onboarding.ADHAN
 import com.noor.app.ui.onboarding.COVER
@@ -130,7 +130,7 @@ class WelcomeDesignTest {
     // while the welcome's last step, after its record was written, stood in the queue: "exact alarms").
     private val effects = kotlinx.coroutines.test.StandardTestDispatcher()
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(effects)
 
     private var arabic by mutableStateOf(false)
     private var fontScale by mutableFloatStateOf(1f)

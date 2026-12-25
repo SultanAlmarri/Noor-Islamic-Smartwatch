@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -19,6 +18,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.opening.Opening
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -44,7 +44,7 @@ import org.robolectric.annotation.experimental.LazyApplication
 @LazyApplication(LazyApplication.LazyLoad.ON)
 class AppWalkPerfTest {
     @get:Rule(order = 0) val probes = ProbesRule()
-    @get:Rule(order = 1) val rule = createEmptyComposeRule()
+    @get:Rule(order = 1) val rule = steadyEmptyComposeRule()
 
     private val cpu = MainThreadCpu()
     private val out = StringBuilder()
