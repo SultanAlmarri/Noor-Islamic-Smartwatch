@@ -83,7 +83,13 @@ data class FaceData(
         val nameAndShort: String = "$name  $countdownShort"
     }
 
-    data class Line(val prayer: Prayer, val name: String, val time: String, val isNext: Boolean, val isCurrent: Boolean)
+    data class Line(val prayer: Prayer, val name: String, val time: String, val isNext: Boolean, val isCurrent: Boolean) {
+        /** 0.38: the language's short name ("Shuruq" for "Sonnenaufgang"), where the name has no room. */
+        var short: String = name
+            private set
+
+        internal fun orShort(s: String): Line = also { short = s }
+    }
 
     /**
      * The Sun's day: [dayFraction] 0 at sunrise to 1 at sunset (null at night, with [nightFraction] from sunset to the
@@ -137,14 +143,14 @@ data class FaceData(
                 Prayer.entries.mapNotNull { p ->
                     s.today.instant(p)?.let { at ->
                         Line(p, t.name(p, s.today.date), t.clock(at.atZone(pz)), isNext = s.next.prayer == p && s.next.date == placeToday,
-                            isCurrent = s.current?.prayer == p && s.current.date == placeToday)
+                            isCurrent = s.current?.prayer == p && s.current.date == placeToday).orShort(t.shortName(p, s.today.date))
                     }
                 }
             }.orEmpty()
             // (Worked out only for a design that shows the times, as the Moon below.)
             val coming = if (config == null || st == null || design.slots.values.none { it.element == Element.PRAYER_TIMES }) emptyList()
             else config.events(st.next.at, 1).filter { !it.at.isBefore(st.next.at) }.take(COMING)
-                .map { e -> Line(e.prayer, t.name(e.prayer, e.date), t.clock(e.at.atZone(pz)), isNext = e == st.next, isCurrent = false) }
+                .map { e -> Line(e.prayer, t.name(e.prayer, e.date), t.clock(e.at.atZone(pz)), isNext = e == st.next, isCurrent = false).orShort(t.shortName(e.prayer, e.date)) }
             val sun = st?.let { s ->
                 val dayStart = placeToday.atStartOfDay(pz).toInstant()
                 fun frac(i: Instant) = (Duration.between(dayStart, i).seconds / 86_400f).coerceIn(0f, 1f)
@@ -251,6 +257,10 @@ class FaceText(val format: TextFormat) {
 
     /** 0.22: Dhuhr on a Friday is Jumu'ah, as in the rest of the app on the phone and the watch (the face said Dhuhr). */
     fun name(p: Prayer, date: LocalDate): String = format.prayer(p, date)
+
+    /** 0.37: the same in the language's short form, as the watch app writes it where room is tightest. */
+    fun shortName(p: Prayer, date: LocalDate): String =
+        if (p == Prayer.DHUHR && date.dayOfWeek == java.time.DayOfWeek.FRIDAY) words.jumuah(short = true) else words.prayer(p, short = true)
 
     fun weekday(d: LocalDate): String = format.weekday(d)
 
