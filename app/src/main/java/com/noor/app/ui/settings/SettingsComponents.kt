@@ -62,7 +62,9 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
 import kotlinx.coroutines.launch
 import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.breakable
 import com.noor.app.ui.components.feel
+import com.noor.app.ui.components.saying
 
 /** The small print of a grouped list: what stands under a row's title and under a group (iOS's "footnote"). */
 val FootnoteStyle: TextStyle
@@ -203,7 +205,7 @@ fun SettingsItem(
         Spacer(Modifier.width(14.dp))
         val head: @Composable (Boolean) -> Unit = { detailUnder ->
             Column {
-                Text(title, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                Text(title.breakable(), Modifier.saying(title), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
                 val under = listOfNotNull(value, detail.takeIf { detailUnder }).joinToString("\n").ifEmpty { null }
                 if (under != null) Text(under, style = FootnoteStyle, color = c.textSecondary)
             }
@@ -225,7 +227,8 @@ fun SettingsItem(
                 val titleWants = parts[0].maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)
                 val detailWants = parts[1].maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)
                 val detailW = minOf(detailWants, (room - gap - minOf(titleWants, room / 2)).coerceAtLeast(0))
-                if (detailW < detailWants) {
+                // (Journeys, 25 December 2026) Nor may a word of the title break beside it ("Benachrichtig / ung", German).
+                if (detailW < detailWants || room - gap - detailW < parts[0].minIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)) {
                     val all = parts[2].measure(androidx.compose.ui.unit.Constraints(maxWidth = room))
                     val h = maxOf(all.height, cs.minHeight)
                     return@Layout layout(room, h) { all.placeRelative(0, (h - all.height) / 2) }

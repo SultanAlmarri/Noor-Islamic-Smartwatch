@@ -190,12 +190,20 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         val many = options.size >= 4
         val grow = limitedGrowth(1.2f)
         val scope = rememberCoroutineScope()
+        // (Journeys, 25 December 2026) No label is cut, nor broken inside a word ("Григорианск / ий", an ordinary 360 dp
+        // phone): where one is wider than its segment all are written smaller, together.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val chosen = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
+        val room = with(androidx.compose.ui.platform.LocalDensity.current) { (w - (if (many) 2.dp else 6.dp) * 2).roundToPx() }
+        val fit = remember(options.map { it.second }, chosen, room, androidx.compose.ui.platform.LocalDensity.current) {
+            options.filterIndexed { i, _ -> signs?.getOrNull(i) == null }.minOfOrNull { measurer.scaleForWords(it.second, chosen, room, asOneLine = many) } ?: 1f
+        }.coerceAtLeast(0.7f)
         Row(Modifier.fillMaxWidth()) {
             options.forEachIndexed { i, (value, label) ->
                 val on = value == selected
                 val sign = signs?.getOrNull(i)
                 val tip = rememberTooltipState()
-                val style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                val style = chosen.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium).scaled(fit)
                 val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
                 @Composable fun segment(m: Modifier) = Box(
                     m.heightIn(min = 42.dp).clip(thumbShape)
