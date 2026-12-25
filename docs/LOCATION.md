@@ -49,6 +49,10 @@ The owner, 7 December 2026: the area was shown in English in the Arabic app, and
   as that language's name (0.34 did, and showed it).
 - **Online** (the main source for the user's own position): Android's geocoder names the precise neighbourhood, in
   English, Arabic and the app's language; the online search finds small places when choosing by hand.
+- **Under the pin of the place map** (25 December 2026, `PinName`): the offline list's name in the app's language; where
+  it has none in the app's script (30 of Dubai's 57 places have no Arabic name), Android's geocoder is asked in that
+  language, once each time the map comes to rest, never while it moves. Without an answer in the script, the place and
+  its country are both in English.
 - **Offline**: world.bin (7.8 MB, 839,301 places) was removed. What is left is the gazetteer (`gazetteer.bin`, about
   1 MB, shared with the watch, `tools/geo/build_gazetteer.py`): every place of 15,000+ people, every capital and
   regional seat, then as many smaller towns and city districts as the megabyte holds, shared out fairly region by region

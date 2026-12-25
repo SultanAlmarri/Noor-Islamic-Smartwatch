@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.heightIn
@@ -211,11 +212,11 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
-        }, onAskNotifications = notifications, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
+        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
-private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
+internal class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
 
 /**
  * (0.36) Gives the sky the real weather of [today] out of [forecast] (none: the switch is off, or no forecast yet).
@@ -242,21 +243,16 @@ internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, toda
  * be chosen by hand. Allowed: the search at once.
  */
 @Composable
-private fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
+internal fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
     val context = androidx.compose.ui.platform.LocalContext.current
     val open by androidx.compose.runtime.rememberUpdatedState(onOpenLocation)
+    val refusal = com.noor.app.ui.components.rememberRefusal(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val permission = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.relocate()
-        else {
-            val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
-            val a = context.findActivity()
-            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm)
-            com.noor.app.ui.components.markRefused(context, perm)
-            if (forGood) open() else vm.locateRefused(vm.ui.value?.place)
-        }
+        else if (refusal.forGood()) open() else vm.locateRefused(vm.ui.value?.place)
     }
-    return remember(vm, permission) {
-        val ask = { permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    return remember(vm, permission, refusal) {
+        val ask = { refusal.asking(); permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
         LocateActions(
             tap = { if (vm.locatePermitted()) vm.relocate() else ask() },
             ask = ask,
@@ -421,6 +417,8 @@ fun TodayContent(
     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> },
     /** (25 December 2026) The bell of an alert Android stops was touched: ask for the notifications it needs. */
     onAskNotifications: () -> Unit = {},
+    /** (25 December 2026) The bell of an alert no watch will ring was touched: this phone alerts instead. */
+    onUsePhone: () -> Unit = {},
     /** (0.18.2) The moment to the second, for what counts seconds; [u]'s moment may be to the minute. */
     clock: () -> java.time.Instant = { u.now },
     /** Whether a moment on show is this moment (false for the old state shown a frame or two after a return, see [TodayScreen]). */
@@ -885,7 +883,7 @@ fun TodayContent(
             HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
-                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock, onAskNotifications)
+                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock, onAskNotifications, onUsePhone)
             }
             // Where the times come from and the method now live in Settings (0.9.2); the home screen is the day itself.
             Spacer(Modifier.height(contentPadding.calculateBottomPadding() + 10.dp))
@@ -900,7 +898,7 @@ fun TodayContent(
                             go(picked)
                             scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false }
                         },
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
                         onOpenDay = { daySheet = it },
                         onComing = { scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false; comingOpen = true } },
@@ -990,7 +988,7 @@ fun TodayContent(
     // (Bug hunt, 9 Dec 2026) The map closes if its data goes (a new place, until its forecast comes): it vanished but
     // stayed "open", the tab bar hidden and Back swallowed, then came back by itself.
     LaunchedEffect(wxMapOpen, reading == null) { if (wxMapOpen && reading == null) wxMapOpen = false }
-    if (wxMapOpen && reading != null) com.noor.app.ui.weather.map.WeatherMapScreen(u.place.point, u.place.zone, units, reading.prayers) { wxMapOpen = false }
+    if (wxMapOpen && reading != null) com.noor.app.ui.weather.map.WeatherMapScreen(u.place.point, u.place.zone, units, reading.prayers, own = reading) { wxMapOpen = false }
     }
 }
 
@@ -1219,8 +1217,17 @@ private fun SkyHeader(
     // back. What `shown` still has from before is not drawn on another day's path.
     val before = remember(today) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
 
+    // (25 December 2026) Where the Sun and the Moon stand, for the weather's words over them: with the sky's own movements
+    // as the weather opens (the real sky's: TodayContent's RealSkyLayer; the medium and low skies': their layer below).
+    val discs = remember { SkyDiscs() }
+    val discLift = with(density) { wxSkyLift.toPx() }
+    discs.placed = { d ->
+        val o = wxOpen(); val y = scroll.value * o
+        if (real != null) SkyDiscs.enlarged(d, 1f + o * discLift / (real.h * 0.6f).coerceAtLeast(1f), real.w, real.h, y)
+        else SkyDiscs.raised(d, discLift * o, y)
+    }
     Box(
-        Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }
+        Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }.onPlaced { discs.header = it }
             // (0.25) The Sun is dragged from one edge of the screen to the other, and its rising and setting stand near
             // the edges: there Android's back gesture took the drag and left the app (seen on an Android 15 emulator,
             // where a drag begun 12 dp from the edge closed Minhad). As a seek bar does, the sky keeps its drags: the
@@ -1264,7 +1271,7 @@ private fun SkyHeader(
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,
-                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered,
+                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered, discs = discs,
             )
         }
 
@@ -1378,7 +1385,7 @@ private fun SkyHeader(
                     scaleX = k; scaleY = k
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(heroOrigin, 0f)
                     translationY = -(1f - o) * 44.dp.toPx() + scroll.value * 0.3f * (1f - o)
-                }) { wxHero(at, away) { backToNow() } }
+                }) { androidx.compose.runtime.CompositionLocalProvider(LocalSkyDiscs provides discs) { wxHero(at, away) { backToNow() } } }
         }
         // 0.15: the sky's gesture said once, where it is done, until it has been used (help in context, not a tour):
         // a capsule of glass low on the sky. It goes at the first drag and does not come back.
@@ -1939,7 +1946,7 @@ private fun DateBar(
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.textPrimary)) { append(if (narrow) f.weekdayShort(date.dayOfWeek) else f.weekday(date)) }
                     append("  ")
                     withStyle(SpanStyle(color = c.textSecondary, fontWeight = FontWeight.Normal)) {
-                        append(if (narrow) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month)} ${f.digits(date.year.toString())}" else f.gregorianDate(date))
+                        append(if (narrow) f.shortDate(date, year = true) else f.gregorianDate(date))
                     }
                 }, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(2.dp))
@@ -2025,7 +2032,7 @@ private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
  */
 @Composable
 private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: TodayUi, f: Formatter, home: HomeLayout, onOpenPrayer: (Prayer) -> Unit = {},
-                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }, onAskNotifications: () -> Unit = {}) {
+                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }, onAskNotifications: () -> Unit = {}, onUsePhone: () -> Unit = {}) {
     val c = NoorTheme.colors
     val st = u.state
     val current = if (isToday) st?.current?.takeIf { it.date == date }?.prayer else null
@@ -2085,7 +2092,10 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
         val alerting = u.settings.alerts.enabled && alert.enabled
         // (25 December 2026) An alert Android stops (Minhad's notifications refused, the Adhan's category off) has the
         // silent bell's look and says "Will not sound", as the Adhan tab does; its touch puts it right, as the tab's button.
-        val stopped = com.noor.app.ui.adhan.alertStopped(u.readiness, u.settings.alerts, p, onAskNotifications)
+        val stopped = com.noor.app.ui.adhan.alertStopped(u.readiness, u.settings.alerts, p, onAskNotifications, u.watchGap, onUsePhone)
+        // (What a touch on it brings, for the row's answer: this phone's alert, where the watch alone was to alert; else it is stopped still, until Android's page is dealt with.)
+        val stillStopped = stopped != null && (u.settings.alerts.device.includes(com.noor.prayer.alerts.AlertDevice.PHONE) ||
+            com.noor.app.ui.adhan.alertStopped(u.readiness, u.settings.alerts.copy(device = com.noor.prayer.alerts.AlertDevice.PHONE), p, onAskNotifications) != null)
         val bellNow = if (stopped != null) com.noor.prayer.alerts.Bell.SILENT else u.settings.alerts.bell(p)
         val wontSound = stringResource(R.string.adhan_hero_blocked)
         TimelineRow(
@@ -2119,7 +2129,10 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             bellText = stringResource(R.string.today_row_alert, if (stopped != null) wontSound else stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
             onClick = { onOpenPrayer(p) }, onBell = { on -> if (stopped != null) stopped.onAction?.invoke() else onToggleAlert(p, on) }, bellChange = stopped?.action,
             // (0.35) What the touch makes it, said in the row: the same step the touch saves (bellNext).
-            bellAfter = if (stopped != null) { { BellAnswer(com.noor.app.ui.adhan.bellSign(bellNow), com.noor.app.ui.adhan.bellTone(bellNow), wontSound) } } else { {
+            bellAfter = if (stopped != null && !stillStopped) { {
+                val b = u.settings.alerts.bell(p)
+                BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, u.settings.alerts))
+            } } else if (stopped != null) { { BellAnswer(com.noor.app.ui.adhan.bellSign(bellNow), com.noor.app.ui.adhan.bellTone(bellNow), wontSound) } } else { {
                 val after = u.settings.alerts.bellNext(p)
                 val b = after.bell(p)
                 BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))

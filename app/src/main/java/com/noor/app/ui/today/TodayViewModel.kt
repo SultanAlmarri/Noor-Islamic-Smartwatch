@@ -9,6 +9,7 @@ import com.noor.app.data.AppSettings
 import com.noor.app.data.LocationMode
 import com.noor.app.data.LocationRepository
 import com.noor.app.data.PrayerProvider
+import com.noor.app.ui.adhan.lookTwice
 import com.noor.shared.geo.OfficialTimetables
 import com.noor.app.data.ResolvedDay
 import com.noor.app.data.ResolvedPlace
@@ -46,6 +47,8 @@ data class TodayUi(
     val tablesVersion: Int = 0,
     /** (25 December 2026) What Android lets this phone's alerts do, as the Adhan tab knows it: the bells tell by it. */
     val readiness: com.noor.app.ui.adhan.Readiness = com.noor.app.ui.adhan.Readiness(),
+    /** (25 December 2026) The alerts are the watch's alone and no watch will ring: why, as the Adhan tab knows it. Null: nothing known to be wrong. */
+    val watchGap: com.noor.app.ui.adhan.WatchGap? = null,
 )
 
 /**
@@ -94,6 +97,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
     private val refreshing = MutableStateFlow(false)
     private val readiness = MutableStateFlow(AdhanViewModel.lastReadiness ?: com.noor.app.ui.adhan.Readiness())
+    private val watchGap = MutableStateFlow<com.noor.app.ui.adhan.WatchGap?>(null)
     private val cache = DayCache(container.timetables)
 
     /**
@@ -125,8 +129,8 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, container.relocator.running, container.relocator.last, readiness) { s, now, r, lr, ready ->
-        val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr, readiness = ready)
+    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, container.relocator.running, container.relocator.last, combine(readiness, watchGap, ::Pair)) { s, now, r, lr, (ready, gap) ->
+        val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr, readiness = ready, watchGap = gap)
         val profile = PrayerProvider.profile(s, place)
         val state = Schedule.state(now, place.zone) { d -> cache.get(s, place, profile, d) }
         val today = now.atZone(place.zone).toLocalDate()
@@ -134,7 +138,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         // side that the list of times can be swiped to.
         SunPaths.of(today, place.point, place.zone)
         cache.get(s, place, profile, today.minusDays(1)); cache.get(s, place, profile, today.plusDays(1))
-        TodayUi(s, place, profile, PrayerProvider.authority(s, place), now, state, today, r, lr, container.timetables.version, ready)
+        TodayUi(s, place, profile, PrayerProvider.authority(s, place), now, state, today, r, lr, container.timetables.version, ready, gap)
     }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Times for any date in [DateWindow], for the current place and settings, with their source. */
@@ -182,8 +186,14 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
             val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AdhanViewModel.readinessOf(getApplication()) }
             AdhanViewModel.lastReadiness = r
             readiness.value = r
+            // (The watch is asked only where it alone alerts: whether it will, as the Adhan tab asks.)
+            val a = container.settings.current().alerts
+            watchGap.value = if (a.enabled && !a.device.includes(com.noor.prayer.alerts.AlertDevice.PHONE)) com.noor.app.ui.adhan.watchGapOf(container.watchSetup.lookTwice(getApplication())) else null
         }
     }
+
+    /** (25 December 2026) No watch will ring: this phone alerts, as the Adhan tab's own button makes it. */
+    fun usePhone() { viewModelScope.launch { container.settings.updateAlerts { it.copy(device = com.noor.prayer.alerts.AlertDevice.PHONE) } } }
     private var checking: kotlinx.coroutines.Job? = null
 
     /** The app's own look for the place (on opening): quiet, nothing on the screen says it. */

@@ -425,7 +425,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     // Status bar icons: white over the Today sky, over the opening's dusk and in the dark theme, dark on light pages.
     val view = LocalView.current
     val veiled = opening.veiled
-    val lightPage = !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING && !com.noor.app.ui.components.PageBars.darkTop
+    val picture = com.noor.app.ui.components.PageBars.darkGround.takeIf { !veiled }
+    val lightPage = if (picture != null) !picture else !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING
     val weather = route == Routes.PRAYERS && com.noor.app.ui.weather.WeatherNav.open.value
     // (And once more when the launch screen has gone: MainActivity.launchGone.)
     androidx.compose.runtime.key(launchGone) {
@@ -435,7 +436,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                     isAppearanceLightStatusBars = lightPage
                     // (0.33: the welcome's foot is the page's own colour, as the home screen's.)
                     // (25 December 2026: the weather, opened over it, is dark down to the foot.)
-                    isAppearanceLightNavigationBars = !dark && !veiled && !weather
+                    isAppearanceLightNavigationBars = if (picture != null) !picture else !dark && !veiled && !weather
                 }
             }
         }
@@ -741,11 +742,11 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
                 // keeps a vector only weakly, and when the garbage collector had cleared it the next change of tab got
                 // a new painter for each, so the Today and Qibla tabs were composed again though nothing of theirs had
                 // changed (RecompositionLocksTest, now and then).
-                Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today)) { go(Routes.PRAYERS) }
-                Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla)) { go(Routes.QIBLA) }
-                Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan)) { go(Routes.ADHAN) }
-                Tab(route == Routes.ALARMS, rememberVectorPainter(Icons.Rounded.Alarm), stringResource(R.string.alarms_title)) { go(Routes.ALARMS) }
-                Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings)) { go(Routes.SETTINGS) }
+                Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today), w) { go(Routes.PRAYERS) }
+                Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla), w) { go(Routes.QIBLA) }
+                Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan), w) { go(Routes.ADHAN) }
+                Tab(route == Routes.ALARMS, rememberVectorPainter(Icons.Rounded.Alarm), stringResource(R.string.alarms_title), w) { go(Routes.ALARMS) }
+                Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings), w) { go(Routes.SETTINGS) }
             }
         }
     }
@@ -755,13 +756,27 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
 internal object TabLabel {
     const val MOST_GROWTH = 1.5f
     const val MIN_DP = 7.5f
+    /** The room kept free beside a name, and the least that is left of it beside one that does not fit otherwise. */
+    val SIDE = 6.dp
+    val LEAST_SIDE = 2.dp
     /** The line's height for the name's size (16 sp for 10.5 sp, as before), so a smaller name takes a shorter line. */
     val LINE = (16f / 10.5f).em
 }
 
 @Composable
-private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClick: () -> Unit) {
+private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val c = NoorTheme.colors
+    // (Journeys, 25 December 2026) A name too long for its tab even at the smallest size goes as much closer to the tab's
+    // edges as it needs ("Einstellungen" read "Einstellun…" at 320 dp, an ordinary phone at Android's largest display size);
+    // such a tab is not clipped round, which would shave the name's ends. Measured as it is widest, chosen, so that nothing
+    // moves with a tap.
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer(cacheSize = 0)
+    val density = LocalDensity.current
+    val smallest = MaterialTheme.typography.labelSmall.copy(fontSize = (TabLabel.MIN_DP / density.fontScale).sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
+    val side = remember(label, width, density, smallest) {
+        val needs = with(density) { (measurer.measure(label, smallest, softWrap = false, maxLines = 1).size.width + 2).toDp() }
+        ((width - needs) / 2).coerceIn(TabLabel.LEAST_SIDE, TabLabel.SIDE)
+    }
     // (0.33) The two colours' glide is read where it is drawn, not here. Read here, every frame of it composed the tab
     // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
     // the new page is being made). The icon is drawn as Material's Icon draws it, with the tint of the moment, and the
@@ -771,7 +786,7 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
     val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
-        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(50)).pressScale(source, 0.92f)
+        Modifier.weight(1f).fillMaxHeight().then(if (side < TabLabel.SIDE) Modifier else Modifier.clip(RoundedCornerShape(50))).pressScale(source, 0.92f)
             .clickable(interactionSource = source, indication = null, role = Role.Tab, onClick = com.noor.app.ui.components.withTick(onClick))
             .semantics { this.selected = selected },
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
@@ -788,7 +803,7 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, onClic
         // (Made again when the text size changes: Compose 1.8 keeps a text's first sizing rule when only the rule changes.)
         key(fs) {
             // (Kept off the tab's rounded ends, which would shave the first and last letters of a name that fills it.)
-            androidx.compose.foundation.text.BasicText(label, Modifier.padding(horizontal = 6.dp),
+            androidx.compose.foundation.text.BasicText(label, Modifier.padding(horizontal = side),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = TabLabel.LINE, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                 color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(

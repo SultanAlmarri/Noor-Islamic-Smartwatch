@@ -92,6 +92,7 @@ import com.noor.app.widget.DigitChoice
 import com.noor.app.widget.HighlightStyle
 import com.noor.app.widget.IconStyle
 import com.noor.app.widget.LanguageChoice
+import com.noor.app.widget.LayoutBy
 import com.noor.app.widget.MainNumber
 import com.noor.app.widget.Offer
 import com.noor.app.widget.PastStyle
@@ -161,7 +162,7 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
     if (m.kind.layouts.size <= 1) return
     val o = m.o
     val layouts = (if (m.own) emptyList() else listOf(WidgetLayout.AUTO)) + m.kind.layouts
-    val shapes = rememberMinis(m, o.copy(layout = WidgetLayout.AUTO), m.kind.layouts.map { it.name to o.copy(layout = it) }, SHAPE_W, SHAPE_H, at)
+    val shapes = rememberMinis(m, o.copy(layout = WidgetLayout.AUTO, layoutBy = LayoutBy.UNSAID), m.kind.layouts.map { it.name to o.copy(layout = it) }, SHAPE_W, SHAPE_H, at)
     val chosen = o.layout.takeIf { it in layouts } ?: if (m.own) m.layout else layouts.first()
     Column {
         GroupLabel(stringResource(R.string.w033_shape))
@@ -170,7 +171,7 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             layouts.forEach { l ->
                 val on = l == chosen
-                if (l == WidgetLayout.AUTO) PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l)) }) {
+                if (l == WidgetLayout.AUTO) PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l, layoutBy = LayoutBy.UNSAID)) }) {
                     // No shape chosen for new widgets: each takes the one for the size it is placed at.
                     Box(Modifier.size((SHAPE_W + 8).dp, (SHAPE_H + 8).dp).then(if (on) Modifier.border(2.dp, NoorTheme.colors.goldFill, RoundedCornerShape(14.dp)) else Modifier).padding(4.dp)
                         .clip(RoundedCornerShape(12.dp)).background(NoorTheme.colors.glassRaised), contentAlignment = Alignment.Center) {
@@ -179,7 +180,7 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
                 } else {
                     val k = minOf(SHAPE_W / l.baseW, SHAPE_H / l.baseH)
                     val w = (l.baseW * k).dp; val h = (l.baseH * k).dp
-                    PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l)) }) { MiniPicture(shapes[l.name], w, h, on, (22 * k).dp) }
+                    PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l, layoutBy = LayoutBy.USER)) }) { MiniPicture(shapes[l.name], w, h, on, (22 * k).dp) }
                 }
             }
         }
@@ -279,19 +280,7 @@ internal fun MoreTab(m: EditorModel, onApplyAll: ((com.noor.app.widget.WidgetOpt
             else PickBlock(m, c, open == c.name) { open = if (open == c.name) null else c.name }
         }
     }
-    // (0.35 bug hunt C3) Without "Alarms & reminders" Android may deliver the widgets' minute late (it times the seconds
-    // itself, the minutes come from Minhad): said plainly, with the way to allow it. Asked, never assumed.
-    val context = androidx.compose.ui.platform.LocalContext.current
-    var exact by remember { mutableStateOf(com.noor.alerts.AlertScheduler.canScheduleExact(context)) }
-    // (Asked again on coming back from Android's page.)
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { exact = com.noor.alerts.AlertScheduler.canScheduleExact(context); onPauseOrDispose { } }
-    if (m.kind.prayers && !exact && android.os.Build.VERSION.SDK_INT >= 31) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Notice(stringResource(R.string.w035_exact_note))
-        NoorButton(stringResource(R.string.adhan_action_exact), {
-            runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                android.net.Uri.parse("package:" + context.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
-    }
+    if (m.kind.prayers) ExactAlarmsNote()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (onAdd != null) NoorButton(stringResource(R.string.w_widgets_add), onAdd, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
         if (onApplyAll != null) {
@@ -299,6 +288,26 @@ internal fun MoreTab(m: EditorModel, onApplyAll: ((com.noor.app.widget.WidgetOpt
             if (applied) Reason(stringResource(R.string.w_applied), Modifier.padding(horizontal = 16.dp))
         }
         NoorButton(stringResource(R.string.w033_original), { m.reset() }, Modifier.fillMaxWidth(), kind = ButtonKind.Plain)
+    }
+}
+
+/**
+ * (0.35 bug hunt C3) Without "Alarms & reminders" Android may deliver the widgets' minute late (it times the seconds
+ * itself, the minutes come from Minhad): said plainly, with the way to allow it. Asked, never assumed; nothing while they
+ * are allowed. On a widget's own page and (25 December 2026) at the top of Settings → Widgets, where it is seen.
+ */
+@Composable
+internal fun ExactAlarmsNote() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var exact by remember { mutableStateOf(com.noor.alerts.AlertScheduler.canScheduleExact(context)) }
+    // (Asked again on coming back from Android's page.)
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { exact = com.noor.alerts.AlertScheduler.canScheduleExact(context); onPauseOrDispose { } }
+    if (!exact && android.os.Build.VERSION.SDK_INT >= 31) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Notice(stringResource(R.string.w035_exact_note))
+        NoorButton(stringResource(R.string.adhan_action_exact), {
+            runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                android.net.Uri.parse("package:" + context.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
     }
 }
 
@@ -412,8 +421,13 @@ private fun PickBlock(m: EditorModel, c: WidgetControl, open: Boolean, onToggle:
         }
     }
     when (c) {
-        WidgetControl.LANGUAGE -> row(R.string.w_language, listOf(LanguageChoice.APP to stringResource(R.string.w_as_app), LanguageChoice.ENGLISH to stringResource(R.string.w_lang_en),
-            LanguageChoice.ARABIC to stringResource(R.string.w_lang_ar)), o.language) { m.set(o.copy(language = it)) }
+        // (25 December 2026) Each by its own name, as Settings lists them.
+        WidgetControl.LANGUAGE -> row(R.string.w_language, LanguageChoice.entries.map { l -> l to when (l) {
+            LanguageChoice.APP -> stringResource(R.string.w_as_app)
+            LanguageChoice.ENGLISH -> stringResource(R.string.w_lang_en)
+            LanguageChoice.ARABIC -> stringResource(R.string.w_lang_ar)
+            else -> l.language?.lang?.autonym ?: l.name
+        } }, o.language) { m.set(o.copy(language = it)) }
         // (0.35) The digits as samples of themselves, as Settings and Minhad Studio show them; their names for TalkBack.
         WidgetControl.DIGITS -> row(R.string.w033_numbers, listOf(DigitChoice.APP to stringResource(R.string.w_as_app), DigitChoice.WESTERN to stringResource(R.string.w_digits_western),
             DigitChoice.ARABIC_INDIC to stringResource(R.string.w_digits_indic)), o.digits, signs = listOf(null, Sign.Sample(DigitSamples.WESTERN), Sign.Sample(DigitSamples.ARABIC_INDIC))) { m.set(o.copy(digits = it)) }

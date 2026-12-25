@@ -201,12 +201,16 @@ class WidgetsTest {
         // due at that instant, in one look, clearly: one right answer instead of every second the looks took.
         val clockField = AnalogClock::class.java.getDeclaredField("mClock").apply { isAccessible = true }
         val readClock = AnalogClock::class.java.getDeclaredMethod("onTimeChanged").apply { isAccessible = true }
-        // (25 December 2026, GitHub run 51695493587: 53 shown, 52 expected.) Noor's own update, half a second after a change of
-        // settings, came between the setting of the clock and the look on a slow machine, and set the wheel's clock anew to the
-        // real time (made to happen here on purpose: the same failure). Such a look says nothing and is taken again; one with
-        // the clock as it was set must show the second due.
-        fun checkSeconds(id: Int, arabicDigits: Boolean, c: StatusNotification.Content) {
-            for (look in 1..10) {
+        // (25 December 2026, GitHub runs 51695493587, 51696315202 and 51710465102.) Noor's own update, half a second after a change of
+        // settings, reached the widget during the look on a slow machine. The simulated home screen applies it on Noor's own
+        // thread (a real one on the thread that draws), so the wheel was drawn half changed: with its clock set anew, a second
+        // out; or, its 60 labels being made anew for their colour, with nothing in the window at all, the test's clock still in
+        // it (made to happen here on purpose: the same three numbers as on GitHub). So the look is taken with Noor's own lock
+        // held, which each of its updates takes ([Widgets.refresh]): none is under way, nor can one begin.
+        val updates = Widgets::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(Widgets) as kotlinx.coroutines.sync.Mutex
+        suspend fun checkSeconds(id: Int, arabicDigits: Boolean, c: StatusNotification.Content) {
+            updates.lock()
+            try {
                 val wheel = shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)
                 // Set again, as a home screen does on showing it: the clock is made anew in the zone Noor chose.
                 wheel.timeZone = wheel.timeZone
@@ -217,12 +221,9 @@ class WidgetsTest {
                 val still = java.time.Clock.fixed(now, zone)
                 clockField.set(wheel, still)
                 readClock.invoke(wheel)
-                val shown = runCatching { secondShown(id, arabicDigits) }
-                if (clockField.get(shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)) !== still) { println("look $look: updated by Noor meanwhile, taken again"); continue }
-                assertEquals("seconds shown at $now", expected(now, c.countAt, c.elapsed), shown.getOrThrow())
-                return
-            }
-            throw AssertionError("the widget was updated during each of ten looks")
+                assertEquals("seconds shown at $now", expected(now, c.countAt, c.elapsed), secondShown(id, arabicDigits))
+                assertTrue("the clock looked at is the one set", clockField.get(shadow.getViewFor(id).findViewById<AnalogClock>(R.id.widget_count_wheel)) === still)
+            } finally { updates.unlock() }
         }
         // Since Asr, counting up.
         checkSeconds(today, false, content(at))

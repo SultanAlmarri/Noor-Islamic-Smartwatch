@@ -3,7 +3,6 @@ package com.noor.wear.ui
 import android.app.Application
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.prayer.LocalSetup
@@ -25,7 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private val android.content.Context.wearPrefs by preferencesDataStore("noor_watch_ui")
+private val android.content.Context.wearPrefs by com.noor.shared.settingsStore("noor_watch_ui")
 
 /** State and actions behind the watch app's screens. Survives screen changes; work runs in [viewModelScope]. */
 class WearViewModel(app: Application) : AndroidViewModel(app) {
@@ -106,12 +105,16 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
 
     fun useWatchSettings(watch: Boolean) { viewModelScope.launch { noor.config.useWatchSettings(watch) } }
 
+    private var searchJob: Job? = null
+    /** (25 December 2026) A new search gives up the one before it, which else wrote its places over the newer answer. */
     fun search(query: String) {
         val q = query.trim()
-        if (q.length < 2) { _results.value = emptyList(); return }
-        viewModelScope.launch {
+        searchJob?.cancel()
+        if (q.length < 2) { _results.value = emptyList(); _searching.value = false; return }
+        searchJob = viewModelScope.launch {
             _searching.value = true
-            _results.value = runCatching { noor.gazetteer.get().search(q, limit = 12) }.getOrDefault(emptyList())
+            val found = try { noor.gazetteer.get().search(q, limit = 12) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
+            _results.value = found
             _searching.value = false
         }
     }

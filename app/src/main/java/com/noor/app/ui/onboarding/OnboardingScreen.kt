@@ -253,7 +253,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         val place = s?.let { PrayerProvider.place(it) }
         value = if (s == null || place == null) null else {
             val app = context.applicationContext as? NoorApplication
-            val state = runCatching { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now()) }.getOrNull()
+            val state = com.noor.app.util.orNull { DailyConfig.get(s, app?.container?.timetables)?.state(WelcomeDay.now()) }
             val next = state?.next
             PlaceFound(
                 name = place.name(placeLang), fromPhone = place.fromGps,

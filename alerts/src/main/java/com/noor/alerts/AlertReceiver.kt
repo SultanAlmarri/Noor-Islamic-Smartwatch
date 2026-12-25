@@ -98,7 +98,7 @@ class AlertReceiver : BroadcastReceiver() {
         val prayer = intent.getStringExtra(AlertScheduler.EXTRA_PRAYER)?.let { n -> Prayer.entries.firstOrNull { it.name == n } } ?: return
         val date = intent.getStringExtra(AlertScheduler.EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return
         val host = context.alertHost ?: return
-        val config = AlertScheduler.configFor(context) ?: return
+        val config = configAtRing(context).first ?: return
         val alerts = config.alerts ?: return
         // 0.16: or a reminder after it (the iqamah).
         val after = intent.getBooleanExtra(AlertScheduler.EXTRA_AFTER, false)
@@ -124,7 +124,7 @@ class AlertReceiver : BroadcastReceiver() {
         if (snoozed) AlertNotifications.cancel(context, AlertNotifications.snoozedId(if (text != null) 0 else id))
         val date = intent.getStringExtra(AlertScheduler.EXTRA_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return
         val host = context.alertHost ?: return
-        val config = AlertScheduler.configFor(context) ?: return
+        val config = configAtRing(context).first ?: return
         val alerts = config.alerts ?: AlertSettings()
         val now = Instant.ofEpochMilli(firedAt)
         val tried = text?.let { PrayerAlarm.decode(it) }
@@ -161,11 +161,22 @@ class AlertReceiver : BroadcastReceiver() {
             snoozes = if (snoozed) intent.getIntExtra(AlertScheduler.EXTRA_SNOOZE_COUNT, 0) else 0)
     }
 
+    /**
+     * (25 December 2026) The times and choices for what is due this moment: the settings; or, where they are not there
+     * though Minhad is set up (their file damaged, or away just then), the copy kept with the alarms, with a word on it for
+     * the history. Until then the prayer passed in silence. (Settings that are there decide alone: off stays off.)
+     */
+    private suspend fun configAtRing(context: Context): Pair<WatchConfig?, String?> {
+        AlertScheduler.configFor(context)?.let { return it to null }
+        val copy = AlertScheduler.lockedConfig(context) ?: return null to null
+        return copy to "the settings were not there: from the copy kept with the alarms".also { Log.w(TAG, it) }
+    }
+
     private suspend fun handle(context: Context, intent: Intent, firedAt: Long) {
         val prayer = prayerOf(intent) ?: return
         val date0 = dateOf(intent) ?: return
         val host = context.alertHost
-        val config = AlertScheduler.configFor(context)
+        val (config, remark) = configAtRing(context)
         val alerts = config?.alerts
         if (host == null || config == null || alerts == null) {
             AlertDispatcher.record(context, intent, firedAt, AlertOutcome.NO_SETTINGS); return
@@ -174,7 +185,7 @@ class AlertReceiver : BroadcastReceiver() {
             val at = Instant.ofEpochMilli(intent.getLongExtra(AlertScheduler.EXTRA_AT, firedAt))
             // (0.22: the place's date, not the phone's: Jumu'ah, and the voice of the day, are the place's.)
             val date = at.atZone(config.zone).toLocalDate()
-            AlertDispatcher.dispatch(context, config, alerts, prayer, date, at, alerts.alert(prayer).copy(enabled = true), test = true, firedAtMs = firedAt)
+            AlertDispatcher.dispatch(context, config, alerts, prayer, date, at, alerts.alert(prayer).copy(enabled = true), test = true, firedAtMs = firedAt, remark = remark)
             return
         }
         // (0.33 bug hunt) One prayer alarm is looked at and marked at a time. Two deliveries of the same alarm at once
@@ -197,10 +208,10 @@ class AlertReceiver : BroadcastReceiver() {
             }
         }
         when (val d = decision) {
-            is FireDecision.Alert -> AlertDispatcher.dispatch(context, config, alerts, d.prayer, d.date, d.at, d.alert, test = false, firedAtMs = firedAt)
+            is FireDecision.Alert -> AlertDispatcher.dispatch(context, config, alerts, d.prayer, d.date, d.at, d.alert, test = false, firedAtMs = firedAt, remark = remark)
             is FireDecision.Late -> {
                 AlertNotifications.postLate(context, config, d.prayer, d.date, d.at)
-                AlertDispatcher.record(context, intent, firedAt, AlertOutcome.LATE, dueAtMs = d.at.toEpochMilli())
+                AlertDispatcher.record(context, intent, firedAt, AlertOutcome.LATE, dueAtMs = d.at.toEpochMilli(), detail = remark)
             }
             // Moved, turned off or moved to the other device since the alarm was armed: nothing is due, nothing to record.
             // (Its alarm is done with: the next reschedule plans afresh, at the new time if it moved later.)
@@ -298,18 +309,22 @@ internal object AlertDispatcher {
     }
 
     fun dispatch(context: Context, config: WatchConfig, alerts: AlertSettings, prayer: Prayer, date: LocalDate, at: Instant,
-                 alert: PrayerAlert, test: Boolean, firedAtMs: Long = AlertClock.nowMs()) {
+                 alert: PrayerAlert, test: Boolean, firedAtMs: Long = AlertClock.nowMs(), remark: String? = null) {
+        // ([remark]: where the settings came from, for the history's details.)
+        fun noted(detail: String?) = listOfNotNull(remark, detail).joinToString("; ").ifEmpty { null }
         AlertNotifications.ensureChannels(context)
         // The prayer has come: its reminder has done its job.
         AlertNotifications.cancelReminder(context, prayer)
         val text = AlertText(context, config)
         val title = text.title(prayer, date)
-        val body = text.body(prayer, at)
+        // (25 December 2026) A test says so before anything else on its line, so also folded and as it comes down over an app:
+        // "Time for Asr" at a time that is not Asr's was taken for the prayer. A real alert's line is as it was.
+        val plain = text.body(prayer, at)
+        val body = if (test) "${text.string(R.string.noor_alert_test_note)} · $plain" else plain
         val id = AlertNotifications.idFor(prayer)
-        val testNote = if (test) text.string(R.string.noor_alert_test_note) else null
         val chosen = alert.soundId ?: alert.mode.name
         fun log(outcome: AlertOutcome, detail: String? = null): AlertRecord =
-            recordFor(context, prayer, test, at.toEpochMilli(), firedAtMs, outcome, chosen, detail).also { AlertLog.add(context, it) }
+            recordFor(context, prayer, test, at.toEpochMilli(), firedAtMs, outcome, chosen, noted(detail)).also { AlertLog.add(context, it) }
         fun notes(vararg n: String?) = listOfNotNull(*n).joinToString("\n").ifEmpty { null }
         // (0.22: the prayer's notification goes when the next prayer begins, at most 90 minutes; a test's stays 90.)
         val nextAtMs = if (test) 0L else AlertNotifications.nextPrayerAt(config, at)?.toEpochMilli() ?: 0L
@@ -320,11 +335,11 @@ internal object AlertDispatcher {
         fun shown(channel: String, outcome: AlertOutcome) = if (AlertNotifications.canPost(context, channel)) outcome else AlertOutcome.NO_NOTIFICATIONS
         when (alert.mode) {
             AlertMode.NOTIFICATION -> {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, testNote, stays())
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, null, stays())
                 log(shown(AlertNotifications.CHANNEL_NOTIFY, AlertOutcome.NOTIFICATION)); return
             }
             AlertMode.SILENT -> {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, testNote, stays())
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, null, stays())
                 log(shown(AlertNotifications.CHANNEL_SILENT, AlertOutcome.SILENT)); return
             }
             else -> Unit
@@ -346,7 +361,7 @@ internal object AlertDispatcher {
             val am = context.getSystemService(AudioManager::class.java)
             // Silent ringer still means "vibrate" when the user set the phone to vibrate and wants vibration.
             if (quiet == Quiet.RINGER_SILENT && alert.vibrate && am?.ringerMode == AudioManager.RINGER_MODE_VIBRATE) AdhanService.vibrate(context)
-            AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, notes(text.string(note), testNote), stays())
+            AlertNotifications.post(context, id, AlertNotifications.CHANNEL_SILENT, title, body, at, text.string(note), stays())
             log(outcome); return
         }
 
@@ -362,15 +377,15 @@ internal object AlertDispatcher {
         if (resolved == null) {
             // No sound file at all on this device: the backup Adhan (played by Android) is still better than nothing.
             if (isAdhan) {
-                AlertNotifications.postBackup(context, id, title, body, at, notes(text.string(R.string.noor_alert_fallback_played), testNote), stays())
+                AlertNotifications.postBackup(context, id, title, body, at, text.string(R.string.noor_alert_fallback_played), stays())
                 log(AlertOutcome.BACKUP_SOUND, "no sound file")
             } else {
-                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, notes(text.string(R.string.noor_alert_failed), testNote), stays())
+                AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at, text.string(R.string.noor_alert_failed), stays())
                 log(AlertOutcome.FAILED, "no sound file")
             }
             return
         }
-        val detail = notes(describe(text, resolved), substitutionNote(text, resolved.substitution), lockedNote, testNote)
+        val detail = notes(describe(text, resolved), substitutionNote(text, resolved.substitution), lockedNote)
         // For "Random from favourites", the history names the recording that actually plays.
         val record = log(AlertOutcome.STARTING, if (locked) "before the first unlock: own recording unreadable, the default Adhan played" else null).let { r -> resolved.entry?.id?.takeIf { com.noor.prayer.alerts.SoundIds.isRandom(alert.soundId) }
             ?.let { picked -> r.copy(sound = picked).also { AlertLog.add(context, it) } } ?: r }
@@ -379,20 +394,20 @@ internal object AlertDispatcher {
             alert.volumePercent, alert.gradualSeconds, alert.maxSeconds, alert.vibrate, keepNotification = true,
             logId = record.id, fallback = library.emergencySource(resolved.source),
             fallbackNote = text.string(R.string.noor_alert_fallback_played), failedNote = text.string(R.string.noor_alert_failed),
-            nextPrayerAtMs = nextAtMs)
+            nextPrayerAtMs = nextAtMs, screenBody = plain)
         try {
             AdhanService.start(context, req)
         } catch (e: Exception) {
             // Android 12+ refuses to start playback from the background when the alarm was not exact (no permission).
             val blocked = Build.VERSION.SDK_INT >= 31 && e is ForegroundServiceStartNotAllowedException
-            val why = "${e.javaClass.simpleName}: ${e.message}"
+            val why = noted("${e.javaClass.simpleName}: ${e.message}")
             if (isAdhan) {
                 // Android itself plays the short Adhan of the backup channel, which needs no permission to start.
-                AlertNotifications.postBackup(context, id, title, body, at, notes(text.string(R.string.noor_alert_backup_played), testNote), stays())
+                AlertNotifications.postBackup(context, id, title, body, at, text.string(R.string.noor_alert_backup_played), stays())
                 AlertLog.update(context, record.id) { it.copy(outcome = AlertOutcome.BACKUP_SOUND, detail = why) }
             } else {
                 AlertNotifications.post(context, id, AlertNotifications.CHANNEL_NOTIFY, title, body, at,
-                    notes(if (blocked) text.string(R.string.noor_alert_blocked_background) else text.string(R.string.noor_alert_failed), testNote), stays())
+                    if (blocked) text.string(R.string.noor_alert_blocked_background) else text.string(R.string.noor_alert_failed), stays())
                 AlertLog.update(context, record.id) { it.copy(outcome = AlertOutcome.FAILED, detail = why) }
             }
         }

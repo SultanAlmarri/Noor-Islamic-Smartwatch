@@ -292,7 +292,7 @@ private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
     val d = t.atZone(zone).toLocalDate()
     // (The time kept whole at large text: "10:59 PM" never broken before "PM".)
-    return "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}, ${f.timeAt(t, zone).replace(' ', '\u00A0')}"
+    return "${f.shortDate(d, weekday = true)}${f.listComma}${f.timeAt(t, zone).replace(' ', '\u00A0')}"
 }
 
 /** "Today, 6:05 PM", "Tomorrow, …", "Yesterday, …", else "Fri 18 Dec, 6:05 PM": the moment shown. */
@@ -302,7 +302,7 @@ private fun whenText(res: android.content.res.Resources, f: Formatter, t: Instan
         0L -> res.getString(R.string.moon_day_today)
         1L -> res.getString(R.string.moon_day_tomorrow)
         -1L -> res.getString(R.string.moon_day_yesterday)
-        else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}"
+        else -> f.shortDate(d, weekday = true)
     }
     return res.getString(R.string.moon_when, day, f.timeAt(t, zone))
 }
@@ -322,13 +322,31 @@ private fun ageText(seconds: Double, res: android.content.res.Resources, f: Form
 @Composable
 private fun Divider() = HorizontalDivider(Modifier.padding(start = 16.dp), thickness = 0.5.dp, color = NoorTheme.colors.separator)
 
+/**
+ * A name and its figure. (25 December 2026) The figure stands at the row's end, the name has the room it leaves: each had a fixed
+ * share of the row until then, so the figures stood in the middle and "Monduntergang" broke inside the word. Where the two do
+ * not fit on one line, the figure goes under the name.
+ */
 @Composable
 private fun FactRow(label: String, value: String) {
     val c = NoorTheme.colors
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.bodyLarge.merge(Tabular), color = c.textSecondary, textAlign = TextAlign.End, modifier = Modifier.weight(1.4f, fill = false))
+    val names = MaterialTheme.typography.bodyLarge
+    val figures = names.merge(Tabular)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = LocalDensity.current
+        val beside = remember(label, value, names, constraints.maxWidth, density, measurer) {
+            fun wide(text: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+            wide(label, names) + with(density) { 12.dp.roundToPx() } + wide(value, figures) <= constraints.maxWidth
+        }
+        if (beside) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = names, color = c.textPrimary, modifier = Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            Text(value, style = figures, color = c.textSecondary)
+        } else Column(Modifier.fillMaxWidth()) {
+            com.noor.app.ui.components.WholeWords(label, names, c.textPrimary)
+            Text(value, style = figures, color = c.textSecondary, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 

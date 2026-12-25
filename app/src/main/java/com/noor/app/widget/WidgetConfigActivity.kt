@@ -22,6 +22,7 @@ import com.noor.app.rememberSun
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.widget.editor.WidgetEditor
+import kotlinx.coroutines.launch
 
 /**
  * A widget's settings (0.23; 0.24 every part of it can be chosen; 0.33 redesigned: [WidgetEditor]): opened by the home
@@ -58,8 +59,8 @@ class WidgetConfigActivity : AppCompatActivity() {
         val container = (application as NoorApplication).container
         val size = if (editingDefaults) kind.previewDp else Widgets.sizeDp(manager, id, kind)
         // (0.27) A placed widget shows the layout it has (one not yet settled: the one for its size).
-        val saved = if (editingDefaults) null else WidgetOptionsStore.load(this, id, kind)
-        val start = saved?.let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second)) }
+        val saved = if (editingDefaults) null else Widgets.withLayout(this, manager, id, kind, WidgetOptionsStore.load(this, id, kind))
+        val start = saved?.let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second), layoutBy = LayoutBy.RULE) }
             ?: WidgetOptionsStore.defaults(this, kind)
         // (0.35 bug hunt C7) A widget whose home screen has not said its size yet (before Android 12 this page opens as it
         // is placed, and some launchers report the size only after): the shape shown is a guess from the kind's usual
@@ -70,6 +71,9 @@ class WidgetConfigActivity : AppCompatActivity() {
         // update a widget whose settings page it opens (that is the page's work), so one left by Back before any change
         // stood empty until the next minute's update.
         if (!editingDefaults && savedInstanceState == null) Widgets.refreshAsync(this)
+        // (25 December 2026) The place's name in the widget's own language, asked for where there is none yet as the language
+        // is chosen, as when the app's own is ([com.noor.app.data.LocationRepository.nameIn]).
+        var named = start.language
         setContent {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
@@ -83,12 +87,16 @@ class WidgetConfigActivity : AppCompatActivity() {
                 NoorBackground {
                     if (settings != null) WidgetEditor(kind, start, size,
                         onChange = { o ->
+                            if (o.language != named) {
+                                named = o.language
+                                o.language.language?.lang?.let { l -> container.scope.launch { runCatching { container.location.nameIn(l) } } }
+                            }
                             if (editingDefaults) WidgetOptionsStore.saveDefaults(this@WidgetConfigActivity, kind, o)
                             // (Bug hunt, 10 December 2026) Not for a widget removed while this page was open: its options
                             // were written back after Android had them cleared, and stayed for good.
                             else if (runCatching { manager.getAppWidgetInfo(id) }.getOrNull() == null) Unit
                             else WidgetOptionsStore.save(this@WidgetConfigActivity, id,
-                                if (guessed && o.layout == start.layout && Widgets.reportedSize(manager, id) == null) o.copy(layout = WidgetLayout.AUTO) else o)
+                                if (guessed && o.layoutBy != LayoutBy.USER && o.layout == start.layout && Widgets.reportedSize(manager, id) == null) o.copy(layout = WidgetLayout.AUTO, layoutBy = LayoutBy.UNSAID) else o)
                             Widgets.refreshAsync(this@WidgetConfigActivity)
                         },
                         onDone = { finish() },
@@ -113,8 +121,8 @@ class WidgetConfigActivity : AppCompatActivity() {
             val manager = AppWidgetManager.getInstance(context)
             for (k in WidgetKind.entries) {
                 val ids = runCatching { manager.getAppWidgetIds(android.content.ComponentName(context, k.provider)) }.getOrNull() ?: IntArray(0)
-                for (i in ids) WidgetOptionsStore.save(context, i, o.copy(layout = WidgetOptionsStore.load(context, i, k).layout))
-                WidgetOptionsStore.saveDefaults(context, k, o.copy(layout = WidgetOptionsStore.defaults(context, k).layout))
+                for (i in ids) WidgetOptionsStore.save(context, i, WidgetOptionsStore.load(context, i, k).let { own -> o.copy(layout = own.layout, layoutBy = own.layoutBy) })
+                WidgetOptionsStore.saveDefaults(context, k, WidgetOptionsStore.defaults(context, k).let { own -> o.copy(layout = own.layout, layoutBy = own.layoutBy) })
             }
             Widgets.refreshAsync(context)
         }

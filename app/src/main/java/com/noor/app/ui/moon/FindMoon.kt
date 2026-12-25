@@ -437,8 +437,9 @@ private fun AltitudeGauge(altitude: Double, up: Boolean, f: Formatter, modifier:
         }
         Text(value, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 22.sp, fontWeight = FontWeight.Medium),
             color = if (up) c.textPrimary else c.textMuted, maxLines = 1)
-        // (Polish hunt, 16 December 2026) Three lines with large text: at 2.0 "Above the horizon" lost "horizon".
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 3, textAlign = TextAlign.Center)
+        // (Polish hunt, 16 December 2026) As many lines as it needs with large text: at 2.0 "Above the horizon" lost "horizon".
+        // (25 December 2026) And no word broken inside, as "horizonte" was there.
+        com.noor.app.ui.components.WholeWords(label, MaterialTheme.typography.labelMedium.copy(textAlign = TextAlign.Center), c.textMuted)
     }
 }
 

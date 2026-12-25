@@ -78,7 +78,11 @@ internal data class PlayRequest(
     val closedMs: Long = 0L,
     /** With it: [source] is the sound that was played in the chosen one's place. */
     val onFallback: Boolean = false,
+    /** (25 December 2026) The line the ringing screen reads, where the notification's own ([body]) says more (a test's); null: the same. */
+    val screenBody: String? = null,
 ) {
+    val test: Boolean get() = screenBody != null && screenBody != body
+
     fun toIntent(context: Context): Intent = Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_PLAY)
         .putExtra("id", notificationId).putExtra("title", title).putExtra("body", body).putExtra("at", atMs)
         .putExtra("detail", detail).putExtra("stop", stopLabel)
@@ -90,7 +94,7 @@ internal data class PlayRequest(
         .putExtra("log", logId)
         .putExtra("fbAsset", (fallback as? SoundSource.Asset)?.path).putExtra("fbFile", (fallback as? SoundSource.LocalFile)?.file?.absolutePath)
         .putExtra("fbNote", fallbackNote).putExtra("failNote", failedNote).putExtra("nextAt", nextPrayerAtMs).putExtra("callUntil", callSnoozeUntilMs)
-        .putExtra("snoozeCount", snoozeCount).putExtra("snoozeAuto", snoozeByItself)
+        .putExtra("snoozeCount", snoozeCount).putExtra("snoozeAuto", snoozeByItself).putExtra("screenBody", screenBody)
         .putExtra("from", fromMs).putExtra("closed", closedMs).putExtra("onFb", onFallback)
 
     companion object {
@@ -109,7 +113,7 @@ internal data class PlayRequest(
                 alarmId = i.getIntExtra("alarm", 0), snoozeMinutes = i.getIntExtra("snooze", 0), loop = i.getBooleanExtra("loop", false),
                 alarmDate = i.getStringExtra("alarmDate"), snoozeLabel = i.getStringExtra("snoozeLabel"),
                 alarmText = i.getStringExtra("alarmText"), nextPrayerAtMs = i.getLongExtra("nextAt", 0L), callSnoozeUntilMs = i.getLongExtra("callUntil", 0L),
-                snoozeCount = i.getIntExtra("snoozeCount", 0), snoozeByItself = i.getBooleanExtra("snoozeAuto", false),
+                snoozeCount = i.getIntExtra("snoozeCount", 0), snoozeByItself = i.getBooleanExtra("snoozeAuto", false), screenBody = i.getStringExtra("screenBody"),
                 fromMs = i.getLongExtra("from", 0L), closedMs = i.getLongExtra("closed", 0L), onFallback = i.getBooleanExtra("onFb", false))
         }
     }
@@ -175,7 +179,7 @@ class AdhanService : Service() {
                     // (0.35 bug hunt) Started with startForegroundService: in the foreground first (or Android closes the
                     // app), then stopped, unless something is sounding.
                     runCatching {
-                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it), id = playingId, buzz = currentBuzz) }
+                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it), id = playingId, buzz = currentBuzz, test = it.test) }
                             ?: AlertNotifications.placeholder(this)
                         foreground(playingId, n)
                     }
@@ -188,7 +192,7 @@ class AdhanService : Service() {
                 // the Adhan has begun (both alarms arrive at once): it reached here second and replaced the Adhan a
                 // moment after it began. Here the order is known: the Adhan stays, the alarm comes as a notification.
                 current?.takeIf { it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
-                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz)
+                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz, test = adhan.test)
                     // (25 December 2026: refused, the Adhan goes on as it was, and the alarm is still told.)
                     runCatching { foreground(playingId, n) }
                     AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body, Instant.ofEpochMilli(req.atMs),
@@ -205,7 +209,7 @@ class AdhanService : Service() {
                 val shakes = req.vibrate || AudioOutputs.silentDevice(this)
                 val buzz = shakes && req.alarmId == 0 && !req.loop && AlertNotifications.canBuzz(this)
                 val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req),
-                    alertAgain = replacing, id = newId, buzz = buzz)
+                    alertAgain = replacing, id = newId, buzz = buzz, test = req.test)
                 // (25 December 2026) Android may refuse here too, not only as the service is started: from Android 15 a
                 // service that plays media may not go to the foreground in the 20 seconds after a restart's broadcast, when a
                 // prayer that came while the phone was restarting is delivered. Uncaught, it ended the app: no Adhan, no
@@ -236,7 +240,7 @@ class AdhanService : Service() {
                 currentBuzz = buzz
                 currentTheater = AlertNotifications.theaterMode(this)
                 currentFallback = false
-                playing.value = Playing(req.title, req.body, req.atMs, req.alarmId, snooze(req),
+                playing.value = Playing(req.title, req.screenBody ?: req.body, req.atMs, req.alarmId, snooze(req),
                     // (0.33, for the ringing screen to read: nothing here changes what is played or when.)
                     prayer = if (req.alarmId == 0) com.noor.prayer.Prayer.entries.firstOrNull { AlertNotifications.idFor(it) == req.notificationId } else null,
                     asset = (req.source as? SoundSource.Asset)?.path, file = (req.source as? SoundSource.LocalFile)?.file?.absolutePath,
@@ -379,7 +383,7 @@ class AdhanService : Service() {
         if (!usingFallback && fb != null && !result.stoppedByUser) {
             log(req) { it.copy(detail = "chosen sound: ${result.error}") }
             val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs),
-                listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req), buzz = currentBuzz)
+                listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req), buzz = currentBuzz, test = req.test)
             runCatching { androidx.core.app.NotificationManagerCompat.from(this).notify(playingId, n) }
             start(req, fb, usingFallback = true)
             return

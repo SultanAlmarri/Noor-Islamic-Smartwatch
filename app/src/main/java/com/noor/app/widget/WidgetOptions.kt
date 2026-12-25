@@ -57,7 +57,16 @@ enum class PlaceMode { FULL, AREA, OFF }
 /** (0.24) As in the app, or this widget's own. */
 enum class TimeChoice { APP, H12, H24 }
 enum class DigitChoice { APP, WESTERN, ARABIC_INDIC }
-enum class LanguageChoice { APP, ENGLISH, ARABIC }
+/**
+ * (25 December 2026: any of the app's eleven, until then English or Arabic) The widget's own language, or [APP]'s. The
+ * names are what is saved: those of [com.noor.app.data.Language]; an earlier version reads one it does not know as [APP].
+ */
+enum class LanguageChoice(val language: com.noor.app.data.Language? = null) {
+    APP, ENGLISH(com.noor.app.data.Language.ENGLISH), ARABIC(com.noor.app.data.Language.ARABIC),
+    INDONESIAN(com.noor.app.data.Language.INDONESIAN), MALAY(com.noor.app.data.Language.MALAY), TURKISH(com.noor.app.data.Language.TURKISH),
+    FRENCH(com.noor.app.data.Language.FRENCH), GERMAN(com.noor.app.data.Language.GERMAN), SPANISH(com.noor.app.data.Language.SPANISH),
+    RUSSIAN(com.noor.app.data.Language.RUSSIAN), URDU(com.noor.app.data.Language.URDU), BENGALI(com.noor.app.data.Language.BENGALI),
+}
 
 /** (0.24) The day's prayers already past: quieter, as the others, or not shown. */
 enum class PastStyle { DIM, NORMAL, HIDE }
@@ -126,6 +135,9 @@ data class WidgetOptions(
     // ---- 0.27 ----
     /** The arrangement, kept at every size ([WidgetLayout]; [WidgetLayout.AUTO]: from the size it is first placed at). */
     val layout: WidgetLayout = WidgetLayout.AUTO,
+    // ---- 25 December 2026 ----
+    /** Who chose [layout], so that a later rule never has to guess ([LayoutBy]). */
+    val layoutBy: LayoutBy = LayoutBy.UNSAID,
 ) {
     /** Shuruq as chosen (a 0.23 "off" is "never"). */
     val shuruqShown: ShuruqChoice get() = if (!shuruq) ShuruqChoice.HIDE else shuruqChoice
@@ -145,7 +157,7 @@ data class WidgetOptions(
         "pm=${placeMode.name}", "gr=$gregorian", "sl2=$showLater", "cs=${countStyle.name}", "tf=${timeFormat.name}", "ap=$ampm", "dg=${digits.name}",
         "lg=${language.name}", "pa=${past.name}", "hl=${highlight.name}", "af=${after.name}",
         "sc=${shuruqChoice.name}", "ly=${layout.name}",
-    ).joinToString(";")
+    ).plus(if (layoutBy == LayoutBy.UNSAID) emptyList() else listOf("lw=${layoutBy.name}")).joinToString(";")
 
     companion object {
         private fun hex(c: Int) = "%08X".format(c)
@@ -185,10 +197,18 @@ data class WidgetOptions(
                 after = enum("af", AfterAdhan.values(), base.after),
                 shuruqChoice = enum("sc", ShuruqChoice.values(), base.shuruqChoice),
                 layout = enum("ly", WidgetLayout.values(), base.layout),
+                // (A text with an arrangement and no word of who chose it is from before the word: not the [base]'s.)
+                layoutBy = enum("lw", LayoutBy.values(), if ("ly" in m) LayoutBy.UNSAID else base.layoutBy),
             )
         }
     }
 }
+
+/**
+ * (25 December 2026) Who chose a widget's arrangement: nothing said (saved before the word was), the rule for its size
+ * ([WidgetRender.autoLayout]), the user; or not known, from before the word, looked at once and left as it was ([Widgets.withLayout]).
+ */
+enum class LayoutBy { UNSAID, RULE, USER, KEPT }
 
 /**
  * The widgets' options, one entry per widget id, in the app's own preferences (0.23). A widget never configured reads

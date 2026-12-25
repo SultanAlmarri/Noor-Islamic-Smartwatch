@@ -18,7 +18,6 @@ import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.AppSettings
-import com.noor.app.data.Language
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.WearSync
 import com.noor.app.notify.StatusNotification
@@ -224,7 +223,7 @@ object Widgets {
         if (o.language == LanguageChoice.APP && o.digits == DigitChoice.APP && o.timeFormat == TimeChoice.APP && (o.after == AfterAdhan.SINCE || !fr.s.elapsedAfterPrayer))
             return WidgetCtx(kind, fr.ctx, fr.app, fr.s, fr.f, fr.rtl, fr.c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(fr.ctx, opts), fr.s.elapsedAfterPrayer)
         val s = fr.s.copy(
-            language = when (o.language) { LanguageChoice.ENGLISH -> Language.ENGLISH; LanguageChoice.ARABIC -> Language.ARABIC; LanguageChoice.APP -> fr.s.language },
+            language = o.language.language ?: fr.s.language,
             numerals = when (o.digits) { DigitChoice.WESTERN -> com.noor.app.data.Numerals.WESTERN; DigitChoice.ARABIC_INDIC -> com.noor.app.data.Numerals.ARABIC_INDIC; DigitChoice.APP -> fr.s.numerals },
             timeFormat = when (o.timeFormat) { TimeChoice.H12 -> com.noor.app.data.TimeFormat.H12; TimeChoice.H24 -> com.noor.app.data.TimeFormat.H24; TimeChoice.APP -> fr.s.timeFormat },
             elapsedAfterPrayer = fr.s.elapsedAfterPrayer && o.after == AfterAdhan.SINCE,
@@ -571,11 +570,23 @@ object Widgets {
      * home screen reports for it ([WidgetRender.autoLayout]: what 0.24 showed at that size, so a widget placed before
      * looks as it did) and keeps it, saved with its options: resized later, it stays the same. Until a size is reported
      * it is left to choose at each update.
+     *
+     * (25 December 2026) A Today's prayers widget from before [LayoutBy] is looked at once: Compact where the rule of then gives
+     * Compact for its size and today's an arrangement that shows the day, it takes that one; else it is left as it is. (Compact
+     * by the rule and by hand were saved alike.) Not where Compact is the shape chosen for new widgets, nor one that only
+     * reads those choices.
      */
     internal fun withLayout(app: Context, manager: AppWidgetManager, id: Int, kind: WidgetKind, o: WidgetOptions): WidgetOptions {
-        if (o.layout != WidgetLayout.AUTO && o.layout in kind.layouts) return o
+        val has = o.layout != WidgetLayout.AUTO && o.layout in kind.layouts
+        if (has && (kind != WidgetKind.TODAY || o.layoutBy != LayoutBy.UNSAID || !WidgetOptionsStore.has(app, id))) return o
         val size = reportedSize(manager, id) ?: return o
-        val settled = o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second))
+        val byRule = WidgetRender.autoLayout(kind, size.first, size.second)
+        val settled = when {
+            !has -> o.copy(layout = byRule, layoutBy = LayoutBy.RULE)
+            o.layout == WidgetLayout.COMPACT && byRule != WidgetLayout.COMPACT && WidgetOptionsStore.defaults(app, kind).layout != WidgetLayout.COMPACT &&
+                WidgetRender.largestLayout(kind, size.first, size.second) == WidgetLayout.COMPACT -> o.copy(layout = byRule, layoutBy = LayoutBy.RULE)
+            else -> o.copy(layoutBy = LayoutBy.KEPT)
+        }
         WidgetOptionsStore.save(app, id, settled)
         return settled
     }
