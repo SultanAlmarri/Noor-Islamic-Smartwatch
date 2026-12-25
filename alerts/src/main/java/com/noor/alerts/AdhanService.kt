@@ -146,6 +146,8 @@ class AdhanService : Service() {
      * whose screen had been put away, the phone asleep, sounded with no screen and so no Volume-down Stop).
      */
     private var playingId = AlertNotifications.ID_PLAYING
+    /** (Trial, 25 December 2026) The volume keys, from just before the sound to its end ([VolumeKeys]). */
+    internal var keys: VolumeKeys? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -247,6 +249,7 @@ class AdhanService : Service() {
                 // notification was up. In a message of its own it starts a moment later, once onStartCommand has
                 // returned. ([current] === [req]: a Stop or another alert that came first is not undone.)
                 val since = SystemClock.elapsedRealtime()
+                main.post { if (current === req && keys == null) keys = VolumeKeys.listen(this) { onVolumeKey() } }
                 main.post { whenForeground(since) { if (current === req) start(req, req.source, usingFallback = false) } }
             }
             ACTION_STOP -> {
@@ -293,6 +296,11 @@ class AdhanService : Service() {
         }
         return START_NOT_STICKY
     }
+
+    /** As the ringing screen's rule: the Adhan stops, an alarm with Snooze snoozes, one without stops. */
+    private fun onVolumeKey() { current?.let { if (snooze(it) != null) snooze(this) else stop(this) } }
+
+    private fun forgetKeys() { keys?.release(); keys = null }
 
     private fun start(req: PlayRequest, source: SoundSource, usingFallback: Boolean) {
         currentFallback = usingFallback
@@ -427,6 +435,7 @@ class AdhanService : Service() {
 
     private fun shutdown() {
         current = null
+        forgetKeys()
         playing.value = null
         letSleep()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -459,6 +468,7 @@ class AdhanService : Service() {
 
     override fun onDestroy() {
         letSleep()
+        forgetKeys()
         main.removeCallbacksAndMessages(null)
         player.stop(notify = false)
         stopVibration(this)
