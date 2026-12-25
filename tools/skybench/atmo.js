@@ -160,7 +160,11 @@
     const tmp = [0, 0, 0], tm = [0, 0, 0];
     const z = radiance(dir(0, 89 * DEG), sl, sp, [0, 0, 0]);
     const hz = radiance(dir(p.sunAz + Math.PI * 0.5, 4 * DEG), sl, sp, [0, 0, 0]);
-    const exposure = Math.min(600, targetY(p.sunEl) / Math.max(lum(z), 1e-9));
+    let exposure = Math.min(600, targetY(p.sunEl) / Math.max(lum(z), 1e-9));
+    if (p.sunEl < -2) { // (held by the low glow: Atmosphere.afterglowHold)
+      const low = lum(radiance(dir(p.sunAz, 1 * DEG), sl, sp, [0, 0, 0])) * exposure;
+      exposure *= 1 + (Math.min(1, 0.103 * Math.exp(0.24 * (p.sunEl + 8)) / Math.max(low, 1e-9)) - 1) * (1 - smooth(-5, -2, p.sunEl));
+    }
     const night = 1 - smooth(-14, -1, p.sunEl);
     const lut = new Uint8ClampedArray(p.nx * p.ny * 4);
     const nightTop = [0.010, 0.017, 0.045], nightLow = [0.028, 0.044, 0.085];

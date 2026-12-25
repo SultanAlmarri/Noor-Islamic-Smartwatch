@@ -16,6 +16,16 @@ void main() {
     int k = int(gl_FragCoord.x);
     vec3 z = skyRadiance(vec3(0.0, sin(89.0 * DEG), cos(89.0 * DEG)), uSunTrue, uSunDir);
     float ex = min(600.0, targetLuminance(uSunEl) / max(luma(z), 1e-9));
+    // (25 December 2026) Held by the glow low over the horizon as well, once the Sun is well down. The zenith goes into
+    // the Earth's shadow sooner than the horizon does: metered by it alone the exposure ran from 5 at nine degrees under
+    // the horizon to its limit, 600, at fourteen, and the horizon, dark since sunset, came up again nearly as bright as at
+    // sunset, an hour after it (before Isha; and the same before sunrise), and went out within twenty minutes. The glow
+    // falls by a fifth for each degree on the way to eight; it goes on so, a little faster. (Atmosphere.kt holds the medium sky the same.)
+    if (uSunEl < -2.0) {
+        vec2 q = normalize(uSunDir.xz + 1e-5) * cos(1.0 * DEG);
+        float low = luma(skyRadiance(vec3(q.x, sin(1.0 * DEG), q.y), uSunTrue, uSunDir)) * ex;
+        ex *= mix(1.0, min(1.0, 0.103 * exp(0.24 * (uSunEl + 8.0)) / max(low, 1e-9)), smoothstep(-2.0, -5.0, uSunEl));
+    }
     vec3 wb = sunWhite();
     float mu = sin(uSunEl * DEG);
     // Lit surfaces are held a little under the sky, as a photographer exposes for the highlights.
