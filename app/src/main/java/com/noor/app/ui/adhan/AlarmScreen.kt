@@ -214,11 +214,10 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
             // (25 December 2026) It stands under the sky of that very moment over the user's place, which turns with the
             // wheels ([AlarmSky]). No place known, or no ring to show yet: the card's own glass, as before.
             val ringPlace = remember(s) { com.noor.app.adhan.RingPrefs.of(s).scene }
-            // (Until the first answer: the sky of the time it will probably ring, so that it is there with the page.)
-            var lastRing by remember { mutableStateOf(said?.at) }
-            said?.at?.let { lastRing = it }
+            var lastRing by remember { mutableStateOf(next?.at) }
+            next?.at?.let { lastRing = it }
             val sun by androidx.compose.runtime.produceState(remember { vm.sunTimesIfReady() }, s) { value = vm.sunTimes() }
-            AlarmSkyHead(ringPlace, lastRing, sun) { ink, soft, warn, shade ->
+            AlarmSkyHead(ringPlace, lastRing.takeIf { sun != null }, sun, waiting = answer == null || next != null) { ink, soft, warn, shade ->
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
                     .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, shadow = shade)
                 next?.let { ClockText(f.clockAt(it.at, rings.zone), big, ink, Modifier.testTag("alarm_time"), markerColor = soft, tight = (-1).sp) } ?: Text(if (answer == null) NBSP.toString() else "–", style = big, color = ink)
@@ -825,8 +824,7 @@ internal fun AlarmsList(
                 skipped = rings.skipped[al.id],
                 onSkip = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.skipNext(al.id) },
                 onUndo = { vm.unskip(al.id) },
-                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun,
-                likely = if (rings.next[al.id] == null && !rings.knowsAlarmsOf(a)) likelyRing(al, rings)?.at else null)
+                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun)
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
@@ -898,15 +896,13 @@ internal fun AlarmCard(
     snoozedAt: Long? = null, onDismissSnooze: () -> Unit = {},
     /** (26 December 2026) The place whose sky stands over the card's head at the time it rings; null: the glass alone. */
     place: com.noor.app.adhan.RingPlace? = null, sun: SunTimes? = null,
-    /** When it will probably ring, while [next] is still being worked out: its sky is there with the page. */
-    likely: java.time.Instant? = null,
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(26.dp)
     // (0.35: skipped, a little dimmed, less than off: it is on, and rings again by itself.)
     val skipping = skipped != null && a.enabled && !selecting
-    val skyAt = next?.at ?: likely
-    val sky = place != null && skyAt != null
+    // (Its sky is of the ring that is known, never of a guess; until then the card has the plain night.)
+    val sky = place != null && (next != null || !known)
     // (26 December 2026: 0.45 left the words of an alarm that is off under 3:1, AlarmCardContrast.) Its night, and its words with
     // it, fall and lift together; under a ring that is skipped half a night.
     val motion = com.noor.app.ui.components.LocalAmbientMotion.current
@@ -950,7 +946,7 @@ internal fun AlarmCard(
                 }
                 Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
                 Box { if (snoozedAt != null && !selecting) SnoozedStrip(snoozedLine(snoozedAt, zone, f), onDismissSnooze) }
-                Box { if (place != null && skyAt != null) AlarmSkyStrip(place, skyAt, sun, { night.value }, Modifier.fillMaxSize()) }
+                Box { if (place != null && sky) AlarmSkyStrip(place, next?.at, sun, { night.value }, Modifier.fillMaxSize()) }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 15.dp),
         ) { m, cs ->
