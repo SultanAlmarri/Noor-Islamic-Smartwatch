@@ -54,7 +54,9 @@ class BellsTellTheTruthTest {
             .with(Prayer.ASR, on.alert(Prayer.ASR).copy(mode = AlertMode.SILENT))
             .with(Prayer.ISHA, on.alert(Prayer.ISHA).copy(enabled = false)))
         var ready by mutableStateOf(Readiness())
+        var gap by mutableStateOf<com.noor.app.ui.adhan.WatchGap?>(null)
         var asked = 0
+        var phoneInstead = 0
         var changed = 0
         h.tabRoute = com.noor.app.Routes.PRAYERS
         h.screen = { pad ->
@@ -63,9 +65,9 @@ class BellsTellTheTruthTest {
             val profile = PrayerProvider.profile(s, place)
             val cache = DayCache(tables)
             val state = Schedule.state(h.clock, place.zone) { cache.get(s, place, profile, it) }
-            val u = TodayUi(s, place, profile, PrayerProvider.authority(s, place), h.clock, state, h.clock.atZone(place.zone).toLocalDate(), refreshing = false, lastRefresh = null, readiness = ready)
+            val u = TodayUi(s, place, profile, PrayerProvider.authority(s, place), h.clock, state, h.clock.atZone(place.zone).toLocalDate(), refreshing = false, lastRefresh = null, readiness = ready, watchGap = gap)
             TodayContent(u, pad, { cache.resolved(s, place, profile, it) }, {}, {}, {},
-                onToggleAlert = { _, _ -> changed++ }, onAskNotifications = { asked++ })
+                onToggleAlert = { _, _ -> changed++ }, onAskNotifications = { asked++ }, onUsePhone = { phoneInstead++ })
         }
         h.start()
         h.shot("bells_ready_en", "Maghrib")
@@ -124,6 +126,30 @@ class BellsTellTheTruthTest {
         ready = Readiness(notificationsAllowed = false)
         h.settings = h.settings.copy(alerts = h.settings.alerts.copy(device = AlertDevice.WATCH)); rule.waitForIdle()
         assertEquals("the watch alerts", "Alert: Adhan", said()[4])
+
+        // The watch's alone, and no watch will ring (none has Minhad, or it has no alerts set and is out of reach): the
+        // Adhan tab says so and offers this phone; so do the bells. Until then they stayed gold.
+        for (g in com.noor.app.ui.adhan.WatchGap.entries) {
+            gap = g; rule.waitForIdle()
+            assertEquals("$g", listOf("Alert: Will not sound", "Alert: Will not sound", "Alert: Will not sound", "Alert: Will not sound", "Alert: Off"), said().filterIndexed { i, _ -> i != 1 })
+            assertEquals("$g: a touch puts it right", "Alert on this phone", act(4))
+        }
+        touch(4)
+        assertEquals("this phone alerts instead", 1, phoneInstead)
+        assertEquals("nothing else is asked or changed", 1 to 0, asked to changed)
+        assertEquals("Minhad's notifications are refused too: the row does not promise a sound", "Will not sound", answer())
+        rule.mainClock.advanceTimeBy(2_500); rule.waitForIdle()
+        ready = Readiness(); rule.waitForIdle()
+        touch(4)
+        assertEquals("the row says what will be heard now", "Adhan", answer())
+        rule.mainClock.advanceTimeBy(2_500); rule.waitForIdle()
+        // Both devices, or this phone alone: the watch has no say in this phone's own bells.
+        ready = Readiness()
+        for (d in listOf(AlertDevice.PHONE, AlertDevice.BOTH)) {
+            h.settings = h.settings.copy(alerts = h.settings.alerts.copy(device = d)); rule.waitForIdle()
+            assertEquals("$d", "Alert: Adhan", said()[4])
+        }
+        gap = null
         h.settings = h.settings.copy(alerts = h.settings.alerts.copy(device = AlertDevice.PHONE))
 
         // Allowed again: as chosen.
