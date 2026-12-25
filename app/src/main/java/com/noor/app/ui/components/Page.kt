@@ -181,12 +181,25 @@ fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier, tint: androidx
     }
 }
 
+/**
+ * [NoorPage]'s rule for its title, for the other lines that may not fit: written smaller, down to 11 sp, before it is cut.
+ * (Its steps are counted down from the style's own size: a line that fits is exactly as large as it was.)
+ */
+@Composable
+private fun smallerBeforeCut(style: androidx.compose.ui.text.TextStyle): androidx.compose.foundation.text.TextAutoSize {
+    val steps = ((style.fontSize.value - 11 * limitedGrowth(1.3f)) / 0.5f).toInt()
+    return androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (style.fontSize.value - steps * 0.5f).sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+}
+
 /** The slim bar as a row of its own, for pages that lay themselves out (the location screens). */
 @Composable
 fun NavBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(Page.BarHeight), contentAlignment = Alignment.Center) {
-        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = NoorTheme.colors.textPrimary,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 56.dp).semantics { heading() })
+        // (25 December 2026) As [NoorPage]'s own title: smaller before it is cut ("Semak imbas mengikut ne…" on a 360 dp
+        // phone), and 60 dp from the screen's edges (the pages' margin of 16 and 44), clear of the chevron.
+        val style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, color = NoorTheme.colors.textPrimary, textAlign = TextAlign.Center)
+        androidx.compose.foundation.text.BasicText(title, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = smallerBeforeCut(style),
+            modifier = Modifier.padding(horizontal = 44.dp).semantics { heading() })
         BackButton(onBack, Modifier.align(Alignment.CenterStart).layout { m, cs ->
             // Pages keep their own margin (16 dp); the chevron hangs into it and stands 4 dp from the screen's edge,
             // exactly where [NoorPage] puts it (0.25: it stood 4 dp further in, so going from page to page it shifted).
@@ -247,8 +260,9 @@ fun NoorSearchField(value: String, onChange: (String) -> Unit, hint: String, mod
             ) {
                 Icon(Icons.Rounded.Search, null, tint = c.textMuted, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
-                    if (value.isEmpty()) Text(hint, style = style, color = c.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.weight(1f).padding(vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
+                    // (25 December 2026) Smaller before it is cut, as a page's title.
+                    if (value.isEmpty()) androidx.compose.foundation.text.BasicText(hint, style = style.copy(color = c.textMuted), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = smallerBeforeCut(style))
                     inner()
                 }
                 if (value.isNotEmpty()) {
