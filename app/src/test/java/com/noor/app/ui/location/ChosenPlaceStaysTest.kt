@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -58,6 +59,11 @@ class ChosenPlaceStaysTest {
     /** The next prayer's alarm for the settings as they are, or null where nothing can be armed. */
     private fun nextAlarm() = runBlocking { AlertScheduler.reschedule(app).next?.at?.toEpochMilli() }
 
+    private fun positionComes() = locations.simulateLocation(Location(LocationManager.NETWORK_PROVIDER).apply {
+        latitude = 24.4539; longitude = 54.3773; accuracy = 30f
+        time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+    })
+
     @Test fun theChosenCityStaysUntilThePositionIsThere() {
         TimeZone.setDefault(TimeZone.getTimeZone("Asia/Dubai"))
         runBlocking {
@@ -79,7 +85,7 @@ class ChosenPlaceStaysTest {
         var closed = 0
 
         // No position was ever saved, and none comes.
-        vm.useAutomatic { closed++ }
+        val first = vm.useAutomatic { closed++ }
         pump(4_000)
         if (shown() != "MANUAL Dubai") problems += "while it looks: ${shown()}"
         if (dubai !in armedAt()) problems += "while it looks: Dubai's alarm is gone, ${armedAt().size} armed"
@@ -88,8 +94,13 @@ class ChosenPlaceStaysTest {
         if (shown() != "MANUAL Dubai") problems += "after none came: ${shown()}"
         if (dubai !in armedAt()) problems += "after none came: Dubai's alarm is gone, ${armedAt().size} armed"
         if (places.toList() != listOf("Dubai")) problems += "the places meanwhile: $places"
+        // (The answer is there a moment before that search has ended: the next touch comes after it.)
+        pump(5_000) { first.isCompleted }
+        assertTrue("the first search has ended", first.isCompleted)
+        assertEquals("the page stays open when nothing was found", 0, closed)
 
         // A position saved long ago in another city, and a new one that comes after some seconds: from Dubai straight there.
+        // The button touched twice in a row: one search, and the page closes once.
         runBlocking {
             container.settings.setManualCity("dxb")
             container.settings.saveLocation(KnownLocation(GeoPoint(21.4225, 39.8262), "Asia/Riyadh", "Makkah", "SA", null, System.currentTimeMillis() - 40L * 86_400_000L, "مكة", precise = true))
@@ -97,16 +108,11 @@ class ChosenPlaceStaysTest {
         pump(3_000) { places.lastOrNull() == "Dubai" }
         places.clear(); places += "Dubai"; closed = 0
         vm.useAutomatic { closed++ }
+        vm.useAutomatic { closed++ }
         pump(5_000)
         if (shown() != "MANUAL Dubai") problems += "with an old position, while it looks: ${shown()}"
         if (nextAlarm() != dubai) problems += "with an old position, while it looks: another city's alarm"
-        pump(15_000) {
-            locations.simulateLocation(Location(LocationManager.NETWORK_PROVIDER).apply {
-                latitude = 24.4539; longitude = 54.3773; accuracy = 30f
-                time = System.currentTimeMillis(); elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-            })
-            now().let { it.locationMode == LocationMode.AUTO && it.lastLocation?.point?.latitude == 24.4539 }
-        }
+        pump(15_000) { positionComes(); now().let { it.locationMode == LocationMode.AUTO && it.lastLocation?.point?.latitude == 24.4539 } }
         pump(1_500)
         val s = now()
         assertEquals("the position that came", LocationMode.AUTO to 24.4539, s.locationMode to s.lastLocation?.point?.latitude)
@@ -117,6 +123,16 @@ class ChosenPlaceStaysTest {
         val next = nextAlarm()
         if (next == dubai || next !in armedAt()) problems += "the alarms did not follow to the new place"
         watching.cancel()
+
+        // A search the home screen's button began: the page waits for that one, and closes too.
+        runBlocking { container.settings.setManualCity("dxb") }
+        pump(5_000) { !container.relocator.running.value }
+        closed = 0
+        container.scope.launch { container.relocator.run(Relocator.Asker.HOME) }
+        pump(3_000) { container.relocator.running.value }
+        val waiting = vm.useAutomatic { closed++ }
+        pump(15_000) { positionComes(); waiting.isCompleted }
+        assertEquals("the page closes with the home screen's search", 1 to LocationMode.AUTO, closed to now().locationMode)
         assertEquals("", problems.joinToString("\n"))
     }
 }

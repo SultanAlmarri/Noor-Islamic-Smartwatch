@@ -224,8 +224,11 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
      *
      * With no place yet there is nothing to lose: automatic at once, and the first position arrives in the background
      * (the home screen shows it when it comes).
+     *
+     * One at a time: a touch while the page's last one is not finished starts nothing new. (Two quick touches both waited
+     * for the one search, and both closed the page.)
      */
-    fun useAutomatic(done: () -> Unit) = viewModelScope.launch {
+    fun useAutomatic(done: () -> Unit): Job = ownSearch?.takeIf { it.isActive } ?: viewModelScope.launch {
         // (Bug hunt, 10 December 2026) With the phone's location off, nothing could be found: the times, Qibla and alarms
         // quietly moved to the last saved position (or "Set location"). Android's location page is opened instead, and
         // the chosen place stays until the person comes back with location on.
@@ -245,7 +248,8 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         container.settings.setLocationMode(LocationMode.AUTO)
         container.scope.launch { runCatching { container.location.refresh() } }
         done()
-    }
+    }.also { ownSearch = it }
+    private var ownSearch: Job? = null
 
     /**
      * The phone's last known position, for the map's "my location" (null without permission or a fix). (0.33 bug hunt:
