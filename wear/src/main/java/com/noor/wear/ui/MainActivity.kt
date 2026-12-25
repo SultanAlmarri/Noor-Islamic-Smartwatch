@@ -14,6 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import com.noor.prayer.WatchReport
 import com.noor.wear.NoorWearApp
 import com.noor.wear.data.StatusPublisher
+import kotlinx.coroutines.android.awaitFrame
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -33,6 +35,20 @@ class MainActivity : ComponentActivity() {
             StatusPublisher.publish(this@MainActivity)
         }
         setContent { NoorWearNav(vm, pending) { pending = null } }
+    }
+
+    /**
+     * (25 December 2026) Opened or come back to: the Adhan's alarms are put right too, a second after the first picture is
+     * there (the second frame begins when the first has been drawn): a start still at work would be slowed by it.
+     */
+    override fun onStart() {
+        super.onStart()
+        val repo = (application as NoorWearApp).config
+        lifecycleScope.launch {
+            awaitFrame(); awaitFrame()
+            delay(1_000)
+            repo.alarmsRight()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
