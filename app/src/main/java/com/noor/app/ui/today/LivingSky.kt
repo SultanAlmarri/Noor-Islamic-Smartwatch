@@ -551,6 +551,8 @@ internal fun LivingSky(
     landToFoot: Boolean = false,
     /** (25 December 2026) Something opaque lies over the whole screen (the weather map): nothing here moves until it is gone. */
     covered: () -> Boolean = { false },
+    /** (25 December 2026) Told where the Sun and the Moon stand, for the weather's words over them ([SkyDiscs]). */
+    discs: SkyDiscs? = null,
 ) {
     // (0.27) The horizon that is seen at this level, where the scenery's far land closes the true one all across (the
     // green hills' crest, HorizonRim): the Sun's path rises and sets on it. Not at the low graphics (their land is flat).
@@ -701,6 +703,11 @@ internal fun LivingSky(
         if (sizePx.width == 0 || sizePx.height == 0) null else SkyView(scene, sizePx.width.toFloat(), sizePx.height.toFloat(), densityValue, layout, rtl, sunRadius(sizePx.width.toFloat()))
     }
     val look = skyView?.let { SkyLook.at(scene, it, display) }
+    // (Written here and not after the composition: what draws over the sky then has it in the same frame of a drag.)
+    if (discs != null) {
+        discs.sun = look?.let { SkyDiscs.sun(it, real != null, simple, gpuDisc, skyView.w, densityValue, light.golden) }
+        discs.moon = look?.let { SkyDiscs.moon(it, skyView.w) }
+    }
     if (look != null) androidx.compose.runtime.SideEffect {
         MoonLook.shown.value = look.moon?.takeIf { it.visibility > 0f }
         MoonLook.drawnForTests = look.moon

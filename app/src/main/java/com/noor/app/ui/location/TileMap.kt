@@ -358,7 +358,7 @@ fun TileMap(state: MapState, layer: MapLayer, cache: TileCache, modifier: Modifi
         Canvas(Modifier.fillMaxSize()) {
             state.size = IntSize(size.width.toInt(), size.height.toInt())
             @Suppress("UNUSED_VARIABLE") val v = cache.version // redraw when a tile arrives
-            drawRect(Color(0xFF0B1A2A))
+            drawRect(layer.ground)
             val level = state.level()
             cache.beginFrame()
             layer.urls.forEachIndexed { i, url -> drawLayer(state, url, cache, level, layerPriority = i * 0.5f) }

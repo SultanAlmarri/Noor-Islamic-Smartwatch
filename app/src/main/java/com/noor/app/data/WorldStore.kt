@@ -201,6 +201,9 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
 
     private fun Lang.locale(): Locale = Locale.forLanguageTag(if (this == Langs.IN) "id" else tag)
 
+    /** (Journeys, 25 December 2026) What the phone's place-name service calls [p] when asked in [lang], in whatever script it answers. */
+    suspend fun nameAt(p: GeoPoint, lang: Lang): String? = reverse(p, lang.locale())?.let { PlaceNaming.label(it.parts(), precise = true)?.primary }
+
     private suspend fun reverse(p: GeoPoint, locale: Locale): Address? = withContext(Dispatchers.IO) {
         if (!Geocoder.isPresent()) return@withContext null
         val g = Geocoder(context, locale)

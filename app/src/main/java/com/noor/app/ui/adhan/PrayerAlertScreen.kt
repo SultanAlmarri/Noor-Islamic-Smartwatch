@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -48,10 +50,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -59,6 +66,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -194,6 +202,12 @@ fun PrayerAlertScreen(
 /** The lengths "Stop after" offers at a touch (0: to the end). */
 internal val STOP_PRESETS = listOf(0, 30, 60, 120, 180)
 
+/** What is left of a drag when a wheel is at its end goes no further: the sheet under the wheel stays where it is. */
+private val WheelsKeepTheirDrag = object : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset = available
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = available
+}
+
 /**
  * "Stop after" (0.27; the owner: "there should be a way to control it ... manually putting how long you want it. But
  * of course presets should be there as well"): the presets, each a touch, and Custom, which opens two wheels, minutes
@@ -224,7 +238,11 @@ internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, on
     com.noor.app.ui.components.NoorSheet(onDismiss, sheet) {
         Text(title, style = MaterialTheme.typography.titleLarge, color = c.textPrimary,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 10.dp).semantics { heading() })
-        Column(Modifier.padding(horizontal = 12.dp)) {
+        // (25 December 2026) The lengths scroll where the screen is too low for them and the wheels (at 320 × 568 dp Done was
+        // squeezed to 35 dp); the wheels, opened under the last of them, come into sight with Done.
+        val scroll = rememberScrollState()
+        LaunchedEffect(scroll) { snapshotFlow { scroll.maxValue }.collect { if (custom && it != Int.MAX_VALUE) scroll.scrollTo(it) } }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(scroll).padding(horizontal = 12.dp)) {
             @Composable
             fun option(label: String, value: String?, on: Boolean, onClick: () -> Unit) {
                 Row(
@@ -245,7 +263,7 @@ internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, on
             option(customWord, if (own && !custom) ownLabel else null, custom) { custom = true }
             AnimatedVisibility(custom) {
                 Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 40.dp).nestedScroll(WheelsKeepTheirDrag), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         com.noor.app.ui.components.Wheel((0..PrayerAlert.MAX_STOP_SECONDS / 60).map { f.number(it) }, mins, { mins = it }, minHead,
                             Modifier.weight(1f), size = 26f, unit = minUnit, visible = 3, rowHeight = 46.dp, numberShare = 0.55f)
                         com.noor.app.ui.components.Wheel((0..59).map { f.number(it) }, secs, { secs = it }, secHead,

@@ -168,7 +168,9 @@ Minhad also uses services that are part of your phone, which may send informatio
 5. **Your phone's place-name service (Android's "Geocoder"; on most phones it is provided by Google).** To show the
    name of where you are ("Al Karama, Dubai"), Minhad gives your position to this service when your position has
    changed by more than about 300 metres (precise location) or 3 kilometres (approximate), and when you place a pin
-   on the map or enter coordinates. When you search for a place by name, the words you type are given to it. How
+   on the map or enter coordinates. While you choose a place on the map, it also gives this service the point under the
+   pin each time the map comes to rest, but only where Minhad's own list has no name for that place in the letters of
+   your language. When you search for a place by name, the words you type are given to it. How
    that service handles the request is governed by its provider's privacy policy (for Google, Google's).
 6. **Your phone's location service** (Google Play services on most phones) provides the position. Whether it sends
    anything to its provider depends on your phone's own location settings, not on Minhad.
@@ -401,7 +403,8 @@ Minhad · minhad.app@gmail.com
 
 5. **خدمة أسماء الأماكن في هاتفك (‏Geocoder في أندرويد، ومزوّدها في معظم الهواتف Google).** ليعرض منهاد اسم مكانك
    («الكرامة، دبي») يعطي موقعك لهذه الخدمة كلما تغيّر موقعك أكثر من 300 متر تقريبًا (الموقع الدقيق) أو 3 كيلومترات
-   (التقريبي)، وكذلك عندما تضع دبوسًا على الخريطة أو تُدخل إحداثيات. وعند البحث عن مكان باسمه تُعطى الكلمات التي
+   (التقريبي)، وكذلك عندما تضع دبوسًا على الخريطة أو تُدخل إحداثيات. وأثناء اختيارك مكانًا من الخريطة يعطيها أيضًا النقطة
+   التي تحت الدبوس كلما توقفت الخريطة، وذلك فقط إذا لم يكن في قائمة منهاد اسم لذلك المكان بحروف لغتك. وعند البحث عن مكان باسمه تُعطى الكلمات التي
    تكتبها لهذه الخدمة. وتعامُل الخدمة مع الطلب تحكمه سياسة الخصوصية لمزوّدها (سياسة Google إن كانت هي المزوّد).
 6. **خدمة الموقع في هاتفك** (خدمات Google Play في معظم الهواتف) هي التي تعطي الموقع. وإرسالها شيئًا إلى مزوّدها
    يتوقف على إعدادات الموقع في هاتفك، لا على منهاد.
