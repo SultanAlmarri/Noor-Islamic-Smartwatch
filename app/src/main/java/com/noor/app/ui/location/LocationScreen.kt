@@ -74,7 +74,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -117,8 +116,6 @@ import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.WorldPlaces
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.Collator
@@ -692,7 +689,6 @@ private fun Fact(label: String, value: String) {
 // ---------------------------------------------------------------------------------------------------------------------
 // The map: satellite or street, a fixed pin in the middle, search, my location.
 
-@OptIn(FlowPreview::class)
 @Composable
 private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, onBack: () -> Unit, onPinned: (GeoPoint) -> Unit) {
     val c = NoorTheme.colors
@@ -711,14 +707,10 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     fun closeSearch() { searching = false; keyboard?.hide(); focus.clearFocus() }
     LaunchedEffect(state.moving) { if (state.moving) closeSearch() }
-    // The place under the pin, from the offline list, once the map rests.
+    // The place under the pin, once the map rests.
     LaunchedEffect(world) {
-        snapshotFlow { Triple(state.x, state.y, state.zoom) }.distinctUntilChanged().debounce(250).collect {
-            val w = world ?: return@collect
-            val p = state.center
-            val near = withContext(Dispatchers.Default) { w.nearest(p, if (state.zoom > 11) 8.0 else 40.0) }
-            label = near?.let { n -> PlaceText.of(n, lang) + PlaceText.comma(lang) + WorldStore.countryName(n.countryCode, lang) }
-        }
+        val w = world ?: return@LaunchedEffect
+        PinName(lang, { p, km -> w.nearest(p, km) }) { vm.store.nameAt(it, lang) }.follow(state) { label = it }
     }
     Box(Modifier.fillMaxSize().background(layer.ground)) {
         TileMap(state, layer, cache, Modifier.fillMaxSize())
