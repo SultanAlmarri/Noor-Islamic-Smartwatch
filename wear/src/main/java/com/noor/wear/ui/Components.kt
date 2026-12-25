@@ -206,7 +206,7 @@ internal fun NoorChip(
     secondary: String? = null,
     enabled: Boolean = true,
     iconTint: Color = Tint.Gold,
-    labelLines: Int = 2,
+    labelLines: Int = 3,
     secondaryLines: Int = 2,
     secondaryColor: Color = Quiet,
     container: Color = Platter,
@@ -226,7 +226,7 @@ internal fun NoorChip(
     ) {
         if (leading != null) leading() else if (icon != null) RoundSign(icon, if (prominent) OnGold else iconTint)
         Column(Modifier.weight(1f)) {
-            Text(label, style = Type.row, color = if (prominent) OnGold else Ink, maxLines = labelLines, overflow = TextOverflow.Ellipsis)
+            Text(label, style = Type.label, color = if (prominent) OnGold else Ink, maxLines = labelLines, overflow = TextOverflow.Ellipsis)
             if (secondary != null) Text(secondary, style = Type.detail, color = if (prominent) OnGold.copy(alpha = 0.82f) else secondaryColor, maxLines = secondaryLines, overflow = TextOverflow.Ellipsis)
         }
         trailing?.invoke()
@@ -276,7 +276,7 @@ internal fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) Icon(painterResource(icon), null, Modifier.padding(end = 8.dp).size(18.dp), tint = OnGold)
-        Text(text, style = Type.row, color = OnGold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(text, style = Type.label, color = OnGold, textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -307,7 +307,7 @@ internal fun NoorSwitch(
 @Composable
 internal fun Header(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 4.dp),
-        style = Type.title, color = Ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        style = Type.title.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto), color = Ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 /** A quiet label over a group of rows. */
