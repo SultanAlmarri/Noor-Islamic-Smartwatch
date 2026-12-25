@@ -99,7 +99,8 @@
     </FrameLayout>
 
     <!-- The date and the place: its share of the row set by Minhad too (CountdownFit.line), so the line is never larger
-         than the prayer above it, and sized at drawing to the width it gets. -->
+         than the prayer above it, and sized at drawing to the width it gets. (Its least size is in dp, LINE_FLOOR_DP there:
+         in a shade narrower than estimated the letters give way before the line is cut, at large text too.) -->
     <LinearLayout
         android:id="@+id/status_line_box"
         android:layout_width="match_parent"
@@ -114,7 +115,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:autoSizeMaxTextSize="14sp"
-            android:autoSizeMinTextSize="7sp"
+            android:autoSizeMinTextSize="7dp"
             android:autoSizeStepGranularity="0.5sp"
             android:autoSizeTextType="uniform"
             android:ellipsize="end"

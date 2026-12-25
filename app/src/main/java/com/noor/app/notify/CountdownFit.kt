@@ -290,10 +290,11 @@ internal object CountdownFit {
         val size = minOf(LINE_SP * sd, prayerPx * LINE_STEP)
         val small = minOf(size, LINE_MIN_SP * sd)
         val room = roomPx * LINE_CAUTION
-        // (25 December 2026) Whole in the narrower shade too, at the view's least size: at large text the line is planned near
-        // that size already, and there was nothing left to shrink ("Zaa’beel First · 24 Jumada al-Ula" ended in dots on a
-        // Galaxy of 360 dp at 1.3x, its shade a fifth narrower than estimated).
-        fun fits(t: String, px: Float) = width(t, paint, px) <= room && width(t, paint, LINE_FLOOR_SP * sd) * LINE_EASE <= roomPx * LINE_NARROWER
+        // (25 December 2026) Whole in the narrower shade too, at the view's least size. That size is in dp: in sp it grew with
+        // the text, the line was planned near it already, and nothing was left to shrink ("Zaa’beel First · 24 Jumada al-Ula"
+        // ended in dots on a Galaxy of 360 dp at 1.3x, its shade a fifth narrower than estimated).
+        val floor = LINE_FLOOR_DP * ctx.resources.displayMetrics.density
+        fun fits(t: String, px: Float) = width(t, paint, px) <= room && width(t, paint, floor) * LINE_EASE <= roomPx * LINE_NARROWER
         val name = short ?: place
         val day = withoutYear(hijri)
         val date = if (fits(hijri, small)) hijri else day
@@ -307,9 +308,9 @@ internal object CountdownFit {
             fits(name, small) -> name
             else -> date
         }
-        // (Never so narrow a share that a shade a fifth narrower than estimated would need less than the line's least
-        // size, 7 sp: there the line stands at that size.)
-        val need = maxOf(width(text, paint, size), width(text, paint, LINE_FLOOR_SP * sd) / LINE_NARROWER)
+        // (Never so narrow a share that a shade a fifth narrower than estimated would need less than 7 sp, while the row has
+        // the room; where it has not, the letters give way there down to the line's least size, 7 dp.)
+        val need = maxOf(width(text, paint, size), width(text, paint, maxOf(floor, LINE_SMALL_SP * sd)) / LINE_NARROWER)
         return Line(text, (need / roomPx * LINE_EASE).coerceAtMost(1f))
     }
 
@@ -348,9 +349,11 @@ internal object CountdownFit {
     /** The expanded view's place and date against the prayer's planned size (about 85 %, the 0.33 review). */
     const val DETAIL_STEP = 0.85f
 
-    /** The second line's least size (its layout's autosizing floor). */
-    const val LINE_FLOOR_SP = 7f
-    /** How much narrower than estimated a shade may be and still draw the second line whole (at [LINE_FLOOR_SP]). */
+    /** The size the second line keeps in a shade narrower than estimated, as long as its row has the room. */
+    private const val LINE_SMALL_SP = 7f
+    /** The second line's least size (its layout's autosizing floor), as large at every text size. */
+    const val LINE_FLOOR_DP = 7f
+    /** How much narrower than estimated a shade may be and still draw the second line whole (at [LINE_FLOOR_DP]). */
     private const val LINE_NARROWER = 0.8f
     /** A hair more than the second line's measured width. */
     private const val LINE_EASE = 1.01f
