@@ -133,7 +133,7 @@ jobs:
           cp out/Noor-phone.apk out/Minhad-phone.apk; cp out/Noor-watch.apk out/Minhad-watch.apk
           cp in/apks/watchface-validation.txt out/ 2>/dev/null || true
           cp in/engine/engine-test-report.zip in/watch/watch-test-report.zip out/ 2>/dev/null || true
-          mkdir -p app && for s in 0 1 2 3; do cp -r in/phone-$s/app/$s app/ 2>/dev/null || true; done
+          mkdir -p app && for s in 0 1 2 3 4 5; do cp -r in/phone-$s/app/$s app/ 2>/dev/null || true; done
           (zip -qr out/app-test-report.zip app) || true
           mkdir -p shots && cp in/phone-*/shots/* in/watch/shots/* shots/ 2>/dev/null || true
           (cd shots && zip -qr ../out/screenshots.zip .) || true
