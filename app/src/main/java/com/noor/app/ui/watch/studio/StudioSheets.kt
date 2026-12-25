@@ -373,7 +373,7 @@ internal fun LanguageSheet(d: FaceDesign, a: StudioActions, onDismiss: () -> Uni
     val follow = stringResource(R.string.studio_follow_app)
     val f = rememberAppFormatter()
     NoorSheet(onDismiss, rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = Page.Margin).padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Page.Margin).padding(bottom = 24.dp)) {
             SheetTitle(stringResource(R.string.studio_sec_lang))
             PanelHeader(stringResource(R.string.studio_language))
             Segmented(listOf(FaceLanguage.FOLLOW to follow, FaceLanguage.EN to stringResource(R.string.studio_lang_en), FaceLanguage.AR to stringResource(R.string.studio_lang_ar)),
