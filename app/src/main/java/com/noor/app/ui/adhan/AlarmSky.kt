@@ -16,6 +16,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -96,6 +97,7 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -259,13 +261,13 @@ internal class SkyTravel(private val place: RingPlace, private val sun: SunTimes
 /** One sky of the window: its moment, and how much of it shows ([shown], once it is [drawn] for the first time). */
 @Stable
 internal class SkyPane(val travel: SkyTravel, shown: Float) {
-    val shown = Animatable(shown)
+    var shown by mutableFloatStateOf(shown)
     var drawn by mutableStateOf(shown > 0f)
 }
 
 /**
  * The skies of an alarm's window: one, travelling with the time ([SkyTravel]); on a step into another day or over more than
- * three hours a second that comes up over it in [CHANGE_MS], both standing still in their own time. (An hour more, from 12:11
+ * three hours a second that comes up over it, there [CHANGE_MS] after it was asked for, both standing still in their own time. (An hour more, from 12:11
  * AM to 1:11 AM, can be another day's: tomorrow's ring to today's. The Moon ran round the whole sky for it.)
  */
 @Stable
@@ -275,21 +277,29 @@ internal class AlarmSkies(private val place: RingPlace, private val sun: SunTime
     /** Goes to [at]; a change goes on in [scope] when the next moment is asked for meanwhile. */
     suspend fun go(at: Instant, motion: Boolean, scope: kotlinx.coroutines.CoroutineScope) {
         val top = panes.last()
-        if (!motion) { panes.removeRange(0, panes.size - 1); top.shown.snapTo(1f); top.travel.go(at, false); return }
+        if (!motion) { panes.removeRange(0, panes.size - 1); top.shown = 1f; top.travel.go(at, false); return }
         if (top.travel.near(at)) { top.travel.go(at, true); return }
+        // (The time over it has changed already: what the new sky takes to be worked out is taken off its change.)
+        val asked = scope.async { withFrameNanos { it } }
         // (Never more than three at a time: a wheel spun through the prayers waits for the first change to end.)
         snapshotFlow { panes.size }.first { it < 3 }
         val next = withContext(Dispatchers.Default) { SkyPane(SkyTravel(place, sun, at), 0f) }
         panes += next
         scope.launch {
             snapshotFlow { next.drawn }.first { it }
-            next.shown.animateTo(1f, tween(CHANGE_MS, easing = CHANGE))
+            var from = 0L; var length = 0L; val begun = asked.await()
+            while (next.shown < 1f) withFrameNanos { now ->
+                if (from == 0L) { from = now - 16_666_667L; length = (CHANGE_MS * 1_000_000L - (from - begun)).coerceIn(SHORTEST_MS * 1_000_000L, CHANGE_MS * 1_000_000L) }
+                next.shown = CHANGE.transform(((now - from).toFloat() / length).coerceIn(0f, 1f))
+            }
             panes.removeRange(0, panes.indexOf(next).coerceAtLeast(0))
         }
     }
 
     companion object {
         const val CHANGE_MS = 350
+        /** Of a sky that comes late: soft still. */
+        private const val SHORTEST_MS = 150
         /** Even: at its fastest one and a half times its mean pace. */
         val CHANGE = CubicBezierEasing(0.35f, 0f, 0.65f, 1f)
     }
@@ -547,7 +557,7 @@ private fun SkyPaneDrawn(pane: SkyPane, w: Float, h: Float) {
             pane.drawn = true
         }
     }
-    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = pane.shown.value }.drawWithCache {
+    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = pane.shown }.drawWithCache {
         val moon = SkyMoonPainter()
         val dots = Paint().apply { strokeCap = StrokeCap.Round }
         val sun = Sun(this.density)
@@ -627,19 +637,20 @@ private class SkyStrip(val picture: ImageBitmap, val stars: List<FloatArray>) {
  * (26 December 2026) The sky of an alarm's own time at the head of its card in the list, quieter than the editor's: the light
  * of the hour, a few stars, the land's line; no Sun or Moon, which would pass behind the time and the switch. [dark]: how much
  * of its night has fallen, 0..1: an alarm that is off lies in it. Each sky is worked out aside and kept as one picture; until it
- * is there the card has the night, and then its hour comes up. At rest nothing is drawn.
+ * is there, and while no one knows yet when it rings ([at] null), the card has the night, and then its hour comes up. At rest
+ * nothing is drawn.
  */
 @Composable
-internal fun AlarmSkyStrip(place: RingPlace, at: Instant, sun: SunTimes?, dark: () -> Float, modifier: Modifier = Modifier) {
+internal fun AlarmSkyStrip(place: RingPlace, at: Instant?, sun: SunTimes?, dark: () -> Float, modifier: Modifier = Modifier) {
     val motion = LocalAmbientMotion.current
     val res = LocalContext.current.resources
     val density = LocalDensity.current.density
     BoxWithConstraints(modifier.clearAndSetSemantics { testTag = "alarm_sky" }) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
         if (w <= 0 || h <= 0) return@BoxWithConstraints
-        val key = listOf(place, at, sun?.of(at.atZone(place.zone).toLocalDate()), w, h, density)
-        val sky by produceState(remember { SkyStrip.ready(key) }, key) {
-            value = SkyStrip.ready(key) ?: withContext(Dispatchers.Default) { SkyStrip.of(key, place, at, sun, w, h, density, res) }
+        val key = at?.let { listOf(place, it, sun?.of(it.atZone(place.zone).toLocalDate()), w, h, density) }
+        val sky by produceState(remember { key?.let { SkyStrip.ready(it) } }, key) {
+            if (key != null && at != null) value = SkyStrip.ready(key) ?: withContext(Dispatchers.Default) { SkyStrip.of(key, place, at, sun, w, h, density, res) }
         }
         val shown = remember { Animatable(if (sky != null) 1f else 0f) }
         LaunchedEffect(sky != null, motion) { if (sky != null) { if (motion) shown.animateTo(1f, tween(AlarmSkies.CHANGE_MS)) else shown.snapTo(1f) } }
@@ -672,14 +683,25 @@ private fun nearestDune(w: Float, h: Float, u: Float) = Path().apply {
 
 /**
  * The head of an alarm's card: its [words] (given their inks: the time's, the line's, a warning's, and the shade under them)
- * under the sky of the moment it rings; on the card's own glass, as until 0.37, where no place or no moment is known.
+ * under the sky of the moment it rings; on the card's own glass, as until 0.37, where no place is known or it does not ring.
+ * While its first ring is still being worked out ([waiting]) the plain night stands there, the same for every alarm: a sky
+ * would tell a time no one knows yet. Then the ring's own comes up over it.
  */
 @Composable
-internal fun AlarmSkyHead(place: RingPlace?, at: Instant?, sun: SunTimes? = null, words: @Composable androidx.compose.foundation.layout.ColumnScope.(Color, Color, Color, Shadow?) -> Unit) {
+internal fun AlarmSkyHead(place: RingPlace?, at: Instant?, sun: SunTimes? = null, waiting: Boolean = false, words: @Composable androidx.compose.foundation.layout.ColumnScope.(Color, Color, Color, Shadow?) -> Unit) {
     val c = com.noor.app.ui.theme.NoorTheme.colors
-    val sky = place != null && at != null
+    val sky = place != null && (at != null || waiting)
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
-        if (place != null && at != null) AlarmSkyWindow(place, at, Modifier.matchParentSize(), sun)
+        if (place != null && sky) {
+            val motion = LocalAmbientMotion.current
+            val up = remember { Animatable(if (at != null) 1f else 0f) }
+            LaunchedEffect(at != null, motion) { if (at != null) { if (motion) up.animateTo(1f, tween(AlarmSkies.CHANGE_MS, easing = AlarmSkies.CHANGE)) else up.snapTo(1f) } }
+            Spacer(Modifier.matchParentSize().drawWithCache {
+                val land = nearestDune(size.width, size.height, this.density)
+                onDrawBehind { if (up.value < 1f) clipPath(land, ClipOp.Difference) { drawRect(NIGHT) } }
+            })
+            if (at != null) AlarmSkyWindow(place, at, Modifier.matchParentSize().graphicsLayer { alpha = up.value }, sun)
+        }
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxWidth().then(if (sky) Modifier.padding(top = AlarmSky.TOP.dp, bottom = AlarmSky.BELOW.dp) else Modifier.padding(top = 22.dp, bottom = 12.dp)).padding(horizontal = 12.dp),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,

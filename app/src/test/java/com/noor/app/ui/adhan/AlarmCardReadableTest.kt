@@ -120,13 +120,13 @@ class AlarmCardReadableTest {
         val day = LocalDate.of(2026, 12, 26)
         for ((name, rtl) in listOf(english to false, arabic.trim() to true)) for ((width, text) in listOf(380f to 1f, 288f to 1.3f)) for ((on, skipped) in listOf(true to false, false to false, true to true)) for (m in 0 until 1440 step 10) {
             val k = Card(day.atStartOfDay(zone).plusMinutes(m.toLong()).toInstant(), name, on, skipped, width, text, rtl, if (m % 20 == 0) ThemeMode.DARK else ThemeMode.LIGHT)
-            card = k; rule.waitForIdle()
+            alone = null; card = k; rule.waitForIdle()
             val sky = rule.onNodeWithTag("alarm_sky", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val label = rule.onNode(hasText(name), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val clock = "%d:%02d".format(Locale.ROOT, (m / 60 + 11) % 12 + 1, m % 60)
             val time = rule.onNode(hasText(clock), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val toggle = rule.onNode(isToggleable()).fetchSemanticsNode().boundsInRoot
-            if (m == 0 && label.overlaps(toggle)) bad += "the name runs into the switch, $width dp"
+            val toggle = rule.onAllNodes(isToggleable(), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+            if (m == 0 && (toggle.width > 120f || label.overlaps(toggle))) bad += "the name $label runs into the switch $toggle, $width dp"
             alone = k to sky; settle()
             val b = picture(); val top = (340 * 2);
             fun contrast(r: Rect, dim: Float, inner: Float, wash: Double = 0.0): Double {
