@@ -1,9 +1,12 @@
 package com.noor.app.widget
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.FrameLayout
@@ -15,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
@@ -38,6 +42,12 @@ import kotlinx.coroutines.launch
  */
 class WidgetConfigActivity : AppCompatActivity() {
     private var id = AppWidgetManager.INVALID_APPWIDGET_ID
+    /** (25 December 2026) The widget added from this page, once Android has said that it is on the home screen: the page is its own from then on. */
+    private var added = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var placedWord: BroadcastReceiver? = null
+    /** The size the page shows the widget at. */
+    internal var shownSize: Pair<Int, Int> = 0 to 0
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // (25 December 2026) See-through, with no plate of Android's own under the buttons, whatever the phone's theme; the
@@ -48,7 +58,9 @@ class WidgetConfigActivity : AppCompatActivity() {
         // (Polish hunt, 16 December 2026) Upright on a phone, as the app ([com.noor.app.orientationFor]); this page is rebuilt
         // at a change of size, so a foldable opened or closed asks again here.
         requestedOrientation = com.noor.app.orientationFor(resources.configuration.smallestScreenWidthDp)
-        id = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        added = savedInstanceState?.getInt(STATE_ADDED, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        id = added.takeIf { it != AppWidgetManager.INVALID_APPWIDGET_ID }
+            ?: intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         // The widget is placed whatever the page's end (its defaults are good): leaving it never takes the widget away.
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
         val manager = AppWidgetManager.getInstance(this)
@@ -56,8 +68,10 @@ class WidgetConfigActivity : AppCompatActivity() {
         val defaultsFor = intent?.getStringExtra(EXTRA_DEFAULTS_KIND)?.let { n -> WidgetKind.entries.firstOrNull { it.name == n } }
         val kind = WidgetKind.ofClassName(provider) ?: defaultsFor ?: run { finish(); return }
         val editingDefaults = provider == null
+        if (editingDefaults) hearPlaced(kind)
         val container = (application as NoorApplication).container
         val size = if (editingDefaults) kind.previewDp else Widgets.sizeDp(manager, id, kind)
+        shownSize = size
         // (0.27) A placed widget shows the layout it has (one not yet settled: the one for its size).
         val saved = if (editingDefaults) null else Widgets.withLayout(this, manager, id, kind, WidgetOptionsStore.load(this, id, kind))
         val start = saved?.let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second), layoutBy = LayoutBy.RULE) }
@@ -103,15 +117,53 @@ class WidgetConfigActivity : AppCompatActivity() {
                         onApplyAll = if (editingDefaults) null else { o -> applyToAll(this@WidgetConfigActivity, o) },
                         own = !editingDefaults,
                         onAdd = if (editingDefaults) pinner(this@WidgetConfigActivity, kind) else null,
+                        added = !editingDefaults && added == id,
                     )
                 }
             }
         }
     }
 
+    /**
+     * (25 December 2026) Waits for Android's word that the widget asked for ([pinner]) is placed. Until then nothing said that
+     * it was, and the page went on editing the defaults, which a widget once drawn no longer follows: a colour chosen after
+     * "Add to home screen" reached nothing there. Now the page is made again as that widget's own. Without the word (the
+     * person said no; a home screen that sends none, or no id) the page stays as it is.
+     */
+    private fun hearPlaced(kind: WidgetKind) {
+        val word = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, i: Intent) {
+                val new = i.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                val provider = runCatching { AppWidgetManager.getInstance(context).getAppWidgetInfo(new)?.provider?.className }.getOrNull()
+                if (isFinishing || WidgetKind.ofClassName(provider) != kind) return
+                added = new
+                recreate()
+            }
+        }
+        ContextCompat.registerReceiver(this, word, IntentFilter(ACTION_PLACED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        placedWord = word
+    }
+
+    /** The home screen may say a new widget's size only once it shows it: seen again, the page takes the size it has there. */
+    override fun onResume() {
+        super.onResume()
+        if (added == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        val now = Widgets.reportedSize(AppWidgetManager.getInstance(this), added) ?: return
+        if (now != shownSize) recreate()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt(STATE_ADDED, added) }
+
+    override fun onDestroy() { placedWord?.let { unregisterReceiver(it) }; placedWord = null; super.onDestroy() }
+
     companion object {
+        private const val STATE_ADDED = "added"
+
         /** Opens the page for the defaults of new widgets of a kind (its name), with no widget id. */
         const val EXTRA_DEFAULTS_KIND = "com.noor.app.widget.DEFAULTS_KIND"
+
+        /** Android's word that the widget asked for is on the home screen, with its id ([pinner]). */
+        internal const val ACTION_PLACED = "com.noor.app.widget.PLACED"
 
         /**
          * These options for every Minhad widget on the home screen, and as the defaults for new ones; (0.27) each keeps
@@ -127,12 +179,17 @@ class WidgetConfigActivity : AppCompatActivity() {
             Widgets.refreshAsync(context)
         }
 
-        /** (0.27) Asks the home screen to place a widget of [kind] (with the defaults just chosen), where it can; else null. */
+        /** (0.27) Asks the home screen to place a widget of [kind] (with the defaults just chosen), where it can; else null. Placed: [ACTION_PLACED]. */
         fun pinner(context: Context, kind: WidgetKind): (() -> Unit)? {
             if (android.os.Build.VERSION.SDK_INT < 26) return null
             val manager = AppWidgetManager.getInstance(context)
             if (!runCatching { manager.isRequestPinAppWidgetSupported }.getOrDefault(false)) return null
-            return { runCatching { manager.requestPinAppWidget(android.content.ComponentName(context, kind.provider), null, null) } }
+            return {
+                // Android adds the new widget's id to the word, so the word must be open to that.
+                val open = if (android.os.Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                val word = PendingIntent.getBroadcast(context, 0, Intent(ACTION_PLACED).setPackage(context.packageName), PendingIntent.FLAG_UPDATE_CURRENT or open)
+                runCatching { manager.requestPinAppWidget(android.content.ComponentName(context, kind.provider), null, word) }
+            }
         }
     }
 }
