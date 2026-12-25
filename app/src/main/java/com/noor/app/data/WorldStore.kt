@@ -80,13 +80,12 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
     }
 
     /**
-     * The time zone at [p]: the offline map's, if this phone's Android knows that zone (a zone created after the phone's
-     * last time-zone update is replaced by the nearest place's zone, which keeps the same clock).
+     * The time zone at [p]: the offline map's, if this phone's Android knows that zone, else the one that stands in for it
+     * ([KnownZones]), else the nearest place's.
      */
     suspend fun zoneAt(p: GeoPoint): String = withContext(Dispatchers.Default) {
         val z = timeZones().zoneAt(p.latitude, p.longitude)
-        if (runCatching { ZoneId.of(z) }.isSuccess) z
-        else places().nearest(p, 100.0)?.zoneId?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: ZoneId.systemDefault().id
+        KnownZones.of(z) ?: places().nearest(p, 100.0)?.zoneId?.let { KnownZones.of(it) } ?: ZoneId.systemDefault().id
     }
 
     /** A place from the offline list, chosen in the browser or the search. */

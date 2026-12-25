@@ -71,7 +71,7 @@ object PrayerProvider {
     fun place(s: AppSettings): ResolvedPlace? {
         if (s.locationMode == LocationMode.MANUAL) {
             s.manualPlace?.let { m ->
-                return ResolvedPlace(m.point, runCatching { ZoneId.of(m.zoneId) }.getOrDefault(ZoneId.systemDefault()),
+                return ResolvedPlace(m.point, KnownZones.saved(m.zoneId, m.countryCode)?.let { ZoneId.of(it) } ?: ZoneId.systemDefault(),
                     m.placeName ?: "%.3f, %.3f".format(java.util.Locale.ROOT, m.point.latitude, m.point.longitude), m.placeNameAr, false,
                     m.countryCode, m.regionCode, null, m.placeContext, m.placeContextAr,
                     names = Places.namesFor(m.placeName, m.countryCode).mapValues { PlaceName(it.value) } + m.names)
