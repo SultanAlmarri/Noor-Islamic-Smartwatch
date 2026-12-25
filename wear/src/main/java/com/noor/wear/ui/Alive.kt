@@ -98,7 +98,7 @@ internal fun rememberEntrance(ms: Int = 400): Animatable<Float, *> {
 internal fun rememberDayLight(away: Boolean): Animatable<Float, *> {
     val alive = LocalAlive.current
     val light = remember(alive.openings) { Animatable(if (alive.on) 0f else 1f) }
-    LaunchedEffect(light, away) { if (away && light.value < 1f) light.animateTo(1f, tween(420, easing = LinearEasing)) }
+    LaunchedEffect(light, away) { if (away && light.value < 1f) light.animateTo(1f, tween(900, easing = LinearEasing)) }
     return light
 }
 
