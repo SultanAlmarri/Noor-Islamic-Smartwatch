@@ -26,9 +26,9 @@ object Coordinates {
         if (s.contains("://")) return null
         val typed = decimalCommas(s)
         // Split into two halves, each a number of up to three parts (degrees, minutes, seconds) and a hemisphere.
-        val tokens = Regex("""[NSEW]|-?\d+(?:\.\d+)?""").findAll(typed.uppercase().replace(Regex("""[°º'′"″]"""), " ")).map { it.value }.toList()
+        val tokens = Regex("""[NSEW]|-?[0-9]+(?:\.[0-9]+)?""").findAll(typed.uppercase().replace(Regex("""[°º'′"″]"""), " ")).map { it.value }.toList()
         if (tokens.isEmpty()) return null
-        val rest = typed.uppercase().replace(Regex("""[NSEW]|-?\d+(?:\.\d+)?|[°º'′"″,;\s]"""), "")
+        val rest = typed.uppercase().replace(Regex("""[NSEW]|-?[0-9]+(?:\.[0-9]+)?|[°º'′"″,;\s]"""), "")
         if (rest.isNotEmpty()) return null
         val halves = split(tokens) ?: return null
         val a = value(halves.first) ?: return null
@@ -51,19 +51,24 @@ object Coordinates {
      */
     private fun decimalCommas(s: String): String {
         if ('.' in s) return s
-        val tight = Regex("""\d,(?=\d)""").findAll(s).count()
+        val tight = Regex("""[0-9],(?=[0-9])""").findAll(s).count()
         val parted = Regex(""",\s|;""").containsMatchIn(s)
         if (tight == 0 || (tight < 2 && !parted)) return s
-        val points = Regex("""(?<=\d),(?=\d)""").replace(s, ".")
-        return if (Regex("""-?\d+(?:\.\d+)?""").findAll(points).count() == 2) points else s
+        val points = Regex("""(?<=[0-9]),(?=[0-9])""").replace(s, ".")
+        return if (Regex("""-?[0-9]+(?:\.[0-9]+)?""").findAll(points).count() == 2) points else s
     }
 
     /** The places a link may name, the most telling first: the pin, the map's middle, a search, a geo: address. */
-    private val LINKS: List<Regex> = "(-?\\d+(?:\\.\\d+)?)".let { n ->
+    private val LINKS: List<Regex> = "(-?[0-9]+(?:\\.[0-9]+)?)".let { n ->
         listOf(Regex("!3d$n!4d$n"), Regex("@$n,$n"), Regex("[?&](?:q|query|ll|center)=\\s*$n\\s*,\\s*$n"), Regex("geo:\\s*$n\\s*,\\s*$n"))
     }
 
-    /** Arabic-Indic and Persian digits to ASCII; the Arabic decimal separator to '.', the Arabic comma to ','. */
+    /**
+     * Any script's digits to ASCII (Arabic, Persian, Bengali, ...), any space to a plain one, writing-direction marks out;
+     * the Arabic decimal separator to '.', the Arabic comma to ','.
+     * (26 December 2026) A position in Bengali digits stopped the app: Android's \d is every script's digit, the PC's (and
+     * so every test's) only 0-9, and such digits went on to toDouble, which knows only 0-9. Patterns here say [0-9].
+     */
     fun normalize(s: String): String {
         val b = StringBuilder(s.length)
         for (ch in s) when (ch) {
@@ -72,7 +77,12 @@ object Coordinates {
             '٫' -> b.append('.')
             '،', '٬' -> b.append(',')
             '−', '–' -> b.append('-')
-            else -> b.append(ch)
+            else -> when {
+                ch.isDigit() -> b.append('0' + Character.digit(ch, 10))
+                ch.isWhitespace() -> b.append(' ')
+                ch.category == CharCategory.FORMAT -> {}
+                else -> b.append(ch)
+            }
         }
         return b.toString().trim()
     }
