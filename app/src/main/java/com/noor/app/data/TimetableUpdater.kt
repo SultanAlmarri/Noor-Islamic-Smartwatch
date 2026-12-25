@@ -27,6 +27,11 @@ class TimetableUpdater(
     // preferences' folder on the main thread, at every start, for a file all but Singapore's users never read.
     private val prefs by lazy { context.getSharedPreferences("noor_timetables", Context.MODE_PRIVATE) }
 
+    /** For tests (25 December 2026): the feed's answer and the clock (null: the feed itself, the phone's clock). */
+    internal var bodyForTest: (() -> String)? = null
+    internal var nowForTest: (() -> Long)? = null
+    private fun now() = nowForTest?.invoke() ?: System.currentTimeMillis()
+
     suspend fun refreshIfDue(authority: Authority?) {
         val id = authority?.timetableId ?: return
         if (id != MUIS) return
@@ -39,16 +44,16 @@ class TimetableUpdater(
         val last = prefs.getLong("checked_$id", 0L)
         val current = tables.get(id)
         // Nothing to do while the table already reaches well into the future and was checked this week.
-        if (System.currentTimeMillis() - last < 7 * 86_400_000L) return
+        if (now() - last < 7 * 86_400_000L) return
         if (current?.last != null && current.last!! > LocalDate.now().plusDays(330)) { mark(id); return }
         val fresh = withContext(Dispatchers.IO) { runCatching { fetchMuis() }.onFailure { Log.i(TAG, "MUIS refresh failed: ${it.message}") }.getOrNull() }
         if (fresh != null && fresh.size > (current?.size ?: 0)) { tables.store(id, fresh); onUpdated() }
         mark(id)
     }
 
-    private fun mark(id: String) = prefs.edit().putLong("checked_$id", System.currentTimeMillis()).apply()
+    private fun mark(id: String) = prefs.edit().putLong("checked_$id", now()).apply()
 
-    private fun fetchMuis(): Timetable {
+    private fun download(): String {
         val url = URL("https://data.gov.sg/api/action/datastore_search?resource_id=$MUIS_DATASET&limit=5000")
         val conn = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 20_000
@@ -56,6 +61,11 @@ class TimetableUpdater(
         }
         val body = conn.inputStream.bufferedReader().use { it.readText() }
         conn.disconnect()
+        return body
+    }
+
+    private fun fetchMuis(): Timetable {
+        val body = bodyForTest?.invoke() ?: download()
         val records = JSONObject(body).getJSONObject("result").getJSONArray("records")
         val lines = (0 until records.length()).map { i ->
             val r = records.getJSONObject(i)
