@@ -213,11 +213,7 @@ fun WeatherMapScreen(
     // ---- The map view, tied to the screen's life.
     val mapView = remember {
         MapLibre.getInstance(context)
-        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)
-            .camera(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(START_ZOOM).build())
-            .minZoomPreference(0.0).maxZoomPreference(10.5)
-            .rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false).logoEnabled(false))
-            .apply { onCreate(null) }
+        MapView(context, weatherMapOptions(context, point)).apply { onCreate(null) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, mapView) {
@@ -716,7 +712,7 @@ fun WeatherMapScreen(
         onDispose { runCatching { context.unregisterReceiver(r) } }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF141E30)).onSizeChanged { screen = it }) {
+    Box(Modifier.fillMaxSize().background(Color(MAP_GROUND)).onSizeChanged { screen = it }) {
         AndroidView({ mapView }, Modifier.fillMaxSize())
 
         // ---- The wind's streaks (the wind layer, forecast steps), the place of the prayer times, the place touched.
@@ -1040,6 +1036,17 @@ internal fun AskAgainOnline(online: Boolean, lacking: () -> Boolean, again: () -
         if (online) for (wait in longArrayOf(1_000L, 15_000L)) { delay(wait); if (!lacking()) break; again() }
     }
 }
+/** The ground of the map's own style (its layer "bg"), under everything. */
+internal const val MAP_GROUND = 0xFF141E30.toInt()
+/**
+ * The map's settings. (26 December 2026) In its ground's colour from the first frame: MapLibre covers the view with a colour of its own until the
+ * style is there, a pale cream, a bright flash for up to three seconds on a map that is dark by day and by night.
+ */
+internal fun weatherMapOptions(context: android.content.Context, point: GeoPoint): MapLibreMapOptions =
+    MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(MAP_GROUND)
+        .camera(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(START_ZOOM).build())
+        .minZoomPreference(0.0).maxZoomPreference(10.5)
+        .rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false).logoEnabled(false)
 /** How old the last picture seen may be to stay when newer ones cannot be had, in seconds. */
 private const val SEEN_RECENT_S = 3600L
 /** (Map round 17) While the moment moves, a picture is cross-faded in once its layer has been loading this long unseen. */
