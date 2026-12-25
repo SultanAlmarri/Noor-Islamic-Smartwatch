@@ -3,21 +3,20 @@ package com.noor.app.ui.components
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
- * (Journeys, 25 December 2026) What a page itself knows about the screen's top edge, for the one place that sets the status
- * bar's icons (MainActivity): the place map is dark under them in the light theme too, and its clock could not be read.
+ * (Journeys, 25 December 2026) What a page itself knows about the screen's edges, for the one place that sets the colour of the
+ * status bar's icons and of Android's own buttons (MainActivity): the place map is dark or light under them whatever the theme,
+ * and neither the clock nor the buttons could be read.
  */
 object PageBars {
-    private var asking by mutableIntStateOf(0)
-    /** A dark picture stands under the status bar: its icons are light, whatever the theme. */
-    val darkTop: Boolean get() = asking > 0
+    /** The picture under both bars is dark (their icons are light), or light (dark icons), whatever the theme; null: no picture. */
+    var darkGround by mutableStateOf<Boolean?>(null)
+        private set
 
-    /** While this is in the composition and [on], [darkTop] holds. */
+    /** While this is in the composition, the page has a [dark] or a light picture under both bars. */
     @Composable
-    fun DarkTop(on: Boolean) {
-        if (on) DisposableEffect(Unit) { asking++; onDispose { asking-- } }
-    }
+    fun Ground(dark: Boolean) = DisposableEffect(dark) { darkGround = dark; onDispose { darkGround = null } }
 }
