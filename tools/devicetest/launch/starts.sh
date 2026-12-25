@@ -6,7 +6,8 @@
 # "drawn" and "handover" are known only for a build with the measuring knobs (knobs.patch, never for a release).
 H=$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd)); A="${ADB:-adb} -s ${SERIAL:?which emulator}"; PY="${PYTHON:-python}"
 R=$1; L=$2; N=$3; T=$4; shift 4; O=$R/$L; mkdir -p "$O"
-for i in $(seq 1 "$N"); do
+have=$(ls "$O"/*.am 2>/dev/null | wc -l)   # (called again with the same label, it goes on counting)
+for i in $(seq $((have + 1)) $((have + N))); do
   $A shell am force-stop com.noor.smartwatch; sleep 1.5; $A logcat -c
   $A shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n com.noor.smartwatch/com.noor.app.MainActivity "$@" > "$O/$i.am" 2>&1
   sleep "$T"

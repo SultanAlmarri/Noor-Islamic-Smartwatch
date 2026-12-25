@@ -193,6 +193,13 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     fun uncover() { covered = false }
     /** (25 December 2026) How many pages on show have nothing real to show yet ([LaunchScreenStays]); read as each frame is about to be drawn. */
     internal var pending = 0
+    private var waitsSince = 0L
+    /** Whether the launch screen stays for such a page at [now]: for [STAYS_AT_MOST_MS] at most, so that one that cannot come does not keep the whole app behind it. */
+    fun waitsForPage(now: Long): Boolean {
+        if (pending == 0) return false
+        if (waitsSince == 0L) waitsSince = now
+        return now - waitsSince < STAYS_AT_MOST_MS
+    }
 
     val totalMs: Int get() = when (mode) {
         OpeningMode.FULL -> Opening.FULL_MS; OpeningMode.BRIEF -> Opening.BRIEF_MS; OpeningMode.FADE -> Opening.FADE_MS; OpeningMode.NONE -> 0
@@ -297,6 +304,9 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
 }
 
 val LocalOpening = staticCompositionLocalOf { OpeningState.None }
+
+/** Counted from the settings' being read; the home screen's day is there well within it, also on a slow start. After it: as until version 0.37, the waiting circle. */
+internal const val STAYS_AT_MOST_MS = 3_000L
 
 /**
  * (25 December 2026) Composed by a page that has nothing real to show yet: until it has, the launch screen stays.

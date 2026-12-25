@@ -29,6 +29,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
+import java.time.Duration
 
 /**
  * (25 December 2026) Android gives an app 2 seconds from its first frame to take the launch screen over; later than that it
@@ -69,20 +71,25 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
         override fun onActivityDestroyed(a: Activity) {}
     })
     rule.mainClock.autoAdvance = false
+    // Android's frames come every 16 ms, as on a phone, in step with the composition's: Robolectric's own way, a new frame at
+    // once whenever one is asked for, would never end while the launch screen keeps the frames back.
+    ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+    val looper = shadowOf(Looper.getMainLooper())
+    fun frames(ms: Long) { for (i in 0 until ms / 16) { rule.mainClock.advanceTimeByFrame(); looper.idleFor(Duration.ofMillis(16)) } }
     fun days() = rule.onAllNodes(hasText("Maghrib"), useUnmergedTree = true).fetchSemanticsNodes().size
     ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { s ->
         val end = System.nanoTime() + 60_000_000_000L
-        while (drawn.isEmpty() && System.nanoTime() < end) { rule.mainClock.advanceTimeByFrame(); shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        while (drawn.isEmpty() && System.nanoTime() < end) { frames(16); Thread.sleep(5) }
         assertTrue("something is drawn", drawn.isNotEmpty())
         assertTrue("the first frame drawn holds the day's times: ${drawn.first()}", "Maghrib" in drawn.first())
         // The launch screen is handed over, and the opening runs: only the day on show is made.
-        repeat(4) { rule.mainClock.advanceTimeByFrame() }
+        frames(64)
         assertEquals("lists of times before the hand-over", 1, days())
         if (handOver != null) s.onActivity(handOver)
-        rule.mainClock.advanceTimeBy(600)
+        frames(600)
         assertEquals("lists of times while the opening runs", 1, days())
         // It is over: the days either side stand ready, as before.
-        rule.mainClock.advanceTimeBy(4_000)
+        frames(4_000)
         assertEquals("lists of times after the opening", 3, days())
         s.onActivity { assertEquals("the launch screen has gone", null, it.findViewById<View>(androidx.core.splashscreen.R.id.splashscreen_icon_view)) }
     }

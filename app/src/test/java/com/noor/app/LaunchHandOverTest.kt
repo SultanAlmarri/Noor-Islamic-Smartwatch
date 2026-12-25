@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import com.noor.app.ui.opening.LaunchHandOver
+import com.noor.app.ui.opening.OpeningState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +56,17 @@ class LaunchHandOverTest {
         assertEquals(2_300L, LaunchHandOver.held(now = 2_000, began = 0, done = 1_500))
         assertEquals(1L, LaunchHandOver.held(now = 4_299, began = 0, done = 1_500))
         assertEquals(0L, LaunchHandOver.held(now = 4_300, began = 0, done = 1_500))
+    }
+
+    /** The launch screen stays for a page that is still being made, but never for good. */
+    @Test fun aPageThatCannotComeDoesNotKeepTheApp() {
+        val opening = OpeningState()
+        assertEquals("nothing to wait for", false, opening.waitsForPage(5_000))
+        opening.pending = 1
+        for (at in longArrayOf(6_000, 7_000, 8_999)) assertEquals("at $at", true, opening.waitsForPage(at))
+        assertEquals("three seconds later", false, opening.waitsForPage(9_000))
+        opening.pending = 0
+        assertEquals("the page is there", false, opening.waitsForPage(6_500))
     }
 
     /** Android 12 hides nothing in the app's own frame, and before it the launch screen is the library's. */

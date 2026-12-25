@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
         // (25 December 2026) A real frame of the home screen, too: it was let go for one with only the waiting circle under
         // the veil, and the home screen was made after it, inside the 2 seconds Android gives (see [LaunchScreenStays]).
         opening.cover()
-        splash.setKeepOnScreenCondition { (first == null || opening.pending > 0).also { stays -> if (!stays) { opening.uncover(); handOver.firstFrame() } } }
+        splash.setKeepOnScreenCondition { (first == null || opening.waitsForPage(SystemClock.uptimeMillis())).also { stays -> if (!stays) { opening.uncover(); handOver.firstFrame() } } }
         splash.setOnExitAnimationListener { provider -> launchScreenGone(provider) }
         lifecycleScope.launch {
             val s = settingsFlow.first()

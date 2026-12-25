@@ -20,6 +20,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowChoreographer
 import java.time.Duration
 
 /**
@@ -47,13 +48,15 @@ class LateHandOverTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone(); app.container.settings.setNewsSeen(com.noor.app.ui.components.WhatsNew.EDITION) }
         rule.mainClock.autoAdvance = false
+        // (Android's frames every 16 ms, as in FirstFrameIsTheHomeTest.)
+        ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         val looper = shadowOf(Looper.getMainLooper())
         ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { s ->
             // The first real frame has been let onto the screen: the hand-over's clock runs.
             val end = System.nanoTime() + 60_000_000_000L
             var began = false
             while (!began && System.nanoTime() < end) {
-                rule.mainClock.advanceTimeByFrame(); looper.idle(); Thread.sleep(5)
+                rule.mainClock.advanceTimeByFrame(); looper.idleFor(Duration.ofMillis(16)); Thread.sleep(5)
                 s.onActivity { began = it.handOver.running }
             }
             looper.idleFor(Duration.ofMillis(2_100))
