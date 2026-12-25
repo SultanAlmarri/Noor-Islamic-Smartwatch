@@ -8,14 +8,27 @@
 #
 #   normal    exact alarms allowed, ringer normal          → the chosen Adhan must play ≥ 25 s
 #   vibrate   exact alarms allowed, ringer on vibrate      → the chosen Adhan must still play ≥ 25 s (the 0.9 fix)
-#   no-exact  "Alarms & reminders" denied                  → Android refuses Noor's player; the backup notification
-#                                                            (a short Adhan played by Android) must be posted
+#   no-exact  "Alarms & reminders" denied                  → one of two right outcomes: the backup notification (a short
+#                                                            Adhan played by Android) where Android refuses Noor's
+#                                                            player; or, better, the chosen Adhan ≥ 25 s where Android
+#                                                            lets it start. (25 December 2026) It does while the prayer
+#                                                            notification's countdown is held by its own foreground
+#                                                            service (StatusCountdownService: as a Live Update, from
+#                                                            Android 16, or in digits that are not the phone's):
+#                                                            "code:PROC_STATE_FGS" in Android's log, printed here. Until
+#                                                            then this waited ten minutes on Android 17 for a backup
+#                                                            that was not needed.
+#   no-exact-closed  the same with that service ended and Noor's process gone (Android 16 and later) → the backup must
+#             be posted; the chosen Adhan would be as right, should Android let it start for another reason
 #   scheduled the real prayer alarm, not the test button: the device clock is moved to 45 s before the next prayer
 #             and the scheduled path fires (alarm → planner → receiver → service) → the Adhan must play ≥ 25 s
 #   scheduled-hardened  the same with Android 17's background-audio hardening forced to its strictest level
 #             (cmd audio set-enable-hardening enable; skipped below Android 17)
 #
-# Usage: alert_e2e.sh <app-debug.apk> [normal|vibrate|no-exact|all]
+# "Noor's process killed": `am kill` leaves a process that a foreground service holds, so on Android 17 it lives on in
+# every scenario but the first (which runs before the service has started) and no-exact-closed; the log says which.
+#
+# Usage: alert_e2e.sh <app-debug.apk> [normal|vibrate|no-exact|no-exact-closed|scheduled|scheduled-hardened|all]
 # What this does not prove: that a person hears it (emulators have no speaker), or how a specific phone maker's battery
 # manager behaves. Those need a real phone: see docs/ALERTS.md, "Testing on a phone".
 set -u
@@ -45,6 +58,14 @@ records() {
   adb logcat -d -s NoorE2E:I | grep "RECORD" | sed 's/^.*RECORD /  /'
 }
 alarm_players() { adb shell dumpsys audio | grep -E "u/pid:$APP_UID/" | grep "state:started" | grep -c "USAGE_ALARM"; }
+# Does the prayer notification's countdown hold Noor in the foreground now?
+COUNTDOWN="$PKG/com.noor.app.notify.StatusCountdownService"
+held() { adb shell dumpsys activity services "$COUNTDOWN" | grep -q "isForeground=true"; }
+# Android's own line on whether, and why, the Adhan's player may start: "Allowed" or "Disallowed", and its code.
+why_started() {
+  adb logcat -d -s ActivityManager:V | grep "Background started FGS" | grep "act=com.noor.alerts.PLAY" | tail -1 \
+    | sed -E 's/^.*Background started FGS: ([A-Za-z]+) .*uidState: *([A-Z]+).*code:([A-Z_]+);.*reasonCode:([A-Z_]+).*/\1, uidState \2, code \3 (the broadcast: \4)/; s/^.*Background started FGS: ([A-Za-z]+) .*uidState: *([A-Z]+).*code:([A-Z_]+);.*/\1, uidState \2, code \3/'
+}
 
 run() {
   S="$1"
@@ -57,7 +78,9 @@ run() {
   # A scenario that could not even install the app has failed: it must never count as passed.
   [ $installed = 1 ] || { say "FAILED (install)"; FAILURES=$((FAILURES + 1)); return 1; }
   adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
-  local want=allow; [ "$S" = no-exact ] && want=deny
+  local installed_at=$SECONDS
+  local NOEXACT=false; case "$S" in no-exact*) NOEXACT=true ;; esac
+  local want=allow; [ $NOEXACT = true ] && want=deny
   # Right after an install, Android can take a moment to apply the app-op: wait until it reads back as set.
   for _ in $(seq 1 20); do
     adb shell appops set $PKG SCHEDULE_EXACT_ALARM $want
@@ -68,14 +91,15 @@ run() {
   adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard 2>/dev/null
   APP_UID=$(adb shell cmd package list packages -U $PKG | tr -d '\r' | sed -n 's/.*uid:\([0-9]*\).*/\1/p')
   VIB=false; [ "$S" = vibrate ] && VIB=true
-  local expect_exact=true; [ "$S" = no-exact ] && expect_exact=false
+  local expect_exact=true; [ $NOEXACT = true ] && expect_exact=false
+  local secs=45; [ "$S" = no-exact-closed ] && secs=90
   local SCHED=false; case "$S" in scheduled*) SCHED=true ;; esac
   if [ "$S" = scheduled-hardened ]; then
     adb shell cmd audio set-enable-hardening enable && say "background-audio hardening: enable (strictest)"
   fi
   for attempt in 1 2 3; do
     adb logcat -c
-    adb shell am broadcast -a com.noor.smartwatch.debug.SETUP -n "$HOOK" --ei seconds 45 --ei max 30 --ez vibrate $VIB --ez scheduled $SCHED >/dev/null
+    adb shell am broadcast -a com.noor.smartwatch.debug.SETUP -n "$HOOK" --ei seconds $secs --ei max 30 --ez vibrate $VIB --ez scheduled $SCHED >/dev/null
     for _ in $(seq 1 30); do adb logcat -d -s NoorE2E:I | grep -q "SETUP done" && break; sleep 1; done
     local line; line="$(adb logcat -d -s NoorE2E:I | grep 'SETUP done' | sed 's/^.*SETUP/SETUP/')"
     say "$line"
@@ -95,18 +119,33 @@ run() {
   fi
   # Noor in the background, its process killed, the screen off, the device in Doze: as at a real prayer time at night.
   adb shell input keyevent KEYCODE_HOME; sleep 3
+  if [ "$S" = no-exact-closed ]; then
+    # For 20 s after an update Android lets the countdown's service start again; ended after that, it stays ended.
+    while [ $((SECONDS - installed_at)) -lt 25 ]; do sleep 1; done
+    adb shell am stopservice -n "$COUNTDOWN" >/dev/null 2>&1; sleep 1
+  fi
   adb shell am kill $PKG; sleep 2
-  [ -z "$(adb shell pidof $PKG | tr -d '\r')" ] && say "Noor's process is gone" || say "warning: Noor's process is still alive"
+  if [ -z "$(adb shell pidof $PKG | tr -d '\r')" ]; then say "Noor's process is gone"
+  elif held; then say "Noor's process lives on: the countdown's foreground service holds it"
+  else say "warning: Noor's process is still alive"; fi
   adb shell input keyevent KEYCODE_SLEEP
-  [ "$S" != no-exact ] && adb shell dumpsys deviceidle force-idle >/dev/null && say "device forced into Doze"
+  [ $NOEXACT = false ] && adb shell dumpsys deviceidle force-idle >/dev/null && say "device forced into Doze"
 
-  local ok=1
-  if [ "$S" = no-exact ]; then
-    # Inexact alarms may come late; wait up to 10 minutes for the alarm and the backup notification.
+  local ok=1 full=0
+  if [ $NOEXACT = true ]; then
+    # Inexact alarms may come late; wait up to 10 minutes for the Adhan, or for the backup notification.
     ok=0
     for _ in $(seq 1 120); do
+      if [ "$(alarm_players)" -gt 0 ]; then
+        full=1; ok=1; say "Android reports Noor playing on the alarm stream, without exact alarms"
+        say "Android on its start: $(why_started)"
+        sleep 15
+        [ "$(alarm_players)" -gt 0 ] && say "still playing 15 s later" || { say "FAIL: playback stopped within 15 s"; ok=0; }
+        break
+      fi
       if adb shell dumpsys notification --noredact | grep -q "channel=noor_adhan_backup"; then
         ok=1
+        say "Android on the Adhan's start: $(why_started)"
         # Informational: Android's own notification player (system uid 1000) sounding on the alarm stream.
         sleep 2
         if adb shell dumpsys audio | grep -E "u/pid:1000/" | grep "state:started" | grep -q "USAGE_ALARM"; then
@@ -118,7 +157,9 @@ run() {
       fi
       sleep 5
     done
-    [ $ok = 1 ] && say "backup notification posted (Android plays its short Adhan)" || say "FAIL: no backup notification"
+    if [ $full = 0 ]; then
+      [ $ok = 1 ] && say "backup notification posted (Android plays its short Adhan)" || say "FAIL: neither the Adhan nor a backup notification"
+    fi
   else
     local seen=0
     for _ in $(seq 1 60); do
@@ -148,8 +189,16 @@ run() {
       echo "$list" | grep -q "outcome=PLAYED " || { say "FAIL: history does not say PLAYED"; ok=0; }
       local ms; ms=$(echo "$list" | grep -m1 "outcome=PLAYED " | sed -n 's/.*playedMs=\([0-9]*\).*/\1/p')
       [ "${ms:-0}" -ge 25000 ] && say "played ${ms} ms" || { say "FAIL: played only ${ms:-0} ms"; ok=0; } ;;
-    no-exact)
-      echo "$list" | grep -q "outcome=BACKUP_SOUND" || { say "FAIL: history does not say BACKUP_SOUND"; ok=0; } ;;
+    no-exact*)
+      # The test alarm's own entry: a real prayer may fall into the wait.
+      local mine; mine=$(echo "$list" | grep -m1 "test=true")
+      local late; late=$(echo "$mine" | sed -n 's/.*delayMs=\([0-9]*\).*/\1/p')
+      if [ $full = 1 ]; then
+        local ms; ms=$(echo "$mine" | grep "outcome=PLAYED " | sed -n 's/.*playedMs=\([0-9]*\).*/\1/p')
+        [ "${ms:-0}" -ge 25000 ] && say "the chosen Adhan played ${ms} ms, ${late:-?} ms late" || { say "FAIL: the chosen Adhan played only ${ms:-0} ms"; ok=0; }
+      else
+        echo "$mine" | grep -q "outcome=BACKUP_SOUND" && say "the backup came ${late:-?} ms late" || { say "FAIL: history does not say BACKUP_SOUND"; ok=0; }
+      fi ;;
   esac
   [ "$S" = vibrate ] && adb shell cmd audio set-ringer-mode NORMAL >/dev/null 2>&1
   [ "$S" = scheduled-hardened ] && adb shell cmd audio set-enable-hardening disable >/dev/null 2>&1
@@ -160,10 +209,15 @@ wait_ready || { echo "Scenarios failed: device not ready"; exit 1; }
 # The scheduled scenarios move the device clock, which needs root (emulator images allow it).
 adb root >/dev/null 2>&1; sleep 3; wait_ready || { echo "Scenarios failed: device not ready after adb root"; exit 1; }
 adb shell settings put global auto_time 0 >/dev/null 2>&1
+# (Android's line on the Adhan's start must still be there when it is read.)
+adb logcat -G 16M >/dev/null 2>&1
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "Device: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 if [ "$WHICH" = all ]; then
-  for s in normal vibrate no-exact scheduled; do run "$s"; done
+  for s in normal vibrate no-exact; do run "$s"; done
+  # (Below Android 16, with the phone's own digits, no service holds the countdown: no-exact is this case already.)
+  [ "${SDK:-0}" -ge 36 ] && run no-exact-closed
+  run scheduled
   [ "${SDK:-0}" -ge 37 ] && run scheduled-hardened
 else run "$WHICH"; fi
 echo "Scenarios failed: $FAILURES"
