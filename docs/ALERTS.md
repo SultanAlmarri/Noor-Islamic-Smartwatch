@@ -154,6 +154,8 @@ With "Alarms & reminders" off (Android 12 and later):
   foreground service. That list does name an app on screen and battery optimisation turned off for it; Minhad's Adhan
   was not tested for those two.
 
+- **Not promised: that a ring which Android cuts short goes on.** The spare alarm under it must be exact ("The net under a ring").
+
 Seen with exact alarms off, the test alarm, the app closed (`alert_e2e.sh`, `no-exact` and `no-exact-closed`):
 
 | Android | The countdown's service | Android on the start | What sounded |
@@ -380,7 +382,7 @@ sound is what it always did; what changed is how it looks and how it is touched:
 | --- | --- |
 | **Stop** (0.35: the Adhan's, and an alarm's without Snooze, one large gold button, tapped; an alarm's with Snooze, a pane of glass above its gold Snooze (0.37: the gold one at the foot, Snooze the glass above); it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
 | **Snooze** (an alarm with Snooze; 0.35: the large gold button at the foot; 0.37: the pane of glass above Stop) | `AdhanService.snooze`, as before; "Snoozed until …" shows for 2.5 s with nothing to touch, then the screen goes (the notification keeps "Stop alarm") |
-| **A volume key** (0.35, while it rings) | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
+| **A volume key** (0.35, while it rings; from Android 17 on with another app in front too, "The volume keys outside the ringing screen") | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
 | **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; 0.37: a pane of glass directly above Stop, at the foot; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
 | the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
 | the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
@@ -791,10 +793,49 @@ is gone, it does, Android starts Minhad for it, and the ring goes on:
 
 The silence between is 12 to 20 s and the time Minhad takes to start. Every way a ring ends takes the spare away, Stop and Snooze in
 the touch itself. It is a plain exact alarm: no alarm clock in the status bar, never Android's "next alarm". It stands in nothing
-Minhad stores. A restart or a force stop takes it away, and without the exact alarm permission there is none.
+Minhad stores.
 
-The alert history has one more field, `closed`, only on a ring that was cut short, and says so in the app. The shared report keeps
-its form; older entries read as before.
+**When it does not bring the ring back**, beside those above:
+
+- The user stopped the ring, by any way of Minhad's own, also just before its sound began.
+- The user ended Minhad: a force stop takes the alarm away. "Stop" in Android's list of active apps (Android 13 and later) does not,
+  so the spare asks Android why the process ended (`ApplicationExitInfo`): for `REASON_USER_REQUESTED` or `REASON_USER_STOPPED` only
+  the prayer's note is left. Android gives the first of the two also when it ends an app because it was swiped out of the recent apps.
+- The phone was restarted.
+- Another alert or alarm began in the silence: that one sounds alone, and the one cut short leaves its note.
+- Android refuses the player its foreground when it comes back: the note is left. (The backup would begin the Adhan anew.)
+- "Alarms & reminders" is off: there is no net at all ("Without exact alarms: what is promised").
+
+The alert history has one more field, `closed`, only on a ring that was cut short. For one that
+was brought back, whatever became of it after, the app says "the sound went on from where it would have been"; for one that was not,
+"and the sound stopped". The shared report keeps its form; older entries read as before. Tests: `RingNetTest`, `RingNetLeavesItTest`, `RingCutShortHistoryTest`; on emulators `tools/devicetest/ring_net.sh`.
+
+## The volume keys outside the ringing screen (25 December 2026)
+
+The ringing screen takes the volume keys itself ("A volume key", above), but only while it is in front. With another app in front,
+or behind the lock screen until Android hands the screen the input, a key turned the media volume and the Adhan went on. **From
+Android 17 on** a media session of Minhad's (`VolumeKeys`) takes them there too: a key stops the Adhan, snoozes an alarm that has
+Snooze, stops one that has none. It is there from just before the sound to its end (and until a key still held is let go). A test
+alert goes through the same service, so a key stops it as well; listening to a voice in the lists does not, and there the keys set
+the volume as ever.
+
+**Up to Android 16 it is as before**, on purpose. The play button of headphones, a watch or a car goes to the app that last played a
+sound and has a media session. Up to Android 16 any sound counts, an alarm's too: with such a session Minhad took the button, and
+when the session went nobody had it. Android 17 leaves alarm sounds out of the count (`MediaSessionService`,
+`IGNORED_AUDIO_USAGE_TYPES_FOR_PLAYBACK_TRACKING`; in 16's second update behind a switch an app cannot read). Measured on emulators
+with a stand-in ring and a second music app, 25 December 2026; who gets the play button **after** the ring:
+
+| Android | No session of the ring's (as released) | With one, music was playing | With one, music was paused before |
+|---|---|---|---|
+| 13, 14, 15, 16 | the music app | the music app | **nobody** |
+| 17 | the music app | the music app | the music app |
+
+When the session is made, its state, and when it is let go made no difference on 13 to 16 (nine ways tried). Giving the button back
+worked only by reading a system setting Android does not document, after it had refused the plain question; that is not done.
+
+Tests: `VolumeKeysTest`; on emulators `tools/devicetest/volume_keys.sh`, with a second music app (`tools/devicetest/otherplayer`).
+**Not tested:** Samsung's own Android 17, a real headset or car, and Bluetooth's own volume keys (a headset that sets its volume
+itself sends Android no key).
 
 ## Verified so far
 
