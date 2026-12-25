@@ -114,14 +114,16 @@ class WatchInstallViewModel(app: Application) : AndroidViewModel(app) {
      * Updates the watch [nodeId] with one tap, the quietest way there is: over Wi-Fi when this phone is paired with the
      * watch's Wireless debugging and finds it on the Wi-Fi (Android installs it at once, nothing to do on the watch);
      * otherwise, or if that fails, over Bluetooth (the watch app installs it itself; Android asks on the watch once).
+     * [quietly]: only where there is one watch. Which watch the paired one is, nothing says: with two, "Update" on the
+     * second installed Minhad on the first again (25 December 2026).
      */
-    fun update(nodeId: String) {
+    fun update(nodeId: String, quietly: Boolean) {
         val app = _carried.value ?: return
         if (_sends.value[nodeId] is BluetoothSend.Sending) return
         _sends.update { it + (nodeId to BluetoothSend.Sending(0f)) }
         val progress: (Float) -> Unit = { p -> _sends.update { it + (nodeId to BluetoothSend.Sending(p)) } }
         viewModelScope.launch {
-            val wifiAt = quietRoute()
+            val wifiAt = if (quietly) quietRoute() else null
             if (wifiAt != null) {
                 val ok = try {
                     WifiInstaller(context).install(app, null, null, connectAt = { wifiAt }, step = { s -> if (s is WifiInstaller.Step.Sending) progress(s.progress) })
