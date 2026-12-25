@@ -405,7 +405,7 @@
     <!-- long -->
     <string name="since_sunrise">Temps écoulé depuis Chourouq</string>
     <string name="loc_title">Lieu</string>
-    <string name="loc_search_hint">Ville, quartier, adresse ou coordonnées</string>
+    <string name="loc_search_hint">Lieu, adresse ou coordonnées</string>
     <string name="loc_now_for">Horaires de prière pour</string>
     <string name="loc_now_auto">Votre position actuelle (automatique)</string>
     <string name="loc_current">Utiliser ma position actuelle</string>

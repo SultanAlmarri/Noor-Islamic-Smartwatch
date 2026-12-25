@@ -385,7 +385,7 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
                             { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false, names = names)) },
                             // (Bug hunt, 11 December 2026) The region in Arabic where its Arabic name is known, as on
                             // the phone; until then always in English ("البرشاء" over "Dubai").
-                            secondary = ((if (t.arabic) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
+                            secondary = ((if (t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
                     }
                 }
                 item { Spacer(Modifier.height(6.dp)) }
