@@ -33,6 +33,16 @@ data class PrayerDay(
         val noonOffset = zone.rules.getOffset(date.atTime(12, 0))
         return Instant.ofEpochSecond(date.atStartOfDay().toEpochSecond(noonOffset) + m * 60L)
     }
+
+    /**
+     * [minutes] as the clock on the wall shows them, for the screens (25 December 2026). The two differ on one night a
+     * year, where the clocks change and Fajr (or the Isha of the evening before) comes before the change: far north in
+     * March (Tromso, 28 March 2027: 02:58 counted on noon's clock, a time that clock skips; the moment is 01:58).
+     */
+    val clock: Map<Prayer, Int?> by lazy {
+        val noon = zone.rules.getOffset(date.atTime(12, 0)).totalSeconds
+        minutes.mapValues { (p, m) -> m?.plus((zone.rules.getOffset(instant(p)!!).totalSeconds - noon) / 60) }
+    }
 }
 
 /**

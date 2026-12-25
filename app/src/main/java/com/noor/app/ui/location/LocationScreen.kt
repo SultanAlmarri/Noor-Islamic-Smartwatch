@@ -629,7 +629,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                     for (pr in Prayer.entries) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                             Text(f.prayerName(pr, day.date), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, modifier = Modifier.weight(1f))
-                            Text(day.minutes[pr]?.let { f.timeText(it) } ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
+                            Text(day.clock[pr]?.let { f.timeText(it) } ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
                         }
                     }
                     val method = if (ar) preview.methodAr else preview.methodEn
