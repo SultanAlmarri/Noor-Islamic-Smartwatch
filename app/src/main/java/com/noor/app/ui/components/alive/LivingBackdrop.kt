@@ -107,11 +107,14 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
 
     /** [t] seconds of its own clock, [amp] 0 (the still sky) .. 1, [aspect] the page's height over its width. */
     fun paint(b: Backdrop, light: PageLight, t: Float, amp: Float, aspect: Float) {
-        val (hi, lo) = ends(b, light); val dark = lum(b.middle) < 0.5f; val depth = if (dark) DEPTH_DARK else DEPTH_LIGHT
-        val low = lowSun(b)
+        val (hi, lo) = ends(b, light); val dark = lum(b.middle) < 0.5f; val low = lowSun(b)
+        // (Round sunrise and sunset the light theme's two ends lie furthest apart: weaker there, or one picture would step.)
+        val depth = if (dark) DEPTH_DARK else DEPTH_LIGHT - 0.14f * low
+        // (The paths are written for a Sun on the left and mirrored for one on the right, so that the lighter side is always its own.)
+        val side = ((0.5f - light.sunX) / 0.35f).coerceIn(-1f, 1f)
         for ((i, m) in MASSES.withIndex()) {
-            val home = if ((m.share > 0f) == dark) m.x + (light.sunX - m.x) * (if (dark) 0.5f else 0.8f) * low else m.x
-            val cx = home + m.dx * sin(TAU * (t / m.tx + m.phase)); val cy = (m.y + m.dy * sin(TAU * (t / m.ty + m.phase * 1.7f))) * aspect
+            val x0 = 0.5f + (m.x - 0.5f) * side; val home = if ((m.share > 0f) == dark) x0 + (light.sunX - x0) * (if (dark) 0.5f else 0.8f) * low else x0
+            val cx = home + m.dx * sin(TAU * (t / ROUND + m.p)); val cy = (m.y + m.dy * sin(TAU * (t / ROUND + m.q))) * aspect
             for (x in 0 until w) { val d = (x / (w - 1f) - cx) / m.r; gx[i * w + x] = exp(-d * d) }
             for (y in 0 until h) { val d = (y / (h - 1f) * aspect - cy) / m.r; gy[i * h + y] = exp(-d * d) * m.share }
         }
@@ -150,8 +153,11 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
         return c + (glow - c) * g
     }
 
-    /** One soft mass: its place (parts of the page), how far and how slowly it wanders (seconds), its radius (page widths), lighter or darker. */
-    private class Mass(val x: Float, val y: Float, val dx: Float, val dy: Float, val tx: Float, val ty: Float, val phase: Float, val r: Float, val share: Float)
+    /**
+     * One soft mass: the middle of its oval (parts of the page), how far it goes to the sides and up and down, where on it it
+     * stands at the beginning ([p] to the side, [q] in height, parts of a round), its radius (page widths), lighter or darker.
+     */
+    private class Mass(val x: Float, val y: Float, val dx: Float, val dy: Float, val p: Float, val q: Float, val r: Float, val share: Float)
 
     companion object {
         private const val TAU = (2 * PI).toFloat()
@@ -161,11 +167,17 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
         const val DEPTH_DARK = 0.9f
         const val DEPTH_LIGHT = 0.6f
         const val SUN = 0.7f
+        /**
+         * Seconds of one round, the same for all four. (26 December 2026, seen in the first films of the finished piece: they swung
+         * to and fro, each in its own time, and for ten seconds together the sky all but stood. Going round, and all in one
+         * time, they are never at rest: the paths below were looked for so that every five seconds change as much as any.)
+         */
+        private const val ROUND = 48f
         private val MASSES = arrayOf(
-            Mass(0.22f, 0.30f, 0.30f, 0.10f, 39f, 52f, 0.05f, 0.62f, 1f),
-            Mass(0.86f, 0.46f, 0.28f, 0.12f, 49f, 34f, 0.37f, 0.56f, -0.9f),
-            Mass(0.70f, 0.72f, 0.34f, 0.09f, 43f, 61f, 0.61f, 0.60f, 0.95f),
-            Mass(0.12f, 0.78f, 0.26f, 0.11f, 58f, 45f, 0.83f, 0.52f, -0.85f),
+            Mass(0.57f, 0.34f, 0.38f, 0.14f, 0.34f, 0.11f, 0.44f, 1f),
+            Mass(0.37f, 0.73f, 0.22f, 0.16f, 0.87f, 0.07f, 0.46f, -0.9f),
+            Mass(0.44f, 0.71f, 0.35f, 0.09f, 0.24f, 0.48f, 0.54f, 0.95f),
+            Mass(0.54f, 0.78f, 0.33f, 0.13f, 0.77f, 0.96f, 0.57f, -0.85f),
         )
         /**
          * The colours the masses go to: the light one, the depth. The horizon's own colour is the glow's. In the dark theme
