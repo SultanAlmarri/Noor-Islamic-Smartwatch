@@ -97,7 +97,9 @@ internal fun rememberDayLight(foot: Dp): DayLight? {
     val footPx = with(LocalDensity.current) { foot.toPx() }
     return remember {
         val saver = (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
-        if (!moves || saver || DayLight.had.get() === page) null else DayLight(footPx, page)
+        val off = runCatching { Class.forName("android.os.SystemProperties").getMethod("get", String::class.java).invoke(null, "debug.noor.nolight") == "1" }.getOrDefault(false)
+        android.util.Log.i("NoorLight", if (off) "off" else if (!moves || saver || DayLight.had.get() === page) "none" else "on")
+        if (off || !moves || saver || DayLight.had.get() === page) null else DayLight(footPx, page)
     }
 }
 
