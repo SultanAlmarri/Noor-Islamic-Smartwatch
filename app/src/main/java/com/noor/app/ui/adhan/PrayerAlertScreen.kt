@@ -140,7 +140,7 @@ fun PrayerAlertScreen(
     val a = alerts.alert(prayer)
     val custom by vm.custom.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val rings by vm.rings.collectAsStateWithLifecycle()
+    val rings = vm.ringsNow(s)
     val ar = isArabicUi()
     val uiw = uiWords()
     val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
@@ -171,7 +171,7 @@ fun PrayerAlertScreen(
             (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
                 val tomorrow = at.atZone(rings.zone).toLocalDate() != java.time.LocalDate.now(rings.zone)
                 stringResource(if (tomorrow) R.string.alarm_rings_tomorrow else R.string.a026_today_at, f.timeAt(at, rings.zone).together())
-            }, on) { v ->
+            } ?: NBSP.toString().takeIf { rings.of == null }, on) { v ->
             if (v && !alerts.enabled) {
                 vm.enableOnly(prayer)
                 if (ready.canRequestNotifications && alerts.device.includes(AlertDevice.PHONE)) notifPermission()
