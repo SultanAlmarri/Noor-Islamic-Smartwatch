@@ -201,18 +201,20 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
         GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 30.dp, highlighted = true) {
             // When it rings, very large, where Samsung's card shows the time being set: the answer to every turn
             // of the wheels below, at once. (Worked out off the main thread, so the wheels turn smoothly; the
-            // answer before stays until the new one.)
+            // answer before stays until the new one, the time and its line together: the line is that ring's own, never
+            // the wheels' ahead of it.)
             val next by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft) }, draftText, rings) { value = vm.nextRing(draft) }
             // (25 December 2026) It stands under the sky of that very moment over the user's place, which turns with the
             // wheels ([AlarmSky]). No place known, or no ring to show yet: the card's own glass, as before.
             val ringPlace = remember(s) { com.noor.app.adhan.RingPrefs.of(s).scene }
             var lastRing by remember { mutableStateOf(next?.at) }
             next?.at?.let { lastRing = it }
-            AlarmSkyHead(ringPlace, lastRing) { ink, soft, warn, shade ->
+            val sun by androidx.compose.runtime.produceState(remember { vm.sunTimesIfReady() }, s) { value = vm.sunTimes() }
+            AlarmSkyHead(ringPlace, lastRing, sun) { ink, soft, warn, shade ->
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
                     .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp, shadow = shade)
                 next?.let { ClockText(f.clockAt(it.at, rings.zone), big, ink, Modifier.testTag("alarm_time"), markerColor = soft) } ?: Text("–", style = big, color = ink)
-                FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else next?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(draft, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
+                FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else next?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(it.alarm, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
                     MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp, shadow = shade), if (total == 0) warn else soft,
                     Modifier.fillMaxWidth().padding(top = 2.dp, start = 8.dp, end = 8.dp).testTag("alarm_line"), center = true)
             }

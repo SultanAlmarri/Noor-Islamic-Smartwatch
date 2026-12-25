@@ -174,6 +174,11 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         return AlarmPlanner.next(c, alarm.normalized().copy(skipDate = null), Instant.now())
     }
 
+    /** (26 December 2026) The user's own Shuruq and Maghrib, by which the Sun in an alarm's sky rises and sets; read, never changed. */
+    internal suspend fun sunTimes(): SunTimes? = settings.value?.let { DailyConfig.get(it, container.timetables) }?.let { SunTimes(it.copy(alerts = null)) }
+    /** The same at once, when the configuration is already worked out. */
+    internal fun sunTimesIfReady(): SunTimes? = settings.value?.let { DailyConfig.peek(it, container.timetables) }?.let { SunTimes(it.copy(alerts = null)) }
+
     /**
      * Saves [alarm] (new with id 0); a snooze of an alarm that was changed is cancelled (it would ring as it was). In
      * the app's scope, not the screen's: the editor closes at once.
