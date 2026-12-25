@@ -250,19 +250,22 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * Reads the phone's latest item straight from the Data Layer. Covers the case where the listener service
      * was not running when the item arrived (first install, app update).
      */
-    suspend fun pullFromDataLayer() {
+    suspend fun pullFromDataLayer(): Boolean {
         // (0.33) A watch without Google Play services (those sold in China) has no phone link: it works on its own.
-        if (!PlayServices.available(context)) return
-        runCatching {
-            pull {
-                val items = Wearable.getDataClient(context).dataItems.await()
-                try {
-                    items.firstOrNull { it.uri.path == WatchConfig.PATH }?.let { DataMapItem.fromDataItem(it).dataMap.getString(KEY_CONFIG) }
-                } finally {
-                    items.release()
-                }
+        if (!PlayServices.available(context)) return true
+        return taken {
+            val items = Wearable.getDataClient(context).dataItems.await()
+            try {
+                items.firstOrNull { it.uri.path == WatchConfig.PATH }?.let { DataMapItem.fromDataItem(it).dataMap.getString(KEY_CONFIG) }
+            } finally {
+                items.release()
             }
-        }.onFailure { Log.w(TAG, "Data Layer not available", it) }
+        }
+    }
+
+    internal suspend fun taken(read: suspend () -> String?): Boolean {
+        runCatching { pull(read) }.onFailure { Log.w(TAG, "Data Layer not available", it) }
+        return true
     }
 
     /**

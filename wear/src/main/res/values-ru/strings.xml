@@ -31,6 +31,7 @@
     <string name="method">Метод</string>
     <string name="face_permission_settings">Разрешение отклонено. Чтобы использовать циферблат Minhad, нажмите и удерживайте текущий циферблат и выберите Minhad или разрешите это в «Настройки › Приложения › Minhad».</string>
     <string name="try_again">Повторить</string>
+    <string name="not_saved">Не сохранено.</string>
     <string name="face_setup_title">Циферблат Minhad</string>
     <!-- long -->
     <string name="alerts_title">Опове&#173;щения о намазе</string>
