@@ -328,7 +328,7 @@ class StatusNotificationFitTest {
                         assertTrue("$label ${v.measuredHeight / dm.density} dp", v.measuredHeight <= 48 * dm.density + 0.5f)
                         val line = v.findViewById<TextView>(R.id.status_line)
                         // (The date and place line is held whole down to a fifth narrower than estimated; a third narrower, a
-                        // long line would need less than its smallest size, 7 sp: the first row is held there too.)
+                        // long line would need less than its smallest size, 7 dp: the first row is held there too.)
                         if (spread >= 0.8f) assertTrue("$label: the date and place line is cut: ${line.text}", whole(line))
                         assertEquals("$label: the date and place line on one line (${line.textSize / dm.scaledDensity} sp, ${line.width / dm.density} dp)", 1, line.layout.lineCount)
                         // (Polish hunt, 15 December 2026) The invisible marks that keep an Arabic line's parts in their own direction aside.
@@ -341,6 +341,9 @@ class StatusNotificationFitTest {
                         val day = CountdownFit.withoutYear(date)
                         val forms = if (c.place == null) listOf(date) else listOf("${c.place} · $date", "$name · $date", "$name · $day", name!!, date)
                         assertTrue("$label: the place, then the date: $lineText", lineText in forms)
+                        // (26 December 2026) The usual place and the date both, on 360 dp in a shade as wide as estimated: for the sake of a
+                        // narrower one the date was left out here for a moment; the letters give way there instead.
+                        if (spread == 1f && screen == 360 && cfg === usual) assertTrue("$label: the place and the date both: $lineText", day in lineText && name!! in lineText)
                         if (spread == 1f && lineText == date) placeLeftOut += label.substringBefore(" ×")
                         // (0.28 review) The line a step under the prayer above it, never larger; readable down to a fifth narrower.
                         assertTrue("$label: the line (${line.textSize / dm.scaledDensity} sp) larger than the prayer (${prayer.textSize / dm.scaledDensity} sp)",
