@@ -274,6 +274,19 @@ internal fun LoadingLine(loading: Boolean, motion: Boolean, modifier: Modifier =
     }
 }
 
+/**
+ * [loading] without its flicker: shown once it has lasted [LOADING_SHOWN_MS] (stepping through hours already loaded shows nothing), and
+ * (26 December 2026) gone once nothing has been on its way for [LOADING_GONE_MS]: tiles come in handfuls, with a moment between them.
+ */
+@Composable
+internal fun steadyLoading(loading: Boolean): Boolean {
+    var shown by remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(loading) { if (loading) kotlinx.coroutines.delay(LOADING_SHOWN_MS); shown = loading }
+    return shown
+}
+internal const val LOADING_SHOWN_MS = 250L
+internal const val LOADING_GONE_MS = 400L
+
 /** One glide of the loading line, from one end to the other: slow, so that it reads as waiting, not as alarm. */
 internal const val LOADING_GLIDE_MS = 1600
 
