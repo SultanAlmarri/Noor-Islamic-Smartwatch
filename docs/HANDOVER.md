@@ -1986,8 +1986,8 @@ reviewer criticising each round of renders. Details: [DESIGN.md](DESIGN.md#home-
 
 Evidence (software renders and Robolectric, not a launcher): `WidgetGalleryTest` draws every kind at 3–9 sizes, in
 English and Arabic, over sky, glass, light and other options, after a prayer, with the phone in Arabic and the app in
-English, with Arabic-Indic digits and 24 hours, at font size 1.3, into `app/build/widgets` (and the picker's pictures,
-`tools/widget/previews.py`), and fails on any text cut short, wider than its view, squeezed, outside the widget,
+English, with Arabic-Indic digits and 24 hours, at font size 1.3, into `app/build/widgets` (the picker's pictures:
+`WidgetPickerPicturesTest` and `tools/widget/previews.py`), and fails on any text cut short, wider than its view, squeezed, outside the widget,
 overlapping another, in the other digits, a countdown not left to right, a layout not the one for its size, or a text under 4.5:1 (3:1 over the sky or the
 wallpaper) against the pixels drawn under it. `WidgetOptionsTest`: options per id saved,
 read, removed, moved; defaults; receivers declared; contrast of every palette; the ring's progress; the sign first in
