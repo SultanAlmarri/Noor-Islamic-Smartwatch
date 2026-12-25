@@ -11,6 +11,8 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.WatchAlertStyle
 import com.noor.prayer.Places
 import com.noor.prayer.SetupPlace
+import com.noor.prayer.alerts.AlertDevice
+import com.noor.prayer.alerts.AlertSettings
 import com.noor.wear.NoorWearApp
 import com.noor.wear.facepush.FacePush
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +28,8 @@ import kotlinx.coroutines.launch
  * - ALERTS: the watch's own prayer alerts, as the user sets them on the watch: on (`--ez on false` turns them off), the
  *   style (`--es style ADHAN_SHORT|CHIME|NOTIFICATION`), and which prayers (`--es prayers FAJR,DHUHR,...`; the five by
  *   default). For tools/devicetest/wear_alerts_audit.sh.
+ * - PHONE_FULL: the same place with the settings a phone sends for "Watch" and the whole Adhan for the five prayers (after
+ *   WATCH_CITY; the script puts the recordings where a phone's would be). WATCH_CITY goes back to the watch's own.
  * - TIMES: the watch's prayer times from Minhad's own engine (today and `--ei days` more, 1 by default) and what is
  *   armed (TIMES zone=... next=<P>@<epoch ms> armed=<n>), for the same script to check against dumpsys alarm.
  * - DUMP: the alerts' history on the watch (RECORD lines, as the phone's hook logs them).
@@ -54,6 +58,12 @@ class WatchTestHook : BroadcastReceiver() {
                             ?: Prayer.entries.filter { it.isPrayer }.toSet()
                         app.config.updateSetup { it.copy(alertsOn = intent.getBooleanExtra("on", true), alertStyle = style, alertPrayers = prayers) }
                         Log.i(TAG, "ALERTS done on=${intent.getBooleanExtra("on", true)} style=$style prayers=${prayers.joinToString(",")}")
+                    }
+                    "com.noor.smartwatch.debug.PHONE_FULL" -> {
+                        val c = app.config.current() ?: error("no place chosen")
+                        app.config.save(c.copy(alerts = AlertSettings(enabled = true, device = AlertDevice.WATCH), updatedAtEpochMs = System.currentTimeMillis()).encode())
+                        app.config.useWatchSettings(false)
+                        Log.i(TAG, "PHONE_FULL done")
                     }
                     "com.noor.smartwatch.debug.TIMES" -> {
                         val c = app.alertConfig() ?: error("no place chosen")

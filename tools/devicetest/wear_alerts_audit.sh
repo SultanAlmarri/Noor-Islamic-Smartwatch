@@ -21,13 +21,16 @@
 #   perms     exact alarms denied: what rings; then notifications revoked too: nothing may sound (no Stop could be
 #             shown); the watch's own warnings.
 #   saver     Battery Saver with Doze forced; then theater mode; then Do Not Disturb with theater mode (what the watch's
-#             Bedtime mode turns on): the Adhan rings at its second each time and the watch vibrates once (Wear OS does
-#             not vibrate for the notification in these two: the player does); no heads-up in theater mode.
+#             Bedtime mode turns on). In Battery Saver the Adhan rings at its second and the watch vibrates once. In
+#             theater mode Android itself mutes the Adhan and its vibration on the emulator (docs/WATCH.md): KNOWN, as
+#             long as the history says so ("muted by theater mode").
 #   dismiss   the ways to end it on the watch: an extra button (STEM_1) stops it; Hide puts the screen away and the
 #             Adhan plays on, and the Ongoing Activity's icon on the face brings the screen back; Back puts it away too
-#             and the heads-up's Stop ends it.
+#             and the heads-up's Stop ends it. With the whole Adhan, as a phone sends it (minutes long: until 25 December
+#             2026 the 15 s opening, which on a slow emulator had ended by itself before Stop was pressed).
 #
-# Each scenario prints PASS/FAIL lines (steps.txt); logcat, dumpsys captures and screenshots beside them. Moves the
+# Each scenario prints PASS/FAIL lines, KNOWN (a limit docs/WATCH.md names, met as described there) and NOT TESTED (the
+# sound had ended by itself before the step: neither good nor bad) (steps.txt); logcat, dumpsys captures and screenshots beside them. Moves the
 # clock and the time zone: an emulator only (put back at the end). Needs the debug build (its test hook).
 set -u
 export MSYS_NO_PATHCONV=1
@@ -37,13 +40,15 @@ SCEN=("$@"); [ ${#SCEN[@]} = 0 ] && SCEN=(prayers awake reboot zone update perms
 PKG=com.noor.smartwatch
 HOOK=$PKG/com.noor.wear.debug.WatchTestHook
 PIN=1234
-FAILURES=0
-VP=; RAISED=
+FAILURES=0; UNTESTED=0; KNOWN=0
+VP=; RAISED=; RP=; RDUE=
 mkdir -p "$OUT"
 log() { echo "[wear $(date -u +%H:%M:%S)] $*" | tee -a "$OUT/steps.txt"; }
 adb() { timeout 90 "$(type -P adb)" "$@" < /dev/null; }
 pass() { log "PASS: $*"; }
 fail() { log "FAIL: $*"; FAILURES=$((FAILURES + 1)); }
+known() { log "KNOWN: $*"; KNOWN=$((KNOWN + 1)); }
+untested() { log "NOT TESTED: $*"; UNTESTED=$((UNTESTED + 1)); }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; log "shot $1.png"; }
 now_ms() { echo "$(adb shell date +%s | tr -d '\r')000"; }
 hhmm() { date -u -d @$(( $1 / 1000 + 4 * 3600 )) +%H:%M:%S; }   # (Dubai time, for the log)
@@ -128,6 +133,21 @@ setup() {
   hook ALERTS --es style "${1:-ADHAN_SHORT}" | grep "ALERTS done"
   sleep 2
 }
+# After setup: the whole Adhan for the five prayers, as when the phone sends its settings and the recordings to the watch.
+setup_full() {
+  hook PHONE_FULL | grep "PHONE_FULL done" || { fail "the whole Adhan could not be set"; return 1; }
+  local d=files/sounds/received src; src="$(cd "$(dirname "$0")/../.." && pwd)/app/src/main/assets/sounds"
+  # (As the app itself, with run-as: the emulator's image gives no root.)
+  adb shell run-as $PKG mkdir -p $d
+  for x in makkah makkah_fajr; do
+    adb push "$(cygpath -m "$src/adhan_$x.ogg" 2>/dev/null || echo "$src/adhan_$x.ogg")" /data/local/tmp/adhan.ogg >/dev/null
+    adb shell "cat /data/local/tmp/adhan.ogg | run-as $PKG sh -c 'cat > $d/adhan.$x.ogg'"
+  done
+  adb shell rm -f /data/local/tmp/adhan.ogg
+  local n; n=$(adb shell run-as $PKG ls -l $d | tr -d '\r' | awk '/adhan/ && $5 > 100000 {print $8, $5}' | tr '\n' ' ')
+  log "the whole Adhan on the watch: $n"
+  [ "$(echo "$n" | wc -w)" = 4 ] || { fail "the recordings are not on the watch"; return 1; }
+}
 wait_sound() { for s in $(seq 1 "$1"); do [ "$(players)" -gt 0 ] && { echo "$s"; return 0; }; sleep 1; done; return 1; }
 quiet() { for s in $(seq 1 150); do [ "$(players)" = 0 ] && { vib_check; return 0; }; sleep 1; done; log "note: still sounding after 150 s"; }
 # The watch face in front (on Wear OS 6, Home on the face opens the apps' list instead).
@@ -156,6 +176,7 @@ ring_check() {
   log "clock put at $(hhmm $((due - before * 1000))) (Dubai), $before s before $p at $(hhmm $due)"
   to_face
   if [ "${AWAKE:-0}" = 1 ]; then adb shell input keyevent KEYCODE_WAKEUP; else adb shell input keyevent KEYCODE_SLEEP; fi
+  RP=$p; RDUE=$due
   [ "${DOZE:-0}" = 1 ] && { adb shell dumpsys deviceidle force-idle >/dev/null; log "Doze forced: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"; }
   local s; s=$(wait_sound $((before + 60)))
   if [ -n "$s" ]; then
@@ -181,7 +202,9 @@ ring_check() {
       shot "${tag}_screen"
     fi
     local id; id=$(playing_id)
-    [ -n "$id" ] && pass "$p: its notification ($id) is up, with Stop" || fail "$p: no playing notification"
+    if [ -n "$id" ]; then pass "$p: its notification ($id) is up, with Stop"
+    elif ended_itself; then untested "$p: its notification (the sound had ended before the look)"
+    else fail "$p: no playing notification"; fi
     adb shell dumpsys notification --noredact > "$OUT/dumpsys_notification_${tag}.txt"
   else
     fail "$p never sounded (waited $((before + 60)) s)"
@@ -194,14 +217,38 @@ vib_check() {
   [ -z "${VP:-}" ] && return 0
   local vibs; vibs=$(alarm_vibrations | awk -v s="$VSTART" '($1 " " $2) >= s' | grep -v "ignored")
   local nv; nv=$(echo -n "$vibs" | grep -c .)
-  [ $nv = 1 ] && pass "$VP: the watch vibrated once ($(echo "$vibs" | tail -1 | grep -oE 'duration: *[0-9]+ms|usage: [A-Z]+|[a-z][a-z.]+ \(uid' | tr '\n' ' '))" \
-    || fail "$VP: $nv vibrations (one expected)"
+  if [ $nv = 0 ] && [ "${VTHEATER:-0}" = 1 ]; then known "$VP: no vibration (Android mutes Minhad's in theater mode)"
+  else [ $nv = 1 ] && pass "$VP: the watch vibrated once ($(echo "$vibs" | tail -1 | grep -oE 'duration: *[0-9]+ms|usage: [A-Z]+|[a-z][a-z.]+ \(uid' | tr '\n' ' '))" \
+    || fail "$VP: $nv vibrations (one expected)"; fi
   adb shell dumpsys vibrator_manager > "$OUT/dumpsys_vibrator_${VTAG}.txt"
   VP=
 }
 record_of() { records | grep "prayer=$1 " | grep "due=$2 " | head -1; }
 # The history says it played, and began within 2 s of its time (delayMs: from the alarm's time to the sound's start).
 played() { local d; d=$(echo "$1" | grep -o 'delayMs=[0-9]*' | cut -d= -f2); echo "$1" | grep -q "outcome=PLAYED" && [ -n "$d" ] && [ "$d" -le 2000 ]; }
+# How the history says the last prayer rung ended: "user" (stopped by hand), "itself" (played to its end), else empty. The
+# proof of a Stop: the silence after it says nothing when the sound was at its end anyway.
+ended_by() {
+  local r i
+  for i in 1 2 3 4; do
+    r="$(record_of "$RP" "$RDUE")"
+    echo "$r" | grep -q "stopped by the user" && { echo user; return; }
+    echo "$r" | grep -q "completed" && { echo itself; return; }
+    sleep 1
+  done
+}
+ended_itself() { [ "$(players)" = 0 ] && [ "$(ended_by)" = itself ]; }
+# After a Stop: silent within 8 s, and by that Stop. $1: what to call it.
+stop_check() {
+  local gone=""; for s in $(seq 1 8); do [ "$(players)" = 0 ] && { gone=$s; break; }; sleep 1; done
+  [ -z "$gone" ] && { fail "$1: still sounding"; return 1; }
+  case "$(ended_by)" in
+    user) pass "$1: it ended the sound (within $gone s; the history: stopped by the user)";;
+    itself) untested "$1: the sound had ended by itself first";;
+    *) fail "$1: silent, but the history does not say why: $(record_of "$RP" "$RDUE")";;
+  esac
+  return 0
+}
 # Stop on the Adhan's screen (or, with LIST=1 or no screen, in the notification list, up from the foot of the face):
 # sound and vibration end, the notification and the screen go. $1: a tag for files.
 stop_by_button() {
@@ -217,11 +264,11 @@ stop_by_button() {
     adb shell input swipe $((W / 2)) $((W - 30)) $((W / 2)) $((W / 6)) 250; sleep 2
     ui_dump; adb exec-out cat /sdcard/ui.xml > "$OUT/ui_${tag}_list.xml"; shot "${tag}_list"
     # (The playing notification's card, if Stop is not shown on it at once: opened, then its Stop.)
-    tap_text Stop || { adb shell input tap $((W / 2)) $((W / 2)); sleep 2; tap_text Stop; } || { fail "$tag: no Stop found on the watch"; return 1; }
+    tap_text Stop || { adb shell input tap $((W / 2)) $((W / 2)); sleep 2; tap_text Stop; } || {
+      ended_itself && untested "$tag: Stop (the sound had ended before it was found)" || fail "$tag: no Stop found on the watch"; vib_check; return 1; }
   fi
   adb exec-out cat /sdcard/ui.xml > "$OUT/ui_${tag}.xml"
-  local gone=""; for s in $(seq 1 8); do [ "$(players)" = 0 ] && { gone=$s; break; }; sleep 1; done
-  [ -n "$gone" ] && pass "$tag: Stop ended the sound (within $gone s)" || fail "$tag: still sounding after Stop"
+  stop_check "$tag: Stop"
   vibrating && fail "$tag: still vibrating after Stop" || pass "$tag: no vibration after Stop"
   sleep 2
   [ -z "$(playing_id)" ] && pass "$tag: the playing notification has gone" || fail "$tag: the playing notification is still there"
@@ -412,6 +459,12 @@ s_perms() {
 }
 
 # ---- saver
+# Theater mode (docs/WATCH.md, "Needs a real watch"): on the emulator Android mutes the Adhan, and the history must say so.
+theater_result() {
+  if played "$2"; then pass "$1: PLAYED"
+  elif echo "$2" | grep "outcome=QUIET_BY_CHOICE" | grep -q "muted by theater mode"; then known "$1: silent, and recorded so (muted by theater mode)"
+  else fail "$1: $2"; fi
+}
 s_saver() {
   log "---- Battery Saver with Doze; theater mode; Do Not Disturb with theater mode (Bedtime)"
   setup
@@ -427,32 +480,31 @@ s_saver() {
   log "theater mode: $(adb shell settings get global theater_mode_on | tr -d '\r')"
   read -r P DUE <<<"$(next_prayer)"
   NOHU=1 ring_check "$P" "$DUE" 30 theater
-  quiet; sleep 5
+  VTHEATER=1 quiet; sleep 5
   r="$(record_of $P $DUE)"; log "history: $r"
-  played "$r" && pass "$P in theater mode: PLAYED" || fail "$P in theater mode: $r"
+  theater_result "$P in theater mode" "$r"
   adb shell cmd notification set_dnd priority >/dev/null 2>&1; sleep 2
   log "Do Not Disturb: $(adb shell settings get global zen_mode | tr -d '\r') (1 = priority: alarms allowed, as Bedtime mode), theater mode on"
   read -r P DUE <<<"$(next_prayer)"
   NOHU=1 ring_check "$P" "$DUE" 30 bedtime
-  quiet; sleep 5
+  VTHEATER=1 quiet; sleep 5
   r="$(record_of $P $DUE)"; log "history: $r"
-  played "$r" && pass "$P in Do Not Disturb with theater mode: PLAYED" || fail "$P in Do Not Disturb with theater mode: $r"
+  theater_result "$P in Do Not Disturb with theater mode (Bedtime)" "$r"
   adb shell cmd notification set_dnd off >/dev/null 2>&1
   adb shell settings put global theater_mode_on 0
 }
 
 # ---- dismiss
-# (The short Adhan lasts some 15 s: these steps go quickly, FAST=1, the screen's own buttons at their places on the
+# (FAST=1: the heads-up is not looked at first, only opened. The screen's own buttons at their places on the
 # 454-pixel round screen: Hide at its middle, Stop at its foot, the icon at the foot of the face.)
 s_dismiss() {
   log "---- ending it on the watch"
-  setup
+  setup; setup_full || return
   # (a) An extra button (STEM_1) on the Adhan's screen: the Adhan stops and the screen goes, as the phone's volume keys do.
   read -r P DUE <<<"$(next_prayer)"
   FAST=1 OPEN=1 ring_check "$P" "$DUE" 30 dismiss_a
   adb shell input keyevent KEYCODE_STEM_1
-  local gone=""; for s in $(seq 1 8); do [ "$(players)" = 0 ] && { gone=$s; break; }; sleep 1; done
-  [ -n "$gone" ] && pass "(a) the extra button stopped the Adhan (within $gone s)" || { fail "(a) still sounding after the extra button"; stop_by_button dismiss_a; }
+  stop_check "(a) the extra button" || stop_by_button dismiss_a
   screen_gone 4 && pass "(a) the screen went" || fail "(a) the screen is still up"
   [ -z "$(playing_id)" ] && pass "(a) the notification went" || fail "(a) the notification is still there"
   # (b) Hide: the screen goes, the Adhan plays on; the icon on the face brings the screen back; its Stop ends it.
@@ -460,7 +512,9 @@ s_dismiss() {
   FAST=1 OPEN=1 ring_check "$P" "$DUE" 30 dismiss_b
   adb shell input tap 227 263; sleep 1
   screen_gone 2 && pass "(b) Hide put the screen away" || fail "(b) the screen is still up after Hide"
-  [ "$(players)" -gt 0 ] && pass "(b) the Adhan plays on after Hide" || fail "(b) the Adhan stopped with Hide"
+  if [ "$(players)" -gt 0 ]; then pass "(b) the Adhan plays on after Hide"
+  elif ended_itself; then untested "(b) the Adhan after Hide (it had ended by itself)"
+  else fail "(b) the Adhan stopped with Hide"; fi
   shot dismiss_b_hidden
   # (Behind the screen the heads-up is still up: swiped down to the face, then the icon at its foot.)
   adb shell input swipe 227 200 227 440 150; sleep 1
@@ -468,8 +522,7 @@ s_dismiss() {
   on_screen && pass "(b) the icon on the face brought the Adhan's screen back" || fail "(b) the icon on the face did not bring the screen back"
   shot dismiss_b_back
   if on_screen; then adb shell input tap 227 380; else tap_text Stop; fi
-  gone=""; for s in $(seq 1 6); do [ "$(players)" = 0 ] && { gone=$s; break; }; sleep 1; done
-  [ -n "$gone" ] && pass "(b) the screen's Stop ended it (within $gone s)" || fail "(b) still sounding after the screen's Stop"
+  stop_check "(b) the screen's Stop"
   screen_gone 3 && pass "(b) the screen went" || fail "(b) the screen is still up after Stop"
   sleep 2; [ -z "$(playing_id)" ] && pass "(b) the notification and the icon went" || fail "(b) the notification is still there"
   adb shell dumpsys notification | grep -q "pkg=$PKG user=UserHandle{0} id=4102 " && fail "(b) the icon's notification stayed" || pass "(b) the icon's notification went"
@@ -493,6 +546,9 @@ adb shell settings put global auto_time_zone 0 >/dev/null
 adb install -r -g "$APK" | tail -1
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>/dev/null
 APP_UID=$(app_uid); log "Minhad's uid: $APP_UID"
+# (On the wrist, off the charger. The emulator starts on its charger, and there, seen on 25 December 2026, Wear OS neither
+# vibrates for the notification nor shows its heads-up on a raised wrist: the Adhan sounds alone.)
+adb shell dumpsys battery unplug
 reset_watch
 log "device: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r'); clock $(adb shell date | tr -d '\r')"
 for s in "${SCEN[@]}"; do
@@ -500,6 +556,7 @@ for s in "${SCEN[@]}"; do
   quiet
   reset_watch
 done
+adb shell dumpsys battery reset
 logcat_stop
-log "done: $FAILURES failed"
+log "done: $FAILURES failed, $UNTESTED not tested, $KNOWN known"
 exit $FAILURES
