@@ -39,8 +39,7 @@ internal suspend fun followAndroidsLanguage(app: NoorApplication): Unit = follow
     val lang = Language.entries.firstOrNull { named != null && it.lang == named } ?: Language.SYSTEM
     val container = app.container
     if (container.settings.current().language == lang) return@withLock Unit
-    // (Not saved, the phone's storage full: it ends here, and is followed when a screen next comes to the front.)
-    container.settings.setLanguage(lang, chosen = false)
+    container.settings.setLanguage(lang)
     com.noor.alerts.AlertNotifications.ensureChannels(app)
     // (Bug hunt, 10 December 2026) The saved places named in the new language too, as a change in Minhad's settings does
     // (they stayed in the old one).

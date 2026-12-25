@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 interface SupportBook {
     val record: Flow<SupportRecord>
     suspend fun read(): SupportRecord = record.first()
-    /** Changes the record in one step and gives back what it is now (or would be: storage that is full keeps the old one). */
+    /** Changes the record in one step and gives back what it is now. */
     suspend fun update(change: (SupportRecord) -> SupportRecord): SupportRecord
 }
 
@@ -51,15 +51,13 @@ class StoredSupportBook(context: Context) : SupportBook {
 
     override suspend fun update(change: (SupportRecord) -> SupportRecord): SupportRecord {
         var after = SupportRecord()
-        // (25 December 2026) Storage that does not take it (full) no longer ends the app: what the store said is acted on, and
-        // the thanks are given. What must not begin without its record asks whether it was kept ([SupportMachine.buy]).
-        try { data.edit { p ->
+        data.edit { p ->
             val r = change(decode(p)); after = r
             p[K.tips] = r.tips; p[K.unsettled] = r.unsettled; p[K.thanksOwed] = r.thanksOwed; p[K.thankedAhead] = r.thankedAhead
             p[K.watchUntilDay] = r.watchUntilDay
             p[K.daysOpened] = r.daysOpened; p[K.lastOpenedDay] = r.lastOpenedDay
             p[K.cardShownDay] = r.cardShownDay; p[K.cardClosed] = r.cardClosed; p[K.pageOpened] = r.pageOpened
-        } } catch (e: java.io.IOException) { android.util.Log.w("NoorSupport", "the record could not be written", e) }
+        }
         return after
     }
 }

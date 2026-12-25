@@ -234,12 +234,6 @@ object WidgetOptionsStore {
      */
     fun save(context: Context, id: Int, options: WidgetOptions) { prefs(context).edit().putString(key(id), options.encode()).apply() }
 
-    /**
-     * (25 December 2026) Whether what was [save]d is on the disk, tried once more if it is not. On a full phone what was
-     * chosen is drawn until Minhad's process ends, and then the options from before are back. Asks the disk: not on the main thread.
-     */
-    fun written(context: Context): Boolean = prefs(context).edit().commit()
-
     fun delete(context: Context, ids: IntArray) { prefs(context).edit().apply { for (id in ids) remove(key(id)) }.commit() }
 
     /** (0.24) The options a new widget of [kind] starts with. */

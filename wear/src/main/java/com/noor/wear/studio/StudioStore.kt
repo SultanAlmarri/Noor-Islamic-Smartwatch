@@ -34,13 +34,9 @@ object StudioStore {
     /** When the phone sent the design in use (null: the default, nothing sent yet). */
     fun stamp(context: Context): Long? = prefs(context).getLong(KEY_STAMP, 0L).takeIf { it > 0L }
 
-    /**
-     * Stores a design from the phone; returns false when it cannot be read (a newer format is still read in part), or with
-     * [ifLater] when the phone did not send it after the one in use.
-     */
-    @Synchronized fun save(context: Context, encoded: String, stamp: Long, ifLater: Boolean = false): Boolean {
+    /** Stores a design from the phone; returns false when it cannot be read (a newer format is still read in part). */
+    fun save(context: Context, encoded: String, stamp: Long): Boolean {
         if (FaceDesign.decode(encoded) == null) return false
-        if (ifLater && stamp <= (stamp(context) ?: 0L)) return false
         prefs(context).edit().putString(KEY_DESIGN, encoded).putLong(KEY_STAMP, stamp).apply()
         return true
     }
