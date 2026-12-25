@@ -3,10 +3,12 @@ package com.noor.wear
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -120,18 +122,26 @@ abstract class OtherScreensWhole(private val dp: Int) {
 
     private fun whole(what: String, pages: List<Page>) {
         var case by mutableStateOf(Case(Names.configs[0], 1f, pages[0]))
+        var shown: Case? = null
         rule.mainClock.autoAdvance = false
         rule.setContent {
             val now = case
+            SideEffect { shown = now }
             key(now) {
                 CompositionLocalProvider(LocalDensity provides Density(2f, now.text)) { NoorWearTheme(now.config) { t -> NoorScaffold { now.page.screen(now.config, t) } } }
             }
         }
+        // (The clock stands still between two looks, so the change is handed on by hand: without it each look saw the page before.)
+        fun show(next: Case) {
+            case = next
+            Snapshot.sendApplyNotifications()
+            rule.mainClock.advanceTimeBy(800)
+            check(shown == next) { "$next is not the page shown" }
+        }
         val wrong = linkedSetOf<String>()
         var seen = 0
         for (c in Names.configs) for (text in Names.texts) for (page in pages) {
-            case = Case(c, text, page)
-            rule.mainClock.advanceTimeBy(800)
+            show(Case(c, text, page))
             val where = "$dp dp, ${with(Names) { c.tag() }}, text $text, ${page.name}"
             fun look() {
                 val boxes = mutableListOf<Pair<String, Rect>>()
@@ -160,7 +170,7 @@ abstract class OtherScreensWhole(private val dp: Int) {
             if (page.scrolls) {
                 val list = rule.onNode(hasScrollToIndexAction())
                 var i = 2
-                while (i < 14 && runCatching { list.performScrollToIndex(i) }.isSuccess) { rule.mainClock.advanceTimeBy(100); look(); i += 2 }
+                while (i < 14 && runCatching { list.performScrollToIndex(i) }.isSuccess) { Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(100); look(); i += 2 }
             }
         }
         val told = "$seen texts looked at, ${wrong.size} wrong\n" + wrong.joinToString("\n")
@@ -198,16 +208,24 @@ abstract class OtherScreensWhole(private val dp: Int) {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-xhdpi")
 class OtherScreens192Test : OtherScreensWhole(192) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
+    @Test fun start() = startWhole()
+    @Test fun settings() = settingsWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w208dp-h208dp-round-watch-xhdpi")
 class OtherScreens208Test : OtherScreensWhole(208) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class OtherScreens225Test : OtherScreensWhole(225) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
+    @Test fun start() = startWhole()
+    @Test fun settings() = settingsWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w240dp-h240dp-round-watch-xhdpi")
 class OtherScreens240Test : OtherScreensWhole(240) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
