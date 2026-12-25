@@ -35,7 +35,7 @@ internal class DayLight(gone: Boolean) {
 
         fun of(sign: Int, t: Float): Float {
             val u = (t - sign * (1f - SHARE) / (Prayer.entries.size - 1)) / SHARE
-            if (u <= 0f || u >= 1f) return 0f
+            if (u <= 0f || u >= 0.999f) return 0f   // (0.999: the last sign ends at 0.9999999, and must be dark at rest)
             val s = sin(PI * u).toFloat()
             return s * s
         }
