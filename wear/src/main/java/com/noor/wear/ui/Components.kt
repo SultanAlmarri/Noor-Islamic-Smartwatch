@@ -398,19 +398,21 @@ internal fun Ring(
     val target = progress.coerceIn(0f, 1f)
     val shown by animateFloatAsState(target, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "ring")
     val p = if (animate) shown else target
-    Canvas(modifier) {
-        val w = stroke.toPx()
-        val d = size.minDimension - w
-        val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
-        val start = -90f + gapDeg / 2f
-        val sweep = 360f - gapDeg
-        drawArc(track, start, sweep, false, topLeft, Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
-        if (p > 0.001f) {
-            drawArc(color, start, sweep * p, false, topLeft, Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
-            val a = Math.toRadians((start + sweep * p).toDouble())
-            val head = Offset(size.width / 2f + (d / 2f * cos(a)).toFloat(), size.height / 2f + (d / 2f * sin(a)).toFloat())
-            drawCircle(Color.White, w * 0.27f, head)
-        }
+    Canvas(modifier) { ring(p, 0f, color, track, stroke.toPx(), gapDeg) }
+}
+
+/** The ring's track, its gold from [from] to [to] (parts of the way round), and the white point at its head. */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.ring(to: Float, from: Float, color: Color, track: Color, w: Float, gapDeg: Float) {
+    val d = size.minDimension - w
+    val topLeft = Offset((size.width - d) / 2f, (size.height - d) / 2f)
+    val start = -90f + gapDeg / 2f
+    val sweep = 360f - gapDeg
+    drawArc(track, start, sweep, false, topLeft, Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
+    if (to - from > 0.001f) {
+        drawArc(color, start + sweep * from, sweep * (to - from), false, topLeft, Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
+        val a = Math.toRadians((start + sweep * to).toDouble())
+        val head = Offset(size.width / 2f + (d / 2f * cos(a)).toFloat(), size.height / 2f + (d / 2f * sin(a)).toFloat())
+        drawCircle(Color.White, w * 0.27f, head)
     }
 }
 

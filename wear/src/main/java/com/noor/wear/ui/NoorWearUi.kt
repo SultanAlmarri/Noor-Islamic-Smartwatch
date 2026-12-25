@@ -1,6 +1,8 @@
 package com.noor.wear.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
@@ -117,6 +119,8 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
     // How far the first screenful has been scrolled away (null once it is out of sight).
     val heroOffset by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.offset } }
     val screenPx = with(LocalDensity.current) { Screen.height().toPx() }
+    // (0.38) The ring draws itself to now when the app is opened.
+    val entrance = rememberEntrance()
     fun heroAlpha(): Float = heroOffset?.let { (1f + it / (screenPx * 0.75f)).coerceIn(0f, 1f) } ?: 0f
 
     ScreenScaffold(
@@ -129,7 +133,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
             Box(Modifier.fillMaxSize().graphicsLayer { translationY = (heroOffset ?: 0).toFloat(); alpha = heroAlpha() }) {
                 SkyBackdrop(sky, Modifier.fillMaxSize())
                 // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock).
-                HomeRing(clockState, st)
+                HomeRing(clockState, st, entrance)
             }
             ScalingLazyColumn(
                 state = listState, modifier = Modifier.fillMaxSize(),
@@ -185,7 +189,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
  * would be worse than either. (0.33: its own scope, the only part of the page besides the countdown read every second.)
  */
 @Composable
-private fun HomeRing(clock: State<Instant>, st: ScheduleState) {
+private fun HomeRing(clock: State<Instant>, st: ScheduleState, entrance: Animatable<Float, *>) {
     val now = clock.value
     val progress = st.current?.let {
         val total = Duration.between(it.at, st.next.at).seconds.toFloat()
@@ -193,7 +197,7 @@ private fun HomeRing(clock: State<Instant>, st: ScheduleState) {
     } ?: 0f
     // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock). (0.33: in a
     // layer of its own, so its step each second draws the ring again and not the sky under it as well.)
-    Ring(progress, Modifier.fillMaxSize().padding(4.dp).graphicsLayer(), track = Color.White.copy(alpha = 0.20f), animate = false)
+    Canvas(Modifier.fillMaxSize().padding(4.dp).graphicsLayer()) { ring(progress * entrance.value, 0f, Gold, Color.White.copy(alpha = 0.20f), 5.dp.toPx(), 60f) }
 }
 
 /** The first screenful: the next prayer over the sky, and the place and date on the dunes. */

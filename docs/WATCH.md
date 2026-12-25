@@ -57,6 +57,10 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
 - **Motion.** Things that can be pressed give a little and spring back (`pressable`); the tasbih ring glides to each
   count; the Qibla's check lands with a spring. All of it follows the watch's "Remove animations" setting, because
   Compose scales its animations by the system's animator scale.
+- **What moves by itself (0.38, `ui/Alive.kt`).** Short movements that say something true, each over by itself; at rest
+  nothing is drawn again. None is on a watch face or a tile, and all are off with "Remove animations" and in the battery
+  saver. No time waits for one: the words stand whole from the first picture (`AliveTest`).
+  - The app is opened: the ring draws itself to now (400 ms).
 
 ## The Noor watch face (0.9.8)
 
@@ -354,6 +358,7 @@ is off on your phone". Weather never changes prayer times. Versions: phone 0.36.
 | `ui/NoorWearUi.kt` | Home screen (`HomeScreen`) and `NoorWearContent` (no-navigation entry for tests) |
 | `ui/QiblaScreen.kt`, `ui/TasbihScreen.kt`, `ui/CalendarScreen.kt`, `ui/SettingsScreens.kt` | The screens; each takes plain state so tests render them directly |
 | `ui/Theme.kt`, `ui/Components.kt` | Colours (`Platter`, `Tint`), the type scale (`Type`), screen-size scaling, haptics; the shared parts of 0.25: the platter row (`NoorChip`), `RoundSign`, `NoorSwitch`, `PrimaryButton`, `Numeral`, `Ring`, `Header`, `Caption` |
+| `ui/Alive.kt` | 0.38: what moves in the app, and when: whether it may, once at each opening |
 | `tile/ToolsTimeline.kt` | 0.25: the stretches of the Minhad tile's timeline (pure Kotlin, tested) |
 | `ui/WatchSky.kt` | 0.25: the sky behind the home screen: its colours for a Sun height (pure functions, tested), the stars, the dunes |
 | `data/ConfigRepository.kt` | Phone config, watch setup, the choice between them, rebuilding, refreshing tiles and complications |
