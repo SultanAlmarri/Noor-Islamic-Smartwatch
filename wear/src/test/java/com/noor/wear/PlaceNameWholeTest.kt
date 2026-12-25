@@ -77,6 +77,7 @@ abstract class PlaceNameWhole(private val dp: Int) {
                 if (part.length <= (if (dp < 200) 26 else 30) || "Financial" in part || "المالي" in part) wrong += "not whole: $what"
                 val said = put.substringAfter(c.countryCode?.let { com.noor.prayer.geo.Flags.emoji(it) } ?: "").trim().removeSuffix("…")
                 if (!put.endsWith("…") || !part.startsWith(said) || part[said.length] !in " -–") wrong += "cut within a word: $what"
+                if (Regex("[ –-]\\p{Ll}{1,3}$|[ ,،–-]$").containsMatchIn(said)) wrong += "ends at a small word: $what"
             }
             if (px / 2 < 8.99f) wrong += "under 9 dp: $what"
             for (i in 0 until r.lineCount) {

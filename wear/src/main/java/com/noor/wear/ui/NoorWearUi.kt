@@ -271,8 +271,9 @@ internal fun placeLines(measurer: androidx.compose.ui.text.TextMeasurer, density
     // On one line as long as it reads well, then on two, then those a little higher, where the ring is wider.
     val ways = listOf<(String) -> PlaceWords?>({ one(it, first * 0.85f) }, { two(it, 0.dp) }, { two(it, 4.dp) }, { one(it, 0f, 4.dp) })
     for (s in listOf(text, name, short).distinct()) ways.firstNotNullOfOrNull { it(s) }?.let { return@with it }
-    // (No room for all of it at the least size: as many of its words as there is room for, never a part of one.)
-    for (at in short.indices.reversed()) if (short[at] in " -–") { val s = short.take(at).trimEnd(' ', '-', '–') + "…"; (two(s, 4.dp) ?: one(s, 0f, 4.dp))?.let { return@with it } }
+    // (No room for all of it at the least size: as many of its words as there is room for, never a part of one, nor a last
+    // "de", "of" or "el" with nothing after it.)
+    for (at in short.indices.reversed()) if (short[at] in " -–") { val s = short.take(at).replace(Regex("([ –-]+(\\p{Ll}{1,3})?)+$"), "") + "…"; (two(s, 4.dp) ?: one(s, 0f, 4.dp))?.let { return@with it } }
     PlaceWords(text, style(least), 0.dp, false)
 }
 
