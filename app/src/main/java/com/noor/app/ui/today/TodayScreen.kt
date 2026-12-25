@@ -592,8 +592,9 @@ fun TodayContent(
         // Until the scene's first picture (a moment; longer the very first time, while the phone prepares its
         // shaders) a still, dusky sky holds its place over the page, so the white text written on the sky reads in
         // either theme. The renderer brings the scene in out of these same colours (final.frag).
-        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() }.background(RealSky.WAITING_SKY)) {
-            Box(Modifier.fillMaxSize().padding(top = home.heroHeight).background(pageColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
+        // (25 December 2026) With the weather open it stands still and reaches the screen's foot, as the scene does.
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -scroll.value.toFloat() * (1f - wxOpenState.value) }.background(RealSky.WAITING_SKY)) {
+            Box(Modifier.fillMaxSize().padding(top = home.heroHeight).graphicsLayer { alpha = 1f - wxOpenState.value }.background(pageColor, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
         }
         // (Bug hunt, 10 December 2026) Hidden while the weather map (opaque, the whole screen) is over it: the sky went on
         // drawing unseen under the map.
@@ -634,25 +635,41 @@ fun TodayContent(
     // page's foot does (TabBarFade: from ABOVE over the bar to its middle), into the scene rather than a colour.
     val wxBarTop = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this) + (10.dp + 64.dp).toPx() }
     val wxBarFade = with(LocalDensity.current) { com.noor.app.TabBarFade.ABOVE.toPx() to 32.dp.toPx() }
+    // ([page]: the screen's own rectangle in what is drawn.)
+    val wxFade: androidx.compose.ui.graphics.drawscope.DrawScope.(androidx.compose.ui.geometry.Rect) -> Unit = { page ->
+        val o = wxOpenState.value
+        if (o > 0f) {
+            val k = (scroll.value / wxFadeIn).coerceIn(0f, 1f) * o
+            val solid = wxFadeSpan + (wxSolidAt - wxFadeSpan) * k
+            val clear = (wxClearTo * k / solid).coerceIn(0f, 0.999f)
+            val gone = Color.Black.copy(alpha = 1f - o)
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to gone, clear to gone, 1f to Color.Black, startY = page.top, endY = page.top + solid), page.topLeft, page.size,
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+            val barTop = page.bottom - wxBarTop
+            val steps = 8
+            val stops = Array(steps + 1) { i -> (i / steps.toFloat()) to Color.Black.copy(alpha = 1f - o * com.noor.app.TabBarFade.alpha(i / steps.toFloat())) }
+            drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops, startY = barTop - wxBarFade.first, endY = barTop + wxBarFade.second), page.topLeft, page.size,
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+        }
+    }
+    // (25 December 2026) The medium and low skies are part of this page, not a scene behind it: the fade took them away
+    // with the cards, and the page's light grey showed under the clock and behind the tab bar (light theme, at night).
+    // There it is laid over the weather's words and cards alone ([wxFades]), and the sky and the weather's colours stay
+    // to both edges. [top]: where the screen begins in what is drawn.
+    fun wxFades(top: () -> Float): Modifier = if (realSky) Modifier else Modifier.drawWithContent {
+        if (wxOpenState.value <= 0f) { drawContent(); return@drawWithContent }
+        val page = androidx.compose.ui.geometry.Rect(Offset(0f, top()), androidx.compose.ui.geometry.Size(size.width, pagePx.second))
+        drawContext.canvas.saveLayer(page, androidx.compose.ui.graphics.Paint())
+        drawContent()
+        wxFade(page)
+        drawContext.canvas.restore()
+    }
     Column(Modifier.fillMaxSize()
-        .graphicsLayer { compositingStrategy = if (wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+        .graphicsLayer { compositingStrategy = if (realSky && wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
         .drawWithContent {
             drawContent()
-            val o = wxOpenState.value
-            if (o > 0f) {
-                val k = (scroll.value / wxFadeIn).coerceIn(0f, 1f) * o
-                val solid = wxFadeSpan + (wxSolidAt - wxFadeSpan) * k
-                val clear = (wxClearTo * k / solid).coerceIn(0f, 0.999f)
-                val gone = Color.Black.copy(alpha = 1f - o)
-                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(
-                    0f to gone, clear to gone, 1f to Color.Black, startY = 0f, endY = solid),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-                val barTop = size.height - wxBarTop
-                val steps = 8
-                val stops = Array(steps + 1) { i -> (i / steps.toFloat()) to Color.Black.copy(alpha = 1f - o * com.noor.app.TabBarFade.alpha(i / steps.toFloat())) }
-                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(*stops, startY = barTop - wxBarFade.first, endY = barTop + wxBarFade.second),
-                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
-            }
+            if (realSky) wxFade(androidx.compose.ui.geometry.Rect(Offset.Zero, size))
         }
         .verticalScroll(scroll)) {
         val todayDay = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(today)?.day }
@@ -683,6 +700,7 @@ fun TodayContent(
             // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
             // scene does, its foot melting into the cards (it lay behind the first card until then).
             wxSkyLift = wxSkyLift, wxCovered = { wxMapOpen }, wxBlur = { wxOpenState.value * (scroll.value / wxBlurSpan).coerceIn(0f, 1f) },
+            wxFade = wxFades { scroll.value.toFloat() },
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
@@ -774,6 +792,7 @@ fun TodayContent(
             // its 2520, 59 px above where this one stood: 20 dp higher.)
             val fade = 32.dp
             val lift = (home.heroHeight + 10.dp - pageHeight * 0.405f).coerceAtLeast(0.dp) + fade
+            val cardsAt = with(LocalDensity.current) { (home.heroHeight - lift).toPx() }
             val fadeAt = with(LocalDensity.current) { fade.toPx() } / toneEnd
             val ground = sceneryFoot(Biome.of(u.settings.scenery), t1)
             val turnAt = with(LocalDensity.current) { 260.dp.toPx() } / toneEnd
@@ -784,6 +803,7 @@ fun TodayContent(
                     val p = m.measure(c)
                     layout(p.width, (p.height - up).coerceAtLeast(0)) { p.place(0, -up) }
                 }
+                .heightIn(min = pageHeight - home.heroHeight + lift)
                 // (10 December 2026, the owner's recording: "some of the information is just hidden through that gradual
                 // fade-in effect" and "the transition between the scenery and the data is still so abrupt") No sheet of
                 // colour under the cards any more: they stand on the scene itself, which stays still behind them, as
@@ -802,7 +822,8 @@ fun TodayContent(
                         (f0 * end + turnAt * toneEnd * 0.5f) / end to androidx.compose.ui.graphics.lerp(ground, skyTones[1], 0.55f), (f0 * end + turnAt * toneEnd) / end to skyTones[1],
                         maxOf(0.45f, (f0 * end + turnAt * toneEnd) / end + 0.05f) to skyTones[2], 1f to skyTones[3], startY = 0f, endY = end)
                     translate(top = scroll.value.toFloat() - over) { drawRect(brush, size = androidx.compose.ui.geometry.Size(size.width, size.height + over)) }
-                }),
+                })
+                .then(wxFades { scroll.value - cardsAt - risePx * (1f - wxOpenState.value) }),
                 contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(start = com.noor.app.ui.weather.CardMargin, end = com.noor.app.ui.weather.CardMargin, top = fade - 10.dp)) {
                     com.noor.app.ui.weather.PlacesPager(wxPlaces, units, wxAt ?: u.now, u.now) {
@@ -1005,6 +1026,8 @@ private fun SkyHeader(
     wxSkyLift: Dp = 0.dp,
     /** (16 December 2026) How far out of focus the scene behind the weather's scrolled cards is (0..1), read in layers only. */
     wxBlur: () -> Float = { 0f },
+    /** (25 December 2026) How the weather's words fade out under the pills, where the sky is part of the page (medium, low). */
+    wxFade: Modifier = Modifier,
     /** (25 December 2026) The weather map lies over the whole screen: the sky under it rests ([LivingSky]). */
     wxCovered: () -> Boolean = { false },
 ) {
@@ -1339,7 +1362,7 @@ private fun SkyHeader(
             val at = if (away) current.instantAt(f0) else u.now
             // (10 December 2026) The hero's words start where the cards' words do (16 dp to the card, 16 dp inside it), as
             // Samsung's line up with its cards' (it was 24 dp).
-            Box(Modifier.fillMaxWidth().padding(top = top + 6.dp - HeroTuning.up(top) + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
+            Box(Modifier.fillMaxWidth().then(wxFade).padding(top = top + 6.dp - HeroTuning.up(top) + (if (hero.slimPlace) 40.dp else 48.dp)).padding(horizontal = 22.dp)
                 .graphicsLayer {
                     // (10 December 2026) The temperature grows out of the switch at the top start, where it was small,
                     // to its full size: from 62% and from above, on the opening's spring, as it comes into sight.
@@ -2128,6 +2151,10 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
 private fun rowTimeStyle(typo: androidx.compose.material3.Typography, minor: Boolean, bold: Boolean) =
     typo.titleLarge.merge(Tabular).copy(fontSize = if (minor) 18.sp else 22.sp, letterSpacing = (-0.3).sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Light)
 
+/** (25 December 2026) The time left to the next prayer as the countdown has it, a second at least: in the last second its row said "in 0 min". */
+internal fun timeLeft(now: java.time.Instant, at: java.time.Instant): Duration =
+    com.noor.prayer.Countdowns.timeLeft(now, at).coerceAtLeast(Duration.ofSeconds(1))
+
 @Composable
 private fun durationText(d: Duration, f: Formatter): String {
     val (h, m) = f.hoursMinutes(d)
@@ -2137,10 +2164,6 @@ private fun durationText(d: Duration, f: Formatter): String {
         else -> stringResource(R.string.hours_minutes, f.number(h.toInt()), f.number(m.toInt()))
     }
 }
-
-/** (25 December 2026) The time left to the next prayer as the countdown has it, a second at least: in the last second its row said "in 0 min". */
-internal fun timeLeft(now: java.time.Instant, at: java.time.Instant): Duration =
-    com.noor.prayer.Countdowns.timeLeft(now, at).coerceAtLeast(Duration.ofSeconds(1))
 
 @Composable
 private fun TimelineRow(
