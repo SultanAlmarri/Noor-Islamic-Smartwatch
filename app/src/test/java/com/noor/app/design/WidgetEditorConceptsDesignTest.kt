@@ -122,7 +122,7 @@ class WidgetEditorConceptsDesignTest {
                     0 -> { ShapesRow(m, at); ControlBlock(m, WidgetControl.TEXT_SIZE); ControlBlock(m, WidgetControl.ALIGN) }
                     1 -> ColoursTab(m)
                     2 -> ShowTab(m)
-                    else -> MoreTab(m, {}, null)
+                    else -> MoreTab(m, {})
                 }
             }
         }
@@ -150,7 +150,7 @@ class WidgetEditorConceptsDesignTest {
                     part != null -> PartPanel(m, part)
                     chosen == 0 -> { LooksRow(m, at); ShapesRow(m, at); ControlBlock(m, WidgetControl.TEXT_SIZE) }
                     chosen == 1 -> ColoursTab(m)
-                    else -> MoreTab(m, {}, null)
+                    else -> MoreTab(m, {})
                 }
             }
         }
