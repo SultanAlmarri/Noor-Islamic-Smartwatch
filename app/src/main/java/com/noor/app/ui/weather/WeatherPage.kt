@@ -82,6 +82,7 @@ import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
+import com.noor.app.util.hourString
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.Moon
@@ -800,16 +801,13 @@ private fun lineText(r: WeatherReading, units: WxUnits): String {
     // "Clear tonight, 13° by Fajr." stood over 70% of rain at 9 PM.
     val promises = when (line) { is WeatherReading.Line.Day -> line.kind; is WeatherReading.Line.Night -> line.kind } == SkyKind.CLEAR
     val more = spell?.takeIf { !said || promises }?.let { s ->
-        val whenText = s.from?.let { fromHour(stringResource(R.string.wx_from_hour, units.time(it, r.zone))) }
+        val whenText = s.from?.let { hourString(R.string.wx_from_hour, units.time(it, r.zone)) }
             ?: s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
         // (Spanish: "12:00 p. m." ends with the sentence's own full stop.)
         stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText).replace("..", ".")
     }
     return if (more == null) main else "$main $more"
 }
-
-/** (Spanish: "desde las 12:00", but "desde la 1:00".) */
-internal fun fromHour(words: String): String = words.replace(Regex("^desde las (?=[0٠]?[1١]:)"), "desde la ")
 
 private fun WeatherReading.Insight.urgent() = this is WeatherReading.Insight.Rain || this is WeatherReading.Insight.Dust
 
@@ -858,8 +856,8 @@ internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: W
 @Composable
 internal fun rainWhen(from: Instant, r: WeatherReading, units: WxUnits): String {
     @Composable fun time(t: Instant, after: Instant) = rainTime(t, after, r, units)
-    val until = r.rainUntil(from) ?: return stringResource(R.string.wx_rain_from, time(from, r.now))
-    return if (from <= r.now) stringResource(R.string.wx_rain_until, time(until, r.now))
+    val until = r.rainUntil(from) ?: return hourString(R.string.wx_rain_from, time(from, r.now))
+    return if (from <= r.now) hourString(R.string.wx_rain_until, time(until, r.now))
         else stringResource(R.string.wx_rain_between, time(from, r.now), time(until, from))
 }
 
@@ -896,7 +894,7 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
         is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), rainWhen(item.from, r, units), f.percent(item.chance),
             r.rainUntil(item.from)?.takeIf { item.from > r.now }?.let { stringResource(R.string.wx_fog_between, at(item.from, r.now), at(it, item.from)) })
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
-            if (item.now) stringResource(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
+            if (item.now) hourString(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
             // (Self-review, 10 December 2026: the big figure repeated the time already in the line.) How long the dust
             // lasts, as the line says from when to when. (Polish hunt, 15 December 2026) In the language's own words for
             // hours, as the Moon's age: "ساعتان", "٣ ساعات" in Arabic (it was "١ س"), "2 h" in English.
@@ -1319,7 +1317,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
                 accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
-                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
+                note = visLow(r, vis)?.let { (km, at) -> hourString(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
                     ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight()) })
         }
         TileRow { m ->
@@ -1367,7 +1365,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val c = r.coverAt(now)
             Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), f.percentSign, m, { onOpen(Detail.CLOUDS) },
                 accent = Color(0xFFDCE4F0),
-                note = cloudTurn(r, c)?.let { (clearer, at) -> stringResource(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
+                note = cloudTurn(r, c)?.let { (clearer, at) -> hourString(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
                     ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),
                 visual = if (c.isNaN()) null else ({
                     // The next twelve hours of sky, two hours a step, from now at the start.
@@ -1390,7 +1388,7 @@ private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String
     for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (uvBand(h.uv[i]) >= 1) { if (first < 0) first = i; last = i } }
     return when {
         first < 0 -> stringResource(R.string.wx_uv_rest)
-        first == i0 -> stringResource(R.string.wx_uv_until, t(h.time[last] + 3600))
+        first == i0 -> hourString(R.string.wx_uv_until, t(h.time[last] + 3600))
         else -> stringResource(R.string.wx_uv_from_to, t(h.time[first]), t(h.time[last] + 3600))
     }
 }

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.util.hourString
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.SunPath
@@ -490,7 +491,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val measure = res.getString(measureOf(d))
     fun degDiff(c: Float) = f.withDegree(f.number(abs(units.t(c) - units.t(0f))))
     val out = mutableListOf<String>()
-    fun range(lo: String? = null, hi: String? = null) { if (full && mn != null && mx != null) out += res.getString(R.string.wx_sum_range, measure, lo ?: sp.fmt(mn.second), at(mn.first), hi ?: sp.fmt(mx.second), at(mx.first)) }
+    fun range(lo: String? = null, hi: String? = null) { if (full && mn != null && mx != null) out += res.hourString(R.string.wx_sum_range, measure, lo ?: sp.fmt(mn.second), at(mn.first), hi ?: sp.fmt(mx.second), at(mx.first)) }
     val prayers = r.sunDay(day).prayers.filter { it.first.isPrayer }
     when (d) {
         Detail.TEMP -> {
@@ -511,8 +512,8 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             range()
             out += when {
                 big == null || abs(big.second) < 1.5f -> res.getString(R.string.wx_sum_feels_same)
-                big.second > 0 -> res.getString(R.string.wx_sum_feels_warmer, degDiff(big.second), at(big.first))
-                else -> res.getString(R.string.wx_sum_feels_cooler, degDiff(big.second), at(big.first))
+                big.second > 0 -> res.hourString(R.string.wx_sum_feels_warmer, degDiff(big.second), at(big.first))
+                else -> res.hourString(R.string.wx_sum_feels_cooler, degDiff(big.second), at(big.first))
             }
         }
         Detail.UV -> if (full) {
@@ -523,7 +524,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
         Detail.WIND -> if (full) {
             range()
             hours.filter { covers(h, it) }.maxByOrNull { h.during(h.gusts, it).let { v -> if (v.isNaN()) -1f else v } }?.let { g ->
-                out += res.getString(R.string.wx_sum_gusts, units.speed(h.during(h.gusts, g)) + " " + res.getString(speedUnit(units)), at(g))
+                out += res.hourString(R.string.wx_sum_gusts, units.speed(h.during(h.gusts, g)) + " " + res.getString(speedUnit(units)), at(g))
             }
         }
         Detail.HUMIDITY -> if (full) {
@@ -534,7 +535,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
         Detail.RAIN -> {
             val mm = if (full) dayRain(r, day, hours) else 0f
             val peak = mx?.takeIf { it.second >= 10f }
-            if (full && peak != null) out += res.getString(R.string.wx_sum_rain, res.getString(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), at(peak.first))
+            if (full && peak != null) out += res.hourString(R.string.wx_sum_rain, res.getString(if (units.fahrenheit) R.string.wx_in else R.string.wx_mm, mmText(units, mm)), at(peak.first))
             else {
                 val next = if (j < 0) -1 else ((j + 1) until dl.size).firstOrNull { dl.rainChance[it] >= 20f } ?: -1
                 out += if (next >= 0) res.getString(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.FULL, f.locale), f.percent(dl.rainChance[next].roundToInt()))
@@ -559,7 +560,7 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             val sd = r.sunDay(day); val prev = r.sunDay(day.minusDays(1))
             if (sd.rise != null && sd.set != null) {
                 val len = sd.set - sd.rise
-                out += res.getString(R.string.wx_sum_sun, at(sd.rise), at(sd.set), res.getString(R.string.wx_hm, f.number((len / 3600).toInt()), f.number(((len % 3600) / 60).toInt())))
+                out += res.hourString(R.string.wx_sum_sun, at(sd.rise), at(sd.set), res.getString(R.string.wx_hm, f.number((len / 3600).toInt()), f.number(((len % 3600) / 60).toInt())))
                 if (prev.rise != null && prev.set != null) {
                     val ch = len - (prev.set - prev.rise)
                     val txt = if (abs(ch) >= 60) res.getString(R.string.wx_d_min_sec, f.number((abs(ch) / 60).toInt()), f.number((abs(ch) % 60).toInt())) else res.getString(R.string.wx_d_sec, f.number(abs(ch).toInt()))
@@ -699,8 +700,8 @@ internal fun dayRain(r: WeatherReading, day: LocalDate, hours: List<Long>): Floa
 @Composable
 private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units: WxUnits, hours: List<Long>) {
     val f = units.f; val zone = r.zone; val h = r.fc.hourly; val dl = r.fc.daily; val j = dl.indexOf(day)
-    val atFmt = stringResource(R.string.wx_d_at, "%s")
-    fun at(t: Long) = atFmt.replace("%s", units.time(Instant.ofEpochSecond(t), zone))
+    val res = androidx.compose.ui.platform.LocalContext.current.resources
+    fun at(t: Long) = res.hourString(R.string.wx_d_at, units.time(Instant.ofEpochSecond(t), zone))
     val pairs: List<Triple<String, String, String>> = when (d) {
         Detail.RAIN -> {
             val mm = dayRain(r, day, hours)
