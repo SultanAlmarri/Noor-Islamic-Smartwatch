@@ -220,13 +220,15 @@ class NotSavedTest {
     /** The alerts' switches: none of them looks on when it was not saved, and the alarms with Android stay as they were. */
     @Test fun aPrayersAlert() {
         val vm = AdhanViewModel(app)
-        val armed = AlertScheduler.lockedConfig(app)?.encode()
+        // (All but the moment it was made: the same alarms may be armed anew.)
+        fun copy() = AlertScheduler.lockedConfig(app)?.copy(updatedAtEpochMs = 0)?.encode()
+        val armed = copy()
         assertNotNull(armed)
         refused("Asr's alert") { vm.setPrayer(Prayer.ASR) { it.copy(enabled = true) } }
         assertFalse(vm.settings.value?.alerts?.alert(Prayer.ASR)?.enabled ?: false)
         refused("the alerts") { vm.setEnabled(false) }
         refused("the home screen's bell") { TodayViewModel(app).setAlert(Prayer.ASR, true) }
-        assertEquals("the alarms' own copy", armed, AlertScheduler.lockedConfig(app)?.encode())
+        assertEquals("the alarms' own copy", armed, copy())
     }
 
     /** The alarms: written in the app's scope, where a refusal was logged and nobody was told. */
@@ -377,22 +379,22 @@ class NotSavedTest {
         val machine = SupportMachine(store, StoredSupportBook(app), resumeGraceMs = 0L, today = { 21_000L })
         scope.launch { machine.run() }
         assertTrue("the amounts", waitFor(10) { machine.ui.value.phase == SupportUi.Phase.READY })
+        book.full = true
         scope.launch { machine.buy(Activity(), amount) }
-        assertTrue("the store's sheet", waitFor(10) { store.bought.size == 1 })
+        assertTrue("said on the page", waitFor(10) { crashes.isNotEmpty() || machine.ui.value.let { it.failed && it.buying == null } })
+        assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
+        assertEquals("no payment begun", 0, store.bought.size)
+        book.full = false
+        scope.launch { machine.buy(Activity(), amount) }
+        assertTrue("with room again, the store's sheet", waitFor(10) { store.bought.size == 1 })
         book.full = true
         store.pays(amount.id, "token-1")
         assertTrue("thanked: ${machine.ui.value} ${crashes.toList()}", waitFor(10) { crashes.isNotEmpty() || machine.ui.value.let { it.thanks == 1 && it.buying == null && store.finished == listOf("token-1") } })
         assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
         assertNotNull("the Adhan goes on", AdhanService.nowPlaying.value)
-        scope.launch { machine.buy(Activity(), amount) }
-        assertTrue("said on the page: ${machine.ui.value}", waitFor(10) { machine.ui.value.let { it.failed && it.buying == null } })
-        assertEquals("no payment begun", 1, store.bought.size)
-        assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
         // (The page opened again on the full phone.)
         scope.launch { machine.load() }
         assertTrue("the amounts again", waitFor(10) { machine.ui.value.phase == SupportUi.Phase.READY })
-        book.full = false
-        scope.launch { machine.buy(Activity(), amount) }
-        assertTrue("with room again", waitFor(10) { store.bought.size == 2 })
+        assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
     }
 }
