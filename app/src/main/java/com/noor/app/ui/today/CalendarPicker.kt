@@ -8,7 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -439,10 +438,12 @@ private fun DayCell(
     val c = NoorTheme.colors
     val onMoon = ink != null && enabled
     val fg = when {
-        // (On its Moon the chosen day is a gold ring, so that the Moon stays seen, and today a gold number.)
+        // (On its Moon the chosen day is a gold ring, so that the Moon stays seen.)
         onMoon -> if (isToday) ink!!.accent else ink!!.number
         isSelected -> c.onGold
         !enabled -> c.textMuted.copy(alpha = 0.35f)
+        // (26 December 2026) Today is a gold number by either calendar (it was a thin ring): a ring is the chosen day's.
+        isToday -> c.goldText
         else -> c.textPrimary
     }
     // (0.30 review) A Hijri month's first day carries its short name, never one two months share ("Dhu", "Rabi'", "Jumad").
@@ -450,7 +451,7 @@ private fun DayCell(
     // 0.15: the year's great days (Ramadan's first, the two Eids, Arafah, the new year, Ashura) carry a gold dot.
     val occasion = occasionOf(hijri)
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-    // The circle (chosen, today, the touch) under the day's two numbers.
+    // The circle (chosen, the touch) under the day's two numbers.
     Box(
         Modifier
             .fillMaxSize()
@@ -463,7 +464,6 @@ private fun DayCell(
                 }
                 if (isSelected) drawCircle(c.gold, size.minDimension / 2 - 1.25.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
             } else if (isSelected) Modifier.background(c.gold) else Modifier)
-            .then(if (isToday && !isSelected && !onMoon) Modifier.border(1.2.dp, c.gold, CircleShape) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 this.selected = isSelected
@@ -550,12 +550,11 @@ private fun <T> ChoiceGrid(
                     Box(
                         Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
                             .then(if (sel) Modifier.background(c.gold) else Modifier)
-                            .then(if (isCurrent(it) && !sel) Modifier.border(1.dp, c.gold, RoundedCornerShape(14.dp)) else Modifier)
                             .clickable(enabled = on) { onClick(it) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(label(it), style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                            color = when { sel -> c.onGold; !on -> c.textMuted.copy(alpha = 0.35f); else -> c.textPrimary })
+                            color = when { sel -> c.onGold; !on -> c.textMuted.copy(alpha = 0.35f); isCurrent(it) -> c.goldText; else -> c.textPrimary })
                     }
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }

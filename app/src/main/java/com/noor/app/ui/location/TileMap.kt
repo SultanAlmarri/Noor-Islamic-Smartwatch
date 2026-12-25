@@ -133,6 +133,9 @@ internal class Passing private constructor(val tiles: List<Tile>) {
     class Tile(val z: Int, val x: Int, val y: Int, val labels: Boolean, val want: Float?)
 
     companion object {
+        /** How clearly a tile is drawn over a coarser one, by its [size] on the screen (1: as at rest): all of it from half on, none under a fifth. */
+        fun clear(size: Float): Float { val k = ((size - 0.2f) / 0.3f).coerceIn(0f, 1f); return k * k * (3f - 2f * k) }
+
         fun of(map: MapState, from: Look, top: Look, to: Look): Passing {
             val all = LinkedHashMap<Triple<Int, Int, Int>, Tile>()
             /** The tiles of [level] the screen covers at [look], and [ring] more around them. */
@@ -513,22 +516,28 @@ private fun DrawScope.drawLayer(state: MapState, template: String, cache: TileCa
     }
 }
 
-/** A frame of a far way ([Passing]): each tile at its place, a finer one over a coarser. */
+/**
+ * A frame of a far way ([Passing]): each tile at its place, a finer one over a coarser; as it grows small it goes softly
+ * ([Passing.clear]), once there is ground beneath it: the place one leaves stood as a hard square on the wide land.
+ */
 private fun DrawScope.drawPassing(state: MapState, template: String, cache: TileCache, passing: Passing, over: Boolean) {
     val world = state.worldPx()
+    val ground = passing.tiles.first().z; var laid = over
     for (t in passing.tiles) {
         if (over && !t.labels) continue
         val url = tileUrl(template, t.z, t.x, t.y)
         val img = cache.get(url)
         if (img == null) { t.want?.let { cache.want(url, it + if (over) 0.5f else 0f) }; continue }
         val n = 1 shl t.z; val px = world / n
-        if (px < 4) continue
+        val clear = if (laid && t.z != ground) Passing.clear((px / state.tilePx).toFloat()) else 1f
+        if (px < 4 || clear <= 0f) continue
         // (The copy of the world nearest to the middle of the screen: the way may go over the date line.)
         val away = ((t.x + 0.5) / n - state.x).let { it - kotlin.math.round(it) }
         val left = away * world - px / 2 + size.width / 2; val top = ((t.y + 0.5) / n - state.y) * world - px / 2 + size.height / 2
         if (left >= size.width || left + px <= 0 || top >= size.height || top + px <= 0) continue
         val dst = IntOffset(left.roundToInt(), top.roundToInt())
-        drawImage(img, dstOffset = dst, dstSize = IntSize((left + px).roundToInt() - dst.x, (top + px).roundToInt() - dst.y))
+        drawImage(img, dstOffset = dst, dstSize = IntSize((left + px).roundToInt() - dst.x, (top + px).roundToInt() - dst.y), alpha = clear)
+        if (t.z == ground) laid = true
     }
 }
 

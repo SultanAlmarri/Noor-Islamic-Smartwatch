@@ -296,9 +296,10 @@ fun MonthDaysLine(runs: List<DayRun>, selected: LocalDate, adjust: Int, hijriDay
     LaunchedEffect(runs, chosen) { list.scrollToItem(chosen.coerceAtLeast(0)) }
     val h = 40.dp * minOf(LocalDensity.current.fontScale, 1.3f).coerceAtLeast(1f)
     // (0.30 review) Inset as the cards under it are; a fling comes to rest on a whole capsule (it snaps to one); and a
-    // capsule the row's ends cut is hidden, but for a soft edge where it begins or ends (its sign or its ⓘ, never a
-    // word), so that a name is never seen cut. Drawn by cutting plain shapes out of the row's own layer (DstOut): no
-    // gradient on a stroke.
+    // capsule the row's ends cut is hidden, but for its sign where it begins (its ⓘ where it ends), never a word, so that
+    // a name is never seen cut. Drawn by cutting plain shapes out of the row's own layer (DstOut): no gradient on a stroke.
+    // (26 December 2026) The sign is whole and the capsule goes softly after it; it was cut through the sign, and where the
+    // soft part met the hidden one, on a part of a pixel, a thin line stood. They overlap by a pixel now.
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     androidx.compose.foundation.lazy.LazyRow(
         Modifier.fillMaxWidth().height(h + 8.dp).testTag("month_days")
@@ -308,7 +309,8 @@ fun MonthDaysLine(runs: List<DayRun>, selected: LocalDate, adjust: Int, hijriDay
                 val info = list.layoutInfo
                 val pad = -info.viewportStartOffset.toFloat()
                 val vw = size.width
-                val soft = 18.dp.toPx()
+                // How much of a cut capsule stays: to the end of its sign, of its ⓘ; and how softly it goes.
+                val sign = 32.dp.toPx(); val letter = 26.dp.toPx(); val soft = 9.dp.toPx()
                 // Cuts the span [a, b] (from the row's start, in reading order) out, fading in towards [fadeTo].
                 fun cut(a: Float, b: Float, solidFromA: Boolean) {
                     if (b <= a) return
@@ -329,11 +331,11 @@ fun MonthDaysLine(runs: List<DayRun>, selected: LocalDate, adjust: Int, hijriDay
                 }
                 info.visibleItemsInfo.firstOrNull { it.offset + pad < 0f }?.let { first ->
                     val e = first.offset + pad + first.size
-                    hide(0f, e - soft); cut(maxOf(0f, e - soft), e, solidFromA = true)
+                    hide(0f, e - letter - soft + 1f); cut(e - letter - soft, e - letter, solidFromA = true)
                 }
                 info.visibleItemsInfo.lastOrNull { it.offset + pad + it.size > vw }?.let { last ->
                     val st = last.offset + pad
-                    cut(st, minOf(vw, st + soft * 1.6f), solidFromA = false); hide(st + soft * 1.6f, vw)
+                    cut(st + sign, st + sign + soft, solidFromA = false); hide(st + sign + soft - 1f, vw)
                 }
             },
         state = list,

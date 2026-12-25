@@ -44,8 +44,9 @@ import kotlin.math.abs
 
 /**
  * (26 December 2026) By Hijri month every day stands on the Moon of its evening: the app's own Moon, its lit side as seen
- * from the place and never mirrored by the language; the chosen day a gold ring, today a gold number, every number readable
- * on both parts of the Moon. Without a place, and by Gregorian month, the days are as they were.
+ * from the place and never mirrored by the language; the chosen day a gold ring, every number readable on both parts of the
+ * Moon. Without a place, and by Gregorian month, a day has no Moon and the chosen one its gold disc. Today is a gold number
+ * by either.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -109,8 +110,13 @@ class HijriMoonsTest {
             fun at(d: LocalDate, dx: Float, dy: Float = 0f) = cell(d).let { shot.getPixel((it.x + dx * px).toInt(), (it.y + dy * px).toInt()) }
             val gold = if (c.theme == ThemeMode.DARK) com.noor.app.ui.theme.NightColors.gold else com.noor.app.ui.theme.DayColors.gold
             val ink = if (c.theme == ThemeMode.DARK) MoonInk.Night else MoonInk.Day
-            fun accents(d: LocalDate) = cell(d).let { o -> (-9..9).sumOf { x -> (-12..0).count { y -> near(shot.getPixel((o.x + x * px).toInt(), (o.y + y * px).toInt()), ink.accent) } } }
-            if (c.at == null || !c.hijri) {
+            val moons = c.at != null && c.hijri
+            val today1 = if (moons) ink.accent else if (c.theme == ThemeMode.DARK) com.noor.app.ui.theme.NightColors.goldText else com.noor.app.ui.theme.DayColors.goldText
+            fun accents(d: LocalDate) = cell(d).let { o -> (-9..9).sumOf { x -> (-12..0).count { y -> near(shot.getPixel((o.x + x * px).toInt(), (o.y + y * px).toInt()), today1) } } }
+            // Today by either calendar: a gold number, and no ring.
+            if (accents(today) < 5 || accents(chosen) > 0) wrong += "${c.name}: today's number is not told apart (${accents(today)}, the chosen one ${accents(chosen)})"
+            for (r in listOf(20.75f, 21.4f)) if (near(at(today, -r), gold)) wrong += "${c.name}: today has a ring"
+            if (!moons) {
                 if (!near(at(chosen, -15f), gold)) wrong += "${c.name}: the chosen day's disc is not as it was"
                 if (near(at(LocalDate.of(2026, 12, 13), 15f), ink.lit) || near(at(LocalDate.of(2026, 12, 13), 15f), ink.dark)) wrong += "${c.name}: a Moon where there is none"
                 continue
@@ -125,8 +131,6 @@ class HijriMoonsTest {
             for (r in listOf(15f, 17.9f, 18.3f)) for (q in listOf(-r, r)) if (!near(at(LocalDate.of(2027, 1, 7), q), ink.dark)) wrong += "${c.name}: the new Moon has a rim at $q (${Integer.toHexString(at(LocalDate.of(2027, 1, 7), q))})"
             if (!near(at(chosen, -20.75f), gold) || !near(at(chosen, 0f, -20.75f), gold)) wrong += "${c.name}: the chosen day has no ring"
             if (near(at(chosen, -15f), gold)) wrong += "${c.name}: the chosen day's Moon is hidden"
-            if (near(at(today, -20.75f), gold)) wrong += "${c.name}: today has the chosen day's ring"
-            if (accents(today) < 5 || accents(chosen) > 0) wrong += "${c.name}: today's number is not told apart (${accents(today)}, the chosen one ${accents(chosen)})"
         }
         assertEquals("", wrong.joinToString("\n"))
     }
