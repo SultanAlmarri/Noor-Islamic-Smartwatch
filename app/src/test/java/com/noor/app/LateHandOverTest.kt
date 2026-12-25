@@ -1,0 +1,69 @@
+package com.noor.app
+
+import android.app.Activity
+import android.content.Intent
+import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.core.splashscreen.SplashScreenViewProvider
+import androidx.test.core.app.ActivityScenario
+import com.noor.app.ui.opening.Opening
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+
+/**
+ * (25 December 2026) The real activity, its launch screen handed over 2.1 s after the first frame, while Android plays its
+ * own launch animation: it is taken away, and the opening begins, only after that ([com.noor.app.ui.opening.LaunchHandOver]).
+ * One test method: DataStore is one per process.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
+class LateHandOverTest {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    private fun launchScreen(a: Activity): Pair<View, SplashScreenViewProvider> {
+        val builder = Class.forName("android.window.SplashScreenView\$Builder")
+        val view = builder.getMethod("build").invoke(builder.getConstructor(android.content.Context::class.java).newInstance(a)) as android.window.SplashScreenView
+        (a.window.decorView as ViewGroup).addView(view)
+        return view to SplashScreenViewProvider::class.java.getConstructor(android.window.SplashScreenView::class.java, Activity::class.java).newInstance(view, a)
+    }
+
+    @Test fun aLateLaunchScreenGoesOnlyAfterAndroidsAnimation() {
+        com.noor.app.sky.RealSky.forceOff = true
+        com.noor.app.ui.today.SkyCompute.synchronous = true
+        Opening.playedInThisProcess = false
+        val app = RuntimeEnvironment.getApplication() as NoorApplication
+        runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone(); app.container.settings.setNewsSeen(com.noor.app.ui.components.WhatsNew.EDITION) }
+        rule.mainClock.autoAdvance = false
+        val looper = shadowOf(Looper.getMainLooper())
+        ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { s ->
+            // The first real frame has been let onto the screen: the hand-over's clock runs.
+            val end = System.nanoTime() + 60_000_000_000L
+            var began = false
+            while (!began && System.nanoTime() < end) {
+                rule.mainClock.advanceTimeByFrame(); looper.idle(); Thread.sleep(5)
+                s.onActivity { began = it.handOver.running }
+            }
+            looper.idleFor(Duration.ofMillis(2_100))
+            lateinit var copy: View
+            s.onActivity { a -> launchScreen(a).let { (view, provider) -> copy = view; a.launchScreenGone(provider) } }
+            assertNotNull("still there while Android's animation runs", copy.parent)
+            looper.idleFor(Duration.ofMillis(300))
+            assertNotNull("and a little later", copy.parent)
+            looper.idleFor(Duration.ofMillis(700))
+            assertNull("gone after it", copy.parent)
+        }
+    }
+}
