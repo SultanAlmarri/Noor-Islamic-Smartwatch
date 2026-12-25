@@ -11,6 +11,8 @@ import android.os.SystemClock
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import com.noor.prayer.GeoPoint
@@ -147,6 +149,64 @@ class WatchPlaceFollowsTest {
         assertEquals("tomorrow's Fajr in London, armed once: ${alarms()}", 1, armedFor(c, tomorrow, Prayer.FAJR) + armedFor(c, tomorrow.minusDays(1), Prayer.FAJR))
         assertEquals("Dubai's Fajr still armed: ${alarms()}", 0, listOf(tomorrow.minusDays(1), tomorrow, tomorrow.plusDays(1)).sumOf { armedFor(before, it, Prayer.FAJR) })
         assertTrue("still the watch's own settings", runBlocking { app.config.state.first().source } == ConfigSource.WATCH)
+    }
+
+    /**
+     * Found, and the watch's storage does not take it: nothing ends the app, Dubai's times stand and the first screen says
+     * that the new place was not saved. The position is asked for once; as soon as there is room it is saved, unasked.
+     */
+    @Test fun aPlaceFoundThatCannotBeSavedYet() {
+        zone("Asia/Dubai")
+        val s = dubai(hours = 2)
+        runBlocking { app.config.saveSetup(s) }
+        val before = config()
+        val crashes = java.util.concurrent.CopyOnWriteArrayList<Throwable>()
+        val handler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> crashes += e }
+        val store = Class.forName("com.noor.wear.data.ConfigRepositoryKt").getDeclaredField("store${'$'}delegate").apply { isAccessible = true }.get(null)!!
+        val kept = store.javaClass.getDeclaredField("INSTANCE").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST") val real = kept.get(store) as DataStore<Preferences>
+        val full = java.util.concurrent.atomic.AtomicBoolean(true); val refused = java.util.concurrent.atomic.AtomicInteger()
+        kept.set(store, object : DataStore<Preferences> {
+            override val data = real.data
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                if (full.get()) { refused.incrementAndGet(); throw java.io.IOException("write failed: ENOSPC (No space left on device) (test)") }
+                return real.updateData(transform)
+            }
+        })
+        try {
+            zone("Europe/London")
+            var said = false; var found = false
+            ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use {
+                fun until(seconds: Int, at: GeoPoint?, done: () -> Boolean): Boolean {
+                    val end = System.nanoTime() + seconds * 1_000_000_000L
+                    while (System.nanoTime() < end) {
+                        if (at != null) fix(at)
+                        shadowOf(Looper.getMainLooper()).idleFor(50, java.util.concurrent.TimeUnit.MILLISECONDS); rule.waitForIdle()
+                        if (done()) return true
+                        last = state(); Thread.sleep(50)
+                    }
+                    return false
+                }
+                said = until(20, londonAt) { shown("Could not be saved.") && shown("Dubai") }
+                assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
+                assertTrue("the first screen says it: $last", said)
+                assertEquals(s.place, place())
+                assertEquals("the times stay those of the place shown", before.point, config().point)
+                // (No position to be had from now on: the one found is what is saved.)
+                for (p in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.FUSED_PROVIDER)) lm.setProviderEnabled(p, false)
+                val tries = refused.get()
+                assertTrue("written again", until(40, null) { refused.get() > tries + 1 })
+                full.set(false)
+                found = until(40, null) { place().zoneId == "Europe/London" && !shown("Could not be saved.") }
+            }
+            assertTrue("saved once there is room: $last", found)
+            assertEquals(londonAt.latitude, config().point.latitude, 0.01)
+            assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(handler)
+            kept.set(store, null)
+        }
     }
 
     @Test fun afterADayTheWatchLooksAgain() {

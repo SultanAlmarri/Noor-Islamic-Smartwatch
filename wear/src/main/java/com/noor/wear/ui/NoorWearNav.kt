@@ -99,7 +99,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     when {
                         s == null -> Unit // reading storage: a few milliseconds
                         s.config == null -> WelcomeScreen(WelcomeActions(locateNow, { nav.navigate(Dest.LOCATION) }, locate, phone == com.noor.wear.data.PhoneLink.Phone.CONNECTED))
-                        else -> HomeScreen(s.config, t, Instant::now, HomeExtras(tasbih?.todayOn(today) ?: 0, follow.takeIf { s.placeLeft }) { nav.navigate(it) { launchSingleTop = true } })
+                        else -> HomeScreen(s.config, t, Instant::now, HomeExtras(tasbih?.todayOn(today) ?: 0, follow.takeIf { s.placeLeft || it == LocateStatus.NotSaved }) { nav.navigate(it) { launchSingleTop = true } })
                     }
                 }
                 composable(Dest.QIBLA) { config?.let { QiblaScreen(it, t) } }

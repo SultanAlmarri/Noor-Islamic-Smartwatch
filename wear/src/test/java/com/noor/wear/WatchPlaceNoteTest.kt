@@ -35,7 +35,7 @@ import kotlin.math.hypot
 
 /**
  * (25 December 2026) What the first screen says above a place the watch has left ("Finding your location…", "Location is
- * off", "No location yet") stands whole and inside the round edge in every language, at the watch's normal and largest text.
+ * off", "No location yet", "Could not be saved.") stands whole and inside the round edge in every language, at the watch's normal and largest text.
  */
 abstract class WatchPlaceNote(private val dp: Int) {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -72,7 +72,7 @@ abstract class WatchPlaceNote(private val dp: Int) {
             val tag = with(Names) { c.tag() }
             show(Case(c, text, null))
             val usual = texts().map { it.second.layoutInput.text.text }.toSet()
-            for (left in listOf(LocateStatus.Working, LocateStatus.NoPermission, LocateStatus.Unavailable)) {
+            for (left in listOf(LocateStatus.Working, LocateStatus.NoPermission, LocateStatus.Unavailable, LocateStatus.NotSaved)) {
                 show(Case(c, text, left))
                 val where = "$dp dp, $tag, text $text, $left"
                 val note = texts().filter { it.second.layoutInput.text.text !in usual }.singleOrNull()
