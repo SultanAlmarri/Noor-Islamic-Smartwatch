@@ -54,7 +54,6 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.theme.Plex
 import com.noor.app.util.Formatter
-import com.noor.prayer.dua.Book
 import com.noor.prayer.dua.DuaEvidence
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.Evidence
@@ -139,7 +138,7 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
                             Text(t.text, style = body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ring_dua_translation"))
                         }
                     }
-                    Reference(reference(bukhari, f, urdu), size(if (arabic || urdu) 12f else 10.7f), size(if (arabic || urdu) 19f else 15f))
+                    Reference(reference(bukhari, f), size(if (arabic || urdu) 12f else 10.7f), size(if (arabic || urdu) 19f else 15f))
                 }
             }
         }
@@ -235,17 +234,7 @@ private val SAID = Color(0xE0FFFFFF)
 private val DUA_GOLD = Color(0xFFF9E2B0)
 
 /**
- * "Sahih al-Bukhari 614", "صحيح البخاري ٦١٤", in Urdu ([urdu]) «صحیح بخاری 614» (or «صحیح بخاری ٦١٤»: the digits chosen in
- * Minhad, as in Arabic): a text's first reference. (A book without an Urdu name here keeps its Arabic one: no Latin
- * letter on an Urdu screen.)
+ * A text's first reference, as the times of du'a write it ([com.noor.app.ui.dua.sourceName]): "Sahih al-Bukhari 614",
+ * «صحيح البخاري ٦١٤», in Urdu «صحیح بخاری 614» (or «صحیح بخاری ٦١٤»: the digits chosen in Minhad, as in Arabic).
  */
-private fun reference(e: Evidence, f: Formatter, urdu: Boolean = false): String = e.sources.first().let { s ->
-    when {
-        f.arabic -> "${s.book.ar} ${f.number(s.number)}"
-        urdu -> "${URDU_BOOK[s.book] ?: s.book.ar} ${f.number(s.number)}"
-        else -> "${s.book.en} ${s.number}${s.letter}"
-    }
-}
-
-/** The books' names in Urdu, as Urdu writes them. */
-private val URDU_BOOK = mapOf(Book.BUKHARI to "صحیح بخاری")
+private fun reference(e: Evidence, f: Formatter): String = com.noor.app.ui.dua.sourceName(e.sources.first(), f)

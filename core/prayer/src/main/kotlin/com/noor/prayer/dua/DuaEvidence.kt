@@ -5,41 +5,132 @@ package com.noor.prayer.dua
  * copied it (with its harakat), the reference, the grading and its grader, and, where one exists, a published English
  * translation quoted as published (never written or reworded by Minhad: the owner, 28 November 2026). Every item, its
  * sources and what was left out are in docs/DUA_TIMES.md, the owner's review document; change the two together.
+ *
+ * (25 December 2026, approved by the owner) The books, the grades and the graders in the other nine languages are the
+ * names printed there by Islamic publishers and reference works, each compared letter by letter with its page
+ * (docs/DUA_TIMES.md, section 9). None is Minhad's own: a name that no page confirmed is not here, and stays in English.
  */
-enum class Book(val en: String, val ar: String) {
-    BUKHARI("Sahih al-Bukhari", "صحيح البخاري"),
-    MUSLIM("Sahih Muslim", "صحيح مسلم"),
-    ABU_DAWUD("Sunan Abi Dawud", "سنن أبي داود"),
-    TIRMIDHI("Jami’ at-Tirmidhi", "جامع الترمذي"),
-    NASAI("Sunan an-Nasa’i", "سنن النسائي"),
+enum class Book(val en: String, val ar: String, private vararg val names: Pair<String, String>) {
+    BUKHARI("Sahih al-Bukhari", "صحيح البخاري",
+        "bn" to "সহীহ বুখারী", "de" to "Sahih al-Bukhari", "es" to "Sahih al-Bujari", "fr" to "Sahîh Al Bukhârî",
+        "in" to "Shahih Bukhari", "ms" to "Sahih al-Bukhari", "ru" to "«Сахих» аль-Бухари", "tr" to "Sahih-i Buhârî",
+        "ur" to "صحیح بخاری"),
+    MUSLIM("Sahih Muslim", "صحيح مسلم",
+        "bn" to "সহীহ মুসলিম", "de" to "Sahih Muslim", "es" to "Sahih Muslim", "fr" to "Sahîh Muslim", "in" to "Shahih Muslim",
+        "ms" to "Sahih Muslim", "ru" to "«Сахих» Муслима", "tr" to "Sahih-i Müslim", "ur" to "صحیح مسلم"),
+    ABU_DAWUD("Sunan Abi Dawud", "سنن أبي داود",
+        "bn" to "সুনান আবু দাউদ", "de" to "Sunan Abi Dawud", "fr" to "Sunan Abû Dâwud", "in" to "Sunan Abi Dawud",
+        "ru" to "«Сунан» Абу Дауда", "tr" to "Sünen-i Ebî Dâvûd", "ur" to "سنن ابی داود"),
+    TIRMIDHI("Jami’ at-Tirmidhi", "جامع الترمذي",
+        "bn" to "সুনানে তিরমিযী", "de" to "Sunan at-Tirmidhi", "fr" to "Sunan At-Tirmidhî", "in" to "Sunan At-Tirmidzi",
+        "ms" to "Sunan al-Tirmidhi", "ru" to "«Сунан» ат-Тирмизи", "tr" to "Sünen-i Tirmizî", "ur" to "جامع ترمذی"),
+    NASAI("Sunan an-Nasa’i", "سنن النسائي",
+        "bn" to "সুনান নাসায়ী", "de" to "Sunan an-Nasai", "es" to "Sunan An-Nasa’i", "in" to "Sunan an-Nasa'i",
+        "ru" to "«Сунан» ан-Насаи", "tr" to "Sünen-i Nesâî", "ur" to "سنن نسائی"),
     /** al-Albani's Sahih al-Jami' as-Saghir: no published English translation. */
-    SAHIH_JAMI("Sahih al-Jami’", "صحيح الجامع"),
+    SAHIH_JAMI("Sahih al-Jami’", "صحيح الجامع",
+        "bn" to "সহীহুল জামে‘", "de" to "Sahih al-Jami’", "fr" to "Sahîh Al Jâmi'", "tr" to "Sahîhu'l-Câmi'",
+        "ur" to "صحیح الجامع"),
+    ;
+
+    /** The book's name in the language [tag] (`Lang.tag`), as it is published there; in English where no page confirmed one. */
+    fun name(tag: String): String = published(tag, en, ar, names) ?: en
+}
+
+/** A name in the language [tag]: English, Arabic, or the published one among [names]; null where no page confirmed one. */
+private fun published(tag: String, en: String, ar: String, names: Array<out Pair<String, String>>): String? = when (tag) {
+    "en" -> en
+    "ar" -> ar
+    else -> names.firstOrNull { it.first == tag }?.second
 }
 
 /** A hadith's place: the book and its number as sunnah.com numbers it ([letter]: Muslim's sub-numbers, 758a). */
 data class Source(val book: Book, val number: Int, val letter: String = "")
 
-/** Who made the published English translation (as sunnah.com and the open hadith dataset carry it). */
-enum class Translator(val en: String) {
-    MUHSIN_KHAN("Muhsin Khan"),
-    SIDDIQUI("Abdul Hamid Siddiqui"),
+/**
+ * Who made the published English translation (as sunnah.com and the open hadith dataset carry it). (25 December 2026) [ur]:
+ * the name as Urdu pages print it (docs/DUA_TIMES.md, section 9); the other languages name them as their books do.
+ */
+enum class Translator(val en: String, private val ur: String? = null) {
+    MUHSIN_KHAN("Muhsin Khan", "محسن خان"),
+    SIDDIQUI("Abdul Hamid Siddiqui", "عبد الحمید صدیقی"),
+    /** (No Urdu page was found that ties an Urdu spelling to this translator: his credit stays, as his book has it.) */
     AHMAD_HASAN("Ahmad Hasan"),
-    DARUSSALAM("Darussalam"),
+    DARUSSALAM("Darussalam", "دار السلام"),
+    ;
+
+    /** The translator's name on a screen in the language [tag] (`Lang.tag`). */
+    fun name(tag: String): String = if (tag == "ur") ur ?: en else en
 }
 
-/** The grading and who gave it, in both languages. */
-enum class Grade(val en: String, val ar: String) {
-    AGREED("Agreed upon", "متفق عليه"),
+/** A grade's word, as it stands inside a line (its first letter small where the language writes it so). */
+enum class GradeWord(val en: String, val ar: String, private vararg val names: Pair<String, String>) {
+    AGREED("Agreed upon", "متفق عليه",
+        "in" to "Muttafaq 'alaih", "ms" to "Muttafaqun ‘Alaih", "tr" to "Muttefekun aleyh", "ur" to "متفق علیہ"),
+    SAHIH("Sahih", "صحيح",
+        "bn" to "সহীহ", "de" to "authentisch (sahih)", "es" to "auténtico", "fr" to "authentique", "in" to "shahih",
+        "ms" to "sahih", "ru" to "достоверный", "tr" to "sahih", "ur" to "صحیح"),
+    HASAN("Hasan", "حسن",
+        "bn" to "হাসান", "de" to "gut (hasan)", "es" to "bueno (hasan)", "fr" to "bon", "in" to "hasan", "ms" to "hasan",
+        "ru" to "хороший", "tr" to "hasen", "ur" to "حسن"),
+    HASAN_SAHIH("Hasan sahih", "حسن صحيح",
+        "bn" to "হাসান সহীহ", "de" to "hasan sahih", "es" to "hasan sahih", "ms" to "hasan sahih", "ur" to "حسن صحیح"),
+    ;
+
+    /** The word in the language [tag], or null where no page confirmed one. */
+    fun name(tag: String): String? = published(tag, en, ar, names)
+}
+
+/** The scholars who graded. */
+enum class Grader(val en: String, val ar: String, private vararg val names: Pair<String, String>) {
+    ALBANI("al-Albani", "الألباني",
+        "bn" to "আলবানী", "de" to "al-Albani", "es" to "al-Albani", "fr" to "Al Albânî", "in" to "Al-Albani",
+        "ms" to "al-Albani", "ru" to "аль-Альбани", "tr" to "Elbânî", "ur" to "البانی"),
+    TIRMIDHI("at-Tirmidhi", "الترمذي",
+        "bn" to "তিরমিযী", "de" to "at-Tirmidhi", "es" to "at-Tirmidhi", "fr" to "At-Tirmidhî", "in" to "Tirmidzi",
+        "ms" to "al-Tirmizi", "ru" to "ат-Тирмизи", "tr" to "Tirmizî", "ur" to "ترمذی"),
+    ;
+
+    /** The scholar's name in the language [tag], or null where no page confirmed one. */
+    fun name(tag: String): String? = published(tag, en, ar, names)
+}
+
+/**
+ * The grading and who gave it, in English and Arabic; in the other languages put together from its [word] and the scholars
+ * who gave it ([scholars]). (IN_BUKHARI and IN_MUSLIM are not shown: the reference already says it.)
+ */
+enum class Grade(val en: String, val ar: String, private val word: GradeWord? = null, private vararg val scholars: Grader) {
+    AGREED("Agreed upon", "متفق عليه", GradeWord.AGREED),
     IN_BUKHARI("In Sahih al-Bukhari", "رواه البخاري"),
     IN_MUSLIM("In Sahih Muslim", "رواه مسلم"),
-    SAHIH_ALBANI("Sahih: al-Albani", "صحيح: الألباني"),
-    HASAN_SAHIH_ALBANI("Hasan sahih: al-Albani", "حسن صحيح: الألباني"),
-    HASAN_ALBANI("Hasan: al-Albani", "حسن: الألباني"),
-    HASAN_TIRMIDHI_ALBANI("Hasan: at-Tirmidhi, al-Albani", "حسن: الترمذي، الألباني"),
+    SAHIH_ALBANI("Sahih: al-Albani", "صحيح: الألباني", GradeWord.SAHIH, Grader.ALBANI),
+    HASAN_SAHIH_ALBANI("Hasan sahih: al-Albani", "حسن صحيح: الألباني", GradeWord.HASAN_SAHIH, Grader.ALBANI),
+    HASAN_ALBANI("Hasan: al-Albani", "حسن: الألباني", GradeWord.HASAN, Grader.ALBANI),
+    HASAN_TIRMIDHI_ALBANI("Hasan: at-Tirmidhi, al-Albani", "حسن: الترمذي، الألباني", GradeWord.HASAN, Grader.TIRMIDHI, Grader.ALBANI),
     /** Abu Dawud 2540: al-Albani graded it sahih except its addition on rain, which the app leaves out. */
     SAHIH_WITHOUT_RAIN("Sahih, without its addition on rain: al-Albani", "صحيح دون «ووقت المطر»: الألباني"),
     /** Tirmidhi 3513: shown without «كريم», which al-Albani showed is a copyist's addition (as-Silsilah as-Sahihah). */
     SAHIH_WITHOUT_KARIM("Sahih: al-Albani, without “karīm” as he established", "صحيح: الألباني، دون «كريم» كما بيّن"),
+    ;
+
+    /**
+     * (25 December 2026) The grading in the language [tag] (`Lang.tag`): "Sahih: Elbânî", "Authentique : Al Albânî". Always
+     * wholly in one language: where no page confirmed its word or one of its scholars, and for the two that say what the
+     * grading leaves out (no publisher words them), all of it is in English; in Urdu, whose screens have no Latin letters,
+     * in Minhad's own Arabic wording, unchanged.
+     */
+    fun name(tag: String): String {
+        if (tag == "en") return en
+        if (tag == "ar") return ar
+        val whole = if (tag == "ur") ar else en
+        val said = word?.name(tag) ?: return whole
+        val graders = scholars.map { it.name(tag) ?: return whole }
+        // (It begins its part of the line: a capital, where the script has them.)
+        val start = said.replaceFirstChar { it.titlecase() }
+        if (graders.isEmpty()) return start
+        // (French sets a no-break space before its colon; Urdu has its own comma.)
+        return start + (if (tag == "fr") "\u00A0: " else ": ") + graders.joinToString(if (tag == "ur") "، " else ", ")
+    }
 }
 
 /** How a text stands among the item's evidence. */
