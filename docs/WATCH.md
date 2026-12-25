@@ -241,6 +241,10 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
   the old place's times and alarms stand, and the first screen says, in the date's place, what is missing. A place found
   that the watch's full storage refuses is kept and written again until it is taken. A place chosen by hand, and the
   phone's settings, are never touched; with the app closed Android gives no position, so only the clock follows.
+  Its limit: a position up to ten minutes old is taken as today's. Whoever crosses into another time zone within ten minutes
+  of the last look (a land border) keeps the place from before it, at most those ten minutes' way off, until a day has gone
+  or "Use my location" is touched. A shorter limit would say "No location yet" more often indoors (seen on a Wear OS
+  emulator, 25 December 2026; kept so on purpose).
 - A zone newer than the watch's Android ("Europe/Kyiv" on Wear OS 4): `KnownZones` gives its old name, or a zone that keeps
   the same clock, whether the phone sent it or the city was chosen on the watch. The phone's offset stands in only where
   neither is known or the two clocks have parted since. A zone's new name is no journey (`KnownZones.same`).
