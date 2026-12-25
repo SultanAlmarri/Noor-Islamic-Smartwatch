@@ -1,20 +1,28 @@
 package com.noor.app.ui.today
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.noor.app.ui.components.NoorMotion
+import com.noor.app.ui.components.alive.DayLight
+import com.noor.app.ui.components.alive.dayLight
 import com.noor.app.ui.components.prayerIcon
 import com.noor.app.ui.theme.Sky
 import com.noor.prayer.Prayer
@@ -50,23 +58,29 @@ internal object PrayerSkies {
 
 /**
  * A prayer as a small window onto its sky, with its glyph in white. [passed] dims it; [lit] adds a halo for the prayer
- * whose time it is now. The timeline of the day thus reads as the sky passing.
+ * whose time it is now. The timeline of the day thus reads as the sky passing. [light]: the day's light as it goes through a
+ * list's signs; [soft]: the sky goes dim and comes up again softly (where a switch does it) instead of at once.
  */
 @Composable
-internal fun SkyDisc(p: Prayer, size: Dp, modifier: Modifier = Modifier, passed: Boolean = false, lit: Boolean = false) {
+internal fun SkyDisc(p: Prayer, size: Dp, modifier: Modifier = Modifier, passed: Boolean = false, lit: Boolean = false, light: DayLight? = null, soft: Boolean = false) {
     val sky = PrayerSkies.of(p)
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+    val glyph = painterResource(prayerIcon(p))
+    val dim = animateFloatAsState(if (passed) 1f else 0f, if (soft) tween(220, easing = NoorMotion.Ease) else snap(), label = "skyDim")
+    Box(modifier.size(size).then(if (light != null) Modifier.onGloballyPositioned { light.lies(p, it) } else Modifier), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2f
+            val d = dim.value
             if (lit) drawCircle(Brush.radialGradient(listOf(sky.bottom.copy(alpha = 0.55f), Color.Transparent), center, r), r, center)
             val inner = if (lit) r * 0.84f else r
             drawCircle(
                 Brush.verticalGradient(0f to sky.top, 0.62f to sky.middle, 1f to sky.bottom, startY = center.y - inner, endY = center.y + inner),
-                inner, center, alpha = if (passed) 0.42f else 1f,
+                inner, center, alpha = 1f - 0.58f * d,
             )
+            light?.on(p)?.let { dayLight(p, it, inner, strength = 1f - 0.5f * d) }
             // A whisper of light on the rim, as on a glass bead.
-            drawCircle(Color.White.copy(alpha = if (passed) 0.05f else 0.16f), inner, center, style = Stroke(0.8.dp.toPx()))
+            drawCircle(Color.White.copy(alpha = 0.16f - 0.11f * d), inner, center, style = Stroke(0.8.dp.toPx()))
         }
-        Icon(painterResource(prayerIcon(p)), null, tint = Color.White.copy(alpha = if (passed) 0.55f else 1f), modifier = Modifier.size(size * 0.5f))
+        // (As Material's Icon draws its painter, with the tint of the moment.)
+        Box(Modifier.size(size * 0.5f).drawBehind { with(glyph) { draw(this@drawBehind.size, colorFilter = ColorFilter.tint(Color.White.copy(alpha = 1f - 0.45f * dim.value))) } })
     }
 }
