@@ -25,7 +25,9 @@ class GazetteerStore(private val context: Context) {
 
 /**
  * Authorities' own published timetables. Bundled with the app (assets/timetables) and, where the authority offers an
- * open-data feed, refreshed into the app's private storage; the larger of the two is used.
+ * open-data feed, refreshed into the app's private storage. (25 December 2026) The two are joined, and where both have a day
+ * it is the one's that reaches further. The larger of the two was used: 2025 to 2027 has a day fewer than 2024 to 2026, and
+ * the new year's times would have been left aside for want of the oldest year's.
  */
 class OfficialTimetables(private val context: Context) {
     private val cache = HashMap<String, Timetable?>()
@@ -38,7 +40,8 @@ class OfficialTimetables(private val context: Context) {
     fun get(id: String): Timetable? = cache.getOrPut(id) {
         val bundled = runCatching { context.assets.open("timetables/$id.csv").bufferedReader().readText() }.getOrNull()?.let { Timetable.parse(id, it) }
         val downloaded = file(id).takeIf { it.exists() }?.let { f -> runCatching { Timetable.parse(id, f.readText()) }.getOrNull() }
-        listOfNotNull(bundled, downloaded).maxByOrNull { it.size }
+        // (As before, the bundled one where they end on the same day.)
+        listOfNotNull(downloaded, bundled).sortedBy { it.last }.reduceOrNull { older, newer -> older + newer }
     }
 
     @Synchronized
