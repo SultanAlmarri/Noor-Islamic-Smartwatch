@@ -50,4 +50,10 @@ class FeedbackNeverPositionTest {
             assertEquals(l.tag, "Al Karama", com.noor.app.data.PrayerProvider.place(byHand(at("Al Karama")))!!.nameToShare(l))
         }
     }
+
+    /** The app's one rule for countries ([com.noor.prayer.geo.Flags.displayCountry]) holds on this page and in its e-mail too. */
+    @Test fun theCountryIsTheOneTheAppShows() {
+        assertEquals("Haifa, PS", timesFor(byHand(at("Haifa", "IL"))))
+        assertEquals("a place without a name, PS", timesFor(found(at(null, "IL"))))
+    }
 }
