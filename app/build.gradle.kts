@@ -90,6 +90,8 @@ android {
                 // (0.35) Conscrypt (the TLS keying material the adb pairing tests need on the JVM) reads a socket's host
                 // through java.net's internals.
                 t.jvmArgs("--add-opens=java.base/java.net=ALL-UNNAMED")
+                // (26 December 2026) Options for the tests' own JVMs, to try what makes them faster: -PtestJvm="-XX:+UseSerialGC".
+                providers.gradleProperty("testJvm").orNull?.split(' ')?.filter { it.isNotBlank() }?.let { t.jvmArgs(it) }
             }
         }
     }
