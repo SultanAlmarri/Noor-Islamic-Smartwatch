@@ -32,7 +32,7 @@ class SignsFilmTest {
 
     @Test fun film() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
-        runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone() }
+        runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone(); app.container.settings.updateAlerts { it.copy(enabled = true) } }
         val h = RenderHarness(rule).apply { ambient = true; tabRoute = Routes.bar.first() }
         val turn = mutableIntStateOf(0)
         h.screen = { pad -> key(turn.intValue) { if (turn.intValue > 0) AdhanScreen(pad, {}, {}, {}) } }
