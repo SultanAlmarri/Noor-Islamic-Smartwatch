@@ -1164,6 +1164,7 @@
     <string name="wx_line_dust">Пыль %1$s.</string>
     <string name="wx_after">после намаза %1$s</string>
     <string name="wx_before_fajr">до Фаджра</string>
+    <string name="wx_from_hour">с %1$s</string>
     <string name="wx_now">Сейчас</string>
     <string name="wx_today">Сегодня</string>
     <string name="wx_yesterday">Вчера</string>
