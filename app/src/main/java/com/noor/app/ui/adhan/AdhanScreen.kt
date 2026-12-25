@@ -275,7 +275,8 @@ fun AdhanScreen(
                 else -> apart ?: shortNext
             }
             HeroCard(
-                icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.NotificationsActive),
+                // (25 December 2026: the bell says what the line says, struck through while nothing will sound.)
+                icon = rememberLivingBell(headBell(a, blocked, n?.planned?.prayer)),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
                 subtitle = line, subtitleColor = if (blocked) NoorTheme.colors.danger else null,
                 modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(a.enabled, role = Role.Switch, onValueChange = withTick(toggle)),
