@@ -269,7 +269,7 @@ private fun rowIcon(c: WidgetControl): ImageVector = when (c) {
  * just after the Adhan), each one line that opens to its choices; then the page's few actions.
  */
 @Composable
-internal fun MoreTab(m: EditorModel, onApplyAll: ((com.noor.app.widget.WidgetOptions) -> Unit)?, onAdd: (() -> Unit)?) {
+internal fun MoreTab(m: EditorModel, onApplyAll: ((com.noor.app.widget.WidgetOptions) -> Unit)?) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     var applied by rememberSaveable { mutableStateOf(false) }
     val rows = EditorMap.tabs.getValue(EditorTab.MORE).filter { m.offer(it).shown }
@@ -282,7 +282,6 @@ internal fun MoreTab(m: EditorModel, onApplyAll: ((com.noor.app.widget.WidgetOpt
     }
     if (m.kind.prayers) ExactAlarmsNote()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (onAdd != null) NoorButton(stringResource(R.string.w_widgets_add), onAdd, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
         if (onApplyAll != null) {
             NoorButton(stringResource(R.string.w033_all_alike), { onApplyAll(m.o); applied = true }, Modifier.fillMaxWidth(), kind = ButtonKind.Tonal)
             if (applied) Reason(stringResource(R.string.w_applied), Modifier.padding(horizontal = 16.dp))

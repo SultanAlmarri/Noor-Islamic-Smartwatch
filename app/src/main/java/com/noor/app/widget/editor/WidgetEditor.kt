@@ -1,5 +1,9 @@
 package com.noor.app.widget.editor
 
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -82,8 +86,14 @@ import java.time.Instant
 internal fun rememberEditorModel(kind: WidgetKind, own: Boolean, sizeDp: Pair<Int, Int>, initial: WidgetOptions): EditorModel {
     fun lines(s: String) = s.split('\n').filter { it.isNotBlank() }
     return rememberSaveable(kind, own, saver = Saver<EditorModel, ArrayList<String>>(
-        save = { arrayListOf(it.tab.name, it.part?.name ?: "", it.past.joinToString("\n"), it.ahead.joinToString("\n")) },
-        restore = { s -> EditorModel(kind, own, sizeDp, initial, lines(s[2]), lines(s[3]), EditorTab.entries.firstOrNull { it.name == s[0] } ?: EditorTab.STYLE, EditorPart.entries.firstOrNull { it.name == s[1] }) },
+        save = { arrayListOf(it.tab.name, it.part?.name ?: "", it.past.joinToString("\n"), it.ahead.joinToString("\n"), it.own.toString()) },
+        restore = { s ->
+            val tab = EditorTab.entries.firstOrNull { it.name == s[0] } ?: EditorTab.STYLE
+            // (25 December 2026) The page has become the page of the widget added from it: its tab is kept, and nothing else; what
+            // was changed before were the defaults, and an Undo of them would change the widget.
+            if (s.getOrNull(4).let { it != null && it != own.toString() }) EditorModel(kind, own, sizeDp, initial, tab = tab)
+            else EditorModel(kind, own, sizeDp, initial, lines(s[2]), lines(s[3]), tab, EditorPart.entries.firstOrNull { it.name == s[1] })
+        },
     )) { EditorModel(kind, own, sizeDp, initial) }
 }
 
@@ -101,7 +111,7 @@ internal fun tabsOf(kind: WidgetKind): List<EditorTab> = if (kind.prayers) Edito
  */
 @Composable
 internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair<Int, Int>, onChange: (WidgetOptions) -> Unit, onDone: () -> Unit,
-                          onApplyAll: ((WidgetOptions) -> Unit)? = null, own: Boolean = true, onAdd: (() -> Unit)? = null,
+                          onApplyAll: ((WidgetOptions) -> Unit)? = null, own: Boolean = true, onAdd: (() -> Unit)? = null, added: Boolean = false,
                           at: Instant? = null, onBuilt: (() -> Unit)? = null, wall: List<Color>? = null, model: ((EditorModel) -> Unit)? = null, glow: Float? = null) {
     val m = rememberEditorModel(kind, own, sizeDp, initial)
     m.onChange = onChange
@@ -118,7 +128,8 @@ internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair
             EditorStage(m, (tall * 0.30f).coerceIn(84.dp, 260.dp), Modifier.padding(horizontal = Page.Margin), at, onBuilt, wall, glow)
             EditorHint(m)
             EditorTabs(tabs, m.tab, { m.part = null; m.tab = it }, Modifier.padding(horizontal = Page.Margin))
-            EditorBody(m, at, onApplyAll, onAdd)
+            EditorBody(m, at, onApplyAll)
+            EditorFoot(onAdd, added)
         } else Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 EditorBar(m, stringResource(kind.nameRes), onDone)
@@ -127,7 +138,8 @@ internal fun WidgetEditor(kind: WidgetKind, initial: WidgetOptions, sizeDp: Pair
             }
             Column(Modifier.weight(1f).fillMaxHeight().padding(top = 8.dp)) {
                 EditorTabs(tabs, m.tab, { m.part = null; m.tab = it }, Modifier.padding(horizontal = Page.Margin))
-                EditorBody(m, at, onApplyAll, onAdd)
+                EditorBody(m, at, onApplyAll)
+                EditorFoot(onAdd, added)
             }
         }
     }
@@ -183,9 +195,30 @@ internal fun pageInk(preferred: Color): Color {
     return androidx.compose.runtime.remember(c, b, preferred) { inkOn(c, b, preferred) }
 }
 
+/**
+ * (25 December 2026) The foot of the page of a new widget, on every tab: "Add to home screen", the page's one main action (until
+ * then it stood at the end of the fourth tab, and "Done" added nothing); once it is there, the same place says so. Nothing for a
+ * widget that was there before.
+ */
+@Composable
+internal fun EditorFoot(onAdd: (() -> Unit)?, added: Boolean) {
+    if (onAdd == null && !added) return
+    // Both are laid out and one is seen: the foot is as high before as after, in every language and at every size of text.
+    Box(Modifier.fillMaxWidth().padding(horizontal = Page.Margin).padding(top = 8.dp, bottom = 12.dp), contentAlignment = Alignment.Center) {
+        com.noor.app.ui.components.NoorButton(stringResource(R.string.w_widgets_add), { onAdd?.invoke() },
+            Modifier.fillMaxWidth().then(if (added) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier), enabled = !added)
+        Row(Modifier.then(if (added) Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite } else Modifier.alpha(0f).clearAndSetSemantics { }),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CheckCircle, null, tint = pageInk(NoorTheme.colors.goldText), modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.w_widgets_placed), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = NoorTheme.colors.textPrimary)
+        }
+    }
+}
+
 /** Under the tabs: the tab chosen, or the panel of the part chosen; it alone scrolls (where it must), the widget stays. */
 @Composable
-internal fun ColumnScope.EditorBody(m: EditorModel, at: Instant?, onApplyAll: ((WidgetOptions) -> Unit)?, onAdd: (() -> Unit)?) {
+internal fun ColumnScope.EditorBody(m: EditorModel, at: Instant?, onApplyAll: ((WidgetOptions) -> Unit)?) {
     val motion = LocalAmbientMotion.current
     AnimatedContent(m.part to m.tab, Modifier.weight(1f).fillMaxWidth(), label = "body", transitionSpec = {
         if (!motion) EnterTransition.None togetherWith ExitTransition.None
@@ -197,7 +230,7 @@ internal fun ColumnScope.EditorBody(m: EditorModel, at: Instant?, onApplyAll: ((
                 EditorTab.STYLE -> StyleTab(m, at)
                 EditorTab.COLOURS -> ColoursTab(m)
                 EditorTab.SHOW -> ShowTab(m)
-                EditorTab.MORE -> MoreTab(m, onApplyAll, onAdd)
+                EditorTab.MORE -> MoreTab(m, onApplyAll)
             }
         }
     }
