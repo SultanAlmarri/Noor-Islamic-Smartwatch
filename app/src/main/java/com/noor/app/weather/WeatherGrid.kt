@@ -291,7 +291,11 @@ class WeatherGrid(
  * Fetches and keeps the map's grids: an hour on the phone (files in weather/grids, the last few in memory), so that
  * opening the map again, or moving it a little, asks Open-Meteo nothing.
  */
-class WeatherGrids(private val context: Context) {
+class WeatherGrids(
+    private val context: Context,
+    /** (Tests) The network: the answer to a request's address and body, or a throw. */
+    private val network: ((String, String) -> String)? = null,
+) {
     private val lock = Mutex()
     /**
      * (Map round 17) One lock for each grid, not one for all: before, the view's grid, waiting for Open-Meteo's minute
@@ -483,6 +487,7 @@ class WeatherGrids(private val context: Context) {
         WeatherGrid.parse(o.getString("forecast"), o.optString("air").ifBlank { null }, r.south, r.west, r.step, r.rows, r.cols, o.getLong("fetchedAt"))
 
     private fun http(url: String, form: String): String {
+        network?.let { return it(url, form) }
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 12_000; readTimeout = 25_000
             setRequestProperty("User-Agent", WeatherRepository.USER_AGENT)
@@ -535,7 +540,8 @@ class WeatherGrids(private val context: Context) {
         const val FORECAST_HOST = "api.open-meteo.com"
         const val AIR_HOST = "air-quality-api.open-meteo.com"
         fun normLon(l: Double): Double = ((l + 540.0) % 360.0) - 180.0
-        @Volatile private var shared: WeatherGrids? = null
+        /** (Tests put their own here.) */
+        @Volatile internal var shared: WeatherGrids? = null
         fun of(context: Context): WeatherGrids = shared ?: synchronized(this) { shared ?: WeatherGrids(context.applicationContext).also { shared = it } }
     }
 }
