@@ -705,8 +705,7 @@ internal fun AlarmsList(
             next != null -> {
                 // (0.35 bug hunt: from a clock that ticks each minute; worked out from the moment the list was last
                 // worked out, it stood still for up to an hour while the page was open.)
-                val left = java.time.Duration.between(now, next.at).coerceAtLeast(java.time.Duration.ZERO)
-                val (h, m) = f.hoursMinutes(left)
+                val (h, m) = f.hoursMinutes(untilRing(now, next.at))
                 // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
                 // alarms themselves write an amount, "1 h 30 min after Asr".)
                 title = stringResource(R.string.alarm_header_in, when {
@@ -1034,6 +1033,9 @@ internal fun ringsAgain(next: java.time.Instant, now: java.time.Instant, zone: Z
         else -> string(R.string.alarm_rings_again, f.weekdayShort(day.dayOfWeek) + NBSP + time)
     }
 }
+
+/** (Journeys, 25 December 2026) By the countdown's own rule: in the last second before an alarm its page said "Alarm in 0 minutes". */
+internal fun untilRing(now: java.time.Instant, at: java.time.Instant): java.time.Duration = com.noor.prayer.Countdowns.timeLeft(now, at)
 
 /**
  * (0.35 bug hunt) The time now, again at the start of each minute while it is shown: what counts down to an alarm

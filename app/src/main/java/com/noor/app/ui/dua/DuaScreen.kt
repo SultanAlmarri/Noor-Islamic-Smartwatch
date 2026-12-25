@@ -226,7 +226,8 @@ private fun FigureStyle() = MaterialTheme.typography.titleLarge.merge(Tabular).c
 @Composable
 internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Boolean = false) {
     val c = NoorTheme.colors
-    val text = f.timer(Duration.between(clock(), end))
+    // (Journeys, 25 December 2026) As the home screen counts: the moment less what the phone's clock shows. It ran a second short of it.
+    val text = f.timer(com.noor.prayer.Countdowns.timeLeft(clock(), end))
     val cut = text.lastIndexOf(':').takeIf { it > 0 } ?: text.length
     val style = if (big) BigFigure() else FigureStyle()
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
