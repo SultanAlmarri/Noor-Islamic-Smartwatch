@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -51,6 +52,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.findRootCoordinates
@@ -246,6 +248,8 @@ fun NoorSlider(
     mixed: Boolean = false,
     /** 0.27: the player's progress bar under a row: a smaller thumb (16 dp) on a 3 dp track. */
     small: Boolean = false,
+    /** (25 December 2026) The [small] track drawn as the sound's own shape ([SoundShape]), [grown] from the plain line (0) to it (1). */
+    wave: FloatArray? = null, grown: () -> Float = { 1f },
 ) {
     val c = NoorTheme.colors
     val rest = c.textMuted.copy(alpha = if (c.isDark) 0.30f else 0.24f)
@@ -261,7 +265,8 @@ fun NoorSlider(
         },
         track = { state ->
             val f = if (mixed) 0f else ((state.value - state.valueRange.start) / (state.valueRange.endInclusive - state.valueRange.start)).coerceIn(0f, 1f)
-            Canvas(Modifier.fillMaxWidth().height(if (small) 3.dp else 4.dp)) {
+            if (wave != null) Spacer(Modifier.fillMaxWidth().height(WAVE_HEIGHT).soundWave(wave, { f }, grown, rest, c.goldFill))
+            else Canvas(Modifier.fillMaxWidth().height(if (small) 3.dp else 4.dp)) {
                 val r = CornerRadius(size.height / 2)
                 drawRoundRect(rest, size = size, cornerRadius = r)
                 val w = size.width * f
@@ -269,6 +274,35 @@ fun NoorSlider(
             }
         },
     )
+}
+
+private val WAVE_HEIGHT = 26.dp
+
+/**
+ * (25 December 2026) A sound's [shape] as a row of fine bars, each as tall as the sound is loud there, a dot where it is
+ * silent; gold as far as [heard] (0..1), from the right in Arabic. [grown]: from the plain line, whose pieces draw apart and rise.
+ */
+private fun Modifier.soundWave(shape: FloatArray, heard: () -> Float, grown: () -> Float, rest: Color, gold: Color): Modifier = drawWithCache {
+    val n = (size.width / 4.dp.toPx()).toInt().coerceIn(1, SoundShape.PARTS)
+    val bars = SoundShape.bars(shape, n)
+    val step = size.width / n
+    val line = 3.dp.toPx(); val dot = 2.dp.toPx()
+    onDrawBehind {
+        val g = grown().coerceIn(0f, 1f)
+        val rtl = layoutDirection == LayoutDirection.Rtl
+        fun row(color: Color) {
+            val w = step + (dot - step) * g
+            for (i in 0 until n) {
+                val tall = maxOf(dot, bars[i] * size.height)
+                val h = line + (tall - line) * g
+                val x = (if (rtl) n - 1 - i else i) * step + (step - w) / 2
+                drawRoundRect(color, Offset(x, (size.height - h) / 2), Size(w, h), CornerRadius(minOf(w, h) / 2 * g))
+            }
+        }
+        row(rest)
+        val done = size.width * heard()
+        clipRect(left = if (rtl) size.width - done else 0f, right = if (rtl) size.width else done) { row(gold) }
+    }
 }
 
 /**
