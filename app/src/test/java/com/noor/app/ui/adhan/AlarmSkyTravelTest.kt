@@ -73,10 +73,28 @@ class AlarmSkyTravelTest {
         val stops = (1..40).map { m -> "2026-12-26T06:${m.toString().padStart(2, '0')}:00" }
         val s = shown("2026-12-26T06:00:00", stops, 12)
         val run = s.subList(120, 400).zipWithNext { a, b -> b - a }
-        assertTrue("a frame goes back: ${run.min()}", run.min() > -0.5)
-        assertTrue("a frame leaps: ${run.max()} s of the day", run.max() < 12.0)
+        // (Five seconds of the day a frame. Its speed forgotten at every new minute, it stood still and ran, 0 to 12.)
+        assertTrue("a frame stands nearly still: ${run.min()} s of the day", run.min() > 2.0)
+        assertTrue("a frame leaps: ${run.max()} s of the day", run.max() < 8.5)
         assertEquals("it stands where the wheel stands", at("2026-12-26T06:40:00").epochSecond.toDouble(), s.last(), 2.0)
         assertTrue("it stands still", s.takeLast(20).let { it.max() - it.min() } < 1.0)
+    }
+
+    @Test fun aLongWaySetsOffGentlyAndIsThereInHalfASecond() {
+        // From 12 minutes after Maghrib to 12 minutes after Isha, 79 minutes of the day.
+        val s = shown("2026-12-26T17:52:00", listOf("2026-12-26T19:11:00"), 1)
+        val steps = s.zipWithNext { a, b -> (b - a) / (79 * 60) }
+        assertTrue("never back", steps.min() > -1e-3)
+        assertTrue("its largest step: ${steps.max()} of the way", steps.max() < 0.075)
+        assertTrue("gently from rest: ${steps[1]} of the way in its second frame", steps[1] < 0.02)
+        assertEquals("there in half a second", at("2026-12-26T19:11:00").epochSecond.toDouble(), s[31], 60.0)
+    }
+
+    @Test fun hourAfterHourItGoesOnWithoutAHalt() {
+        // The hours' wheel turned on, an hour more every 12 frames: once it runs, it never stands.
+        val s = shown("2026-12-26T19:00:00", (20..23).map { h -> "2026-12-26T$h:00:00" }, 12)
+        val run = s.subList(16, 48).zipWithNext { a, b -> b - a }
+        assertTrue("it halts: ${run.min()} s of the day in a frame", run.min() > 60.0)
     }
 
     @Test fun anotherDaysAlarmEndsAtItsTrueDate() {
