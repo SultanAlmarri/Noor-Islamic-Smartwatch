@@ -155,7 +155,6 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     private val compassLetters = arr(R.array.core_compass, 4)
     private val app = res.getString(R.string.core_app_name)
     private val open = res.getString(R.string.core_open_app)
-    private val nextDay = res.getString(R.string.core_tomorrow)
     private val heart = res.getString(R.string.core_heart_unit)
     private val steps = res.getString(R.string.core_steps_unit)
 
@@ -219,7 +218,6 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     override val compass: List<String> get() = compassLetters
     override val appName: String get() = app
     override val openApp: String get() = open
-    override val tomorrow: String get() = nextDay
     override val heartUnit: String get() = heart
     override val stepsUnit: String get() = steps
     override fun stepsUnit(count: Int): String =
