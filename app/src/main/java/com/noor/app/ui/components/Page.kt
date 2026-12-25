@@ -1,5 +1,9 @@
 package com.noor.app.ui.components
 
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -322,14 +326,37 @@ fun NoorButton(
 @Composable
 fun NoorSheet(onDismiss: () -> Unit, state: SheetState, content: @Composable ColumnScope.() -> Unit) {
     val c = NoorTheme.colors
+    val under = darkIconsUnderSheet()
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = state, contentColor = c.textPrimary,
         // (Solid: a sheet rises over everything. Its colour is the glass over the page's sky, so it belongs to it.)
         containerColor = c.glassRaised.compositeOver(com.noor.app.ui.theme.LocalBackdrop.current.at(0.3f)),
         shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 36.dp, height = 5.dp).clip(CircleShape).background(c.textMuted.copy(alpha = 0.35f))) },
-        content = content,
+        content = { SheetBars(under); content() },
     )
+}
+
+/** Whether the page on the screen has dark icons in the status bar: asked where a sheet is opened, for [SheetBars]. */
+@Composable
+fun darkIconsUnderSheet(): Boolean {
+    val view = LocalView.current
+    return remember(view) { view.context.findActivity()?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars } ?: false }
+}
+
+/**
+ * (Journeys, 25 December 2026) First in a sheet's content: the sheet is a window of its own, and its library gives it the
+ * icons of the phone's own theme: over the home screen's night sky, in the light theme, the clock and battery were black.
+ * They stay as the page under the sheet has them ([under]); the navigation buttons stand on the sheet: the app's theme.
+ */
+@Composable
+fun SheetBars(under: Boolean, darkSheet: Boolean = NoorTheme.colors.isDark) {
+    val view = LocalView.current
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = under; isAppearanceLightNavigationBars = !darkSheet }
+        }
+    }
 }
 
 /**
