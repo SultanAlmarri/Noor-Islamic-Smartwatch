@@ -677,16 +677,17 @@ object Widgets {
         val pi = pending(app, PendingIntent.FLAG_UPDATE_CURRENT, change) ?: return
         armedFor = at.toEpochMilli()
         // Non-waking (RTC): delivered at the time if the phone is awake, otherwise as soon as it wakes.
-        runCatching {
-            if (AlertScheduler.canScheduleExact(app)) am.setExact(AlarmManager.RTC, at.toEpochMilli(), pi)
-            else am.set(AlarmManager.RTC, at.toEpochMilli(), pi)
-        }.onFailure { am.set(AlarmManager.RTC, at.toEpochMilli(), pi) }
+        // (25 December 2026) Exact, and through the battery saver, which holds an idle app's ordinary alarms back ([SpareMinute]).
+        val exact = AlertScheduler.canScheduleExact(app) &&
+            runCatching { SpareMinute.setExact(app, am, SpareMinute.Of.WIDGETS, at.toEpochMilli(), clock().toEpochMilli(), pi) }.isSuccess
+        if (!exact) { am.set(AlarmManager.RTC, at.toEpochMilli(), pi); SpareMinute.none(app, am, SpareMinute.Of.WIDGETS) }
     }
 
     private fun cancelRefresh(app: Context) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         pending(app, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
         armedFor = 0L
+        SpareMinute.none(app, am, SpareMinute.Of.WIDGETS)
     }
 }
 

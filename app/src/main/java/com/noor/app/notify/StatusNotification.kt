@@ -21,6 +21,7 @@ import com.noor.app.data.Language
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.WearSync
 import com.noor.app.util.Formatter
+import com.noor.app.widget.SpareMinute
 import com.noor.prayer.Countdowns
 import com.noor.prayer.HijriDate
 import com.noor.prayer.WatchConfig
@@ -200,6 +201,9 @@ object StatusNotification {
      */
     private val rebuilding = kotlinx.coroutines.sync.Mutex()
 
+    /** The time a rebuild is for (a test sets its own, as the widgets': [com.noor.app.widget.Widgets.clock]). */
+    internal var clock: () -> Instant = Instant::now
+
     /** (Tests) Runs between reading the settings and showing what they say (to stand for a slow rebuild). */
     @Volatile internal var afterRead: (suspend () -> Unit)? = null
 
@@ -214,10 +218,10 @@ object StatusNotification {
         // (25 December 2026) The alarm that brought this rebuild is spent, and the next is armed only at its end ([show]):
         // until then one stands a minute on. A rebuild that failed, or whose process Android ended, left none, and nothing
         // else rebuilds the notification before the next Adhan.
-        if (s.statusNotification) System.currentTimeMillis().let { if (armedFor <= it) armRefresh(app, Instant.ofEpochMilli(it + 60_000L)) }
+        if (s.statusNotification) clock().toEpochMilli().let { if (armedFor <= it) armRefresh(app, Instant.ofEpochMilli(it + 60_000L)) }
         afterRead?.invoke()
         val nm = NotificationManagerCompat.from(app)
-        val config = if (s.statusNotification) WearSync.configFor(s, System.currentTimeMillis(), app.container.timetables) else null
+        val config = if (s.statusNotification) WearSync.configFor(s, clock().toEpochMilli(), app.container.timetables) else null
         if (config == null) {
             StatusCountdownService.release(app, remove = true)
             StatusTicker.stop()
@@ -232,7 +236,7 @@ object StatusNotification {
         val arabic = ctx.resources.configuration.locales[0].language == "ar"
         // (0.34) The words of the notification's language when it is neither English nor Arabic.
         val words = com.noor.shared.CoreWords.forLocale(app, ctx.resources.configuration.locales[0])
-        val now = Instant.now()
+        val now = clock()
         val c = content(config, s, now, arabic, words).let { k -> k.copy(place = withCity(k.place, PrayerProvider.place(s), arabic, words?.lang)) }
         // (0.22) As a chip in the status bar (Android 16's Live Updates), Android's own chronometer counts, in the phone's
         // digits, as the chip and the Now Bar show them: Minhad does not draw it then.
@@ -1104,16 +1108,21 @@ object StatusNotification {
         // only with the Adhan), a plain set() may come up to three quarters of the wait late: the notification counted
         // by Android's own timer, rebuilt only at the next prayer, ran on past Maghrib for an hour, never moving to
         // Isha. A window needs no permission: a minute asked, at most 10 minutes given (Android 12 and later).
-        runCatching {
-            if (AlertScheduler.canScheduleExact(app)) am.setExact(AlarmManager.RTC, at.toEpochMilli(), pi)
-            else am.setWindow(AlarmManager.RTC, at.toEpochMilli(), REFRESH_WINDOW_MS, pi)
-        }.onFailure { am.set(AlarmManager.RTC, at.toEpochMilli(), pi) }
+        // (25 December 2026) Exact, and through the battery saver, which holds an idle app's ordinary alarms back: "+30:00"
+        // ran on ([SpareMinute]).
+        val exact = AlertScheduler.canScheduleExact(app) &&
+            runCatching { SpareMinute.setExact(app, am, SpareMinute.Of.STATUS, at.toEpochMilli(), clock().toEpochMilli(), pi) }.isSuccess
+        if (!exact) {
+            runCatching { am.setWindow(AlarmManager.RTC, at.toEpochMilli(), REFRESH_WINDOW_MS, pi) }.onFailure { am.set(AlarmManager.RTC, at.toEpochMilli(), pi) }
+            SpareMinute.none(app, am, SpareMinute.Of.STATUS)
+        }
     }
 
     private fun cancelRefresh(app: Context) {
         val am = app.getSystemService(AlarmManager::class.java) ?: return
         pending(app, PendingIntent.FLAG_NO_CREATE)?.let { am.cancel(it); it.cancel() }
         armedFor = 0L
+        SpareMinute.none(app, am, SpareMinute.Of.STATUS)
     }
 
     /** Whether Android shows Minhad's notifications, this category included. */
