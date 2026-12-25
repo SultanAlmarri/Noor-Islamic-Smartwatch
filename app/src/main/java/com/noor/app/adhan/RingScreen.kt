@@ -323,6 +323,11 @@ internal fun RingScreen(
     scenery: (@Composable (horizon: Float, wordsFoot: Float, onShown: () -> Unit) -> Unit)? = null,
     /** (0.37) The Adhan's words as the muezzin says them (LiveAdhanWords), over the sky; null: none (scenery only). */
     live: (@Composable () -> Unit)? = null,
+    /**
+     * (25 December 2026) The window's first Stop ([EarlyStop]) stands over this one: the buttons come in under it without
+     * moving, and [onStopIn] says when they are whole and take touches.
+     */
+    stopThere: Boolean = false, onStopIn: () -> Unit = {},
 ) {
     SideEffect { RingDebug.pageCompositions++ }
     val motion = LocalAmbientMotion.current
@@ -337,7 +342,8 @@ internal fun RingScreen(
     // (0.37, the owner: "breathtaking animations") The entrance, one timeline of [ENTER_MS] that every part reads its own
     // span of ([span]): the scene comes alive (the sky out of the dark, the light rising over the Earth's edge, the
     // stars coming out one by one, the low Sun settling into its place), then the prayer's sign and name on a soft spring,
-    // the time, the place, the sound's line, and the buttons last. Still with "Remove animations": everything in place.
+    // the time, the place, the sound's line. The buttons come in with the scene (25 December 2026; they were last).
+    // Still with "Remove animations": everything in place.
     val enter = remember { Animatable(if (motion) 0f else 1f).also { RingDebug.enterAtStart = it.value } }
     val leave by animateFloatAsState(if (phase == RingPhase.LEAVING) 1f else 0f, tween(if (motion) 240 else 0), label = "leave")
     val ringing by animateFloatAsState(if (phase == RingPhase.RINGING) 1f else 0f, tween(if (motion) 420 else 0), label = "ringing")
@@ -403,6 +409,13 @@ internal fun RingScreen(
     val energy = remember { { val m = voiceMix.floatValue; (1f - m) * 0.55f + m * (0.20f + 0.80f * voiceLight.floatValue.coerceAtLeast(0f)) } }
     /** (0.37) How far through its own span of the entrance ([ENTRANCE]) part [i] is, 0..1. */
     fun span(i: Int): Float = ENTRANCE[i].let { (a, b) -> ((enter.value - a) / (b - a)).coerceIn(0f, 1f) }
+    val stopIn by rememberUpdatedState(onStopIn)
+    LaunchedEffect(Unit) {
+        snapshotFlow { armed && span(E_CONTROLS) >= 1f }.first { it }
+        // (Two frames on, so that it has been drawn whole.)
+        withFrameNanos { }; withFrameNanos { }
+        stopIn()
+    }
     fun entered(i: Int): Float = easeOut(span(i))
 
     // (0.37) The du'a after the Adhan: it unfolds once the Adhan has ended, and then stays. (16 December 2026, the owner:
@@ -570,14 +583,15 @@ internal fun RingScreen(
                 Box(Modifier.layoutId("foot").testTag("ring_foot").windowInsetsPadding(insets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                     .padding(start = 24.dp, end = 24.dp, top = if (short) FOOT_TOP_SHORT else FOOT_TOP, bottom = if (short) 14.dp else 28.dp).widthIn(max = if (wide) 640.dp else 440.dp)
                     .graphicsLayer {
-                        // (0.37) The buttons settle in last, on the Earth that has come up under them.
+                        // (0.37) The buttons settle in on the Earth that has come up under them. (25 December 2026: first of
+                        // all, no longer last: a hand reaches for Stop before the eye reads.)
                         // (16 December 2026: their strength is set on each drawing, not on a picture of the group. A
                         // layer drawn whole is cut to its own bounds, and while it came in the Stop's light, which
                         // reaches past them, stood in a hard-edged box.)
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                         val x = span(E_CONTROLS)
                         alpha = (1f - leave) * easeOut(x)
-                        translationY = (1f - springOut(x)) * rise * 1.2f
+                        translationY = if (stopThere) 0f else (1f - springOut(x)) * rise * 1.2f
                     }) {
                     Controls(ui, phase, wide, short, controls, time, remaining, { armed }, light, onStop, onSnooze, onHide, onDone)
                 }
@@ -1174,7 +1188,7 @@ internal val STOP_HEIGHT_SHORT = 68.dp
 internal val STOP_HEIGHT_WIDE = 64.dp
 /** (0.37) The entrance's whole length (0.35's was 520 ms, too quick to be seen as more than a fade). */
 internal const val ENTER_MS = 1800
-/** (0.37) The entrance's parts, and the span of it ([ENTER_MS], 0..1) each takes: the scene first, the buttons last. */
+/** (0.37) The entrance's parts, and the span of it ([ENTER_MS], 0..1) each takes: the scene and the buttons first (25 December 2026), then the words. */
 private const val E_SKY = 0
 private const val E_GLOW = 1
 private const val E_EARTH = 2
@@ -1197,7 +1211,7 @@ private val ENTRANCE: Array<Pair<Float, Float>> = arrayOf(
     0.18f to 0.62f, // the time
     0.26f to 0.70f, // the place
     0.30f to 0.76f, // the sound's line on the edge
-    0.40f to 0.95f, // the buttons, together
+    0.00f to 0.30f, // the buttons, together
 )
 /** (0.37) Out quickly, settling slowly. */
 internal fun easeOut(x: Float): Float { val y = 1f - x.coerceIn(0f, 1f); return 1f - y * y * y }

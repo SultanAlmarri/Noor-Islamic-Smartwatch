@@ -396,7 +396,14 @@ the notification, the window's flags and the screen before the first unlock are 
   screen keeps the 0.33 picture: the Earth's edge under the sky of the moment.
 - **The motion** (`RingScreen.kt`): one entrance of 1.8 s, which starts when the window is in sight.
   - The light opens in bloom over the horizon and settles into its breath.
-  - The sign, the name, the time and the place come up on a soft spring, one after another; the buttons settle in last.
+  - The sign, the name, the time and the place come up on a soft spring, one after another. The buttons come in first of
+    all, with the scene (25 December 2026; until then they were last).
+  - (25 December 2026) Over the lock screen Stop is there with the window's first frame, before the screen is composed:
+    a light view of its own (`EarlyStop`), the same button at the same place (`EarlyStopMatchesTest`, all eleven
+    languages, the largest text), which gives way to the screen's own once that is whole. It keeps the same guard: a
+    touch in its first 350 ms, beside it or sliding off it does nothing (`EarlyStopTest`). While the
+    window comes up Android's lock screen still keeps every touch and key, until its own transition ends (`input_focus` in
+    Android's event log; on the busy emulator 0.7 to 4.0 s after the window's first frame): no Stop of ours works before.
   - The light breathes with the Adhan's voice (`VoiceEnvelope`). A soft gold halo and faint rays turn slowly round the
     prayer's sign, as bright as the voice is loud.
   - Without the scene, three rings of light rise from the Earth's edge with the voice, and the stars come out one by

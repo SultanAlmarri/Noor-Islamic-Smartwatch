@@ -214,8 +214,15 @@ class AdhanAlertActivity : AppCompatActivity() {
             window.attributes = window.attributes.apply { alpha = 0f }
             window.decorView.postDelayed({ reveal() }, HOLD_MS)
         }
+        // (25 December 2026) Stop from the window's first frame on: the screen's own comes with the screen, which may take seconds.
+        if (openingUp && Build.VERSION.SDK_INT >= 30 && AdhanService.nowPlaying.value != null && !RingDebug.bare)
+            earlyStop = EarlyStop(this, ::stopSound).also { (window.decorView as android.view.ViewGroup).addView(it, android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT) }
         if (openingUp) window.decorView.post { compose(settings) } else compose(settings)
     }
+
+    /** (25 December 2026) The window's first Stop ([EarlyStop]), until the screen's own has come in under it. */
+    private var earlyStop: EarlyStop? = null
+    private fun dropEarlyStop() { if (Build.VERSION.SDK_INT >= 30) earlyStop?.giveWay(); earlyStop = null }
 
     /** (21 December 2026) Whether the window opened on its own background ([onCreate]), and is waiting for the sky of the moment. */
     private var openingUp = false
@@ -324,6 +331,9 @@ class AdhanAlertActivity : AppCompatActivity() {
             // (0.37) An Adhan that ended with its du'a on screen holds the screen on a minute more for it to be read, each
             // touch another minute, then lets the screen time out as before.
             val reading = ring.phase == RingPhase.ENDED && ui?.dua == true
+            // (The window's first Stop goes with the sound, should that end before the screen's own is in.)
+            val underStop = remember { earlyStop != null }
+            LaunchedEffect(ring.phase) { if (ring.phase != RingPhase.RINGING) dropEarlyStop() }
             LaunchedEffect(ring.phase, reading, if (reading) touches.intValue else 0) {
                 when (ring.phase) {
                     RingPhase.RINGING -> window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -392,21 +402,29 @@ class AdhanAlertActivity : AppCompatActivity() {
                     LaunchedEffect(moment != null) { if (moment != null) android.util.Log.i("NoorRing", "Sky of the moment after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms") }
                     // (15 December 2026) Without a scene of the user's (no place known), the screen is whole at its first frame.
                     if (composed && scene == null) LaunchedEffect(Unit) { withFrameNanos { }; withFrameNanos { }; reveal() }
+                    // (25 December 2026) The screen comes in steps, two frames apart, so that the main thread is never held long
+                    // in one piece (a touch on Stop waits for it, and Android ends an app that keeps a touch waiting 5 s, the
+                    // Adhan with it): the buttons and the prayer's words (0), the scene over its own picture (1), the
+                    // Adhan's words (2). None is seen to come late: the entrance brings them all in from nothing.
+                    var step by remember { mutableIntStateOf(0) }
+                    if (composed) LaunchedEffect(Unit) { repeat(2) { withFrameNanos { }; withFrameNanos { }; step++ } }
                     if (composed) RingScreen(
                         ui!!, ring.phase, clock = { clock },
                         onStop = ::stopSound,
                         onSnooze = ::snoozeAlarm,
                         onHide = { ring.leave(); close() }, onDone = { ring.leave(); close() },
                         progress = { ring.progress.floatValue }, remaining = { remaining }, level = { ring.level.floatValue },
-                        snoozedAt = until,
+                        snoozedAt = until, stopThere = underStop, onStopIn = ::dropEarlyStop,
                         numerals = s?.numerals ?: Numerals.WESTERN, wordsHold = wordsHold,
                         // (0.37) The user's own scene of the moment behind it all, and the Adhan's words over it.
                         // (15 December 2026) The window is shown once the scene is whole ([reveal]).
                         // (16 December 2026) Over the scene's picture when there is one ([RingPicture]).
-                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); dropOpening(); shown() }, hidden = { !revealed },
+                        scenery = scene?.let { pl -> { horizon, foot, shown -> if (step < 1) {
+                            if (first != null) androidx.compose.foundation.Image(first.bitmap, null, androidx.compose.ui.Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds)
+                        } else if (pictureRead && (weatherRead || picture != null)) RingScenery(pl, horizon, wordsFoot = foot, onShown = { reveal(); dropOpening(); shown() }, hidden = { !revealed },
                             picture = picture, liveReady = weatherRead, frameKey = RingPicture.key(RingPicture.kind(ui?.prayer, ui?.alarm != false), this@AdhanAlertActivity),
                             shape = playing?.let { p -> RingPicture.Shape(p.asset, p.file, ui?.sound != null, phrases != null) }) } },
-                        live = phrases?.let { w -> { LiveAdhanWords(w, { ring.soundClockAt(System.currentTimeMillis()) }, lang, soundEnd = ring::soundEnd) } },
+                        live = phrases?.takeIf { step >= 2 }?.let { w -> { LiveAdhanWords(w, { ring.soundClockAt(System.currentTimeMillis()) }, lang, soundEnd = ring::soundEnd) } },
                         voice = voice@{
                             val e = envelope ?: return@voice -1f
                             val at = ring.positionAt(System.currentTimeMillis())
