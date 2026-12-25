@@ -87,6 +87,7 @@ import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
+import com.noor.prayer.dua.Book
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.DuaTime
 import com.noor.prayer.dua.DuaWindow
@@ -94,6 +95,9 @@ import com.noor.prayer.dua.Evidence
 import com.noor.prayer.dua.Grade
 import com.noor.prayer.dua.NightMarks
 import com.noor.prayer.dua.Role as TextRole
+import com.noor.prayer.dua.Scholar
+import com.noor.prayer.dua.Source
+import com.noor.prayer.text.Langs
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -330,22 +334,35 @@ private fun QuietRow(title: String, onClick: () -> Unit) {
     }
 }
 
-/** A reference line: "Sahih al-Bukhari 1145 · Sahih Muslim 758a · Agreed upon · tr. Muhsin Khan". */
+/**
+ * Where a hadith is: "Al-Bukhari 1145 · Muslim 758a", «البخاري ١١٤٥ · مسلم ٧٥٨», "Buhârî 1145 · Müslim 758a". (The owner, 25
+ * December 2026: no book's title on any screen, only its compiler's name and the number; the titles stay in the data,
+ * [com.noor.prayer.dua.Book].) One source for this page's sheet, the Islamic days' and the ringing screen's card.
+ *
+ * The letter after Muslim's numbers ("758a") tells one route of the hadith from the next in sunnah.com's numbering. It is a
+ * Latin letter, which Arabic and Urdu screens do not have, and has no written form of its own there: in both, the number
+ * stands without it, and still finds the hadith (its routes stand together under it). In both, the digits chosen in Minhad.
+ */
+internal fun referencesOf(sources: List<Source>, f: Formatter): String = sources.joinToString(" · ") { s ->
+    s.book.by.name(f.lang.tag) + " " + if (f.arabic || f.lang == Langs.UR) f.number(s.number) else "${s.number}${s.letter}"
+}.replaceFirstChar { it.titlecase() } // (The article has a capital only where it begins the line.)
+
+/** A reference line: "Al-Bukhari 1145 · Muslim 758a · Agreed upon · tr. Muhsin Khan". */
 @Composable
 internal fun referenceLine(e: Evidence, f: Formatter): String {
-    val refs = e.sources.joinToString(" · ") { s ->
-        if (f.arabic) "${s.book.ar} ${f.number(s.number)}" else "${s.book.en} ${s.number}${s.letter}"
-    }
+    val refs = referencesOf(e.sources, f)
     val tr = when {
         f.arabic || e.english == null -> ""
         // (0.34) In the nine new languages the English shown is the published English translation, said in the screen's
         // language: "English translation (Muhsin Khan)" (never a translation of ours: rule 7, docs/LANGUAGES_PLAN.md 4.2).
-        f.other != null -> " · " + (e.translator?.let { stringResource(R.string.dua_english_translation_by, it.en) } ?: stringResource(R.string.dua_english_translation))
+        f.other != null -> " · " + (e.translator?.let { stringResource(R.string.dua_english_translation_by, it.name(f.lang.tag)) } ?: stringResource(R.string.dua_english_translation))
         e.translator != null -> " · " + stringResource(R.string.dua_translated_by, e.translator!!.en)
         else -> ""
     }
-    // (A text in one of the two Sahihs needs no grading beside its reference: "Sahih Muslim 853 · In Sahih Muslim" said it twice.)
-    val grade = if (e.grade == Grade.IN_BUKHARI || e.grade == Grade.IN_MUSLIM) "" else " · " + (if (f.arabic) e.grade.ar else e.grade.en)
+    // (A text in one of the two Sahihs needs no grading beside its reference: "Sahih Muslim 853 · In Sahih Muslim" said it twice.
+    // Nor does al-Albani's own collection need his name again: "Al-Albani 3030 · Sahih".)
+    val own = Scholar.ALBANI.takeIf { e.sources.all { it.book == Book.SAHIH_JAMI } }
+    val grade = if (e.grade == Grade.IN_BUKHARI || e.grade == Grade.IN_MUSLIM) "" else " · " + e.grade.name(f.lang.tag, own)
     return refs + grade + tr
 }
 
@@ -386,6 +403,6 @@ fun EvidenceTexts(evidence: List<Evidence>, f: Formatter) {
         if (!f.arabic && english != null) {
             Text((if (e.englishExcerpt) "… " else "") + com.noor.prayer.dua.Typeset.english(english) + (if (e.englishTrails) " …" else ""), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp), color = c.textSecondary, modifier = Modifier.padding(top = 10.dp))
         }
-        Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp))
+        Text(referenceLine(e, f), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp), color = c.textMuted, modifier = Modifier.padding(top = 10.dp).testTag("dua_reference"))
     }
 }

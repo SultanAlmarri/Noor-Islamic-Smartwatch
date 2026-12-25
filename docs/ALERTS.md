@@ -429,11 +429,12 @@ the notification, the window's flags and the screen before the first unlock are 
     languages under Muhsin Khan's own opening, "Narrated Jabir bin ʿAbdullah: Allah's Messenger (ﷺ) said,"). The
     hadith's exact Arabic follows in three parts on their own lines: «مَنْ قَالَ حِينَ يَسْمَعُ النِّدَاءَ» small and
     quiet, the du'a large in gold, «حَلَّتْ لَهُ شَفَاعَتِي يَوْمَ الْقِيَامَةِ» small and quiet.
-  - In Arabic, only the reference «صحيح البخاري ٦١٤» follows. In every other language, the du'a's transliteration
-    (in gold, shown at once), the published translation of the whole hadith where there is one, and "Sahih al-Bukhari
-    614" follow (15 December 2026, which language has which and from where: DUA_TIMES.md section 8; French and Malay
+  - In Arabic, only the reference «البخاري ٦١٤» follows (the compiler's name and the
+    number, never the book's title: the owner, 25 December 2026; DUA_TIMES.md section 9). In every other language, the du'a's transliteration
+    (in gold, shown at once), the published translation of the whole hadith where there is one, and "Al-Bukhari 614"
+    follow (15 December 2026, which language has which and from where: DUA_TIMES.md section 8; French and Malay
     have none published, and show no meaning). In Urdu, no Latin letter: no transliteration (the published Urdu has
-    the du'a in Arabic), and the reference «صحیح بخاری 614», digits as chosen. Nothing opens or expands. Muslim 384 stays in DUA_TIMES.md and on the
+    the du'a in Arabic), and the reference «بخاری 614», digits as chosen. Nothing opens or expands. Muslim 384 stays in DUA_TIMES.md and on the
     Du'a page.
   - The card stands on the buttons, at most half the screen's height, over the land down to just above the line under the edge (as in the owner's mock), every word in sight at the usual text size.
     The prayer's name, time and place stay in sight above it: they move up and become smaller (to 45% at least) as it

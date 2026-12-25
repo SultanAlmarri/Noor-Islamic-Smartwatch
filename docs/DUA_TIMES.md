@@ -32,7 +32,8 @@ document and the code together.
   last ten nights, the fasting person's du'a, each with when it comes next; **In every prayer**: at the Adhan and until
   the iqamah, at the end of the obligatory prayers, in prostration (no clock). Every item has a small ⓘ: touched,
   a sheet shows its evidence (the Arabic, the published English translation in English, the reference with the
-  grading, the grader and the translator on one small line). Nothing else.
+  grading, the grader and the translator on one small line: the compiler's name and the number, not the book's title,
+  the owner, 25 December 2026; section 9). Nothing else.
 
 ## 2. How the evidence was checked
 
@@ -502,7 +503,7 @@ translate it yourself"). Muslim 384 is not on the card.
 | English | Muhsin Khan's translation in four parts (before the du'a, its Latin spelling, its bracketed meaning, the rest) | https://sunnah.com/bukhari:614 |
 | Arabic | The hadith's Arabic matn, the du'a in gold | https://sunnah.com/bukhari:614 |
 | Bengali, German, Spanish, Indonesian, Russian, Turkish | The Arabic, the du'a's Latin spelling, then HadeethEnc's translation of the whole hadith (the Prophet's ﷺ words before the du'a, its meaning, the promise of intercession), letter for letter (`PublishedHadith.bukhari614`) | https://hadeethenc.com/<bn, de, es, id, ru, tr>/browse/hadith/10635 |
-| Urdu | The Arabic, then HadeethEnc's Urdu of the whole hadith (it has the du'a itself in Arabic), then «صحیح بخاری 614» (digits as chosen in Minhad). No Latin spelling and no Latin letter on the card (15 December 2026: the app's rule for Arabic and Urdu screens) | https://hadeethenc.com/ur/browse/hadith/10635 |
+| Urdu | The Arabic, then HadeethEnc's Urdu of the whole hadith (it has the du'a itself in Arabic), then «بخاری 614» (digits as chosen in Minhad; since 25 December 2026 without the book's title, section 9). No Latin spelling and no Latin letter on the card (15 December 2026: the app's rule for Arabic and Urdu screens) | https://hadeethenc.com/ur/browse/hadith/10635 |
 | French | The Arabic, the du'a's Latin spelling and the reference; no meaning | HadeethEnc has no French for 10635 (API 404; its mirror hadeeth.islamcontent.com/…/hadeeth/2070 does not list it), nor sunnah.com. The one recognised printed French translation, O. Houdas and W. Marçais, *El-Bokhâri, Les Traditions islamiques* I (Paris, Leroux, 1903), p. 212 (https://archive.org/details/lestraditionsisl01muamuoft/page/212/mode/1up), was copied and then left out on 15 December 2026: it names the Prophet ﷺ «Mahomet», a name widely felt as dated or offensive by French-speaking Muslims. A modern French Bukhari found online (sounah.com) names no translator or edition, so it was not used |
 | Malay | The Arabic, the du'a's Latin spelling and the reference; no meaning | None found: HadeethEnc has no Malay for 10635 (API 404; not listed on its mirror), sunnah.com has no Malay, and no printed Malay Sahih al-Bukhari could be read openly |
 
@@ -543,3 +544,82 @@ On an Urdu screen the Adhan's words are as on an Arabic one (15 December 2026: U
 never a Latin spelling. The phrase in Arabic, its Urdu meaning under it where one is published (the two calls),
 nothing where none is; the reply pane «کہیے» (`ring_say`, values-ur) with the reply in Arabic. `RingAdhanWordsUrduTest`
 checks that no Latin letter is anywhere in the words.
+
+## 9. How a reference is written on the screens, in the eleven languages (25 December 2026)
+
+The owner, 25 December 2026: "don't mention the book name, but keep the stuff like al-Bukhari and Muslim, stuff like that,
+and of course the number." No screen shows or speaks a book's title (Sahih, Sunan, Jami’): the compiler's name and the
+number stand there, on the sheets of the times of du'a and of the Islamic days and at the foot of the ringing screen's
+card. The titles stay in the data (`DuaEvidence.kt`, `Book`) and in this document, so that every text can still be traced
+to its book; the numbers are sunnah.com's, as before.
+
+- English: "Al-Bukhari 1145 · Muslim 758a · Agreed upon · tr. Muhsin Khan". Arabic: «البخاري ١١٤٥ · مسلم ٧٥٨ · متفق عليه».
+- The article has a capital only where it begins the line ("An-Nasa’i 1389 · Abu Dawud 1048", "Abu Dawud 521 · at-Tirmidhi
+  212"), but where the language's publishers always print one (French; al-Albani in Indonesian).
+- The man's name as he stands alone, not as his book's title bends it: Abu Dawud and «أبو داود» (not Abi, «أبي»), Ebû Dâvûd
+  (not Ebî), Муслим (not Муслима).
+- The fasting person's du'a (4.7): the number 3030 is that of al-Albani's own collection, so his name stands before it, and
+  is not said again with the grade: "Al-Albani 3030 · Sahih".
+
+**The rule for the nine other languages.** Not one letter of Minhad's own: a name or a grade is the one an Islamic publisher
+or a reference work prints in that language, compared with its page letter by letter by a script. What no page confirmed is
+in English. They stand in one place, `DuaEvidence.kt` (`Scholar`, `GradeWord`); `HadithNamesTest` holds every one of them
+to these tables.
+
+| Name | Bengali | German | Spanish | French | Indonesian | Malay | Russian | Turkish | Urdu |
+|---|---|---|---|---|---|---|---|---|---|
+| al-Bukhari | বুখারী | al-Bukhari | al-Bujari | Al Bukhârî | al-Bukhari | al-Bukhari | аль-Бухари | Buhârî | بخاری |
+| Muslim | মুসলিম | Muslim | Muslim | Muslim | Muslim | Muslim | Муслим | Müslim | مسلم |
+| Abu Dawud | আবু দাউদ | Abu Dawud | Abu Dawud | Abû Dâwud | Abu Dawud | Abu Daud | Абу Дауд | Ebû Dâvûd | ابو داود |
+| at-Tirmidhi | তিরমিযী | at-Tirmidhi | at-Tirmidhi | At-Tirmidhî | Tirmidzi | al-Tirmizi | ат-Тирмизи | Tirmizî | ترمذی |
+| an-Nasa’i | নাসাঈ | an-Nasai | an-Nasa’i | An-Nassâ'î | Nasa’i | al-Nasa’i | ан-Насаи | Nesâî | نسائی |
+| al-Albani | আলবানী | al-Albani | al-Albani | Al Albânî | Al-Albani | al-Albani | аль-Альбани | Elbânî | البانی |
+
+| Grade | Bengali | German | Spanish | French | Indonesian | Malay | Russian | Turkish | Urdu |
+|---|---|---|---|---|---|---|---|---|---|
+| Agreed upon | (English) | (English) | (English) | (English) | Muttafaq 'alaih | Muttafaqun ‘Alaih | (English) | Muttefekun aleyh | متفق علیہ |
+| Sahih | সহীহ | authentisch (sahih) | auténtico | authentique | shahih | sahih | достоверный | sahih | صحیح |
+| Hasan | হাসান | gut (hasan) | bueno (hasan) | bon | hasan | hasan | хороший | hasen | حسن |
+| Hasan sahih | হাসান সহীহ | hasan sahih | hasan sahih | (English) | (English) | hasan sahih | (English) | (English) | حسن صحیح |
+
+A grade begins with a capital on the screen where the language has capitals.
+
+**Where a page prints the same letters with another capital or mark:** Spanish an-Nasa’i ("An-Nasa'i", a straight mark);
+German hasan ("gut (Hasan)"); Spanish hasan ("Bueno (hasan)", at the start of a line) and hasan sahih ("Hasan Sahih",
+"Hasan-Sahih"). Malay al-Albani: no Malay page was read that prints it so (a journal has "Al-Albānī"); it is the English
+spelling, unchanged. Some publishers of one language differ from each other: the table has one that a page prints.
+
+**Not confirmed, so in English:** "Agreed upon" in Bengali, German, Spanish, French and Russian, whose publishers write a
+sentence and not a term; "Hasan sahih" in French, Indonesian, Russian and Turkish.
+
+### How the rest of the line is put together
+
+- Each part between two dots is wholly in one language. Where the grade's word has no confirmed name, the whole grade is in
+  English: "Ebû Dâvûd 524 · Hasan sahih: al-Albani".
+- The two grades that say what they leave out (Abu Dawud 2540, Tirmidhi 3513) have no published wording in any of the
+  nine: English, and in Urdu the Arabic wording above, unchanged to the letter.
+- Urdu has no Latin letters on this line but one translator's name (below). Muslim's numbers stand without the letter
+  after them (758, not 758a), as in Arabic: it is a Latin letter, and it only tells one route of the hadith from the
+  next. The digits are those chosen in Minhad, as on the ringing screen's card.
+- The translators in Urdu: محسن خان (https://ur.wikipedia.org/wiki/محمد_محسن_خان, the article on him; one source),
+  عبد الحمید صدیقی (the Urdu Wikipedia article on Sahih Muslim; https://www.tarjumanulquran.org/authors), دار السلام
+  (https://kitabosunnat.com/nashreen/darussalam-lahore). **Open: Ahmad Hasan** (Sunan Abi Dawud). No Urdu page was found
+  that ties an Urdu spelling to him. A translator's credit is never dropped, so his name stays in Latin letters there.
+- The English paragraph above the line is the published English translation in every language, and is labelled so.
+
+`HadithGradeNamesTest` holds the grades to this; `HadithNamesLinesTest` reads the whole lines on both sheets in all eleven
+languages, on a 320 dp phone with the text at 1.3: no book's title on them or spoken by them, nothing cut, torn inside a
+word or past the edge, and in Urdu each number to the left of its name. `RingDuaCompilerNameTest` does the same for the
+ringing screen's card.
+
+**Pages read for the names and the grades (25 December 2026):**
+
+- **Bengali**: https://hadeethenc.com/bn/browse/hadith/10635 ; https://islamhouse.com/read/bn/%E0%A6%86%E0%A6%AF%E0%A6%BE%E0%A6%A8-%E0%A6%93-%E0%A6%87%E0%A6%95%E0%A6%BE%E0%A6%AE%E0%A6%A4-356834 ; https://hadeethenc.com/bn/browse/hadith/65086 ; https://hadeethenc.com/bn/browse/hadith/10412 ; https://d1.islamhouse.com/data/bn/ih_books/parts/bn_Riadus_Salehin/bn_02_Riadus_Salehin.pdf ; https://hadeethenc.com/bn/browse/hadith/5511 ; https://hadeethenc.com/bn/browse/hadith/65054 ; https://hadeethenc.com/bn/browse/hadith/65107 ; https://at-tahreek.com/article_details/10222 ; https://islamhouse.com/bn/articles/716558/ ; https://islamhouse.com/bn/articles/2830079/
+- **German**: https://hadeethenc.com/de/browse/hadith/10412 ; https://islamhouse.com/read/de/das-buch-des-fastens-174688 ; https://hadeethenc.com/de/browse/hadith/65086 ; https://hadeethenc.com/de/browse/hadith/65054 ; https://islamhouse.com/read/de/ausz%C3%BCge-aus-riyad-us-salihin-die-g%C3%A4rten-der-rechtschaffenen-2829496 ; https://d1.islamhouse.com/data/de/ih_fatawa/single/de_Verfasser_der_sechs_Buecher.pdf ; https://islamqa.info/ge/answers/217496 ; https://islamqa.info/ge/answers/13506
+- **Spanish**: https://islamqa.info/es/answers/22438 ; https://hadeethenc.com/es/browse/hadith/10412 ; https://hadeethenc.com/es/browse/hadith/65086 ; https://hadeethenc.com/es/browse/hadith/65054 ; https://islamcontent.com/storage/contents/102/es-cuarenta-hadices-para-ninos.pdf ; https://es.wikisource.org/wiki/Los_cuarenta_hadices
+- **French**: https://hadeethenc.com/fr/browse/hadith/10412 ; https://hadeethenc.com/fr/browse/hadith/4304 ; https://hadeethenc.com/fr/browse/hadith/65000 ; https://hadeethenc.com/fr/browse/hadith/65085 ; https://d1.islamhouse.com/data/fr/ih_books/single/risala_fr_hisnulmuslim.pdf ; https://hadeethenc.com/fr/browse/hadith/65054 ; https://islamqa.info/fr/answers/22438 ; https://d1.islamhouse.com/data/fr/ih_books/single/fr-fondements-de-la-foi.pdf
+- **Indonesian**: https://muhammadiyah.or.id/2020/08/thaharah/ ; https://almanhaj.or.id/7249-waktuwaktu-mustajab-orangorang-yang-dikabulkan-doanya-dan-tempattempat-mustajab.html ; https://nu.or.id/syariah/hadits-hasan-istilah-asal-muasal-dan-sejarahnya-Z1Yv4 ; https://muslim.or.id/57401-berdoa-antara-adzan-dan-iqamah.html ; https://etheses.iainkediri.ac.id/25205/5/933201919_bab4.pdf ; https://hadeethenc.com/id/browse/hadith/10412 ; https://hadeethenc.com/id/browse/hadith/65054
+- **Malay**: https://www.muftiselangor.gov.my/wp-content/uploads/2023/08/10-Asas-Penyucian-Hati_compressed.pdf ; https://myhadith.islam.gov.my/jenis-hadith/11 ; https://www.muftiselangor.gov.my/2026/09/21/127-taudhih-al-hukmi-tazkirah-sebelum-solat-jumaat-antara-hukum-dan-keperluan/ ; https://ukm.my/turath/wp-content/uploads/2024/05/turath_2019_vol.4_no.1_15-23.pdf
+- **Russian**: https://hadeethenc.com/ru/browse/hadith/10412 ; https://www.muslim.kz/ru/article/shest-sbornikov-khadisov-al-kutub-as-sitta ; https://hadeethenc.com/ru/browse/hadith/65086 ; https://hadeethenc.com/ru/browse/hadith/5511 ; https://hadeethenc.com/ru/browse/hadith/65054 ; https://hadeethenc.com/ru/browse/hadith/65107 ; https://islamqa.info/ru/answers/260806 ; https://d1.islamhouse.com/data/ru/ih_books/single/ru_a7wal_alnabi_fi_alhajj.pdf ; https://d1.islamhouse.com/data/ru/ih_books/single/ru_facilitate_the_science_of_hadeeth.pdf
+- **Turkish**: https://www.islamveihsan.com/sahih-hadis-ne-demektir.html ; https://dergipark.org.tr/tr/download/article-file/117788 ; https://hadeethenc.com/tr/browse/hadith/65086 ; https://d1.islamhouse.com/data/tr/ih_books/single/tr_Hisnul_Muslim.pdf ; https://hadeethenc.com/tr/browse/hadith/5511 ; https://hadeethenc.com/tr/browse/hadith/65054 ; https://hadeethenc.com/tr/browse/hadith/65107 ; https://islamhouse.com/tr/articles/71835/ ; https://hadeethenc.com/tr/browse/hadith/10412 ; https://dergipark.org.tr/tr/download/article-file/162861
+- **Urdu**: https://islamqa.info/ur/answers/22438 ; https://magazine.mohaddis.com/home/articledetail/1632 ; https://khateeb.mohaddis.com/dua-ki-qabuliat-ke-auqaat/ ; https://islamqa.info/ur/answers/260806 ; https://kitabosunnat.com/nashreen/darussalam-lahore ; https://ur.wikipedia.org/wiki/%D9%85%D8%AA%D9%81%D9%82_%D8%B9%D9%84%DB%8C%DB%81 ; https://hadeethenc.com/ur/browse/hadith/65054 ; https://www.tarjumanulquran.org/authors ; https://urdufatwa.com/view/1/2369 ; https://islamicurdubooks.com/hadith/hadith-.php?hadith_number=212&bookid=6&tarqeem=1
