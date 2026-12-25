@@ -690,7 +690,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             val y = cy + e.cy * r
             // (0.38: from Isha on, tomorrow's times, and the word that says so under them: in the free place below, or as the
             // list's own last row where that place is taken.)
-            val word = data.tomorrowWord
+            val word: String? = null
             val lines = if (word != null) data.tomorrow else lines
             val below = word != null && design.at(Slot.LOWER) == null && design.at(Slot.BOTTOM) == null
             // (25 December 2026: a usual day's six rows at least. In the far north a day has four times or two: shared among
