@@ -161,8 +161,10 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         if (nightNow) return Line.Night(ruling(now, until), h.at(h.temperature, until.epochSecond), spell)
         // the day's warmest hour still to come, and the prayer nearest it
         var peakT = Float.NEGATIVE_INFINITY; var peakAt = now.epochSecond
-        var t = now.epochSecond
-        while (t <= sunset.epochSecond) { val v = h.at(h.temperature, t); if (v > peakT) { peakT = v; peakAt = t }; t += 3600 }
+        // (Night hunt, 25 December 2026) Now, and then the forecast's hours, as the row under it shows them. It looked at now and
+        // every hour after it: at 9:30 a warmest hour of 26° at 2 PM was read at 1:30 and 2:30, and said to be cooler.
+        var t = startOf(now.epochSecond)
+        while (t <= sunset.epochSecond) { val at = maxOf(t, now.epochSecond); val v = h.at(h.temperature, at); if (v > peakT) { peakT = v; peakAt = at }; t += 3600 }
         val near = prayers.filter { it.first.isPrayer }.minBy { abs(it.second.epochSecond - peakAt) }.first
         return Line.Day(ruling(now, sunset), peakT, near, spell)
     }

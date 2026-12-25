@@ -104,7 +104,8 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
         }
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.6f).padding(start = 10.dp, end = 10.dp, bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF141E30))) {
             val wDp = maxWidth.value.toDouble(); val hDp = maxHeight.value.toDouble()
-            // (Night hunt, 25 December 2026) The picture is of now: drawn anew as the hour turns ([rememberMapNow]), and asked for
+            // (Night hunt, 25 December 2026) The picture is of now: drawn anew once the hour has turned (within a quarter of an hour
+            // of it, as the map's own Now moves: [rememberMapNow]), and asked for
             // again a minute after it could not be had, while the page is on the screen. It was drawn once: opened without a
             // connection the card stayed an empty dark box, and a page left open showed the morning's temperatures at night.
             val hour = rememberMapNow(moving = false) / 3600
