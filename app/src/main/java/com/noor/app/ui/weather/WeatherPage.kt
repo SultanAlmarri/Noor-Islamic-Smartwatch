@@ -234,7 +234,7 @@ internal object HeroGap {
  * They have a close shadow everywhere; over dark land it is not seen.
  */
 @Composable
-private fun SkyLine(text: String, style: TextStyle, modifier: Modifier = Modifier, onLand: Boolean = false, dims: Boolean = false) {
+private fun SkyLine(text: String, style: TextStyle, modifier: Modifier = Modifier, onLand: Boolean = false) {
     val discs = com.noor.app.ui.today.LocalSkyDiscs.current
     val mine = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val laid = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
@@ -255,39 +255,12 @@ private fun SkyLine(text: String, style: TextStyle, modifier: Modifier = Modifie
             }
             // (Warm at the Sun: a blue one turned the piece of the disc beside a letter grey.)
             val sun = mine[0]?.let { discs?.sunIn(it) }
-            // (25 December 2026) The Moon still behind the sky's word, where that has no room to give way, stands back a little: half as
-            // bright once its middle is behind the letters. One that only touches a letter keeps its light, as behind the large digits.
-            if (dims) mine[0]?.let { discs?.moonIn(it) }?.let { m ->
-                val over = 1f - (2f * kotlin.math.hypot(m.x - m.x.coerceIn(0f, size.width), m.y - m.y.coerceIn(size.height * 0.2f, size.height * 0.8f)) / m.radius).coerceIn(0f, 1f)
-                if (over > 0f) drawCircle(Color(0xFF0A1226).copy(alpha = 0.5f * over * m.visibility.coerceIn(0f, 1f)), m.radius * 1.04f, Offset(m.x, m.y))
-            }
             for (d in near) {
                 val close = androidx.compose.ui.graphics.Shadow(if (d == sun) Color(0xBF462A08) else Color(0xBF050A18), Offset.Zero, 2.dp.toPx())
                 keptAtDisc(d, line.inflate(12.dp.toPx())) { repeat(3) { drawText(words, color = ghost, shadow = close) } }
             }
             drawText(words, color = Sky.OnSky, shadow = androidx.compose.ui.graphics.Shadow.None)
         })
-}
-
-/**
- * (25 December 2026) The sky's word gives way to the Moon: at 11 PM its disc stood right behind the last letter of "Clear". The Moon keeps
- * its place; the word goes down as far as it must to stand under it, within the [free] px over the high and low, and comes back
- * once the Moon is lower than that. It moves as slowly as the Moon does, and stays while the sky is dragged to another hour ([still]).
- */
-private fun Modifier.underTheMoon(discs: com.noor.app.ui.today.SkyDiscs?, letters: androidx.compose.ui.unit.TextUnit, free: () -> Float, still: () -> Float): Modifier = if (discs == null) this else composed {
-    val rest = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
-    onPlaced { rest[0] = it }.graphicsLayer { translationY = rest[0]?.let { discs.moonIn(it) }?.let { wordDown(it, size.width, size.height, letters.toPx(), free(), density) * (1f - still()) } ?: 0f }
-}
-
-/** How far down a word [wide] and [high] px, its letters [em] px, stands to be clear of [moon] (in the word's own px), at most [free]. */
-internal fun wordDown(moon: com.noor.app.ui.today.SkyDiscs.Disc, wide: Float, high: Float, em: Float, free: Float, density: Float): Float {
-    fun ease(t: Float) = t.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-    val r = moon.radius + 4f * density
-    // (The letters stand in the middle of their line: from the tall ones' head.)
-    val want = moon.y + r - (high - em) / 2f
-    if (want <= 0f || free <= 0f) return 0f
-    val beside = maxOf(-moon.x, moon.x - wide, 0f)
-    return minOf(want, free) * ease(1f - (beside - r) / (18f * density)) * ease(1f - (want - free) / (6f * density)) * moon.visibility.coerceIn(0f, 1f)
 }
 
 /** The Sun's and the Moon's discs that come near [box], in the pixels of [mine]. */
@@ -362,8 +335,6 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     // small lines: "Feels like 13°" was half gone. The space over them ([wordsToRange]) gives way by what is missing of the [room].
     val discs = com.noor.app.ui.today.LocalSkyDiscs.current
     val mine = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
-    val shownAway by androidx.compose.animation.core.animateFloatAsState(if (away) 1f else 0f, androidx.compose.animation.core.tween(220), label = "away")
-    val over = remember { mutableStateOf(0f) }; val apart = with(LocalDensity.current) { (if (arabicScript) 8.dp else 4.dp).toPx() }
     androidx.compose.ui.layout.Layout(modifier = modifier.onPlaced { mine[0] = it }.drawBehind {
         val c = Offset(size.width * 0.32f, size.height * 0.55f); val r = size.maxDimension * 0.85f
         openAtDiscs(discs.near(mine[0], androidx.compose.ui.geometry.Rect(c, r)), androidx.compose.ui.geometry.Rect(c, r)) {
@@ -385,11 +356,12 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
             // given back, so the words stand 11 dp under the digits, as Samsung's.)
             modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
         SkyLine(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = wordsSize, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight),
-            modifier = Modifier.padding(top = digitsToWords).underTheMoon(discs, wordsSize, { over.value - apart }) { shownAway }, dims = true)
+            modifier = Modifier.padding(top = digitsToWords))
         // (10 December 2026, the owner: "when I scroll through the scenery to look at the weather throughout the day, the
         // return to now button is partially hidden behind some data".) The way back to now takes the place of the high
         // and low and the feel while the sky is away from now, in their own room, so nothing under the hero is ever
         // reached: it stood under them, over the first card's top.
+        val shownAway by androidx.compose.animation.core.animateFloatAsState(if (away) 1f else 0f, androidx.compose.animation.core.tween(220), label = "away")
         Box {
             Column(Modifier.graphicsLayer { alpha = 1f - shownAway }) {
                 // (Polish hunt, 15 December 2026) Each figure whole in the page's direction: with Arabic-Indic digits held left to
@@ -419,7 +391,6 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         val p = parts.map { it.measure(c.copy(minWidth = 0, minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity)) }
         val tall = p.sumOf { it.height }; val whole = wordsToRange.roundToPx()
         val gap = if (room == null) whole else (room.roundToPx() - tall).coerceIn(0, whole)
-        over.value = gap.toFloat()
         layout(p.maxOf { it.width }, tall + gap) { var y = 0; p.forEachIndexed { i, b -> if (i == 2) y += gap; b.placeRelative(0, y); y += b.height } }
     }
 }
