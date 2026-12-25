@@ -13,6 +13,7 @@ Settings → **Location mode** opens one screen (`app/.../ui/location/LocationSc
   format and map links (`geo:`, `?q=lat,lon`, `/@lat,lon,`). Offline results appear at once; online results a moment
   later under "More places (online)".
   A city is found with its country too, in either order ("Birmingham UK", «طرابلس ليبيا»: `WorldPlaces.search`).
+  The app's own cities are found by the names it shows them with in its other languages («Мекка», "Kairo", «مکہ»).
 - **Use my current location**: automatic mode (asks for the location permission if needed).
 - **Choose on the map**: a full-screen map (satellite with place names, or a street map) with a fixed pin in the
   middle: the user moves the map until the pin is on their spot. Pinch, double-tap and fling work; the map has its own

@@ -189,7 +189,8 @@ class WorldPlaces private constructor(
      * then names that contain it; within each, towns and cities by size, then neighbourhoods. Latin queries ignore case
      * and accents; Arabic queries ignore diacritics and the forms of alef, ta marbuta and alef maqsura. (25 December 2026)
      * A hyphen is a space and an apostrophe is nothing ("Al-Ain", "Taif", "Sana'a" found nothing), and a place is found by
-     * its other usual spellings too ([PlaceSpellings]: "Mecca" found nothing), as if its name began with them.
+     * its other usual spellings too ([PlaceSpellings]: "Mecca" found nothing), as if its name began with them; so are the
+     * cities whose names the app has in its other languages ([com.noor.prayer.Places]: «Мекка», "Kairo", «مکہ»).
      */
     fun search(query: String, limit: Int = 60, countryCode: String? = null): List<Place> {
         val needle = PlaceSpellings.searchKey(query)
@@ -237,10 +238,14 @@ class WorldPlaces private constructor(
             }
             if (tier < 3) hits += hit(tier, row)
         }
-        val others = spelled.filter { (spelling, row) -> row in range && spelling.startsWith(needle) }.mapTo(HashSet()) { it.second }
+        val others = HashMap<Int, Int>()
+        for ((spelling, row) in spelled) if (row in range) {
+            val tier = if (spelling.startsWith(needle)) 0 else if (" $needle" in spelling) 1 else continue
+            others.merge(row, tier) { a, b -> minOf(a, b) }
+        }
         if (others.isNotEmpty()) {
-            hits.removeAll { (it and 0xFFFFFF).toInt() in others }
-            others.mapTo(hits) { hit(0, it) }
+            hits.removeAll { h -> val row = (h and 0xFFFFFF).toInt(); (row in others).also { if (it) others.merge(row, (h ushr 60).toInt()) { a, b -> minOf(a, b) } } }
+            others.mapTo(hits) { (row, tier) -> hit(tier, row) }
         }
         hits.sort()
         return hits.take(limit).map { place((it and 0xFFFFFF).toInt()) }
@@ -272,6 +277,13 @@ class WorldPlaces private constructor(
                 if (key in wanted && row[key].let { it == null || pop[i] > pop[it] }) row[key] = i
             }
             entries.flatMap { e -> row[e.name]?.let { r -> e.spellings.map { it to r } }.orEmpty() }
+        } + com.noor.prayer.Places.ALL.flatMap { city ->
+            // The town of that name there ("Al Ain" is the list's "Al Ain City"); a district of Dubai has none.
+            val key = PlaceSpellings.searchKey(city.nameEn)
+            (countryRanges[city.countryCode] ?: IntRange.EMPTY).filter { i ->
+                kind[i].toInt() == 0 && PlaceSpellings.searchKey(text(names, nameStart, i)).let { it == key || it.startsWith("$key ") } &&
+                    Gazetteer.distanceKm(GeoPoint(lat[i] / Q, lon[i] / Q), city.point) < 25.0
+            }.maxByOrNull { pop[it] }?.let { r -> city.names.values.map(PlaceSpellings::searchKey).distinct().map { it to r } }.orEmpty()
         }
     }
 
@@ -317,6 +329,10 @@ class WorldPlaces private constructor(
                     ch == 'ة' -> 'ه'
                     ch == 'ى' || ch == 'ئ' -> 'ي'
                     ch == 'ؤ' -> 'و'
+                    // (25 December 2026) Persian's and Urdu's own forms of kaf, ya and ha: «مکہ» is «مكة».
+                    ch == 'ک' -> 'ك'
+                    ch == 'ی' || ch == 'ے' || ch == 'ۓ' -> 'ي'
+                    ch == 'ہ' || ch == 'ۂ' || ch == 'ۃ' || ch == 'ھ' || ch == 'ە' || ch == 'ۀ' -> 'ه'
                     ch == '’' || ch == '‘' || ch == 'ʼ' || ch == 'ʻ' -> '\''
                     // (0.35 bug hunt) Turkish dotless i has no accent to take off: "Diyarbakır" typed on a Turkish
                     // keyboard never found "Diyarbakir". (Dotted capital İ folds to i through its accent, below.)
