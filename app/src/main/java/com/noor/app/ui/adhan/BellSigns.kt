@@ -40,11 +40,22 @@ internal fun bellSign(b: Bell): ImageVector = when (b) {
 /**
  * 0.31 (the owner, 29 November 2026: "a greyed-out bell with a cross through it"): the bell's colour. Silent is again
  * the look of the bell before 0.27 (0.26's sign for a prayer without a sound, `Icons.Rounded.NotificationsOff` in the
- * muted text colour at 55 %): solid, struck through, grey. 0.27 to 0.30 drew it in gold, as a bell that rings.
- * Off stays hollow (another shape) and is fainter still (30 %), so Silent and Off differ in shape and in strength.
+ * muted text colour, then at 55 %): solid, struck through, grey. 0.27 to 0.30 drew it in gold, as a bell that rings.
+ * Off stays hollow (another shape) and is fainter still, so Silent and Off differ in shape and in strength.
  * Sound and Notification are gold, as before.
  */
-internal enum class BellTone(val alpha: Float) { GOLD(1f), GREY(0.55f), FAINT(0.3f) }
+internal enum class BellTone(val alpha: Float, val byDay: Float) { GOLD(1f, 1f), GREY(0.85f, 1f), FAINT(0.65f, 0.85f) }
+
+/**
+ * The bell's ink in a row of Home, which stands on the bare page. (26 December 2026) A sign that can be touched needs 3:1:
+ * at the worst hour every bell was below 1.8:1 in the light theme and Off at 1.8:1 in the dark one.
+ * Off stays the faintest, as the owner wants it. In the light theme a bell that rings has the gold of the time beside it.
+ */
+internal fun bellInk(tone: BellTone, c: com.noor.app.ui.theme.NoorColors, passed: Boolean): androidx.compose.ui.graphics.Color = when {
+    tone != BellTone.GOLD -> c.textMuted.copy(alpha = if (c.isDark) tone.alpha else tone.byDay)
+    c.isDark -> c.gold.copy(alpha = if (passed) 0.6f else 1f)
+    else -> c.goldText.copy(alpha = if (passed) 0.85f else 1f)
+}
 
 internal fun bellTone(b: Bell): BellTone = when (b) {
     Bell.SOUND, Bell.NOTIFICATION -> BellTone.GOLD
