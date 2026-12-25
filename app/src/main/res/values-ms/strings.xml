@@ -366,7 +366,7 @@
     <string name="since_sunrise">Masa sejak Syuruk</string>
     <!-- 0.9.7: choosing a location -->
     <string name="loc_title">Lokasi</string>
-    <string name="loc_search_hint">Bandar, kawasan, alamat atau koordinat</string>
+    <string name="loc_search_hint">Tempat, alamat atau koordinat</string>
     <string name="loc_now_for">Waktu solat untuk</string>
     <string name="loc_now_auto">Lokasi semasa anda (automatik)</string>
     <string name="loc_current">Guna lokasi semasa saya</string>

@@ -80,6 +80,9 @@ class WeatherWords(private val context: Context, val config: WatchConfig?, val w
         return if (day == today) t.time(fetched, zone) else t.date(day, today) + " " + t.time(fetched, zone)
     }
 
+    /** Its time alone: enough beside the weather now, which is never more than three hours old. */
+    fun updatedTime(): String = t.time(Instant.ofEpochSecond(w?.fetchedAt ?: 0L), zone)
+
     /** An hour ahead: "5 PM", "٥ م" (or "17:00" with the 24-hour clock). */
     fun hour(at: Instant): String = t.time(at, zone).let { s -> if (' ' in s) s.replace(Regex(":[0٠]{2}"), "") else s }
 

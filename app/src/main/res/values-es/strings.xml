@@ -374,7 +374,7 @@
     <!-- long -->
     <string name="since_sunrise">Tiempo desde la salida del sol</string>
     <string name="loc_title">Ubicación</string>
-    <string name="loc_search_hint">Ciudad, zona, dirección o coordenadas</string>
+    <string name="loc_search_hint">Lugar, dirección o coordenadas</string>
     <!-- long -->
     <string name="loc_now_for">Horarios de oración para</string>
     <string name="loc_now_auto">Tu ubicación actual (automática)</string>

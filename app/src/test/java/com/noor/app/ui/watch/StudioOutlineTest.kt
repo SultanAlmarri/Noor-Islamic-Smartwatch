@@ -67,6 +67,21 @@ class StudioOutlineTest {
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
+    /** 0.37: "Minhad" at the left of Horizon stood past its ring's right edge and not in its middle: the ring was moved, not the word. */
+    @Test fun aSidePlacesRingIsRoundItsMiddleAndHoldsIt() {
+        val problems = mutableListOf<String>()
+        val horizon = FaceTemplates.HORIZON
+        val sides = listOf(horizon.with(Slot.LEFT, Placement(Element.LABEL)), horizon.with(Slot.RIGHT, Placement(Element.WEEKDAY)),
+            horizon.with(Slot.LEFT, Placement(Element.LABEL)).with(Slot.RIGHT, Placement(Element.LABEL)).with(Slot.BOTTOM, null))
+        for (d in designs + sides) for ((s, b) in outlineBoxes(d)) if (s.small) {
+            val place = FaceGeometry.box(s, d)
+            if (kotlin.math.abs(b.cx - place.cx) > 1e-4f || kotlin.math.abs(b.cy - place.cy) > 1e-4f) problems += "${d.id} $s: the ring's middle is ${b.cx}, ${b.cy}, the place's ${place.cx}, ${place.cy}"
+            // (The words beside the middle are at most 0.36 wide, a dial's ring as high.)
+            if (b.hw < 0.18f || b.hh < 0.18f - 1e-4f) problems += "${d.id} $s: the ring, ${b.hw} by ${b.hh}, does not hold what the place shows"
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
+
     @Test fun handsAndATimeInNumbersAreAlternatives() {
         // Hands on Horizon: the time in numbers comes off; the rest of the face stays.
         val h = FaceTemplates.HORIZON
