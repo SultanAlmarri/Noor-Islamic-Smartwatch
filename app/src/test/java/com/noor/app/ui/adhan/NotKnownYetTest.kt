@@ -117,6 +117,8 @@ class NotKnownYetTest {
             repo.updateAlerts { it.copy(enabled = true, device = AlertDevice.PHONE).withAlarm(PrayerAlarm(0, Prayer.FAJR, 25, false, label = "Wake")) }
         }
         com.noor.app.ui.today.SkyCompute.synchronous = true
+        // (Android is armed with the alerts, as it is on a phone where they are on.)
+        runBlocking { com.noor.alerts.AlertScheduler.reschedule(app) }
         rule.setContent {
             val base = LocalContext.current
             val locale = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
@@ -163,7 +165,9 @@ class NotKnownYetTest {
             for (i in 0 until 60) { if (vm.next.value?.of == s && vm.rings.value.of == s) break; settle(10) }
             assertEquals("the next alert", vm.next.value, vm.nextIfReady(s))
             assertEquals("the times and rings", vm.rings.value, vm.ringsIfReady(s))
-            assertEquals("the room of the times", vm.rings.value.today to vm.rings.value.upcoming, vm.roomFor(s).let { it.today to it.upcoming })
+            // (The room is by what Android is armed with: the next alert in the head's line is the one it will be.)
+            val a = s.alerts
+            assertEquals("the room of the line", vm.next.value!!.alert!!.planned.let { it.prayer to it.at }, vm.roomFor(s).upcoming.filterKeys { a.alert(it).enabled }.minBy { it.value }.toPair())
             assertEquals("the room is not an answer", null, vm.roomFor(s).of)
         }
 
