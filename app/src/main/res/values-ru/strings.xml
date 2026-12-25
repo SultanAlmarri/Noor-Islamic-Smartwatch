@@ -329,7 +329,7 @@
     <string name="status_chip_refused">Телефон не показал его в строке состояния.</string>
     <string name="status_channel">Время намаза (всегда видно)</string>
     <string name="status_channel_desc">Следующий намаз и отсчёт до него в панели уведомлений. Без звука.</string>
-    <string name="acc_calibrate">Сначала откалибруйте</string>
+    <string name="acc_calibrate">Откалибруйте</string>
     <!-- long -->
     <string name="calendar_gregorian">Григорианский</string>
     <string name="calendar_hijri">Хиджра</string>

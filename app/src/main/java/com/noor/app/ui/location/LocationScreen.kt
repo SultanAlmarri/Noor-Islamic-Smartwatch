@@ -718,7 +718,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
             label = near?.let { n -> PlaceText.of(n, lang) + PlaceText.comma(lang) + WorldStore.countryName(n.countryCode, lang) }
         }
     }
-    Box(Modifier.fillMaxSize().background(Color(0xFF0B1A2A))) {
+    Box(Modifier.fillMaxSize().background(MapInk)) {
         TileMap(state, layer, cache, Modifier.fillMaxSize())
         com.noor.app.ui.components.PageBars.DarkTop(layer == MapLayer.SATELLITE)
         Pin(Modifier.align(Alignment.Center), lifted = state.moving)
@@ -763,24 +763,38 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
             }
         }
         // Bottom: what is under the pin, and the button.
-        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
-            // (0.25, second review: a card of the panel's own glass, where it was a black banner of another app.)
-            if (cache.offline) GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp).shadow(12.dp, RoundedCornerShape(Noor.CardRadius)), padding = 16.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.CloudOff, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(R.string.loc_map_offline), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textPrimary)
-                }
+        MapFoot(label, { coords(state.center) }, layer.attribution, cache.offline, Modifier.align(Alignment.BottomCenter)) { onPinned(state.center) }
+    }
+}
+
+/** The dark ground under the map's pictures, before they are there. */
+private val MapInk = Color(0xFF0B1A2A)
+
+/** The map's foot: a word where there is no connection, the place under the pin with its button, and the map's [sources]. */
+@Composable
+internal fun MapFoot(place: String?, point: @Composable () -> String, sources: String, offline: Boolean, modifier: Modifier = Modifier, onUse: () -> Unit) {
+    val c = NoorTheme.colors
+    Column(modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
+        // (0.25, second review: a card of the panel's own glass, where it was a black banner of another app.)
+        // (Journeys, 25 December 2026) Under the glass a ground as solid as the round buttons': over the map, in the dark
+        // theme, the glass alone was clear and nothing on it could be read.
+        val solid = Modifier.shadow(12.dp, RoundedCornerShape(Noor.CardRadius)).background(c.surfaceRaised, RoundedCornerShape(Noor.CardRadius))
+        if (offline) GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp).then(solid), padding = 16.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CloudOff, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(stringResource(R.string.loc_map_offline), style = com.noor.app.ui.settings.FootnoteStyle, color = c.textPrimary)
             }
-            GlassCard(Modifier.fillMaxWidth().shadow(12.dp, RoundedCornerShape(Noor.CardRadius)), padding = 16.dp) {
-                Text(label ?: stringResource(R.string.loc_map_hint), style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(coords(state.center), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
-                Spacer(Modifier.height(12.dp))
-                PrimaryButton(stringResource(R.string.loc_use_this), Modifier.fillMaxWidth()) { onPinned(state.center) }
-            }
-            Text(layer.attribution, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = Color.White.copy(alpha = 0.85f), maxLines = 2,
-                modifier = Modifier.padding(top = 6.dp, start = 4.dp))
         }
+        GlassCard(Modifier.fillMaxWidth().then(solid), padding = 16.dp) {
+            Text(place ?: stringResource(R.string.loc_map_hint), style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(point(), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton(stringResource(R.string.loc_use_this), Modifier.fillMaxWidth(), onUse)
+        }
+        // (On a strip of its own: over a bright picture the white line could not be read.)
+        Text(sources, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = Color.White.copy(alpha = 0.9f), maxLines = 2,
+            modifier = Modifier.padding(top = 6.dp).background(MapInk.copy(alpha = 0.85f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
 
