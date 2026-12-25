@@ -249,7 +249,9 @@ fun TasbihOptionsScreen(s: TasbihState, t: WearText, vibrate: Boolean, today: Lo
                         label = when {
                             p == TasbihPreset.AFTER_PRAYER -> stringResource(R.string.tasbih_after_prayer)
                             first == null -> stringResource(R.string.tasbih_free_title)
-                            t.arabic -> first.ar
+                            // (0.37: the page follows the counter ([Phrase]): on an Urdu watch it wrote "SubhanAllah", and under
+                            // the phrases the English meaning in every language but Arabic.)
+                            arabicWords(t) -> first.ar
                             else -> first.translit
                         },
                         icon = null,
@@ -257,8 +259,8 @@ fun TasbihOptionsScreen(s: TasbihState, t: WearText, vibrate: Boolean, today: Lo
                         secondary = when {
                             p == TasbihPreset.AFTER_PRAYER -> t.digits("33 + 33 + 33 + 1")
                             p.roundTotal == 0 -> stringResource(R.string.tasbih_no_target)
-                            t.arabic -> stringResource(R.string.tasbih_times, t.digits(p.roundTotal.toString()))
-                            else -> first?.en + " · ×" + p.roundTotal
+                            t.lang == com.noor.prayer.text.Langs.EN -> first?.en + " · ×" + p.roundTotal
+                            else -> stringResource(R.string.tasbih_times, t.digits(p.roundTotal.toString()))
                         },
                         labelLines = 2,
                         container = if (chosen) PlatterHigh else Platter,
