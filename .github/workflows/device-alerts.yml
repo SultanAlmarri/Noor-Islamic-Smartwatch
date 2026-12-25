@@ -98,11 +98,14 @@ jobs:
           # volume); Done must close the ended screen. Not yet a gate (`|| true`): its first runs are also the test of the script; read
           # ring-screen-api*/steps.txt for its PASS and FAIL lines.
           # (25 December 2026) Then a ring that Android cuts short, brought back once and never after the user's own stop
-          # (ring_net.sh). It is a gate.
+          # (ring_net.sh); and the volume keys with another app in front, and the headphones' play button after the Adhan,
+          # beside a second music app built here (volume_keys.sh). Both are gates.
           script: |
             E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
             bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true
             bash tools/devicetest/ring_net.sh app/build/outputs/apk/debug/app-debug.apk ring-net-api${{ matrix.image }} cut stop-kill active alarm
+            bash tools/devicetest/otherplayer/build.sh other-player.apk
+            bash tools/devicetest/volume_keys.sh app/build/outputs/apk/debug/app-debug.apk other-player.apk volume-keys-api${{ matrix.image }}
 
       - uses: actions/upload-artifact@v4
         # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
@@ -116,3 +119,4 @@ jobs:
             alert-e2e-api${{ matrix.image }}.txt
             ring-screen-api${{ matrix.image }}/
             ring-net-api${{ matrix.image }}/
+            volume-keys-api${{ matrix.image }}/
