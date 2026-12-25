@@ -310,6 +310,8 @@
     <string name="history_g_differed">A fonctionné autrement</string>
     <string name="history_g_failed">N’a pas fonctionné</string>
     <string name="history_o_starting">La lecture a commencé&#160;; Android a fermé Minhad avant que la fin puisse être enregistrée.</string>
+    <string name="history_o_closed">Android a fermé Minhad après %1$s et le son s’est arrêté.</string>
+    <string name="history_o_went_on">Android a fermé Minhad après %1$s&#160;; le son a repris là où il en aurait été.</string>
     <string name="history_o_played">Joué pendant %1$s.</string>
     <string name="history_o_stopped">Joué pendant %1$s, jusqu’à ce que vous l’arrêtiez.</string>
     <string name="history_o_fallback">Le son choisi n’a pas pu être joué&#160;: l’Adhan par défaut de Minhad a été joué pendant %1$s.</string>

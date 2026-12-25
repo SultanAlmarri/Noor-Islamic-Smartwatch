@@ -301,6 +301,8 @@
     <string name="history_g_differed">Anders als eingestellt</string>
     <string name="history_g_failed">Hat nicht funktioniert</string>
     <string name="history_o_starting">Wiedergabe begonnen; Android hat Minhad geschlossen, bevor das Ende aufgezeichnet werden konnte.</string>
+    <string name="history_o_closed">Android hat Minhad nach %1$s geschlossen; der Ton brach ab.</string>
+    <string name="history_o_went_on">Android hat Minhad nach %1$s geschlossen; der Ton lief dort weiter, wo er inzwischen gewesen wäre.</string>
     <string name="history_o_played">%1$s lang abgespielt.</string>
     <!-- long -->
     <string name="history_o_stopped">%1$s lang abgespielt, bis Sie die Wiedergabe gestoppt haben.</string>

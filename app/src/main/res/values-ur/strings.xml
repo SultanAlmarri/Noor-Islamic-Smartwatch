@@ -274,6 +274,8 @@
     <string name="history_g_differed">مختلف طریقے سے چلا</string>
     <string name="history_g_failed">نہیں چلا</string>
     <string name="history_o_starting">بجنا شروع ہوا؛ اختتام ریکارڈ ہونے سے پہلے اینڈرائیڈ نے منہاد بند کر دیا۔</string>
+    <string name="history_o_closed">%1$s بعد اینڈرائیڈ نے منہاد بند کر دیا اور آواز رک گئی۔</string>
+    <string name="history_o_went_on">%1$s بعد اینڈرائیڈ نے منہاد بند کر دیا؛ آواز وہیں سے جاری رہی جہاں تک اسے پہنچ چکا ہونا تھا۔</string>
     <string name="history_o_played">%1$s تک بجا۔</string>
     <string name="history_o_stopped">%1$s تک بجا، یہاں تک کہ آپ نے روک دیا۔</string>
     <string name="history_o_fallback">منتخب آواز نہیں چل سکی، اس لیے منہاد کی طے شدہ اذان %1$s تک بجی۔</string>

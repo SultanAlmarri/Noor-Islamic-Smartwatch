@@ -261,6 +261,8 @@
     <string name="history_g_differed">عمل بشكل مختلف</string>
     <string name="history_g_failed">لم يعمل</string>
     <string name="history_o_starting">بدأ التشغيل، ثم أغلق أندرويد منهاد قبل تسجيل النهاية.</string>
+    <string name="history_o_closed">أغلق أندرويد منهاد بعد %1$s، فتوقف الصوت.</string>
+    <string name="history_o_went_on">أغلق أندرويد منهاد بعد %1$s، ثم تابع الصوت من حيث كان سيصل.</string>
     <string name="history_o_played">شُغّل لمدة %1$s.</string>
     <string name="history_o_stopped">شُغّل لمدة %1$s حتى أوقفته.</string>
     <string name="history_o_fallback">تعذّر تشغيل الصوت المختار، فشُغّل أذان منهاد الافتراضي لمدة %1$s.</string>

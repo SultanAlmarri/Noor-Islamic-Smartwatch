@@ -106,4 +106,36 @@ class AlertWakeupsTest {
         AlertScheduler.reschedule(app)
         assertEquals(0, am.scheduledAlarms.size)
     }
+
+    /**
+     * (25 December 2026) The spare alarm under a ring ([RingNet]) wakes nothing in a ring that goes as it should: it is
+     * moved on before it is due, every time, and gone when the ring ends.
+     */
+    @Test fun aRingsSpareAlarmNeverComesDue() = runBlocking {
+        app.alarmClock = true
+        org.robolectric.shadows.ShadowAlarmManager.setAutoSchedule(false)
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val am = shadowOf(app.getSystemService(AlarmManager::class.java))
+        app.config = dubai.copy(alerts = AlertSettings(enabled = true))
+        AlertScheduler.reschedule(app)
+        assertEquals(5, am.scheduledAlarms.size)
+        val file = java.io.File("/data/ok/adhan_four_minutes.ogg")
+        org.robolectric.shadows.ShadowMediaPlayer.addMediaInfo(org.robolectric.shadows.util.DataSource.toDataSource(file.absolutePath),
+            org.robolectric.shadows.ShadowMediaPlayer.MediaInfo(240_000, 0))
+        val req = PlayRequest(notificationId = AlertNotifications.idFor(Prayer.ASR), title = "Asr", body = "", atMs = 0L, detail = null, stopLabel = "Stop",
+            source = SoundSource.LocalFile(file), volumePercent = 80, gradualSeconds = 0, maxSeconds = 0, vibrate = false, keepNotification = true)
+        val service = org.robolectric.Robolectric.buildService(AdhanService::class.java).create()
+        service.get().onStartCommand(req.toIntent(app), 0, 1)
+        fun spares() = am.scheduledAlarms.filter { shadowOf(it.operation).savedIntent.action == RingNet.ACTION }
+        var seen = 0
+        repeat(238) {
+            org.robolectric.shadows.ShadowLooper.idleMainLooper(1, java.util.concurrent.TimeUnit.SECONDS)
+            for (a in spares()) { seen++; assertTrue("due ${it} s in", a.triggerAtTime > android.os.SystemClock.elapsedRealtime()) }
+        }
+        assertTrue("it stood there ($seen)", seen > 200)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper(10, java.util.concurrent.TimeUnit.SECONDS)
+        assertEquals("nothing of it left", 0, spares().size)
+        assertEquals(5, am.scheduledAlarms.size)
+        service.destroy(); Unit
+    }
 }

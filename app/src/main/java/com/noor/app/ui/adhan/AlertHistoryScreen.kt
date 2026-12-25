@@ -130,8 +130,14 @@ internal fun outcomeGroup(o: AlertOutcome): OutcomeGroup = when (o) {
 }
 
 @Composable
-internal fun outcomeText(r: AlertRecord, f: Formatter): String = when (r.outcome) {
-    AlertOutcome.STARTING -> stringResource(R.string.history_o_starting)
+internal fun outcomeText(r: AlertRecord, f: Formatter): String = outcomeOf(r, f).let { said ->
+    // (25 December 2026) Android closed Minhad in the middle of it, and the sound went on (com.noor.alerts.RingNet).
+    if (r.closedMs > 0 && r.outcome != AlertOutcome.STARTING) said + " " + stringResource(R.string.history_o_went_on, f.duration(r.closedMs / 1000.0)) else said
+}
+
+@Composable
+private fun outcomeOf(r: AlertRecord, f: Formatter): String = when (r.outcome) {
+    AlertOutcome.STARTING -> if (r.closedMs > 0) stringResource(R.string.history_o_closed, f.duration(r.closedMs / 1000.0)) else stringResource(R.string.history_o_starting)
     AlertOutcome.PLAYED -> if (r.stoppedByUser) stringResource(R.string.history_o_stopped, f.duration(r.playedMs / 1000.0))
         else stringResource(R.string.history_o_played, f.duration(r.playedMs / 1000.0))
     AlertOutcome.PLAYED_FALLBACK -> stringResource(R.string.history_o_fallback, f.duration(r.playedMs / 1000.0))
