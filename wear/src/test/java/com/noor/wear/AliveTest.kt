@@ -9,17 +9,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.compose.ui.test.performTouchInput
 import com.noor.prayer.Prayer
+import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.ui.Alive
 import com.noor.wear.ui.HomeExtras
 import com.noor.wear.ui.HomeScreen
 import com.noor.wear.ui.LocalAlive
 import com.noor.wear.ui.NoorScaffold
 import com.noor.wear.ui.NoorWearTheme
+import com.noor.wear.ui.TasbihControls
+import com.noor.wear.ui.TasbihScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -29,15 +38,18 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 /**
  * 0.38, what moves on the watch: a time is never late for it (whole and in its place from the first picture), it ends and the
  * page is then the page at rest, drawn no more, and with animations off (or the battery saver on) nothing has ever moved.
  */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
+@OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class AliveTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val config = TestConfigs.dubai()
+    private val day = LocalDate.of(2026, 12, 25)
     private var now by mutableStateOf(TestConfigs.afternoon)
 
     private fun shot(): Bitmap = Shots.drawView(rule.activity.window.decorView)
@@ -134,5 +146,25 @@ class AliveTest {
         val turning = millisTo { light.value == 1f }
         assertTrue("opening $opening ms", opening in 100..500)
         assertTrue("turning to the day's times $turning ms", turning in 100..500)
+    }
+
+    /** The crown let go between two counts: the bead goes back, and the picture is the one before the crown was touched. */
+    @Test fun aBeadNeverStaysHalfWay() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalAlive provides Alive().apply { on = true; openings = 1 }) {
+                NoorWearTheme(config) { t -> NoorScaffold { TasbihScreen(TasbihState(count = 11, day = day, today = 11), t, TasbihControls(today = { day })) } }
+            }
+        }
+        rule.mainClock.advanceTimeBy(800); val before = shot()
+        val click = android.view.ViewConfiguration.get(rule.activity).scaledVerticalScrollFactor * 0.9f
+        rule.onNode(androidx.compose.ui.test.isFocused()).performRotaryScrollInput { rotateToScrollVertically(click * 0.5f) }; Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeBy(250); assertNotEquals("the bead goes with the crown", 0, differ(before, shot()))
+        rule.mainClock.advanceTimeBy(1_500); assertEquals("the bead is back", 0, differ(before, shot()))
+        // A count: over in less than half a second, and still after it.
+        rule.onRoot().performTouchInput { click() }; Snapshot.sendApplyNotifications()
+        rule.mainClock.advanceTimeBy(1_500); val counted = shot()
+        assertNotEquals(0, differ(before, counted))
+        rule.mainClock.advanceTimeBy(3_000); assertEquals("at rest", 0, differ(counted, shot()))
     }
 }

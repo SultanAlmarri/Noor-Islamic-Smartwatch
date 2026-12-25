@@ -54,8 +54,8 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
   share a radius).
 - **The ring** (`Ring`). One drawing for the interval to the next prayer and a phrase of the tasbih: a track, the
   part done in gold, a bright head, a gap at the top for the clock. Plain colours (no gradient on a stroke).
-- **Motion.** Things that can be pressed give a little and spring back (`pressable`); the tasbih ring glides to each
-  count; the Qibla's check lands with a spring. All of it follows the watch's "Remove animations" setting, because
+- **Motion.** Things that can be pressed give a little and spring back (`pressable`); a bead of the tasbih goes over at
+  each count; the Qibla's check lands with a spring. All of it follows the watch's "Remove animations" setting, because
   Compose scales its animations by the system's animator scale.
 - **What moves by itself (0.38, `ui/Alive.kt`).** Short movements that say something true, each over by itself; at rest
   nothing is drawn again. None is on a watch face or a tile, and all are off with "Remove animations" and in the battery
@@ -67,6 +67,9 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
     (`SkyPalette`): Fajr's band of light, the Sun rising, high, low and setting, the crescent. When the day's times are
     first turned to, the light goes once through them, Fajr to Isha (420 ms).
   - The page is turned away with the crown: the near dune goes with it, the far one a little behind, the sky least.
+  - The tasbih's ring is a string of beads, as many as the phrase is said (33 where one counts freely): each count takes one
+    over the free thread, by touch or as far as the crown is turned; let go part of the way, it goes back. A phrase done, the
+    string goes back for the next.
 
 ## The Noor watch face (0.9.8)
 
