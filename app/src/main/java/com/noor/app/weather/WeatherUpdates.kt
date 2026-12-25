@@ -19,6 +19,8 @@ object WeatherUpdates {
     private val last = AtomicLong(Long.MIN_VALUE)
 
     fun onNewForecast(context: Context, forecast: Forecast) {
+        // (25 December 2026) Once, when all its parts are there: without its air a dust alert would be taken down, then given again.
+        if (forecast.partial) return
         if (last.getAndSet(forecast.fetchedAt) == forecast.fetchedAt) return
         val app = context.applicationContext as? NoorApplication ?: return
         app.container.scope.launch { WeatherAlertNotifier.check(app) }
