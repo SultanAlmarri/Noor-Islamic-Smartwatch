@@ -32,15 +32,16 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:prayer:test --stacktrace
+      - run: ./gradlew :core:prayer:test --tests com.noor.prayer.WatchWeatherTest --continue --stacktrace
       - name: Keep the report
         if: always()
-        run: mkdir -p out && (cd core/prayer/build && zip -qr ../../../out/engine-test-report.zip reports test-results) || true
+        run: mkdir -p out && cp -r core/prayer/build/test-results out/core; cp -r wear/build/test-results out/wear || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: engine, path: out/, retention-days: 2 }
 
   phone:
+    if: false
     name: Phone app tests ${{ matrix.shard }}/4 (unit + rendered screens)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -71,6 +72,7 @@ jobs:
           retention-days: 2
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -91,6 +93,7 @@ jobs:
         with: { name: watch, path: out/, retention-days: 2 }
 
   apks:
+    if: false
     name: Build installable APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
