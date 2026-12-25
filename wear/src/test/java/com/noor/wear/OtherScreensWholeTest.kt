@@ -216,16 +216,20 @@ abstract class OtherScreensWhole(private val dp: Int) {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-xhdpi")
 class OtherScreens192Test : OtherScreensWhole(192) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w208dp-h208dp-round-watch-xhdpi")
 class OtherScreens208Test : OtherScreensWhole(208) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class OtherScreens225Test : OtherScreensWhole(225) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w240dp-h240dp-round-watch-xhdpi")
 class OtherScreens240Test : OtherScreensWhole(240) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
