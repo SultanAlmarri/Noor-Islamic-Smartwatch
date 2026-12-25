@@ -135,6 +135,9 @@ data class WidgetOptions(
     // ---- 0.27 ----
     /** The arrangement, kept at every size ([WidgetLayout]; [WidgetLayout.AUTO]: from the size it is first placed at). */
     val layout: WidgetLayout = WidgetLayout.AUTO,
+    // ---- 25 December 2026 ----
+    /** Who chose [layout], so that a later rule never has to guess ([LayoutBy]). */
+    val layoutBy: LayoutBy = LayoutBy.UNSAID,
 ) {
     /** Shuruq as chosen (a 0.23 "off" is "never"). */
     val shuruqShown: ShuruqChoice get() = if (!shuruq) ShuruqChoice.HIDE else shuruqChoice
@@ -154,7 +157,7 @@ data class WidgetOptions(
         "pm=${placeMode.name}", "gr=$gregorian", "sl2=$showLater", "cs=${countStyle.name}", "tf=${timeFormat.name}", "ap=$ampm", "dg=${digits.name}",
         "lg=${language.name}", "pa=${past.name}", "hl=${highlight.name}", "af=${after.name}",
         "sc=${shuruqChoice.name}", "ly=${layout.name}",
-    ).joinToString(";")
+    ).plus(if (layoutBy == LayoutBy.UNSAID) emptyList() else listOf("lw=${layoutBy.name}")).joinToString(";")
 
     companion object {
         private fun hex(c: Int) = "%08X".format(c)
@@ -194,10 +197,18 @@ data class WidgetOptions(
                 after = enum("af", AfterAdhan.values(), base.after),
                 shuruqChoice = enum("sc", ShuruqChoice.values(), base.shuruqChoice),
                 layout = enum("ly", WidgetLayout.values(), base.layout),
+                // (A text with an arrangement and no word of who chose it is from before the word: not the [base]'s.)
+                layoutBy = enum("lw", LayoutBy.values(), if ("ly" in m) LayoutBy.UNSAID else base.layoutBy),
             )
         }
     }
 }
+
+/**
+ * (25 December 2026) Who chose a widget's arrangement: nothing said (saved before the word was), the rule for its size
+ * ([WidgetRender.autoLayout]), the user; or not known, from before the word, looked at once and left as it was ([Widgets.withLayout]).
+ */
+enum class LayoutBy { UNSAID, RULE, USER, KEPT }
 
 /**
  * The widgets' options, one entry per widget id, in the app's own preferences (0.23). A widget never configured reads
