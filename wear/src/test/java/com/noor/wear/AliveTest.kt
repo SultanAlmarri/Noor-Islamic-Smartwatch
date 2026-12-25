@@ -3,11 +3,16 @@ package com.noor.wear
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.noor.prayer.Prayer
 import com.noor.wear.ui.Alive
 import com.noor.wear.ui.HomeExtras
 import com.noor.wear.ui.HomeScreen
@@ -32,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 class AliveTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val config = TestConfigs.dubai()
-    private val now = TestConfigs.afternoon
+    private var now by mutableStateOf(TestConfigs.afternoon)
 
     private fun shot(): Bitmap = Shots.drawView(rule.activity.window.decorView)
     private fun differ(a: Bitmap, b: Bitmap, inside: (Int, Int) -> Boolean = { _, _ -> true }): Int {
@@ -70,6 +75,31 @@ class AliveTest {
         rule.mainClock.advanceTimeBy(64); val first = shot()
         rule.mainClock.advanceTimeBy(900); val rest = shot()
         assertEquals(0, differ(first, rest))
+        // A prayer comes in: its successor stands in the next picture.
+        val maghrib = config.state(TestConfigs.afternoon).today.instant(Prayer.MAGHRIB)!!
+        now = maghrib.minusSeconds(1); Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(1_500)
+        now = maghrib.plusSeconds(1); Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(1_100); val next = shot()
+        rule.mainClock.advanceTimeBy(900)
+        assertEquals("the next prayer", 0, differ(next, shot()))
+    }
+
+    /** A prayer comes in while the page is looked at: from the first picture of it a reader (and TalkBack) finds the next prayer's words, once. */
+    @Test fun theNextPrayerIsSaidAtOnce() {
+        rule.mainClock.autoAdvance = false
+        home(Alive().apply { on = true; openings = 1 })
+        val maghrib = config.state(TestConfigs.afternoon).today.instant(Prayer.MAGHRIB)!!
+        now = maghrib.minusSeconds(1); Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(1_500)
+        fun spoken() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)).fetchSemanticsNodes()
+            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }.filter { "Isha" in it || "Maghrib" in it }.take(1)
+        assertTrue(spoken().toString(), spoken().single().contains("Maghrib"))
+        now = maghrib.plusSeconds(1); Snapshot.sendApplyNotifications()
+        var waited = 0
+        while (spoken().single().contains("Maghrib") && waited < 1_200) { rule.mainClock.advanceTimeBy(16); waited += 16 }
+        assertTrue("$waited ms", waited <= 1_040)
+        assertTrue(spoken().toString(), spoken().single().contains("Isha"))
+        rule.mainClock.advanceTimeBy(1_000); val rest = shot()
+        rule.mainClock.advanceTimeBy(3_000)
+        assertEquals("at rest", 0, differ(rest, shot()))
     }
 
     /** What a touch causes, here the opening of the app, is over in half a second. */

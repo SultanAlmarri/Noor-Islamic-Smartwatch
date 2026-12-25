@@ -61,6 +61,8 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
   nothing is drawn again. None is on a watch face or a tile, and all are off with "Remove animations" and in the battery
   saver. No time waits for one: the words stand whole from the first picture (`AliveTest`).
   - The app is opened: the ring draws itself to now (400 ms).
+  - A prayer comes in while the page is looked at: the interval that is over runs out of the ring, the old words go up and
+    out, the next prayer's come after them, and the gold pane goes down to its row (700 ms). TalkBack hears the new words only.
 
 ## The Noor watch face (0.9.8)
 

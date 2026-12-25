@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.os.PowerManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -17,10 +18,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LifecycleStartEffect
+import java.time.Duration
+import java.time.Instant
 
 /**
  * 0.38: what moves in the watch's app, and when:
- * - the ring draws itself to now when the app is opened.
+ * - the ring draws itself to now when the app is opened;
+ * - the ring and the words pass on when a prayer comes in while the page is looked at.
  * Each ends by itself; at rest nothing is drawn again. With Android's animations off or the battery saver on ([on] false)
  * every page is finished and still from its first frame.
  */
@@ -67,4 +71,21 @@ internal fun rememberEntrance(ms: Int = 400): Animatable<Float, *> {
         entrance.animateTo(1f, tween(ms, easing = Settle))
     }
     return entrance
+}
+
+/**
+ * 0 to 1 when a time of prayer comes in while the page is looked at ([at]: the time that has just begun; not when the page
+ * is opened later, nor when the place or the settings change it), else 1. Read it while drawing.
+ */
+@Composable
+internal fun rememberPassing(at: Instant?, now: () -> Instant): Animatable<Float, *> {
+    val alive = LocalAlive.current
+    val seen = remember { arrayOfNulls<Instant>(1) }
+    val passing = remember(at) {
+        val before = seen[0]; seen[0] = at
+        val comes = alive.on && before != null && at != null && at > before && Duration.between(at, now()).seconds in 0..59
+        Animatable(if (comes) 0f else 1f)
+    }
+    LaunchedEffect(passing) { if (passing.value < 1f) passing.animateTo(1f, tween(700, easing = FastOutSlowInEasing)) }
+    return passing
 }
