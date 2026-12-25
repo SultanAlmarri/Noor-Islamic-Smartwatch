@@ -45,6 +45,20 @@ class DayCurveTest {
         assertTrue(abs(d.across(d.end + 1e-7) - d.across(d.end - 1e-7)) < 1e-6)
     }
 
+    @Test fun `the pace does not change at a stroke at the horizon`() {
+        // The night, longer or shorter than the day, takes up the day's pace at the sunset (and gives it back at the sunrise) and has its own a quarter of an hour on.
+        val s = 1.0 / 86400
+        for (d in days) for (lead in listOf(0.0, 0.004)) {
+            val c = DayCurve(d.rise, d.noon, d.set, 1.0, lead)
+            for (t in listOf(c.rise, c.set)) {
+                val before = c.across(t) - c.across(t - s); val after = c.across(t + s) - c.across(t)
+                assertEquals(1.0, after / before, 0.01)
+            }
+        }
+        val d = days[0]; val even = DayCurve.CROSSING / (d.end - d.set) * s
+        assertEquals(1.0, (d.across(d.set + 0.02) - d.across(d.set + 0.02 - s)) / even, 0.05)
+    }
+
     @Test fun `a lead moves the disc along the curve only by the horizon, and leaves sunrise, noon, sunset and midnight where they are`() {
         for (d in days.take(4)) {
             val c = DayCurve(d.rise, d.noon, d.set, 1.0, 0.004); val minute = 1.0 / 1440

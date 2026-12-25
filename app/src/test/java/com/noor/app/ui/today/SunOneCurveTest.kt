@@ -31,8 +31,9 @@ import kotlin.math.hypot
  * 2. the disc is on it (its centre within half a pixel of the drawn line);
  * 3. each prayer's mark ([prayerMark]) is on it;
  * 4. dragged, the disc under the finger is on it;
- * 5. the cached geometry ([SkyGeometry.of]) is the same curve as a new one, and one made while a design sheet's other
- *    fullness is set is not handed out for the app's own.
+ * 5. the cached geometry ([SkyGeometry.of]) is the same curve as a new one, and one made while a design sheet draws the
+ *    old wave of the Sun's height is not handed out for the app's own. (26 December 2026: until then the sheet's other
+ *    fullness, which the constant curve has no more.)
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -65,7 +66,7 @@ class SunOneCurveTest {
     private fun radii(w: Float) = listOf("high" to SunDisc.radius(true, false, false, w, d), "gpu" to SunDisc.radius(false, false, true, w, d),
         "core" to SunDisc.radius(false, false, false, w, d), "low" to SunDisc.radius(false, true, false, w, d))
 
-    @After fun reset() { SimpleArch.waveKForTests = null; SimpleArch.timeWaveForTests = true }
+    @After fun reset() { SimpleArch.timeWaveForTests = true }
 
     /** The drawn line as a list of points (x increasing along the Sun's way), from [sunPath] itself. */
     private fun drawn(sc: SkyScene, g: SkyGeometry): List<Pair<Float, Float>> {
@@ -125,17 +126,17 @@ class SunOneCurveTest {
         assertTrue("$cases cases", cases >= 600)
     }
 
-    /** A design sheet's other fullness never reaches the app's geometry through the cache, nor the other way. */
-    @Test fun theCacheKeepsEachFullnessApart() {
+    /** A design sheet's old wave never reaches the app's geometry through the cache, nor the other way. */
+    @Test fun theCacheKeepsTheSheetsOldWaveApart() {
         val p = places.first(); val sc = scene(p, LocalDate.of(2026, 6, 21), null)
         val s = screens[3]
         val app = SkyGeometry.of(sc, s[0], s[1], s[2], s[3])
-        SimpleArch.waveKForTests = 0.0
+        SimpleArch.timeWaveForTests = false
         val sheet = SkyGeometry.of(sc, s[0], s[1], s[2], s[3])
-        assertTrue("a sine's geometry is not the app's", sheet !== app)
+        assertTrue("the old wave's geometry is not the app's", sheet !== app)
         val f = sc.noonFraction - 0.12
-        assertTrue("the sine and the app's wave differ", abs(sheet.y(0.0, f) - app.y(0.0, f)) > 1f)
-        SimpleArch.waveKForTests = null
+        assertTrue("the old wave and the app's curve differ", abs(sheet.y(0.0, f) - app.y(0.0, f)) > 1f)
+        SimpleArch.timeWaveForTests = true
         assertTrue("the app's again", SkyGeometry.of(sc, s[0], s[1], s[2], s[3]).let { abs(it.y(0.0, f) - app.y(0.0, f)) < 1e-4f })
     }
 }

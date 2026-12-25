@@ -18,6 +18,7 @@ import com.noor.app.ui.today.MoonLook
 import com.noor.app.ui.today.SkyGeometry
 import com.noor.app.ui.today.SkyScene
 import com.noor.app.ui.today.SunDisc
+import com.noor.app.ui.today.SunSink
 import com.noor.app.ui.today.TodayContent
 import com.noor.app.ui.today.TodayUi
 import com.noor.app.ui.today.Terrain
@@ -42,7 +43,7 @@ import kotlin.math.max
 /**
  * (22 December 2026) The Sun's arch on the home screen: the header and path of before (the Sun's height, bent at its
  * foot) against room C (the text raised, the horizon lowered: [HeroTuning]) with the day drawn as a wave in time of
- * fullness k ([com.noor.app.ui.today.SimpleArch.waveKForTests]), Dubai and London in December and June, mid-afternoon,
+ * fullness k (26 December 2026: no more; the app's one constant curve), Dubai and London in December and June, mid-afternoon,
  * under a 48 dp status bar (the owner's Samsung's shape under a 30 dp one, with the app's own wave), the whole header at
  * true scale with the Maghrib end three times larger (build/design/arch_*.png; software renders: the Canvas renderer),
  * with the measures of each line for the medium graphics' disc. A design sheet, not a lock.
@@ -52,10 +53,9 @@ import kotlin.math.max
 abstract class TodayArchCandidatesDesignTest(private val phone: String, private val inset: Int = 48, private val appOnly: Boolean = false, private val bottom: Int? = null) {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    /** A candidate: today's header and wave (the Sun's height, bent at its foot), or room C and the wave in time with fullness k. */
-    private class Cand(val name: String, val today: Boolean, val k: Double)
-    private val cands = if (appOnly) listOf(Cand("k0.18", false, 0.18))
-        else listOf(Cand("today", true, 0.0), Cand("k0", false, 0.0), Cand("k0.10", false, 0.10), Cand("k0.18", false, 0.18))
+    /** A candidate: the header and wave until 22 December (the Sun's height, bent at its foot), or the app's own header and curve. */
+    private class Cand(val name: String, val today: Boolean)
+    private val cands = if (appOnly) listOf(Cand("curve", false)) else listOf(Cand("height", true), Cand("curve", false))
     private class Case(val city: String, val name: String, val date: LocalDate)
     private val cases = listOf(Case("dxb", "Dubai Dec 22", LocalDate.of(2026, 12, 22)), Case("dxb", "Dubai Jun 21", LocalDate.of(2026, 6, 21)),
         Case("lon", "London Dec 22", LocalDate.of(2026, 12, 22)), Case("lon", "London Jun 21", LocalDate.of(2026, 6, 21)))
@@ -85,7 +85,6 @@ abstract class TodayArchCandidatesDesignTest(private val phone: String, private 
         for (cs in cases) for (c in cands) {
             HeroTuning.textUp = if (c.today) 0.dp else null; HeroTuning.horizonDown = if (c.today) 0.dp else null
             com.noor.app.ui.today.SimpleArch.timeWaveForTests = !c.today
-            com.noor.app.ui.today.SimpleArch.waveKForTests = c.k
             h.settings = RenderHarness.DUBAI.copy(manualCityId = cs.city, skyGraphics = SkyGraphics.MEDIUM, scenery = Scenery.DUNES, scrubHintDone = true)
             val s0 = h.settings
             val place = PrayerProvider.place(s0)!!
@@ -140,7 +139,7 @@ abstract class TodayArchCandidatesDesignTest(private val phone: String, private 
                 fun at(p: Prayer) = events.firstOrNull { it.first == p }?.second?.let { path.fraction(it) }
                 val isha = at(Prayer.ISHA)?.let { (g.discY(it, r) - g.discY(at(Prayer.MAGHRIB)!!, r)) / dp }
                 val fajr = at(Prayer.FAJR)?.let { (g.discY(it, r) - g.discY(at(Prayer.SHURUQ)!!, r)) / dp }
-                return listOf(String.format("bend %.1f  3 min: %.2f sixths  k %.2f  steeper by %.1f dp", sharp, sixth, g.waveSpec.k, g.waveSpec.sinkPx / dp),
+                return listOf(String.format("bend %.1f  3 min: %.2f sixths", sharp, sixth),
                     String.format("covered %.0f min   at the horizon %.2f dp/min down, %.2f across", cover, speed, across),
                     "Isha ${isha?.let { "%.0f".format(it) } ?: "-"} dp under Maghrib, Fajr ${fajr?.let { "%.0f".format(it) } ?: "-"} under Shuruq")
             }
@@ -150,7 +149,7 @@ abstract class TodayArchCandidatesDesignTest(private val phone: String, private 
             // Each level's own wave (the fullness k is raised where the arch is low against that level's disc).
             val levels = listOf("high" to SunDisc.radius(true, false, false, w, dp), "core" to SunDisc.radius(false, false, false, w, dp),
                 "low" to SunDisc.radius(false, true, false, w, dp)).joinToString("  ") { (n, rr) ->
-                val gl = SkyGeometry(scene, w, hy, top, hy + (v[1] - hy) * 0.9f, rr); "$n k ${"%.2f".format(gl.waveSpec.k)} +${"%.1f".format(gl.waveSpec.sinkPx / dp)}dp" }
+                val gl = SkyGeometry(scene, w, hy, top, hy + (v[1] - hy) * 0.9f, rr); "$n ${"%.2f".format(SunSink.seen(gl.discY(path.fraction(sunset) - 3.0 / 1440, rr), hy, rr) * 6)} sixths 3 min before" }
             report.append("${cs.name} | ${c.name} | arch ${"%.1f".format(arch)} dp | ${gpu.joinToString(" | ")} | $levels\n")
             File(dir, "arch_${phone}_${cs.city}_${cs.date.monthValue}_${c.name}.png").outputStream().use { header.compress(Bitmap.CompressFormat.PNG, 100, it) }
             // The Maghrib end, three times larger (nearest neighbour): 80 x 44 dp round where the path meets the horizon.
@@ -165,7 +164,7 @@ abstract class TodayArchCandidatesDesignTest(private val phone: String, private 
             bmp.recycle()
         }
         HeroTuning.textUp = null; HeroTuning.horizonDown = null
-        com.noor.app.ui.today.SimpleArch.timeWaveForTests = true; com.noor.app.ui.today.SimpleArch.waveKForTests = null
+        com.noor.app.ui.today.SimpleArch.timeWaveForTests = true
         // The sheet: a row per case, a column per candidate, at half size, the measures under each.
         val sc = 0.5f
         val tw = (tiles[0].second.width * sc).toInt(); val th = (tiles.maxOf { it.second.height } * sc).toInt()

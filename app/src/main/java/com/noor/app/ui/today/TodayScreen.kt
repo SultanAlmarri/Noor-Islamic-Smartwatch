@@ -374,8 +374,13 @@ internal class HeroGeometry(top: Dp, height: Dp) {
      * land under it no less than 56 dp. Not in a compact sky, which keeps its own.
      */
     fun horizonFor(textBottom: Dp): Dp {
-        if (sideBySide || inner < 300.dp) return horizon
-        return horizon + (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceIn(0.dp, 8.dp)
+        val ruled = if (sideBySide || inner < 300.dp) horizon else horizon + (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceIn(0.dp, 8.dp)
+        // (26 December 2026) And high enough that the whole of the Sun's constant curve fits, noon under the text and midnight
+        // in the land: as deep under the horizon as [com.noor.prayer.sky.DayCurve.LOWEST] of the arch asks (7 dp higher on a
+        // 411 x 914 dp phone, nothing on a small one). The same every day and everywhere: it hangs on the header alone.
+        val deep = -com.noor.prayer.sky.DayCurve.LOWEST.toFloat()
+        val fits = (ground * NIGHT_ROOM + arcTop(textBottom, ruled) * deep - DISC * (1 + deep)) / (NIGHT_ROOM + deep)
+        return minOf(ruled, fits)
     }
     /**
      * The noon Sun sits a little below the text, never behind it, while leaving the arc some height: 16 dp under the
@@ -386,7 +391,12 @@ internal class HeroGeometry(top: Dp, height: Dp) {
         val gap = (16.dp - (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceAtLeast(0.dp)).coerceAtLeast(12.dp)
         return minOf(textBottom + gap, horizon - 28.dp)
     }
-    private companion object { val ARCH_MIN = 60.dp }
+    private companion object {
+        val ARCH_MIN = 60.dp
+        /** The curve's lowest place, a share of the way from the horizon to [ground], and the drawn Sun's radius (the largest of a phone's). */
+        const val NIGHT_ROOM = 0.92f
+        val DISC = 5.5.dp
+    }
 
 }
 

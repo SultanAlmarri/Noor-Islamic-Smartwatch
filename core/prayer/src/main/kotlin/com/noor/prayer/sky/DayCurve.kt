@@ -23,7 +23,7 @@ import kotlin.math.tanh
  * midnights are half a day from [noon]. A day without a sunrise or a sunset has no such curve: the caller draws its own.
  *
  * [lead]: how much of the width a drawn disc runs ahead of the even pace, along the curve, in the few minutes by the
- * horizon ([LEAD_MINUTES]), so that it does not hang on it (the home screen works it out from its disc's size). 0: evenly.
+ * horizon ([LEAD_MINUTES]), so that it does not hang on it (the home screen works it out from its disc's size). 0: the day evenly.
  */
 class DayCurve(val rise: Double, val noon: Double, val set: Double, val day: Double = 1.0, val lead: Double = 0.0) {
     init { require(rise < noon && noon < set && noon - day / 2 < rise && set < noon + day / 2) { "Not a day with a sunrise and a sunset: $rise, $noon, $set of $day" } }
@@ -32,22 +32,27 @@ class DayCurve(val rise: Double, val noon: Double, val set: Double, val day: Dou
     val start: Double get() = noon - day / 2
     val end: Double get() = noon + day / 2
     private val fade = LEAD_MINUTES / 1440 * day
+    // The night takes up the day's own pace at the horizon and passes to its own over the same few minutes: no change of pace at a stroke.
+    private val leadBefore = takeUp(noon - rise, rise - start)
+    private val leadAfter = takeUp(set - noon, end - set)
+    private fun takeUp(half: Double, night: Double): Double =
+        ((0.5 - CROSSING) / half + lead * (1 / fade - tanh(half / fade) / half) - CROSSING / night) / (1 / fade - tanh(night / fade) / night)
 
     /** Where along the width the Sun is at [moment]: 0 at the midnight before, ½ at noon, 1 at the next one, and on into the days beside it. */
     fun across(moment: Double): Double = when {
         moment < start -> across(moment + day) - 1
         moment > end -> across(moment - day) + 1
-        moment < rise -> CROSSING - part(rise - moment, rise - start, CROSSING)
-        moment <= noon -> CROSSING + part(moment - rise, noon - rise, 0.5 - CROSSING)
-        moment <= set -> 1 - CROSSING - part(set - moment, set - noon, 0.5 - CROSSING)
-        else -> 1 - CROSSING + part(moment - set, end - set, CROSSING)
+        moment < rise -> CROSSING - part(rise - moment, rise - start, CROSSING, leadBefore)
+        moment <= noon -> CROSSING + part(moment - rise, noon - rise, 0.5 - CROSSING, lead)
+        moment <= set -> 1 - CROSSING - part(set - moment, set - noon, 0.5 - CROSSING, lead)
+        else -> 1 - CROSSING + part(moment - set, end - set, CROSSING, leadAfter)
     }
 
-    /** The way gone from the horizon, [far] of [whole] in time, over a stretch of [width]: evenly, but for the [lead]. */
-    private fun part(far: Double, whole: Double, width: Double): Double {
+    /** The way gone from the horizon, [far] of [whole] in time, over a stretch of [width]: evenly, but for the [ahead] won in the first minutes. */
+    private fun part(far: Double, whole: Double, width: Double, ahead: Double): Double {
         val k = far / whole
         // (The lead is all there, less than a thousandth, long before the stretch ends; what is missing goes with the rest, so noon and midnight are exact.)
-        return if (lead == 0.0) width * k else width * k + lead * (tanh(far / fade) - tanh(whole / fade) * k)
+        return if (ahead == 0.0) width * k else width * k + ahead * (tanh(far / fade) - tanh(whole / fade) * k)
     }
 
     /** How high the Sun stands at [moment], as [heightAt]. */
