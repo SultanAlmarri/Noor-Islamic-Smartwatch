@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.BatteryManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.noor.prayer.Prayer
@@ -210,12 +212,20 @@ object AlertNotifications {
      * with alarms allowed, Wear's system UI did vibrate for it, but a filter that holds alarms back would not. Then the
      * player vibrates, as an alarm, so a prayer set to vibrate never goes without; when both come at once Android keeps
      * the alarm's and leaves the notification's out ("ignored_for_higher_importance"), so the watch vibrates once.
+     * (25 December 2026) Nor on its charger: there Wear's system UI, on the Wear OS 6 emulator, neither vibrated for it nor
+     * brought it up, for three prayers one after another; off the charger the next two had both.
      */
     internal fun noticeVibrates(context: Context): Boolean {
+        if (onCharger(context)) return false
         val filter = context.getSystemService(NotificationManager::class.java)?.currentInterruptionFilter ?: NotificationManager.INTERRUPTION_FILTER_UNKNOWN
         if (filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN) return false
         return !theaterMode(context)
     }
+
+    /** Whether the device is plugged in or lies on its charger, full or not (the last battery broadcast, which Android keeps). */
+    private fun onCharger(context: Context): Boolean = runCatching {
+        (context.applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }.getOrDefault(false)
 
     /**
      * (Wear alerts audit) Whether the watch is in theater mode. On the Wear OS 6 emulator Android then mutes Noor's sound
