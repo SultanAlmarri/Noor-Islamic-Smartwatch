@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
@@ -41,11 +42,13 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /**
  * (26 December 2026) By Hijri month every day stands on the Moon of its evening: the app's own Moon, its lit side as seen
- * from the place and never mirrored by the language; the chosen day a gold ring, today a gold number, every number readable
- * on both parts of the Moon. Without a place, and by Gregorian month, the days are as they were.
+ * from the place and never mirrored by the language; the chosen day a gold ring, every number readable on both parts of the
+ * Moon. Without a place, and by Gregorian month, a day has no Moon and the chosen one its gold disc. Today is a gold number
+ * by either.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -74,6 +77,42 @@ class HijriMoonsTest {
                 assertEquals("${dates[i]}", page.lit[i], m.lit, 0f); assertEquals("${dates[i]}", page.waxing[i] != (point.latitude < 0), m.litRight)
             }
         }
+    }
+
+    /** The month beside is ready before it is asked for: it slides in with its Moons, also while the phone is busy. */
+    @Test fun aMonthBringsItsMoons() {
+        SkyCompute.synchronous = false
+        val today = LocalDate.of(2026, 12, 25)
+        rule.setContent {
+            NoorTheme(ThemeMode.LIGHT) {
+                Box(Modifier.fillMaxSize().background(NoorTheme.colors.surface)) {
+                    CalendarPicker(today, today, 0, Formatter(false, Numerals.WESTERN, TimeFormat.H12), {}, Modifier.padding(12.dp), startHijri = true, moonAt = dubai)
+                }
+            }
+        }
+        val px = rule.density.density
+        fun lit(d: LocalDate): Boolean {
+            val root = rule.activity.window.decorView
+            val shot = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+            val o = rule.onAllNodes(hasContentDescription(Formatter(false, Numerals.WESTERN, TimeFormat.H12).gregorianDate(d), substring = true)).fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.center ?: return false
+            val q = MoonInk.Day.lit.toArgb()
+            return shot.getPixel((o.x - 15 * px).toInt(), o.y.toInt()).let { p -> listOf(0, 8, 16).all { abs((p shr it and 255) - (q shr it and 255)) <= 6 } }
+        }
+        val full = LocalDate.of(2026, 12, 24); val next = LocalDate.of(2027, 1, 22)
+        var tries = 0
+        while (!lit(full) && tries++ < 100) { Thread.sleep(50); rule.waitForIdle(); rule.mainClock.advanceTimeBy(300) }
+        assertTrue("this month has its Moons", lit(full))
+        repeat(20) { Thread.sleep(20); rule.waitForIdle() }
+        // Every worker of the background is kept from here on.
+        val workers = maxOf(2, Runtime.getRuntime().availableProcessors()); val busy = java.util.concurrent.CountDownLatch(workers); val go = java.util.concurrent.CountDownLatch(1)
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default)
+        repeat(workers) { scope.launch { busy.countDown(); go.await() } }
+        try {
+            assertTrue("the background is busy", busy.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            rule.onNode(hasContentDescription(rule.activity.getString(com.noor.app.R.string.next_page))).performClick()
+            rule.waitForIdle(); rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
+            assertTrue("the next month came with its Moons", lit(next))
+        } finally { go.countDown() }
     }
 
     @Test fun eachDayStandsOnItsMoon() {
@@ -109,8 +148,14 @@ class HijriMoonsTest {
             fun at(d: LocalDate, dx: Float, dy: Float = 0f) = cell(d).let { shot.getPixel((it.x + dx * px).toInt(), (it.y + dy * px).toInt()) }
             val gold = if (c.theme == ThemeMode.DARK) com.noor.app.ui.theme.NightColors.gold else com.noor.app.ui.theme.DayColors.gold
             val ink = if (c.theme == ThemeMode.DARK) MoonInk.Night else MoonInk.Day
-            fun accents(d: LocalDate) = cell(d).let { o -> (-9..9).sumOf { x -> (-12..0).count { y -> near(shot.getPixel((o.x + x * px).toInt(), (o.y + y * px).toInt()), ink.accent) } } }
-            if (c.at == null || !c.hijri) {
+            val moons = c.at != null && c.hijri
+            val today1 = if (moons) ink.accent else if (c.theme == ThemeMode.DARK) com.noor.app.ui.theme.NightColors.goldText else com.noor.app.ui.theme.DayColors.goldText
+            fun accents(d: LocalDate) = cell(d).let { o -> (-9..9).sumOf { x -> (-12..0).count { y -> near(shot.getPixel((o.x + x * px).toInt(), (o.y + y * px).toInt()), today1) } } }
+            // Today by either calendar: a gold number, and no ring.
+            // (Without Moons the chosen day's number stands on its gold disc, so gold there says nothing.)
+            if (accents(today) < 5 || moons && accents(chosen) > 0) wrong += "${c.name}: today's number is not told apart (${accents(today)}, the chosen one ${accents(chosen)})"
+            for (r in listOf(20.75f, 21.4f)) if (near(at(today, -r), gold)) wrong += "${c.name}: today has a ring"
+            if (!moons) {
                 if (!near(at(chosen, -15f), gold)) wrong += "${c.name}: the chosen day's disc is not as it was"
                 if (near(at(LocalDate.of(2026, 12, 13), 15f), ink.lit) || near(at(LocalDate.of(2026, 12, 13), 15f), ink.dark)) wrong += "${c.name}: a Moon where there is none"
                 continue
@@ -125,8 +170,6 @@ class HijriMoonsTest {
             for (r in listOf(15f, 17.9f, 18.3f)) for (q in listOf(-r, r)) if (!near(at(LocalDate.of(2027, 1, 7), q), ink.dark)) wrong += "${c.name}: the new Moon has a rim at $q (${Integer.toHexString(at(LocalDate.of(2027, 1, 7), q))})"
             if (!near(at(chosen, -20.75f), gold) || !near(at(chosen, 0f, -20.75f), gold)) wrong += "${c.name}: the chosen day has no ring"
             if (near(at(chosen, -15f), gold)) wrong += "${c.name}: the chosen day's Moon is hidden"
-            if (near(at(today, -20.75f), gold)) wrong += "${c.name}: today has the chosen day's ring"
-            if (accents(today) < 5 || accents(chosen) > 0) wrong += "${c.name}: today's number is not told apart (${accents(today)}, the chosen one ${accents(chosen)})"
         }
         assertEquals("", wrong.joinToString("\n"))
     }
