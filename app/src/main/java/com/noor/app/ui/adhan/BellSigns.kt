@@ -46,6 +46,11 @@ internal fun bellSign(b: Bell): ImageVector = when (b) {
  */
 internal enum class BellTone(val alpha: Float) { GOLD(1f), GREY(0.55f), FAINT(0.3f) }
 
+/** The bell's ink in a row of Home. */
+internal fun bellInk(tone: BellTone, c: com.noor.app.ui.theme.NoorColors, passed: Boolean): androidx.compose.ui.graphics.Color =
+    if (tone == BellTone.GOLD) c.gold.copy(alpha = if (passed) 0.6f else 1f)
+    else c.textMuted.copy(alpha = if (tone == BellTone.FAINT && !c.isDark) 0.42f else tone.alpha)
+
 internal fun bellTone(b: Bell): BellTone = when (b) {
     Bell.SOUND, Bell.NOTIFICATION -> BellTone.GOLD
     Bell.SILENT -> BellTone.GREY
