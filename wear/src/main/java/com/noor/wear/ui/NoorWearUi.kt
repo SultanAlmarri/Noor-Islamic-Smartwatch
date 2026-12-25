@@ -69,7 +69,6 @@ import com.noor.prayer.calendar.IslamicCalendar
 import com.noor.prayer.qibla.Qibla
 import com.noor.wear.R
 import com.noor.wear.WearText
-import com.noor.wear.complication.ComplicationBuilder
 import java.time.Duration
 import java.time.Instant
 
@@ -122,9 +121,12 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
     // How far the first screenful has been scrolled away (null once it is out of sight).
     val heroOffset by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == 0 }?.offset } }
     val screenPx = with(LocalDensity.current) { Screen.height().toPx() }
-    // (0.38) The ring draws itself to now when the app is opened; a prayer that comes in is seen to come.
+    // (0.38) The ring draws itself to now when the app is opened; a prayer that comes in is seen to come; and the day's light
+    // goes once through the signs of its times, Fajr to Isha, when they are first turned to.
     val entrance = rememberEntrance()
     val passing = rememberPassing(st.current?.at) { clockState.value }
+    val away by remember { derivedStateOf { (heroOffset ?: Int.MIN_VALUE) < -8 } }
+    val day6 = rememberDayLight(away)
     fun heroAlpha(): Float = heroOffset?.let { (1f + it / (screenPx * 0.75f)).coerceIn(0f, 1f) } ?: 0f
 
     ScreenScaffold(
@@ -146,7 +148,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
                 scalingParams = ScalingLazyColumnDefaults.scalingParams(edgeScale = 1f, edgeAlpha = 1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Top),
             ) {
-                item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, clockState, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust), extras.placeLeft, passing) }
+                item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, clockState, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust), extras.placeLeft, entrance, passing) }
                 item { Caption(stringResource(R.string.today), t, Modifier.padding(bottom = 2.dp)) }
                 Prayer.entries.forEachIndexed { i, p ->
                     item {
@@ -155,7 +157,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
                         val isNext = st.next.prayer == p && st.next.date == st.today.date
                         PrayerRow(p, day[i].first, day[i].second, fit,
                             isCurrent = isCurrent, isNext = isNext, isPast = !isCurrent && !isNext && at != null && at.isBefore(now),
-                            pane = { passing.value })
+                            light = { (day6.value * 8f - i) / 3f }, pane = { passing.value })
                     }
                 }
                 item { AlertSection(c, t, clock) }
@@ -211,7 +213,7 @@ private fun HomeRing(clock: State<Instant>, st: ScheduleState, entrance: Animata
 
 /** The first screenful: the next prayer over the sky, and the place and date on the dunes. */
 @Composable
-private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, hijri: HijriDate, placeLeft: LocateStatus?, passing: Animatable<Float, *>) {
+private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, hijri: HijriDate, placeLeft: LocateStatus?, entrance: Animatable<Float, *>, passing: Animatable<Float, *>) {
     val h = Screen.height()
     Box(modifier) {
         // (0.38: a prayer come in: its own words go up and out, the next one's come after them. Faded letter by letter: a layer
@@ -220,9 +222,9 @@ private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, 
         val before = remember(next, at, name) { kept[0].also { kept[0] = Triple(next, at, name) } }
         val going by remember(passing) { derivedStateOf { passing.value < 1f } }
         if (going && before != null) HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f).clearAndSetSemantics { }
-            .graphicsLayer { translationY = -22.dp.toPx() * passing.value }.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = (1f - passing.value * 3.6f).coerceIn(0f, 1f) }, c, t, before.first, before.second, clock, before.third)
+            .graphicsLayer { translationY = -22.dp.toPx() * passing.value }.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = (1f - passing.value * 3.6f).coerceIn(0f, 1f) }, c, t, before.first, before.second, clock, before.third) { 1f }
         HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f)
-            .graphicsLayer { translationY = 16.dp.toPx() * (1f - passing.value) }.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = ((passing.value - 0.27f) / 0.33f).coerceIn(0f, 1f) }, c, t, next, at, clock, name)
+            .graphicsLayer { translationY = 16.dp.toPx() * (1f - passing.value) }.graphicsLayer { compositingStrategy = CompositingStrategy.ModulateAlpha; alpha = ((passing.value - 0.27f) / 0.33f).coerceIn(0f, 1f) }, c, t, next, at, clock, name) { minOf(entrance.value, passing.value) }
         // On the dunes: the Hijri date, and the place below it where the round screen is narrowest (it is the shorter).
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = h * 0.07f)) {
             // 0.34: kept inside the round screen's chord at this height, the size stepping down for a long date (the
@@ -300,7 +302,7 @@ internal fun placeLines(measurer: androidx.compose.ui.text.TextMeasurer, density
 
 /** The next prayer, the countdown very large, and the time it is at (read every second). */
 @Composable
-private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String) {
+private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, light: () -> Float) {
     // (0.32: rounded up to the whole second, as the phone has done since 0.24, so the countdown is the prayer's time less
     // the clock's: it reaches 0:00 on the Adhan's instant. Rounded down, the watch read a second less than the phone.)
     val until = Countdowns.timeLeft(clock.value, at)
@@ -310,7 +312,7 @@ private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next:
     Column(horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(ComplicationBuilder.iconRes(next)), null, Modifier.size(Screen.dp(20f, 22f)), tint = GoldSoft)
+            PrayerSky(next, Modifier.size(Screen.dp(20f, 22f)), arrived = light)
             Spacer(Modifier.width(6.dp))
             // (0.37: a long name, "Sonnenaufgang", steps down in size to stay whole and inside the ring, as on the Adhan's
             // screen; one that fits keeps its size.)
@@ -413,8 +415,8 @@ private fun rowTime(time: String, scale: Float): AnnotatedString {
  */
 @Composable
 internal fun PrayerRow(p: Prayer, name: String, time: String, fit: RowFit, isCurrent: Boolean, isNext: Boolean, isPast: Boolean,
-    /** How far the gold pane has come from the time before (1: there). */
-    pane: () -> Float = { 1f }) {
+    /** How far the day's light has come to this time's sign, and [pane] how far the gold pane has come from the time before (1: there). */
+    light: () -> Float = { 1f }, pane: () -> Float = { 1f }) {
     val text = when {
         isNext -> Gold
         isCurrent -> Ink
@@ -441,8 +443,7 @@ internal fun PrayerRow(p: Prayer, name: String, time: String, fit: RowFit, isCur
             }
             .padding(horizontal = room.side.dp, vertical = if (under || fit.twoLines) 4.dp else 0.dp),
     ) {
-        if (room.sign > 0f) Icon(painterResource(ComplicationBuilder.iconRes(p)), null, Modifier.size(room.sign.dp),
-            tint = when { isNext -> Gold; isCurrent -> Ink; isPast -> Quiet.copy(alpha = 0.8f); else -> Mist })
+        if (room.sign > 0f) PrayerSky(p, Modifier.size(room.sign.dp), alpha = if (isPast) 0.55f else 1f, arrived = { light().coerceIn(0f, 1f) })
         if (fit.twoLines) Column(Modifier.weight(1f)) {
             WordsAndNow(nameText, if (isCurrent && !under) now else null, room.now.dp)
             WordsAndNow(timeText, if (under && !fit.nowAlone) now else null, room.now.dp)

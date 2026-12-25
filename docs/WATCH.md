@@ -63,6 +63,9 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
   - The app is opened: the ring draws itself to now (400 ms).
   - A prayer comes in while the page is looked at: the interval that is over runs out of the ring, the old words go up and
     out, the next prayer's come after them, and the gold pane goes down to its row (700 ms). TalkBack hears the new words only.
+  - The sign of each time of prayer (`PrayerSky`) is a small window on the sky as it is then, in the app's sky colours
+    (`SkyPalette`): Fajr's band of light, the Sun rising, high, low and setting, the crescent. When the day's times are
+    first turned to, the light goes once through them, Fajr to Isha (420 ms).
 
 ## The Noor watch face (0.9.8)
 

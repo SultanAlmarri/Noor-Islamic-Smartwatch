@@ -60,7 +60,7 @@ class AliveTest {
         rule.mainClock.advanceTimeBy(700); val rest = shot(); val later = words()
         assertTrue(said.toString(), said.size >= 4)
         assertEquals(said, later)
-        // The middle of the screen, where the countdown and its time are (the ring is not in it).
+        // The middle of the screen, where the countdown and its time are (the sign beside the name and the ring are not in it).
         val w = first.width; val middle = { x: Int, y: Int -> y in (w * 0.40f).toInt()..(w * 0.68f).toInt() && x in (w * 0.10f).toInt()..(w * 0.90f).toInt() }
         assertEquals("the countdown and its time", 0, differ(first, rest, middle))
         assertNotEquals("the ring moved", 0, differ(first, rest))
@@ -102,17 +102,22 @@ class AliveTest {
         assertEquals("at rest", 0, differ(rest, shot()))
     }
 
-    /** What a touch causes, here the opening of the app, is over in half a second. */
+    /** The two movements a touch causes, opening the app and turning to the day's times, are over in half a second. */
     @Test fun whatATouchCausesEndsInHalfASecond() {
         rule.mainClock.autoAdvance = false
-        lateinit var entrance: androidx.compose.animation.core.Animatable<Float, *>
+        lateinit var entrance: androidx.compose.animation.core.Animatable<Float, *>; lateinit var light: androidx.compose.animation.core.Animatable<Float, *>
+        var away by mutableStateOf(false)
         rule.setContent {
             CompositionLocalProvider(LocalAlive provides remember { Alive().apply { on = true; openings = 1 } }) {
-                entrance = com.noor.wear.ui.rememberEntrance()
+                entrance = com.noor.wear.ui.rememberEntrance(); light = com.noor.wear.ui.rememberDayLight(away)
             }
         }
         fun millisTo(end: () -> Boolean): Int { var ms = 0; while (!end() && ms < 3_000) { rule.mainClock.advanceTimeBy(16); ms += 16 }; return ms }
         val opening = millisTo { entrance.value == 1f }
+        assertEquals("the signs wait until they are turned to", 0f, light.value, 0f)
+        away = true; Snapshot.sendApplyNotifications()
+        val turning = millisTo { light.value == 1f }
         assertTrue("opening $opening ms", opening in 100..500)
+        assertTrue("turning to the day's times $turning ms", turning in 100..500)
     }
 }
