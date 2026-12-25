@@ -96,6 +96,9 @@ class MapFlightTest {
         assertTrue("the whole place", asked.filter { it.z == 12 }.map { it.x to it.y }.containsAll(place))
         assertTrue("${asked.size} tiles for a place of ${place.size}", asked.size <= place.size + 40)
         assertTrue("the ground from the top comes first", asked.minBy { it.want!! }.z <= 4)
+        // What is seen at rest is drawn whole; what has grown small is gone, and nothing jumps between.
+        assertEquals(1f, Passing.clear(1f), 0f); assertEquals(1f, Passing.clear(0.5f), 1e-6f); assertEquals(0f, Passing.clear(0.2f), 0f)
+        assertTrue((0..100).map { Passing.clear(it / 100f) }.zipWithNext().all { (a, b) -> b >= a && b - a < 0.06f })
         // A finger on the map: it stays where it is.
         assertTrue(state.zoom < 10); val at = Frame(state.x, state.y, state.zoom)
         state.stop()

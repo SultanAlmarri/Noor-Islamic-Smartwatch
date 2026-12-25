@@ -133,6 +133,13 @@ internal class Passing private constructor(val tiles: List<Tile>) {
     class Tile(val z: Int, val x: Int, val y: Int, val labels: Boolean, val want: Float?)
 
     companion object {
+        /** The level on which the whole world is [WORLD] by [WORLD] tiles. */
+        const val WORLD_LEVEL = 2
+        const val WORLD = 1 shl WORLD_LEVEL
+
+        /** How clearly a tile is drawn over a coarser one, by its [size] on the screen (1: as at rest): all of it from half on, none under a fifth. */
+        fun clear(size: Float): Float { val k = ((size - 0.2f) / 0.3f).coerceIn(0f, 1f); return k * k * (3f - 2f * k) }
+
         fun of(map: MapState, from: Look, top: Look, to: Look): Passing {
             val all = LinkedHashMap<Triple<Int, Int, Int>, Tile>()
             /** The tiles of [level] the screen covers at [look], and [ring] more around them. */
@@ -147,6 +154,8 @@ internal class Passing private constructor(val tiles: List<Tile>) {
                     }
             }
             fun levelAt(zoom: Double) = floor(zoom + 0.3).toInt()
+            // Beneath all of it the world, which the map has had since it was opened (TileMap): no way is bare while its own come.
+            for (ty in 0 until WORLD) for (tx in 0 until WORLD) all[Triple(WORLD_LEVEL, tx, ty)] = Tile(WORLD_LEVEL, tx, ty, labels = false, want = 30f)
             cover(top, floor(top.zoom - 0.7).toInt(), labels = false, want = 0f)
             var down = to.zoom - 2.5; var step = 1
             while (down > top.zoom + 1.5) { cover(Look(to.x, to.y, down), floor(down - 1).toInt(), labels = false, want = 1000f - 100f * step); down -= 2.5; step++ }
@@ -464,6 +473,9 @@ fun TileMap(state: MapState, layer: MapLayer, cache: TileCache, modifier: Modifi
             layer.urls.forEachIndexed { i, url ->
                 if (passing != null) drawPassing(state, url, cache, passing, over = i > 0) else drawLayer(state, url, cache, level, layerPriority = i * 0.5f)
             }
+            // The whole world in sixteen tiles, wanted after everything else and kept: the ground of a far way (Passing).
+            if (passing == null) for (ty in 0 until Passing.WORLD) for (tx in 0 until Passing.WORLD)
+                tileUrl(layer.urls.first(), Passing.WORLD_LEVEL, tx, ty).let { if (cache.get(it) == null) cache.want(it, 5000f) }
             cache.endFrame()
         }
     }
@@ -513,22 +525,28 @@ private fun DrawScope.drawLayer(state: MapState, template: String, cache: TileCa
     }
 }
 
-/** A frame of a far way ([Passing]): each tile at its place, a finer one over a coarser. */
+/**
+ * A frame of a far way ([Passing]): each tile at its place, a finer one over a coarser; as it grows small it goes softly
+ * ([Passing.clear]), once there is ground beneath it: the place one leaves stood as a hard square on the wide land.
+ */
 private fun DrawScope.drawPassing(state: MapState, template: String, cache: TileCache, passing: Passing, over: Boolean) {
     val world = state.worldPx()
+    val ground = passing.tiles.first().z; var laid = over
     for (t in passing.tiles) {
         if (over && !t.labels) continue
         val url = tileUrl(template, t.z, t.x, t.y)
         val img = cache.get(url)
         if (img == null) { t.want?.let { cache.want(url, it + if (over) 0.5f else 0f) }; continue }
         val n = 1 shl t.z; val px = world / n
-        if (px < 4) continue
+        val clear = if (laid && t.z != ground) Passing.clear((px / state.tilePx).toFloat()) else 1f
+        if (px < 4 || clear <= 0f) continue
         // (The copy of the world nearest to the middle of the screen: the way may go over the date line.)
         val away = ((t.x + 0.5) / n - state.x).let { it - kotlin.math.round(it) }
         val left = away * world - px / 2 + size.width / 2; val top = ((t.y + 0.5) / n - state.y) * world - px / 2 + size.height / 2
         if (left >= size.width || left + px <= 0 || top >= size.height || top + px <= 0) continue
         val dst = IntOffset(left.roundToInt(), top.roundToInt())
-        drawImage(img, dstOffset = dst, dstSize = IntSize((left + px).roundToInt() - dst.x, (top + px).roundToInt() - dst.y))
+        drawImage(img, dstOffset = dst, dstSize = IntSize((left + px).roundToInt() - dst.x, (top + px).roundToInt() - dst.y), alpha = clear)
+        if (t.z == ground) laid = true
     }
 }
 
