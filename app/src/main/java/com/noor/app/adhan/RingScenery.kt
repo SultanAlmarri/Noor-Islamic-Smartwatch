@@ -130,7 +130,10 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             val look = RingPicture.look(place, level.name, Observed.today.value?.key)
             val ok = RingPicture.sameScene(p.meta.look, look, weather = liveReady) && p.meta.frame.rtl == rtl && (frameKey == null || p.meta.key.substringAfter('|') == frameKey.substringAfter('|')) &&
                 (p.meta.key.startsWith("ALARM|") == frameKey?.startsWith("ALARM|"))
-            if (!ok) android.util.Log.i("NoorRing", "Picture not for this scene (${p.meta.key} / $frameKey; ${p.meta.look} / $look)")
+            if (!ok) {
+                val apart = RingPicture.apart(p.meta.look, look)
+                android.util.Log.i("NoorRing", "Picture not for this scene (${p.meta.key} / $frameKey; another $apart)")
+            }
             ok
         }
     }
@@ -263,7 +266,10 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             else if (base != null) Box(Modifier.fillMaxSize().drawBehind { drawRingBase(base, horizonPx) })
             if (pic != null && liveReady) LaunchedEffect(Unit) {
                 val look = RingPicture.look(place, level.name, Observed.today.value?.key)
-                if (look != pic.meta.look) android.util.Log.w("NoorRing", "The day's weather read is not the picture's (${pic.meta.look} / $look): the live scene takes over over it")
+                if (look != pic.meta.look) {
+                    val apart = RingPicture.apart(pic.meta.look, look)
+                    android.util.Log.w("NoorRing", "The day's weather read is not the picture's (another $apart): the live scene takes over over it")
+                }
             }
             if (liveReady) Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value.let { it * it * (3f - 2f * it) } }) {
                 if (setup != null) RealSkyLayer(Modifier.fillMaxSize(), onPicture = { whole = true }) { bridge.frame.value?.invoke() }
