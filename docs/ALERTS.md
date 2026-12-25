@@ -704,6 +704,11 @@ that is Android's rule.
   notification with Stop showed). Tested in Robolectric (`RingBeforeUnlockTest`), not yet on a phone. After the unlock,
   `BOOT_COMPLETED` arms everything from the real settings again. No permission is involved: Direct Boot is Android's
   documented way for alarm apps to work after a restart.
+- **Settings that are not there** (25 December 2026; their file damaged, or away for a moment). Re-arming asks for them
+  once more after 300 ms and changes nothing meanwhile (`AlertScheduler.reschedule`, `AlertSchedulerTest`). At the moment
+  of a ring the Adhan, the user's alarm and the reminder come from the same copy (`AlertReceiver.configAtRing`,
+  `NoSettingsAtTheRingTest`), and the Adhan's entry in the shared history says so; until then that prayer passed in
+  silence. Settings that are there decide alone. Still open: when they stay away, the alarms after that ring are gone.
 
 ## Sounds
 
