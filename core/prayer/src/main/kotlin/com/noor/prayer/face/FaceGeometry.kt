@@ -27,6 +27,12 @@ object FaceGeometry {
     private val LEFT = Box(-0.53f, 0f, 0.20f, 0.20f)
     private val RIGHT = Box(0.53f, 0f, 0.20f, 0.20f)
 
+    /**
+     * 0.37: half the width of the words in a side place, about its middle: a twentieth of the radius then lies between them
+     * and the time's place. Until 0.36 they filled the place, 0.03 from the time: "Minhad 5:38" read as one line.
+     */
+    const val SIDE_WORDS = 0.18f
+
     /** The slot's box in [design]: the centre narrows when something sits at its left or right. */
     fun box(slot: Slot, design: FaceDesign? = null): Box = when (slot) {
         Slot.UPPER -> UPPER
