@@ -107,4 +107,28 @@ class ThemeContrastTest {
         }
     }
 
+    /**
+     * (26 December 2026) A bell in a row of Home can be touched, so its sign needs 3:1 on what it stands on: the bare page, or
+     * the lit row's tint while that prayer's time runs (a passed prayer's row is never lit). Off stays fainter than Silent.
+     */
+    @Test fun theBellsCanBeSeen() {
+        val worst = mutableMapOf<String, Pair<Double, String>>()
+        for ((name, c) in listOf("night" to NightColors, "day" to DayColors)) for (e in -90..90) for (evening in listOf(false, true)) {
+            val b = com.noor.app.ui.theme.Backdrop.of(e.toDouble(), evening, c.isDark)
+            for (k in 48..88 step 4) {
+                val f = k / 100f; val sky = if (f < 0.55f) Sky.mix(b.top, b.middle, f / 0.55f) else Sky.mix(b.middle, b.bottom, (f - 0.55f) / 0.45f)
+                val page = b.glow.copy(alpha = b.glow.alpha * (1f - (1.02f - f) / 0.62f).coerceIn(0f, 1f)).compositeOver(sky)
+                val lit = com.noor.prayer.Prayer.entries.filter { com.noor.app.ui.today.LitRow.runs(it, e, evening) }.map { com.noor.app.ui.today.LitRow.tint(it, c.isDark, 0.9f).compositeOver(page) }
+                for (tone in com.noor.app.ui.adhan.BellTone.entries) for (passed in listOf(false, true)) {
+                    for (bg in if (passed) listOf(page) else lit + page) {
+                        val r = Sky.contrast(com.noor.app.ui.adhan.bellInk(tone, c, passed).compositeOver(bg), bg); val key = "$name $tone${if (passed) " passed" else ""}"
+                        if (r < (worst[key]?.first ?: 99.0)) worst[key] = r to "e=$e evening=$evening at=$f"
+                    }
+                }
+            }
+        }
+        println("BELLS: $worst")
+        assertTrue("below 3:1: ${worst.filterValues { it.first < 3.0 }}", worst.values.all { it.first >= 3.0 })
+        for (n in listOf("night", "day")) assertTrue("Off fainter than Silent, $n", worst.getValue("$n FAINT").first < worst.getValue("$n GREY").first - 0.5)
+    }
 }

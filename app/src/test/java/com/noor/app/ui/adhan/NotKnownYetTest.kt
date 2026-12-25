@@ -166,6 +166,8 @@ class NotKnownYetTest {
             assertEquals("the next alert", vm.next.value, vm.nextIfReady(s))
             assertEquals("the times and rings", vm.rings.value, vm.ringsIfReady(s))
             // (The room is by what Android is armed with: the next alert in the head's line is the one it will be.)
+            // (Armed here: the app does so by itself 0.4 s after a change, in the background, on a busy machine after this line.)
+            runBlocking { com.noor.alerts.AlertScheduler.reschedule(app) }
             val a = s.alerts
             assertEquals("the room of the line", vm.next.value!!.alert!!.planned.let { it.prayer to it.at }, vm.roomFor(s).upcoming.filterKeys { a.alert(it).enabled }.minBy { it.value }.toPair())
             assertEquals("the room is not an answer", null, vm.roomFor(s).of)

@@ -97,6 +97,15 @@ internal object MapPrefetch {
         return tiles.any { t -> val n = 1 shl t.z; floor(x * n).toInt() == t.x && floor(y * n).toInt().coerceIn(0, n - 1) == t.y }
     }
 
+    /** (26 December 2026) Whether [tiles], of any zoom, lie over every part of [v]: looked at in 9 by 9 points, finer than the tiles of its own zoom. */
+    fun coversAll(tiles: Collection<Tile>, v: View): Boolean {
+        val top = yOf(v.north); val foot = yOf(v.south)
+        fun at(k: Int) = 0.01 + 0.98 * k / 8   // (Not the very edge, where a rounding would decide.)
+        return (0..8).all { i -> val x = xOf(v.west + (v.east - v.west) * at(i)).let { it - floor(it) }
+            (0..8).all { j -> val y = top + (foot - top) * at(j)
+                tiles.any { t -> val n = 1 shl t.z; floor(x * n).toInt() == t.x && floor(y * n).toInt().coerceIn(0, n - 1) == t.y } } }
+    }
+
     /** [template] (`{z}/{x}/{y}` or a WMS's `{bbox-epsg-3857}`) at [t]. */
     fun url(template: String, t: Tile): String {
         if (template.contains("{bbox-epsg-3857}")) {
