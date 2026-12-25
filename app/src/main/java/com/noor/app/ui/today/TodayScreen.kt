@@ -1324,7 +1324,8 @@ private fun SkyHeader(
                     val title: @Composable (Boolean) -> Unit = { inline ->
                         NextChanges(next, "nextName", slide = true) { n ->
                             if (inline) PrayerTitle(n.name, f.arabic, hero.titleSize, time = n.time, spoken = n.spoken)
-                            else Column {
+                            // (As wide as its half of the line: the name that goes and the one that comes both stand at its start.)
+                            else Column(Modifier.fillMaxWidth()) {
                                 PrayerTitle(n.name, f.arabic, hero.titleSize, spoken = n.spoken)
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     SkyWords(n.time, style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
