@@ -5,9 +5,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
-import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ResolvedPlace
 import com.noor.app.ui.today.DayCache
+import com.noor.app.ui.today.Ground
+import com.noor.app.ui.today.HomeClock
+import com.noor.app.ui.today.NowState
 import com.noor.prayer.CalculationProfile
 import com.noor.prayer.Prayer
 import com.noor.prayer.Schedule
@@ -15,12 +17,12 @@ import com.noor.prayer.authority.Authority
 import com.noor.shared.geo.OfficialTimetables
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -77,18 +79,27 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
     /** The moment, each minute on the minute (the next prayer changes on a minute; nothing here counts seconds). */
     private val minutes = flow {
         while (true) {
-            emit(Instant.now())
+            emit(HomeClock.now())
             delay(60_000L - System.currentTimeMillis() % 60_000L + 40L)
         }
     }
 
-    val ui: StateFlow<TimetableUi?> = combine(container.settings.settings, minutes) { s, now ->
-        val place = PrayerProvider.place(s) ?: return@combine TimetableUi(s, null, null, null, null, null, 0)
-        val profile = PrayerProvider.profile(s, place)
+    private val ground = Ground.flow(container.settings.settings, viewModelScope) { g -> shown(g, HomeClock.now()) }
+
+    // (26 December 2026) Back on the page: the day and the next prayer of this moment from the first frame ([NowState]).
+    val ui: StateFlow<TimetableUi?> = NowState(viewModelScope, combine(ground.filterNotNull(), minutes, ::Pair).transform { (g, now) ->
+        emit(shown(g, now))
+        // And then tomorrow's days, so that a return after midnight finds them worked out.
+        shown(g, now.plus(java.time.Duration.ofDays(1)))
+    }.flowOn(Dispatchers.Default)) { u -> ground.value?.let { shown(it, HomeClock.now()) } ?: u }
+
+    private fun shown(g: Ground, now: Instant): TimetableUi {
+        val s = g.settings
+        val place = g.place; val profile = g.profile
+        if (place == null || profile == null) return TimetableUi(s, null, null, null, null, null, 0)
         val state = Schedule.state(now, place.zone) { d -> days.get(s, place, profile, d) }
-        TimetableUi(s, place, profile, PrayerProvider.authority(s, place), now.atZone(place.zone).toLocalDate(),
-            state.next.date to state.next.prayer, container.timetables.version)
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        return TimetableUi(s, place, profile, g.authority, now.atZone(place.zone).toLocalDate(), state.next.date to state.next.prayer, container.timetables.version)
+    }
 
     private var store: MonthStore? = null
 
