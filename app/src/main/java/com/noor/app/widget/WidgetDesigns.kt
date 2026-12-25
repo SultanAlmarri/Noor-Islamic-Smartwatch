@@ -749,12 +749,16 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         if (dates.isNotEmpty()) sheet.block { drawLines(dates, ph, pv, inner, Align.START) }
         val top0 = if (dates.isEmpty()) pv else pv + linesHeight(dates) + 5f * s
         val list = shown
-        val cols = if (W >= 1.5f * H && list.size > 2) 2 else 1
-        val perCol = (list.size + cols - 1) / cols
         val gap = 22f * s
-        val colW = (inner - gap * (cols - 1)) / cols
         val nameSize0 = 14.5f * t; val timeSize0 = 15f * t
         val widest = list.maxOf { p -> sheet.width(line(run(name(p, listDate), nameSize0, Weight.SEMIBOLD, ink))) + 8f + sheet.width(line(*time(at(p), timeSize0, Weight.SEMIBOLD, ink).toTypedArray())) }
+        // (25 December 2026) Not in two columns where a long name ("Sonnenaufgang") would make them all smaller than 11 dp as shown,
+        // and one column would not.
+        fun sizeIn(w: Float) = nameSize0 * minOf(1f, w / widest)
+        val small = sizeIn((inner - gap) / 2) < readable(11f) && sizeIn(inner) >= readable(11f)
+        val cols = if (W >= 1.5f * H && list.size > 2 && !small) 2 else 1
+        val perCol = (list.size + cols - 1) / cols
+        val colW = (inner - gap * (cols - 1)) / cols
         val area = H - top0 - pv
         // Each row's share of the height, and the text as large as the widest row and that share allow.
         val share = area / perCol
@@ -1021,9 +1025,24 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         // (25 December 2026) The short names, as the other rows of prayers: with sunrise shown, "Sonnenaufgang" ran out of
         // its column into the next, and Urdu's "طلوعِ آفتاب" made all six small.
         fun widest(size: Float, names: Boolean) = list.maxOf { q -> sheet.width(if (names) line(run(r.f.prayerNameShort(q, listDate), size, Weight.SEMIBOLD, ink)) else line(*time(at(q), size, Weight.SEMIBOLD, ink, suffix = false).toTypedArray())) }
+        // The columns are equal, a name with 4 of air in its own. (25 December 2026) Only where a name would then be shown under
+        // 11 dp (French "Chourouq", a Friday's "Jumu'ah" on a narrow strip) is it written at 11 dp in nearly the whole column (the
+        // marked one keeps its air inside its plate), and a column still too narrow gets what it needs, the others sharing the rest.
+        val least = readable(11f)
+        val cols: List<Float>? = if (least * 1.1f + 2f * s + 13f * 1.05f > cellH - 4f) null else {
+            val names = list.map { sheet.width(line(run(r.f.prayerNameShort(it, listDate), least, Weight.SEMIBOLD, ink))) }
+            val need = list.mapIndexed { i, q -> names[i] + if (q == marked) 4f else 1.5f }
+            val room = cw * list.size
+            var wide = emptySet<Int>()
+            fun share() = (room - wide.sumOf { need[it].toDouble() }.toFloat()) / maxOf(1, list.size - wide.size)
+            while (true) { val more = need.indices.filter { it !in wide && need[it] > share() }; if (more.isEmpty()) break; wide = wide + more }
+            // As before where that gives the names their 11 dp (it reckons their width from size 13), and where not even this does.
+            if (13f * (cw - 4f) / widest(13f, true) >= least || wide.size == list.size || share() < widest(13f, false) + 4f) null
+                else need.indices.map { if (it in wide) need[it] else share() }
+        }
         // The times as large as the width allows (up to the design's 20, never under 12).
-        var ts = minOf(20f * t, 20f * (cw - 6f) / widest(20f, false))
-        var ns = minOf(13f * t, 13f * (cw - 4f) / widest(13f, true), ts * 0.72f)
+        var ts = minOf(20f * t, 20f * ((cols?.min() ?: cw) - 6f) / widest(20f, false))
+        var ns = if (cols != null) least else minOf(13f * t, 13f * (cw - 4f) / widest(13f, true), ts * 0.72f)
         // The names over the times wherever the height allows them at 11 dp (bare numbers in a right-to-left row read
         // as a puzzling falling sequence): the times come down to 13 dp to make the room.
         if (ns < 11f && 11f * (cw - 4f) / widest(11f, true) >= 1f) ns = 11f
@@ -1036,7 +1055,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val icons = namesToo && cellH >= ns * 1.1f + 2f * s + ts * 1.05f + iconSz + ig(6f * s) + 16f
         sheet.block {
             list.forEachIndexed { i, q ->
-                val cx = p + i * (cw + gap)
+                val cw = cols?.get(i) ?: cw
+                val cx = p + (cols?.take(i)?.sum() ?: (i * cw)) + i * gap
                 val on = q == marked
                 if (on) sheet.shape(cx, cellTop, cw, cellH) { cv, b -> mark(cv, b, 14f * s) }
                 val blockH = (if (icons) iconSz + ig(6f * s) else 0f) + (if (namesToo) ns * 1.1f + 2f * s else 0f) + ts * 1.05f

@@ -21,8 +21,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -465,7 +467,7 @@ internal fun FixCard(issues: List<Issue>, headline: String?, f: Formatter) {
         }
     }
     // (The sheet, once open, stays until it is closed or nothing is left: also with one thing left of several.)
-    if (open) NoorSheet({ open = false }, rememberModalBottomSheetState(skipPartiallyExpanded = true)) { FixList(issues, count) }
+    if (open) NoorSheet({ open = false }, rememberModalBottomSheetState(skipPartiallyExpanded = true)) { Column(Modifier.verticalScroll(rememberScrollState())) { FixList(issues, count) } }
 }
 
 /** The things to fix, as the sheet lists them: each what is wrong in a sentence, and the one action that fixes it. */

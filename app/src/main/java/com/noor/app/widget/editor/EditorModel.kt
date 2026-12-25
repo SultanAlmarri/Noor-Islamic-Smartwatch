@@ -15,6 +15,7 @@ import com.noor.app.R
 import com.noor.app.widget.Design
 import com.noor.app.widget.HighlightStyle
 import com.noor.app.widget.IconStyle
+import com.noor.app.widget.LayoutBy
 import com.noor.app.widget.Offer
 import com.noor.app.widget.PlaceMode
 import com.noor.app.widget.ShuruqChoice
@@ -285,6 +286,8 @@ internal class EditorModel(
      */
     fun set(n: WidgetOptions, key: String? = null, now: Long = System.currentTimeMillis()) {
         if (n == o) return
+        // The shape it has already, now chosen by the user: kept, and nothing to undo.
+        if (n.copy(layoutBy = o.layoutBy) == o) { o = n; onChange(n); return }
         val same = key != null && key == lastKey && now - lastAt < 900
         if (!same) { past += o.encode(); while (past.size > 40) past.removeAt(0) }
         ahead.clear()
@@ -310,7 +313,12 @@ internal class EditorModel(
     }
 
     /** Back to the kind's own look (a placed widget keeps a layout: the one for its size). It can be undone. */
-    fun reset() = set(kind.defaults.let { d -> if (own) d.copy(layout = WidgetRender.autoLayout(kind, sizeDp.first, sizeDp.second)) else d })
+    fun reset() = set(kind.defaults.let { d ->
+        if (!own) return@let d
+        val byRule = WidgetRender.autoLayout(kind, sizeDp.first, sizeDp.second)
+        // (One from before [LayoutBy] that has the rule's layout already: nothing changes, and nothing is said.)
+        d.copy(layout = byRule, layoutBy = if (o.layoutBy == LayoutBy.UNSAID && o.layout == byRule) LayoutBy.UNSAID else LayoutBy.RULE)
+    })
 
     /** A part chosen (by a touch on the widget, or from its row): its panel, under the Show tab. */
     fun choose(p: EditorPart?) { part = p; if (p != null) tab = EditorTab.SHOW }

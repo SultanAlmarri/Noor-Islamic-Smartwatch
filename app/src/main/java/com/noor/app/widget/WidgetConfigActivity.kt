@@ -59,8 +59,8 @@ class WidgetConfigActivity : AppCompatActivity() {
         val container = (application as NoorApplication).container
         val size = if (editingDefaults) kind.previewDp else Widgets.sizeDp(manager, id, kind)
         // (0.27) A placed widget shows the layout it has (one not yet settled: the one for its size).
-        val saved = if (editingDefaults) null else WidgetOptionsStore.load(this, id, kind)
-        val start = saved?.let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second)) }
+        val saved = if (editingDefaults) null else Widgets.withLayout(this, manager, id, kind, WidgetOptionsStore.load(this, id, kind))
+        val start = saved?.let { o -> if (o.layout in kind.layouts) o else o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second), layoutBy = LayoutBy.RULE) }
             ?: WidgetOptionsStore.defaults(this, kind)
         // (0.35 bug hunt C7) A widget whose home screen has not said its size yet (before Android 12 this page opens as it
         // is placed, and some launchers report the size only after): the shape shown is a guess from the kind's usual
@@ -96,7 +96,7 @@ class WidgetConfigActivity : AppCompatActivity() {
                             // were written back after Android had them cleared, and stayed for good.
                             else if (runCatching { manager.getAppWidgetInfo(id) }.getOrNull() == null) Unit
                             else WidgetOptionsStore.save(this@WidgetConfigActivity, id,
-                                if (guessed && o.layout == start.layout && Widgets.reportedSize(manager, id) == null) o.copy(layout = WidgetLayout.AUTO) else o)
+                                if (guessed && o.layoutBy != LayoutBy.USER && o.layout == start.layout && Widgets.reportedSize(manager, id) == null) o.copy(layout = WidgetLayout.AUTO, layoutBy = LayoutBy.UNSAID) else o)
                             Widgets.refreshAsync(this@WidgetConfigActivity)
                         },
                         onDone = { finish() },
@@ -121,8 +121,8 @@ class WidgetConfigActivity : AppCompatActivity() {
             val manager = AppWidgetManager.getInstance(context)
             for (k in WidgetKind.entries) {
                 val ids = runCatching { manager.getAppWidgetIds(android.content.ComponentName(context, k.provider)) }.getOrNull() ?: IntArray(0)
-                for (i in ids) WidgetOptionsStore.save(context, i, o.copy(layout = WidgetOptionsStore.load(context, i, k).layout))
-                WidgetOptionsStore.saveDefaults(context, k, o.copy(layout = WidgetOptionsStore.defaults(context, k).layout))
+                for (i in ids) WidgetOptionsStore.save(context, i, WidgetOptionsStore.load(context, i, k).let { own -> o.copy(layout = own.layout, layoutBy = own.layoutBy) })
+                WidgetOptionsStore.saveDefaults(context, k, WidgetOptionsStore.defaults(context, k).let { own -> o.copy(layout = own.layout, layoutBy = own.layoutBy) })
             }
             Widgets.refreshAsync(context)
         }

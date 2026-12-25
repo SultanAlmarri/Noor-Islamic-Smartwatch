@@ -6,22 +6,31 @@ import android.text.format.DateFormat
 import android.util.Log
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import com.noor.alerts.AlertScheduler
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.WatchConfig
 import com.noor.shared.geo.OfficialTimetables
+import com.noor.shared.settingsStore
+import com.noor.wear.NoorWearApp
 import com.noor.wear.complication.HijriComplicationService
 import com.noor.wear.complication.NextPrayerComplicationService
 import com.noor.wear.complication.QiblaComplicationService
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.PrayerTileService
 import com.noor.wear.tile.ToolsTileService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -29,7 +38,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.time.ZoneId
 
-private val Context.store by preferencesDataStore("noor_watch")
+/**
+ * (25 December 2026) Damaged, it is replaced by the copy of the times and choices kept with the Adhan's alarms (none: the
+ * watch is as new), and the phone's settings are looked for again, as after a first install. An empty file alone would have
+ * taken the alarms away.
+ */
+private val Context.store by settingsStore("noor_watch") { app ->
+    Log.w("NoorConfig", "the settings' file was damaged; taken from the alarms' copy")
+    (app as? NoorWearApp)?.let { CoroutineScope(Dispatchers.Default).launch { it.config.pullFromDataLayer() } }
+    AlertScheduler.lockedConfig(app)?.let { preferencesOf(storedConfig to it.encode()) } ?: emptyPreferences()
+}
+private val storedConfig = stringPreferencesKey("config")
 
 /** Where the times on the watch come from. */
 enum class ConfigSource {
@@ -57,7 +76,7 @@ data class WatchState(
  * watch's own settings on the watch.
  */
 class ConfigRepository(private val context: Context, private val timetables: OfficialTimetables = OfficialTimetables(context)) {
-    private val keyConfig = stringPreferencesKey("config")
+    private val keyConfig = storedConfig
     private val keyReceived = longPreferencesKey("received_at")
     private val keySetup = stringPreferencesKey("setup")
     private val keyLocal = stringPreferencesKey("local_config")
@@ -89,7 +108,9 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     suspend fun save(encoded: String): Boolean = store(encoded) { true }
 
     /** Stores [encoded] if [still] holds of what is stored at the moment of writing. */
-    private suspend fun store(encoded: String, still: (stored: String?) -> Boolean): Boolean {
+    private suspend fun store(encoded: String, still: (stored: String?) -> Boolean): Boolean = seenThrough { storeNow(encoded, still) }
+
+    private suspend fun storeNow(encoded: String, still: (stored: String?) -> Boolean): Boolean {
         val incoming = WatchConfig.decode(encoded) ?: return false
         // 0.22: the item already stored, read again from the Data Layer (each time the app opens, and while "Sync now"
         // waits), is not a new arrival. Until then it stamped "received" with the time of reading: Settings said
@@ -121,7 +142,7 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * settings were read, changed and saved in three steps: two taps close together both read the settings before
      * either was saved, and the second saved over the first.
      */
-    suspend fun updateSetup(useNow: Boolean = true, transform: (LocalSetup) -> LocalSetup) {
+    suspend fun updateSetup(useNow: Boolean = true, transform: (LocalSetup) -> LocalSetup) = seenThrough {
         context.store.edit { p ->
             val setup = transform(LocalSetup.decode(p[keySetup]) ?: LocalSetup())
             val built = build(setup)
@@ -134,7 +155,7 @@ class ConfigRepository(private val context: Context, private val timetables: Off
     }
 
     /** Switches between the phone's settings and the watch's own (when both exist). */
-    suspend fun useWatchSettings(watch: Boolean) {
+    suspend fun useWatchSettings(watch: Boolean) = seenThrough {
         context.store.edit { it[keyPreferWatch] = watch }
         refreshSurfaces(context)
         afterChange()
@@ -144,7 +165,9 @@ class ConfigRepository(private val context: Context, private val timetables: Off
      * Recalculates the watch's own configuration when something it depends on moved: the watch's time zone (own
      * location follows it), its 12/24-hour setting, or the window of official times running short.
      */
-    suspend fun refreshLocal(force: Boolean = false) {
+    suspend fun refreshLocal(force: Boolean = false) = seenThrough { refreshNow(force) }
+
+    private suspend fun refreshNow(force: Boolean) {
         val s = state.first()
         val setup = s.setup ?: return
         val old = context.store.data.first()[keyLocal]?.let(WatchConfig::decode)
@@ -167,6 +190,18 @@ class ConfigRepository(private val context: Context, private val timetables: Off
 
     private fun build(setup: LocalSetup): WatchConfig? =
         setup.toConfig(System.currentTimeMillis(), ZoneId.systemDefault(), DateFormat.is24HourFormat(context)) { timetables.get(it) }
+
+    /**
+     * (25 December 2026) A choice and all that follows from it (the tiles and complications, the Adhan's alarms, the word
+     * to the phone) are one piece of work, the application's: seen through whatever becomes of the screen it was made on.
+     * Until then it ended with that screen. Left in the moment after the saving, the alarms stayed those of the old city or
+     * method until one of them went off (which then rang nothing), and with the alerts just turned on there were none, for
+     * days: opening the app set none either.
+     */
+    private suspend fun <T> seenThrough(work: suspend () -> T): T = withContext(NonCancellable) { work() }
+
+    /** What follows from the settings, once more: a permission was given. */
+    suspend fun followAgain() = seenThrough { afterChange() }
 
     private suspend fun afterChange() {
         com.noor.alerts.AlertScheduler.reschedule(context)

@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.noor.prayer.dhikr.TasbihState
@@ -14,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-private val Context.tasbihStore by preferencesDataStore("noor_tasbih")
+private val Context.tasbihStore by com.noor.shared.settingsStore("noor_tasbih")
 
 /** The dhikr counter, kept on the watch only (it never leaves the device). */
 class TasbihRepository(private val context: Context) {

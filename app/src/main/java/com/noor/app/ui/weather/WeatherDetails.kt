@@ -494,7 +494,12 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val prayers = r.sunDay(day).prayers.filter { it.first.isPrayer }
     when (d) {
         Detail.TEMP -> {
-            if (full) range(dayTemp(dl.low, j, units), dayTemp(dl.high, j, units)) else if (j >= 0) out += res.getString(R.string.wx_sum_hilo, units.temp(dl.high[j]), units.temp(dl.low[j]))
+            // (25 December 2026) The hours are named only where they read as the day's own figures: "a high of 24° at 2:00 PM" stood over a
+            // 2 PM of 23° (the day's high falls between two hours, or is another model's).
+            val lo = dayTemp(dl.low, j, units); val hi = dayTemp(dl.high, j, units)
+            if (full && mn != null && mx != null && !(readsAs(dl.low, j, mn.second, units) && readsAs(dl.high, j, mx.second, units)))
+                out += res.getString(R.string.wx_sum_hilo, hi ?: sp.fmt(mx.second), lo ?: sp.fmt(mn.second))
+            else if (full) range(lo, hi) else if (j >= 0) out += res.getString(R.string.wx_sum_hilo, units.temp(dl.high[j]), units.temp(dl.low[j]))
             // (10 December 2026, seen on the emulator: "a high of 24° at 12:00 AM. Warmest around Fajr", 5 h 31 min
             // later) Only where a prayer is near the warmest hour: within 75 minutes of it.
             val near = if (mx == null) null else prayerNear(prayers, mx.first)
@@ -670,9 +675,12 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
  * (Polish hunt, 16 December 2026, seen on the emulator) The temperature page said "Highest 26°" and "a high of 26°"
  * right under the day bar's "19° – 27°", and the 15-day list and the home screen said 27° too: the warmest hour
  * rounded to 26°, the day's own high (each model's warmest moment, blended) to 27°. The day's high and low are
- * now the same figure everywhere; the hour beside them is still the hourly series' warmest and coolest hour.
+ * now the same figure everywhere; the hourly series' warmest and coolest hour stands beside them where it [readsAs] they do.
  */
 private fun dayTemp(v: FloatArray, j: Int, units: WxUnits): String? = v.getOrNull(j)?.takeIf { !it.isNaN() }?.let { units.temp(it) }
+
+/** Whether the day's own high or low ([v], °C) is written with the same number as [hour]'s, which is in the user's unit already; so it is where the day has none. */
+private fun readsAs(v: FloatArray, j: Int, hour: Float, units: WxUnits): Boolean = v.getOrNull(j)?.takeIf { !it.isNaN() }?.let { units.t(it) == hour.roundToInt() } ?: true
 
 /**
  * The rain (mm) of [day], whose hours start at [hours]: the day's own total, the figure in the list of days. (Night hunt,
@@ -739,7 +747,8 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
             if (pts.isEmpty()) emptyList() else {
                 val mx = pts.maxBy { it.second }; val mn = pts.minBy { it.second }
                 val hi = if (d == Detail.TEMP) dayTemp(dl.high, j, units) else null; val lo = if (d == Detail.TEMP) dayTemp(dl.low, j, units) else null
-                listOf(Triple(stringResource(R.string.wx_d_high), hi ?: sp.fmt(mx.second), at(mx.first)), Triple(stringResource(R.string.wx_d_low), lo ?: sp.fmt(mn.second), at(mn.first)),
+                listOf(Triple(stringResource(R.string.wx_d_high), hi ?: sp.fmt(mx.second), if (hi == null || readsAs(dl.high, j, mx.second, units)) at(mx.first) else ""),
+                    Triple(stringResource(R.string.wx_d_low), lo ?: sp.fmt(mn.second), if (lo == null || readsAs(dl.low, j, mn.second, units)) at(mn.first) else ""),
                     Triple(stringResource(R.string.wx_d_avg), sp.fmt(pts.map { it.second }.average().toFloat()), ""))
             }
         }

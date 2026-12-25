@@ -166,7 +166,8 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
      * (Arabic has no short names); [year] false leaves the year out.
      */
     fun date(d: LocalDate, weekday: Boolean = false, short: Boolean = false, year: Boolean = true): String {
-        val core = words.date(number(d.dayOfMonth), words.month(d.month, inDate = true, short = short), if (year) number(d.year) else null)
+        val day = number(d.dayOfMonth); val month = words.month(d.month, inDate = true, short = short); val y = if (year) number(d.year) else null
+        val core = if (short) words.shortDate(day, month, y) else words.date(day, month, y)
         return if (weekday) words.weekdayDate(words.weekday(d.dayOfWeek, short), core) else core
     }
 
@@ -182,7 +183,7 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
         val year = if (b.year != today.year) number(b.year) else null
         val ma = words.month(a.month, inDate = true, short = true)
         return if (a.month == b.month && a.year == b.year) words.dayRange(number(a.dayOfMonth), number(b.dayOfMonth), ma, year)
-        else words.dateRange(words.date(number(a.dayOfMonth), ma, null), words.date(number(b.dayOfMonth), words.month(b.month, inDate = true, short = true), null), year)
+        else words.dateRange(words.shortDate(number(a.dayOfMonth), ma, null), words.shortDate(number(b.dayOfMonth), words.month(b.month, inDate = true, short = true), null), year)
     }
 
     fun hijriMonth(month: Int, short: Boolean = false): String = if (short) digits(words.hijriMonth(month, true)) else words.hijriMonth(month)
