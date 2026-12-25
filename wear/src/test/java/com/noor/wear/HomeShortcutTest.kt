@@ -2,12 +2,12 @@ package com.noor.wear
 
 import android.app.PendingIntent
 import android.content.Intent
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.wear.watchface.complications.data.ComplicationType
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.complication.ComplicationBuilder
 import com.noor.wear.complication.WeatherComplications
 import com.noor.wear.tile.PrayerTileService
@@ -36,7 +36,7 @@ import java.time.Instant
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class HomeShortcutTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private fun shown(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 

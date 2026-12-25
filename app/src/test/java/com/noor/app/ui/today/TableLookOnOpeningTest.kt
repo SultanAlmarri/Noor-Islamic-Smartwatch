@@ -2,7 +2,6 @@ package com.noor.app.ui.today
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import com.noor.app.NoorApplication
 import com.noor.app.data.KnownLocation
@@ -11,6 +10,7 @@ import com.noor.app.data.TimetableUpdater
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Profiles
+import com.noor.testing.steadyComposeRule
 import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class TableLookOnOpeningTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun settle(ms: Int = 1_500) {
         for (i in 0 until ms / 50) { shadowOf(android.os.Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeBy(50); Thread.sleep(20) }

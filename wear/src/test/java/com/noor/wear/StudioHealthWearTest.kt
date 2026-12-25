@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.wear.watchface.complications.SystemDataSources
@@ -28,6 +27,7 @@ import com.noor.prayer.face.FaceDesign
 import com.noor.prayer.face.FaceGeometry
 import com.noor.prayer.face.FaceTemplates
 import com.noor.prayer.face.Slot
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.studio.HealthSlots
 import com.noor.wear.ui.FacesScreen
 import com.noor.wear.ui.NoorScaffold
@@ -58,7 +58,7 @@ import java.time.Instant
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class StudioHealthWearTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var screen by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var config by mutableStateOf<WatchConfig?>(TestConfigs.dubai("en"))
 

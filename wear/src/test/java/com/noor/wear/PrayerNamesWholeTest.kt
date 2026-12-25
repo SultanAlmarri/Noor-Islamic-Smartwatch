@@ -17,7 +17,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
@@ -32,6 +31,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchWeather
 import com.noor.prayer.text.Langs
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.alert.WatchAdhanScreen
 import com.noor.wear.alert.watchRing
 import com.noor.wear.data.ConfigSource
@@ -104,7 +104,7 @@ internal object Names {
 }
 
 abstract class PrayerNamesOnScreens(private val dp: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private enum class Page { HOME, ALERTS, ADHAN }
     private data class Case(val config: WatchConfig, val text: Float, val prayer: Prayer, val at: Instant, val page: Page)

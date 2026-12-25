@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.KnownLocation
 import com.noor.app.data.PrayerProvider
@@ -14,6 +13,7 @@ import com.noor.app.design.RenderHarness
 import com.noor.prayer.Countdowns
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Schedule
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -40,7 +40,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class NextPrayerChangesWholeTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private class Seen(val titles: List<String>, val counts: Map<Int, String>, val words: List<String>, val places: List<String>)
 
