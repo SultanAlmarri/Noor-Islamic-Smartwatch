@@ -113,6 +113,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.feel
+import com.noor.app.ui.components.scaleForWords
+import com.noor.app.ui.components.scaled
 
 /** Within this many degrees the phone counts as facing the Qibla. */
 const val ALIGNED_DEG = 3.0
@@ -261,16 +263,8 @@ internal fun QiblaContent(
             // (until 0.25 the accuracy had a card of its own at the foot, under the fold of most phones). Tapping the
             // accuracy opens the calibration guide.
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp) {
-                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                    Readout(stringResource(R.string.qibla_cell_qibla), f.wholeDegrees(q.bearingDeg), c.goldText, Modifier.weight(1f))
-                    // (0.25, second review: a phone without a compass has no heading and no accuracy.)
-                    if (!noSensor) {
-                        VerticalHairline()
-                        Readout(stringResource(R.string.qibla_cell_phone), reading?.let { f.wholeDegrees(it.headingWhole.toDouble()) } ?: "—", if (aligned) c.success else c.textPrimary, Modifier.weight(1f))
-                        VerticalHairline()
-                        AccuracyReadout(reading?.assessment, Modifier.weight(1f)) { showCalibration = true }
-                    }
-                }
+                // (0.25, second review: a phone without a compass has no heading and no accuracy.)
+                Readings(f.wholeDegrees(q.bearingDeg), if (noSensor) null else reading?.let { f.wholeDegrees(it.headingWhole.toDouble()) } ?: "—", aligned, reading?.assessment) { showCalibration = true }
             }
         }
     }
@@ -330,13 +324,44 @@ internal fun Formatter.tenthDegrees(d: Double): String {
     return LRM + whole + (if (whole.any { it in '٠'..'٩' }) "٫" else ".") + frac + bidiJoin + "°" + LRM
 }
 
+/** The card's readings side by side: the Qibla, the way the phone points ([phone]; null without a compass) and the accuracy. */
 @Composable
-private fun Readout(label: String, value: String, color: Color, modifier: Modifier) {
+internal fun Readings(qibla: String, phone: String?, aligned: Boolean, assessment: CompassAssessment?, onCalibrate: () -> Unit) {
+    val c = NoorTheme.colors
+    val names = listOf(stringResource(R.string.qibla_cell_qibla), stringResource(R.string.qibla_cell_phone), stringResource(R.string.qibla_cell_accuracy))
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // (Journeys, 25 December 2026) The three names are written smaller together where one of them has no room for its word:
+        // with text at 2.0 the German card read "Genauigk / eit".
+        val full = MaterialTheme.typography.labelMedium
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val name = androidx.compose.runtime.remember(names, full, maxWidth, density, phone == null) {
+            val room = with(density) { (if (phone == null) maxWidth else (maxWidth - ReadingsCard.Line * 2) / 3) - ReadingsCard.Side * 2 }
+            val shown = if (phone == null) names.take(1) else names
+            full.scaled(shown.withIndex().minOf { (i, n) -> measurer.scaleForWords(n, full, with(density) { (if (i == 2) room - ReadingsCard.Arrow else room).toPx().toInt() - 1 }) })
+        }
+        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+            Readout(names[0], qibla, c.goldText, name, Modifier.weight(1f))
+            if (phone != null) {
+                VerticalHairline()
+                Readout(names[1], phone, if (aligned) c.success else c.textPrimary, name, Modifier.weight(1f))
+                VerticalHairline()
+                AccuracyReadout(assessment, Modifier.weight(1f), name, onCalibrate)
+            }
+        }
+    }
+}
+
+/** The readings card's measures: a cell's margin beside its text, the line between two cells, the accuracy's arrow. */
+private object ReadingsCard { val Side = 6.dp; val Line = 0.5.dp; val Arrow = 14.dp }
+
+@Composable
+private fun Readout(label: String, value: String, color: Color, name: androidx.compose.ui.text.TextStyle, modifier: Modifier) {
     val c = NoorTheme.colors
     // (0.21) A name may take two lines (with large text "Qibla direction" lost its second word); the values stay on one
     // line with each other, at the foot.
-    Column(modifier.fillMaxHeight().padding(horizontal = 6.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 2, textAlign = TextAlign.Center)
+    Column(modifier.fillMaxHeight().padding(horizontal = ReadingsCard.Side, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
+        Text(label, style = name, color = c.textMuted, maxLines = 2, textAlign = TextAlign.Center)
         Spacer(Modifier.height(4.dp))
         Text(value, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 22.sp), color = color, fontWeight = FontWeight.Medium, maxLines = 1)
     }
@@ -350,23 +375,23 @@ private fun Readout(label: String, value: String, color: Color, modifier: Modifi
  * it flicker, and the meter never moves when the word changes (here it stands centred over the word).
  */
 @Composable
-internal fun AccuracyReadout(reading: CompassReading?, modifier: Modifier, onCalibrate: () -> Unit) = AccuracyReadout(reading?.assessment, modifier, onCalibrate)
+internal fun AccuracyReadout(reading: CompassReading?, modifier: Modifier, onCalibrate: () -> Unit) = AccuracyReadout(reading?.assessment, modifier, onCalibrate = onCalibrate)
 
 /** The same, from the reading's assessment only (0.33: all it shows; the page passes no more, so it is not composed again with every reading). */
 @Composable
-internal fun AccuracyReadout(assessment: CompassAssessment?, modifier: Modifier, onCalibrate: () -> Unit) {
+internal fun AccuracyReadout(assessment: CompassAssessment?, modifier: Modifier, name: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.labelMedium, onCalibrate: () -> Unit) {
     val c = NoorTheme.colors
     val label = stringResource(R.string.qibla_cell_accuracy)
     val reading = assessment
     val word = reading?.let { accuracyLabel(it) }
     Column(
         modifier.fillMaxHeight().clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.cal_title), onClick = onCalibrate)
-            .semantics(mergeDescendants = true) {}.padding(horizontal = 6.dp, vertical = 14.dp),
+            .semantics(mergeDescendants = true) {}.padding(horizontal = ReadingsCard.Side, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = c.textMuted, maxLines = 2, textAlign = TextAlign.Center)
-            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(14.dp))
+            Text(label, style = name, color = c.textMuted, maxLines = 2, textAlign = TextAlign.Center)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(ReadingsCard.Arrow))
         }
         Spacer(Modifier.height(6.dp))
         if (reading == null) Text("—", style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 22.sp), color = c.textPrimary)
@@ -456,7 +481,7 @@ internal object QiblaFit {
 }
 
 @Composable
-private fun VerticalHairline() = Box(Modifier.width(0.5.dp).height(40.dp).background(NoorTheme.colors.separator))
+private fun VerticalHairline() = Box(Modifier.width(ReadingsCard.Line).height(40.dp).background(NoorTheme.colors.separator))
 
 internal const val FLAT_PLATE = "flatPlate"
 

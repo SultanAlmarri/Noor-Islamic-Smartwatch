@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Licensed recording</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">A house sparrow, Crimea</string>
+    <string name="library_note_sparrow">A house sparrow: “chirp, chirp”; the full version keeps chirping.</string>
+    <string name="library_place_wren">A house wren, Rocky Mountain National Park</string>
+    <string name="library_note_wren">A house wren\'s bubbling song: a short burst, then the full song again and again.</string>
+    <string name="library_place_handbell">A small hand bell, rung</string>
+    <string name="library_note_handbell">A small bell rung by hand, “ting-a-ling”, a few times.</string>
+    <string name="library_place_chime">A bee-skep bell, struck once</string>
+    <string name="library_note_chime">One soft strike of a bell, left to ring out.</string>
+    <string name="library_place_digital_alarm">A bedside digital alarm clock</string>
+    <string name="library_note_digital_alarm">The beeps of a real digital alarm clock: “beep-beep-beep-beep”, twice, then on and on.</string>
+</resources>

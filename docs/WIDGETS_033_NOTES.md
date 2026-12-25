@@ -201,7 +201,9 @@ Looked at and found fine (by reading, and by the tests named):
   do not touch.
 - Midnight (the listed day, the date, the update armed for it): `WidgetsChangeTest`, `WidgetsHandOverTest`.
 - Friday: every widget names Dhuhr Jumu'ah (`WidgetEveryOptionTest`).
-- The widget picker's previews are fixed pictures (`res/drawable-nodpi/widget_preview_*`), made by the gallery.
+- The widget picker's previews are fixed pictures. Since 25 December 2026 there is a set for each of the eleven languages
+  (`res/drawable-nodpi`, `res/drawable-<language>-nodpi`), drawn by `WidgetPickerPicturesTest` for the city of Dubai and
+  never a finer place; the test says when one is out of date. To make them again: run it, then `tools/widget/previews.py`.
 
 ## B. The alarms and the Adhan: a second pass, with tests that try to break them
 

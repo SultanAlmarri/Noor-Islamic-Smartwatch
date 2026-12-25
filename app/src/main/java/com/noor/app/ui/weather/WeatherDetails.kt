@@ -331,7 +331,7 @@ internal fun Hero(top: String, value: String, unit: String?, second: String?, ca
 internal fun dayTitle(dd: LocalDate, r: WeatherReading, units: WxUnits): String {
     val f = units.f
     val name = when (dd) { r.today -> stringResource(R.string.wx_today); r.today.plusDays(1) -> stringResource(R.string.wx_ins_tomorrow); else -> f.weekday(dd) }
-    return name + " · " + f.number(dd.dayOfMonth) + " " + f.monthShort(dd.month)
+    return name + " · " + f.shortDate(dd)
 }
 
 @Composable

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Enregistrement sous licence</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Un moineau domestique, Crimée</string>
+    <string name="library_note_sparrow">Un moineau domestique : « tchip, tchip » ; dans la version complète, il continue de pépier.</string>
+    <string name="library_place_wren">Un troglodyte familier, parc national de Rocky Mountain</string>
+    <string name="library_note_wren">Le chant pétillant d’un troglodyte familier : d’abord bref, puis en entier, encore et encore.</string>
+    <string name="library_place_handbell">Une petite clochette que l’on agite</string>
+    <string name="library_note_handbell">Une petite clochette agitée à la main, quelques fois.</string>
+    <string name="library_place_chime">Une cloche en forme de ruche, frappée une fois</string>
+    <string name="library_note_chime">Un seul coup doux sur une cloche, qui résonne jusqu’à s’éteindre.</string>
+    <string name="library_place_digital_alarm">Un réveil numérique de chevet</string>
+    <string name="library_note_digital_alarm">Les bips d’un vrai réveil numérique : quatre d’affilée, deux fois, puis sans fin.</string>
+</resources>

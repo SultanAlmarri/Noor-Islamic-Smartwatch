@@ -680,7 +680,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val h = HijriDate.of(today, r.s.hijriAdjust)
         val month = if (arabic) h.monthNameAr else fmt.other?.let { fmt.digits(it.hijriMonth(h.month, short)) } ?: if (short) HIJRI_SHORT[h.month - 1] else h.monthNameEn
         return listOfNotNull(if (o.hijri) "${fmt.number(h.day)} $month" else null,
-            if (o.gregorian) "${fmt.number(today.dayOfMonth)} ${fmt.monthShort(today.month)}" else null)
+            if (o.gregorian) fmt.shortDate(today) else null)
     }
 
     /**
@@ -1018,7 +1018,9 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val cellTop = p + dh
         val cellH = H - 2 * p - dh - br
         if (o.showBar) bar(p + 4f * s, H - p - bh, inner - 8f * s, bh)
-        fun widest(size: Float, names: Boolean) = list.maxOf { q -> sheet.width(if (names) line(run(name(q, listDate), size, Weight.SEMIBOLD, ink)) else line(*time(at(q), size, Weight.SEMIBOLD, ink, suffix = false).toTypedArray())) }
+        // (25 December 2026) The short names, as the other rows of prayers: with sunrise shown, "Sonnenaufgang" ran out of
+        // its column into the next, and Urdu's "طلوعِ آفتاب" made all six small.
+        fun widest(size: Float, names: Boolean) = list.maxOf { q -> sheet.width(if (names) line(run(r.f.prayerNameShort(q, listDate), size, Weight.SEMIBOLD, ink)) else line(*time(at(q), size, Weight.SEMIBOLD, ink, suffix = false).toTypedArray())) }
         // The times as large as the width allows (up to the design's 20, never under 12).
         var ts = minOf(20f * t, 20f * (cw - 6f) / widest(20f, false))
         var ns = minOf(13f * t, 13f * (cw - 4f) / widest(13f, true), ts * 0.72f)
@@ -1041,7 +1043,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 var y = cellTop + (cellH - blockH) / 2
                 if (icons) { icon(q, cx + (cw - iconSz) / 2, y, iconSz, iconColor(q, on)); y += iconSz + ig(6f * s) }
                 if (namesToo) {
-                    val nl = line(run(name(q, listDate), ns, if (on) Weight.SEMIBOLD else Weight.REGULAR, if (on) markText else pastColor(sec, q)))
+                    val nl = line(run(r.f.prayerNameShort(q, listDate), ns, if (on) Weight.SEMIBOLD else Weight.REGULAR, if (on) markText else pastColor(sec, q)))
                     sheet.text(nl, cx, y + ns * 0.86f, cw, Align.CENTER, if (on) "col_name_marked" else "col_name"); y += ns * 1.1f + 2f * s
                 }
                 val tl = line(*time(at(q), if (on) maxOf(ts, 12f) else ts, Weight.SEMIBOLD, if (on) markInk else pastColor(ink, q), suffix = false).toTypedArray())
@@ -1305,8 +1307,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
          * as one date, a Gregorian day and month in a Hijri year; now in the English order, the two apart, with the Arabic
          * comma (a middle dot beside Arabic-Indic digits reads as their zero, "٠").
          */
-        val sub = if (f.arabic) "$year، ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
-        val gregorian = "${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
+        val sub = if (f.arabic) "$year، ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.shortDate(today)}"
+        val gregorian = f.shortDate(today)
         val next = WidgetRender.nextOccasion(today, r.s.hijriAdjust)
         val occasion = next?.let { e -> f.event(e.event) }
         val days = next?.let { e -> if (e.daysUntil == 0L) r.ctx.getString(R.string.widget_occasion_today)

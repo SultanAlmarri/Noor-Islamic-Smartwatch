@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sound library's own words (assets/sounds/library.json has them in English and Arabic only). -->
+<resources>
+    <string name="library_licensed">Grabación con licencia</string>
+    <string name="library_reciter_dubai">Abdulrahman Al-Hindi</string>
+    <string name="library_place_sparrow">Un gorrión común, Crimea</string>
+    <string name="library_note_sparrow">Un gorrión común: «chip, chip»; en la versión completa sigue piando.</string>
+    <string name="library_place_wren">Un chochín criollo, Parque Nacional de las Montañas Rocosas</string>
+    <string name="library_note_wren">El canto burbujeante de un chochín criollo: primero breve, luego entero una y otra vez.</string>
+    <string name="library_place_handbell">Una campanilla de mano</string>
+    <string name="library_note_handbell">Una campanilla tocada a mano unas cuantas veces.</string>
+    <string name="library_place_chime">Una campana en forma de colmena, un solo toque</string>
+    <string name="library_note_chime">Un toque suave de campana que se deja sonar hasta apagarse.</string>
+    <string name="library_place_digital_alarm">Un despertador digital de mesilla</string>
+    <string name="library_note_digital_alarm">Los pitidos de un despertador digital de verdad: cuatro seguidos, dos veces, y luego sin parar.</string>
+</resources>

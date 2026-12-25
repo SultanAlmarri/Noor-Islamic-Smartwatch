@@ -392,7 +392,7 @@ internal fun stopLabel(seconds: Int, f: Formatter): String = when {
 @Composable
 internal fun adhanDetail(e: SoundEntry, short: Boolean, f: Formatter, ar: Boolean): String {
     val len = if (short) e.shortSeconds ?: 0.0 else e.seconds
-    val parts = listOfNotNull(e.place(ar)?.let(f::digits), f.duration(len), if (!e.hasFullRecording) stringResource(R.string.adhan_opening_only) else null)
+    val parts = listOfNotNull(soundPlace(e, ar)?.let(f::digits), f.duration(len), if (!e.hasFullRecording) stringResource(R.string.adhan_opening_only) else null)
     return parts.joinToString(" · ")
 }
 
