@@ -45,6 +45,12 @@ data class ResolvedPlace(
      */
     fun context(lang: com.noor.prayer.text.Lang): String? = label(lang).context
 
+    /**
+     * (25 December 2026) The place's name for a text that leaves the phone (Send feedback, a shared timetable): null for a
+     * place without a name, which the app calls by its coordinates, a home to about a metre.
+     */
+    fun nameToShare(lang: com.noor.prayer.text.Lang): String? = name(lang).takeIf { com.noor.prayer.geo.Coordinates.parse(it) == null }
+
     private fun label(lang: com.noor.prayer.text.Lang): com.noor.prayer.geo.PlaceLabel {
         // (Polish hunt) Urdu without a name of its own: the Arabic one, never the English ([PlaceNaming.arabicStandsIn]).
         val ar = lang == com.noor.prayer.text.Langs.AR || (names[lang.tag] == null && com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang))

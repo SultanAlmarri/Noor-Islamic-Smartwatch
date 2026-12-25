@@ -212,7 +212,8 @@ class DuaEvidenceDesignTest {
         for (item in DuaItem.entries) {
             t.sheet(item)
             h.arabic = false
-            h.shot("dua_evidence_${item.name.lowercase()}_en", if (item == DuaItem.FASTING) "Sahih al-Jami’ 3030" else "tr. ")
+            // (The owner, 25 December 2026: the compiler's name, not the book's title; it was "Sahih al-Jami’ 3030".)
+            h.shot("dua_evidence_${item.name.lowercase()}_en", if (item == DuaItem.FASTING) "Al-Albani 3030" else "tr. ")
             // English: the published translation and its translator; Arabic: none.
             val texts = rule.onAllNodes(hasTestTag("dua_evidence"), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
             assertTrue(texts)

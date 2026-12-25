@@ -5,12 +5,45 @@ import android.graphics.Canvas
 import android.view.View
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import java.io.File
+
+/**
+ * (25 December 2026) A text laid out as it is drawn, with the screen's direction. For every test of the ORDER of words, marks or
+ * digits: the layout a Text hands to a test (SemanticsActions.GetTextLayoutResult) is made anew without the screen's
+ * direction, by the text's own first letter. An English text on an Arabic screen is in perfect order there while the
+ * screen shows its full stop before the last word: EnglishOnUrduSheetsTest was green on the fault it was written for.
+ * (Its lines also stand across the greatest width, not the node's.) Good for what is cut or broken; never for order.
+ */
+internal fun SemanticsNode.drawnLayout(): TextLayoutResult? {
+    val given = mutableListOf<TextLayoutResult>().also { config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(it) }.firstOrNull() ?: return null
+    val i = given.layoutInput
+    return TextMeasurer(i.fontFamilyResolver, i.density, i.layoutDirection)
+        .measure(i.text, i.style, overflow = i.overflow, softWrap = i.softWrap, maxLines = i.maxLines, constraints = Constraints(maxWidth = size.width))
+}
+
+/**
+ * The first place on each line of this layout where a letter or mark does not stand after the one before it, as read from the left
+ * ([fromLeft]) or from the right: "line: the two". Digits are not looked at in a text read from the right (a number runs from the left).
+ */
+internal fun TextLayoutResult.outOfOrder(fromLeft: Boolean): List<String> {
+    val t = layoutInput.text.text
+    return (0 until lineCount).mapNotNull { l ->
+        val seen = (getLineStart(l) until getLineEnd(l, visibleEnd = true)).filter { !t[it].isWhitespace() && (fromLeft || !t[it].isDigit()) }
+        val at = seen.zipWithNext().firstOrNull { (a, b) ->
+            val step = getBoundingBox(b).center.x - getBoundingBox(a).center.x
+            if (fromLeft) step < -0.5f else step > 0.5f
+        } ?: return@mapNotNull null
+        "\"${t.substring(getLineStart(l), getLineEnd(l)).trim()}\": \"${t[at.second]}\" on the wrong side of \"${t[at.first]}\""
+    }
+}
 
 /**
  * (Polish hunt, 16 December 2026) What large text does to a page, read from its laid-out text (as LargeTextDesignTest):
