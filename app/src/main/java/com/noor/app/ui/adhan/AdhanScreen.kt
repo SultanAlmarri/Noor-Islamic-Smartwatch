@@ -236,6 +236,8 @@ fun AdhanScreen(
                 }
             }
         } else {
+        // (26 December 2026) While an Adhan sounds on this phone: light round the bell, and a ring round its prayer's sign.
+        val light = rememberSoundingLight()
         // The one switch, always under the same name (0.25: switched on, the card read "NEXT ADHAN / Fajr 5:20 AM"
         // beside a switch with no name). Under it what happens next; or Off; or, in the danger colour, that it will not
         // sound (what to do about it is the line under the card).
@@ -280,6 +282,7 @@ fun AdhanScreen(
                 // (25 December 2026: the bell says what the line says, struck through while nothing will sound.)
                 icon = rememberLivingBell(headBell(a, blocked, n?.prayer)),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
+                seal = Modifier.soundingRings(light, NoorTheme.colors.gold),
                 subtitle = status, subtitleShorter = if (plain) emptyList() else listOfNotNull(shortNext, apart), subtitleColor = if (blocked) NoorTheme.colors.danger else null,
                 subtitleHeld = held && a.enabled && !blocked && a.device != AlertDevice.WATCH,
                 modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(a.enabled, role = Role.Switch, onValueChange = withTick(toggle)),
@@ -321,7 +324,7 @@ fun AdhanScreen(
                 // does not vanish behind six "Off"s; a prayer switched off says Off.)
                 val facts = if (!x.enabled) listOf(stringResource(R.string.adhan_off))
                     else prayerFacts(p, x, vm.library, custom, ar) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
-                PrayerRow(p, names[i], times[i], known, under, facts, on = on, live = a.enabled, dayLight = dayLight,
+                PrayerRow(p, names[i], times[i], known, under, facts, on = on, live = a.enabled, dayLight = dayLight, sounding = light,
                     onOpen = { onOpenPrayer(p) }, onToggle = { v ->
                         if (v && !a.enabled) {
                             vm.enableOnly(p)
@@ -606,7 +609,7 @@ internal fun RowDivider(start: androidx.compose.ui.unit.Dp) =
  * the words grey, so the prayers that will sound stand out.
  */
 @Composable
-private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeKnown: Boolean, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, dayLight: com.noor.app.ui.components.alive.DayLight?, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeKnown: Boolean, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, dayLight: com.noor.app.ui.components.alive.DayLight?, sounding: SoundingLight, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val ink = if (on) c.textPrimary else c.textSecondary
     val (nameStyle, timeStyle, markStyle) = rowStyles()
@@ -616,7 +619,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
             Modifier.weight(1f).heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onOpen)).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on, light = dayLight, soft = true)
+            com.noor.app.ui.today.SkyDisc(p, 38.dp, Modifier.soundingRing(sounding, p, c.gold), passed = !on, light = dayLight, soft = true)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
