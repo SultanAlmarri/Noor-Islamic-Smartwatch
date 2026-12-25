@@ -61,6 +61,7 @@ fun WidgetsScreen(contentPadding: PaddingValues, onBack: () -> Unit) {
     var visit by remember { mutableStateOf(0) }
     LifecycleResumeEffect(Unit) { placed = placedWidgets(context); visit++; onPauseOrDispose { } }
     NoorPage(stringResource(R.string.w_widgets_title), contentPadding, onBack = onBack) {
+        com.noor.app.widget.editor.ExactAlarmsNote()
         if (placed.isNotEmpty()) SettingsSection(stringResource(R.string.w_widgets_placed)) {
             Column {
                 placed.forEachIndexed { i, (kind, id) ->
