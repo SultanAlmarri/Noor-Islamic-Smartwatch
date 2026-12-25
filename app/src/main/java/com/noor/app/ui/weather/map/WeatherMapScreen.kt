@@ -410,7 +410,9 @@ fun WeatherMapScreen(
     }
 
     // Tiles: loaded unseen, then cross-faded in over what is shown.
-    LaunchedEffect(canvas, tileKey, inMotion) {
+    // (Night hunt, 25 December 2026: and again when the connection goes or comes. A map left empty without one loads anew.)
+    val online = rememberMapOnline(context)
+    LaunchedEffect(canvas, tileKey, inMotion, online) {
         val c = canvas ?: return@LaunchedEffect
         val key = tileKey
         // (None wanted: what is shown stays until another picture takes its place, or the next effect takes it away.)
@@ -419,6 +421,7 @@ fun WeatherMapScreen(
         if (!c.showing(key)) wholeFrame.value = false
         c.ensureTiles(key, frames!!.url(tileIdx, tileLook!!), frames.maxZoom)
         if (!c.showing(key) || emptyKey[0] == key) {
+            if (online && emptyKey[0] == key) { drawnKey = null; MapTileLooks.backOnline() }
             // (Map round 17) Its tiles: from the phone at once if they were fetched ahead; else as they come, for at most
             // [TILE_WAIT_MS], then shown as they are, the rest coming in place (before: up to 8 s, all or nothing).
             withTimeoutOrNull(150) { MapTileLooks.net.first { it.busy(tileLook.family) } }
@@ -429,14 +432,14 @@ fun WeatherMapScreen(
             c.showTiles(key, WORLD_OPACITY)
             c.picture(MapCanvas.WORLD, null, null, 0f); c.picture(MapCanvas.FINE, null, null, 0f)
             emptyKey[0] = key
-            MapTileLooks.asked(tileLook.family, had, lost, wholeFrame)
-            MapTileLooks.firstTile(tileLook.family, had, lost) {
+            MapTileLooks.asked(tileLook.family, had, lost, wholeFrame, online)
+            MapTileLooks.firstTile(tileLook.family, had, lost, online = online) {
                 // (Only on the screen, and not while the phone is offline: MapLibre then waits for the connection itself.)
                 if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && org.maplibre.android.net.ConnectivityReceiver.instance(context.applicationContext).isConnected) {
                     c.again(key, frames.url(tileIdx, tileLook), frames.maxZoom); c.showTiles(key, WORLD_OPACITY)
                 }
             }
-            emptyKey[0] = null
+            if (!MapTileLooks.heldNothing(had, online)) emptyKey[0] = null
             if (tileLook.family in MapTileLooks.net.value.refused) { set?.let { tilesBroken = tilesBroken + it }; return@LaunchedEffect }
         }
         c.showTiles(key, WORLD_OPACITY)
@@ -641,7 +644,6 @@ fun WeatherMapScreen(
     // ---- What the map says over itself.
     // (Night hunt, 25 December 2026) Without a connection MapLibre asks for nothing, so nothing fails: the wind and the rain
     // were an empty dark map called "Now, forecast". Its own word on the connection is asked instead.
-    val online = rememberMapOnline(context)
     AskAgainOnline(online, { gridFailure == MapTileLooks.Failure.OFFLINE }) { gridRetry++ }
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {

@@ -82,10 +82,11 @@ object MapTileLooks {
      * was [had]; or nothing is asked for and nothing failed since [failed] was [lost] (MapLibre has them itself, or the phone
      * is offline and it holds them); or the service refuses. While all fail, [again] asks for them anew every [every] ms:
      * after one timeout MapLibre did not ask again (seen for 48 s on the emulator, its names' server gone and back).
+     * Not [online]: at once, as [asked].
      */
-    suspend fun firstTile(family: Family, had: Int, lost: Int, every: Long = AGAIN_MS, again: () -> Unit) {
+    suspend fun firstTile(family: Family, had: Int, lost: Int, every: Long = AGAIN_MS, online: Boolean = true, again: () -> Unit) {
         fun none(n: Net) = given.get() == had && family !in n.refused && (n.busy(family) || failed.get() != lost)
-        while (none(net.value)) {
+        while (online && none(net.value)) {
             kotlinx.coroutines.withTimeoutOrNull(every) { net.first { !none(it) } }
             if (none(net.value) && !net.value.busy(family)) again()
         }
@@ -94,13 +95,19 @@ object MapTileLooks {
      * (Night hunt, 25 December 2026) Returns once it is known whether MapLibre needs the network for [family]: a tile of it is asked
      * for, was given (since [given] was [had]) or failed (since [failed] was [lost]), or the service refuses; or MapLibre has drawn
      * a frame with nothing missing ([whole]) and so has them itself. On a slow line it asked half a second after the map had looked:
-     * the empty map was called drawn, and said nothing for the fourteen seconds until its first tile.
+     * the empty map was called drawn, and said nothing for the fourteen seconds until its first tile. Not [online]: at once, for
+     * MapLibre then asks for nothing, and what it holds is all there is.
      */
-    suspend fun asked(family: Family, had: Int, lost: Int, whole: kotlinx.coroutines.flow.Flow<Boolean>) {
+    suspend fun asked(family: Family, had: Int, lost: Int, whole: kotlinx.coroutines.flow.Flow<Boolean>, online: Boolean = true) {
+        if (!online) return
         kotlinx.coroutines.flow.combine(net, whole) { n, w ->
             w || n.busy(family) || family in n.refused || given.get() != had || failed.get() != lost
         }.first { it }
     }
+    /** (Night hunt, 25 December 2026) Without a connection no tile was given since [given] was [had]: to be looked for again when it is back. */
+    fun heldNothing(had: Int, online: Boolean) = !online && given.get() == had
+    /** (Night hunt, 25 December 2026) The connection is back: what failed for want of it is no word on the tiles asked for now. */
+    fun backOnline() = synchronized(net) { net.value.let { if (it.failure == Failure.OFFLINE) net.value = Net(it.pending, null, it.refused) } }
     private const val AGAIN_MS = 30_000L
 
     private fun count(f: Family, d: Int, failure: Failure? = null, ok: Boolean = false) = synchronized(net) {
