@@ -1,6 +1,7 @@
 package com.noor.app.ui.weather.map
 
 import android.graphics.Bitmap
+import kotlinx.coroutines.flow.update
 import org.maplibre.android.geometry.LatLngQuad
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
@@ -86,12 +87,17 @@ internal class MapCanvas(private val style: org.maplibre.android.maps.Style, pri
             return
         }
         onSince[id] = android.os.SystemClock.elapsedRealtime(); target[id] = PRELOAD
+        loaded.update { it - id }
         style.addSource(RasterSource(id, TileSet("2.2.0", url).apply { this.maxZoom = maxZoom; minZoom = 0f }, 256))
         style.addLayerBelow(RasterLayer(id, id).withProperties(PropertyFactory.rasterOpacity(PRELOAD), PropertyFactory.rasterResampling("linear"),
             // (Tiles that come while the map moves come in softly.)
             PropertyFactory.rasterFadeDuration(if (motion) 180f else 0f)), MapStyle.BELOW)
         tiles[id] = PRELOAD
     }
+
+    /** (Night hunt, 25 December 2026) The tiles' ids of which MapLibre has one at least, from the network or from its own store. */
+    val loaded = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+    fun tileIn(id: String) { if (id !in loaded.value) loaded.update { it + id } }
 
     /** Asks for the tiles [id] anew (all of them failed). */
     fun again(id: String, url: String, maxZoom: Float) { drop(id); ensureTiles(id, url, maxZoom) }
@@ -114,7 +120,7 @@ internal class MapCanvas(private val style: org.maplibre.android.maps.Style, pri
 
     private fun drop(id: String) {
         style.getLayer(id)?.let { style.removeLayer(it) }; style.getSource(id)?.let { style.removeSource(it) }
-        tiles.remove(id); target.remove(id); onSince.remove(id)
+        tiles.remove(id); target.remove(id); onSince.remove(id); loaded.update { it - id }
     }
 
     /** The tile layers there now (shown, loading or fading). */
