@@ -128,7 +128,7 @@ fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
 @Composable
 private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+    Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PreviewButton(playing, stringResource(R.string.adhan_preview), onPlay)
         Spacer(Modifier.width(6.dp))

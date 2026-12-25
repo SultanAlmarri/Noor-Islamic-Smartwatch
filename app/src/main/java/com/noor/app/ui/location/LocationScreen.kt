@@ -1012,7 +1012,7 @@ private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = t
 @Composable
 internal fun PlaceRow(flag: String? = null, icon: ImageVector? = null, title: String, subtitle: String?, chevron: Boolean = false, busy: Boolean = false, onClick: () -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Noor.RowRadius)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Noor.RowRadius)).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         when {
             icon != null -> Icon(icon, null, tint = c.goldText, modifier = Modifier.width(36.dp).size(22.dp))
