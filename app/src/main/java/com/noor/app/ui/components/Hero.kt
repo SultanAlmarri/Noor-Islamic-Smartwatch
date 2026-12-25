@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +55,8 @@ fun HeroCard(
     trailing: (@Composable () -> Unit)? = null,
     below: (@Composable ColumnScope.() -> Unit)? = null,
     titleSize: androidx.compose.ui.unit.TextUnit = 24.sp,
+    /** (25 December 2026) What the [subtitle] will say is not known yet: it holds the line's place, neither seen nor read out. */
+    subtitleHeld: Boolean = false,
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(30.dp)
@@ -90,7 +94,7 @@ fun HeroCard(
                 if (overline != null) Text(overline.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), color = c.goldText, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 1.0.sp, fontWeight = FontWeight.SemiBold))
                 Text(title.breakable(), Modifier.saying(title), color = c.textPrimary, style = head.scaled(titleScale))
-                if (subtitle != null) WholeWords(subtitle, MaterialTheme.typography.bodyMedium, subtitleColor ?: c.textSecondary, Modifier.padding(top = 2.dp))
+                if (subtitle != null) WholeWords(subtitle, MaterialTheme.typography.bodyMedium, subtitleColor ?: c.textSecondary, Modifier.padding(top = 2.dp).then(if (subtitleHeld) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier))
             }
             if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing() }
         }
