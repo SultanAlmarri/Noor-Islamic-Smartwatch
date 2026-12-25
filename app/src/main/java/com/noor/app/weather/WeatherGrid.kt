@@ -248,7 +248,9 @@ class WeatherGrid(
             }
             val fields = HashMap<Field, FloatArray>()
             field(fa, "temperature_2m")?.let { fields[Field.TEMP] = it }
-            field(fa, "precipitation")?.let { fields[Field.RAIN] = it }
+            // (Written for the hour before each time: here at the hour it begins, as in the forecast ([Forecast.Hourly.over]);
+            // so the last hour's is not known.)
+            field(fa, "precipitation")?.let { r -> fields[Field.RAIN] = FloatArray(r.size) { r.getOrElse(it + n) { Float.NaN } } }
             field(fa, "cloud_cover")?.let { fields[Field.CLOUD] = it }
             field(fa, "wind_gusts_10m")?.let { fields[Field.GUSTS] = it }
             val sp = field(fa, "wind_speed_10m"); val dir = field(fa, "wind_direction_10m")

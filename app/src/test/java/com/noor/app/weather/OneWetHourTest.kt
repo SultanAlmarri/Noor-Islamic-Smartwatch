@@ -119,4 +119,31 @@ class OneWetHourTest {
             assertEquals(full / 2, o.at(v, 15f), 1e-4f); assertEquals(full / 2, o.at(v, 16f), 1e-4f)
         }
     }
+
+    /**
+     * The map's forecast rain, from MET Norway's tiles and from Open-Meteo's grid of points: both written for the hour before
+     * (the tiles': measured, [WorldTiles.begun]). At 3:20 PM the map shows the tile written at 4 PM, as the hours do.
+     */
+    @Test fun theMap() {
+        val hour = Instant.now().epochSecond / 3600 * 3600
+        val list = (-2..6).joinToString(",", "{\"maxzoom\":5,\"times\":[", "]}") { k ->
+            "{\"time\":\"${Instant.ofEpochSecond(hour + k * 3600L)}\",\"tiles\":{\"png\":\"https://${WorldTiles.HOST}/api/written$k/{z}/{x}/{y}.png\"}}" }
+        val dir = java.nio.file.Files.createTempDirectory("lists").toFile()
+        try {
+            for (s in WorldTiles.Set.entries) java.io.File(dir, "yr-${s.dataset}.json").writeText(org.json.JSONObject().put("at", Instant.now().epochSecond).put("list", list).toString())
+            WorldTiles.dir = dir
+            fun written(s: WorldTiles.Set, t: Long) = kotlinx.coroutines.runBlocking { WorldTiles.load(s).frames!! }.let { it.tiles[it.nearest(t)].substringAfter("written").substringBefore("/").toInt() }
+            for (m in listOf(0, 20, 59)) assertEquals("rain at $m past", 1, written(WorldTiles.Set.RAIN, hour + m * 60L))
+            assertEquals("the temperature is the moment's", 0, written(WorldTiles.Set.TEMP, hour + 20 * 60L))
+            // The last picture is of the hour before the last time written: no hour is asked for that there is no picture of.
+            assertEquals(hour + 5 * 3600L, kotlinx.coroutines.runBlocking { WorldTiles.load(WorldTiles.Set.RAIN).frames!! }.times.last())
+        } finally { WorldTiles.clear(); WorldTiles.dir = null; dir.deleteRecursively() }
+        val times = (0 until 24).joinToString(",") { "${x.today(it).epochSecond}" }
+        val rain = (0 until 24).joinToString(",") { if (it == 16) "4" else "0" }
+        val points = List(4) { "{\"hourly\":{\"time\":[$times],\"precipitation\":[$rain]}}" }.joinToString(",", "[", "]")
+        val g = WeatherGrid.parse(points, null, 25.0, 55.0, 1.0, 2, 2, 0L)
+        fun at(h: Float) = g.sample(WeatherGrid.Field.RAIN, 25.5, 55.5, h)
+        assertEquals(4f, at(15f), 1e-4f); assertEquals(0f, at(14f), 1e-4f); assertEquals(0f, at(16f), 1e-4f)
+        assertTrue("the last hour's is not known", at(23f).isNaN())
+    }
 }
