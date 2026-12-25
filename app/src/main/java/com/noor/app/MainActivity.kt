@@ -115,6 +115,7 @@ import com.noor.app.ui.components.Page
 import com.noor.app.ui.components.animationsOn
 import com.noor.app.ui.components.systemAllowsAmbientMotion
 import com.noor.app.ui.onboarding.OnboardingScreen
+import com.noor.app.ui.opening.LaunchScreenStays
 import com.noor.app.ui.opening.LocalOpening
 import com.noor.app.ui.opening.Opening
 import com.noor.app.ui.opening.OpeningMode
@@ -171,6 +172,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThrowStart.begin(this)
         val splash = installSplashScreen()
         // The bars start as over the dusk of the launch screen (light icons); the app's frame sets them per page after.
         enableEdgeToEdge(SystemBarStyle.dark(AndroidColor.TRANSPARENT), SystemBarStyle.dark(AndroidColor.TRANSPARENT))
@@ -188,7 +190,10 @@ class MainActivity : AppCompatActivity() {
 
         // The launch screen stays until the first real frame is there (no blank page in between), and then hands over
         // to the opening's veil, which draws the same dusk and the same mark where the launch screen had it.
-        splash.setKeepOnScreenCondition { first == null }
+        // (25 December 2026) A real frame of the home screen, too: it was let go for one with only the waiting circle under
+        // the veil, and the home screen was made after it, inside the 2 seconds Android gives (see [LaunchScreenStays]).
+        opening.cover()
+        splash.setKeepOnScreenCondition { (first == null || (!ThrowStart.old && opening.pending > 0)).also { stays -> if (!stays) opening.uncover() } }
         splash.setOnExitAnimationListener { provider -> launchScreenGone(provider) }
         lifecycleScope.launch {
             val s = settingsFlow.first()
@@ -215,7 +220,7 @@ class MainActivity : AppCompatActivity() {
             }
             // (0.27) A start while Minhad was running gets the brief opening; a rebuild (language, theme) none.
             opening.begin(Opening.modeAtStart(animationsOn(this@MainActivity), home = home, restored = restored))
-            first = s
+            first = s; ThrowStart.say("settings ready")
         }
 
         setContent {
@@ -225,24 +230,27 @@ class MainActivity : AppCompatActivity() {
             NoorTheme(s.theme, rememberSun(s)) {
                 CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening) {
                     NoorBackground {
-                        if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen, launchGone) { widgetOpen = null }
+                        if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen, launchGone) { widgetOpen = null } else LaunchScreenStays()
                         OpeningVeil(opening)
                     }
                 }
             }
         }
+        ThrowStart.watch(this) { !opening.held }
+        ThrowHold.begin(this)
     }
 
     /** Android hands the launch screen over: its mark's place to the opening, whose clock starts; then it is taken away. */
     internal fun launchScreenGone(provider: androidx.core.splashscreen.SplashScreenViewProvider) {
+        ThrowStart.say("handover")
+        if (ThrowHold.after > 0) ThrowHold.stop(ThrowHold.after)
         opening.mark = runCatching {
             val v = provider.iconView
             val at = IntArray(2).also(v::getLocationInWindow)
             if (v.width > 0 && v.height > 0) Rect(at[0].toFloat(), at[1].toFloat(), (at[0] + v.width).toFloat(), (at[1] + v.height).toFloat()) else null
         }.getOrNull()
         opening.start()
-        provider.remove()
-        launchGone = true
+        if (ThrowHold.remove > 0) android.os.Handler(mainLooper).postDelayed({ provider.remove(); launchGone = true }, ThrowHold.remove.toLong()) else { provider.remove(); launchGone = true }
     }
 
     /**
@@ -819,3 +827,60 @@ internal const val PHONE_BELOW = 600
 internal fun orientationFor(smallestWidthDp: Int): Int =
     if (smallestWidthDp in 1 until PHONE_BELOW) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
     else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+/** THROWAWAY: the start's steps and the main thread's long pieces of work, to the log (tag NOORL). */
+internal object ThrowStart {
+    @Volatile var old = false
+    private var from = 0L
+    private var gone = 0L
+    fun say(what: String) { android.util.Log.i("NOORL", "+${SystemClock.uptimeMillis() - from} $what"); if (what.startsWith("handover")) gone = SystemClock.uptimeMillis() }
+    fun begin(a: android.app.Activity) {
+        from = android.os.Process.getStartUptimeMillis()
+        if (SystemClock.uptimeMillis() - from > 20_000) from = SystemClock.uptimeMillis()
+        say("onCreate")
+        gone = 0L
+        old = a.intent?.getIntExtra("noor.old", 0) == 1
+        val list = a.intent?.getIntExtra("noor.list", 40) ?: 40
+        var began = 0L; var what = ""
+        android.os.Looper.getMainLooper().setMessageLogging { l ->
+            val now = SystemClock.uptimeMillis()
+            if (l.startsWith(">")) { began = now; what = l }
+            else if (began > 0 && now - began >= list) android.util.Log.i("NOORL", "    main busy ${now - began} ms from +${began - from}: ${what.substringAfter("to ").take(150)}")
+            if (gone > 0 && now - gone > 4000) android.os.Looper.getMainLooper().setMessageLogging(null)
+        }
+    }
+    fun watch(a: android.app.Activity, ready: () -> Boolean) {
+        val block = a.intent?.getIntExtra("noor.block", 0) ?: 0
+        val at = a.intent?.getIntExtra("noor.at", 0) ?: 0
+        val v = a.window.decorView
+        var drawn = false
+        v.viewTreeObserver.addOnDrawListener {
+            if (!drawn && ready()) { drawn = true; say("first frame drawn")
+                v.viewTreeObserver.registerFrameCommitCallback { say("first frame committed") }
+                if (block > 0) android.os.Handler(a.mainLooper).postDelayed({ say("block $block"); SystemClock.sleep(block.toLong()); say("block over") }, at.toLong()) }
+        }
+    }
+}
+
+/** THROWAWAY: holds the window's drawing, from the launch screen's copy being added (noor.hold ms) or from the hand-over on (noor.holdafter ms). */
+internal object ThrowHold {
+    private var until = 0L
+    var after = 0; var remove = 0
+    fun begin(a: android.app.Activity) {
+        until = 0L
+        val hold = a.intent?.getIntExtra("noor.hold", 0) ?: 0
+        after = a.intent?.getIntExtra("noor.holdafter", 0) ?: 0
+        remove = a.intent?.getIntExtra("noor.remove", 0) ?: 0
+        val d = a.window.decorView as android.view.ViewGroup
+        d.setOnHierarchyChangeListener(object : android.view.ViewGroup.OnHierarchyChangeListener {
+            override fun onChildViewAdded(p: android.view.View?, c: android.view.View?) {
+                if (c != null && c.javaClass.name.contains("SplashScreenView")) { ThrowStart.say("copy added"); if (hold > 0) stop(hold) }
+            }
+            override fun onChildViewRemoved(p: android.view.View?, c: android.view.View?) { if (c != null && c.javaClass.name.contains("SplashScreenView")) ThrowStart.say("copy removed") }
+        })
+        d.viewTreeObserver.addOnPreDrawListener { if (SystemClock.uptimeMillis() < until) { d.postInvalidateOnAnimation(); false } else true }
+        d.viewTreeObserver.addOnDrawListener { if (SystemClock.uptimeMillis() - drawn > 200) ThrowStart.say("draws"); drawn = SystemClock.uptimeMillis() }
+    }
+    private var drawn = 0L
+    fun stop(ms: Int) { until = SystemClock.uptimeMillis() + ms; ThrowStart.say("holds $ms") }
+}
