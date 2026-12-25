@@ -273,7 +273,7 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
         // The system hands the launch screen over a moment after the first frame; if it never says so, go anyway.
         // (25 December 2026) The first frame on the screen, that is: the wait began with the first composition, and where the
         // home screen took longer than this to be made, the star was born under the launch screen.
-        if (!started) handedOver()
+        if (!started) { if (com.noor.app.ThrowStart.old) withTimeoutOrNull(450) { snapshotFlow { started }.first { it } } else handedOver() }
         started = true
         var last = withFrameNanos { it }
         var held = 0f
