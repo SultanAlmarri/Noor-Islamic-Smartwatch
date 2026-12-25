@@ -32,6 +32,7 @@
     <string name="method">Metode</string>
     <string name="face_permission_settings">Izin ditolak. Untuk memakai Minhad sebagai tampilan jam, tekan lama tampilan jam saat ini dan pilih Minhad, atau izinkan di Setelan › Aplikasi › Minhad.</string>
     <string name="try_again">Coba lagi</string>
+    <string name="not_saved">Tidak dapat disimpan.</string>
     <string name="face_setup_title">Tampilan jam Minhad</string>
     <string name="alerts_title">Peringat&#173;an salat</string>
     <string name="alerts_need_notifications">Izinkan notifikasi agar peringatan salat bisa berbunyi di jam ini.</string>

@@ -1,6 +1,8 @@
 package com.noor.wear.ui
 
 import android.app.Application
+import android.util.Log
+import android.widget.Toast
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.AndroidViewModel
@@ -10,9 +12,12 @@ import com.noor.prayer.SetupPlace
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.prayer.geo.GazPlace
 import com.noor.wear.NoorWearApp
+import com.noor.wear.R
 import com.noor.wear.data.PhoneLink
 import com.noor.wear.data.WatchLocation
 import com.noor.wear.data.WatchState
+import com.noor.wear.data.readAgain
+import com.noor.wear.localizedFor
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private val android.content.Context.wearPrefs by com.noor.shared.settingsStore("noor_watch_ui")
 
@@ -42,7 +48,13 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     val tasbih: StateFlow<TasbihState?> = _tasbih.asStateFlow()
     /** Writes on their way (the main thread only). */
     private var writing = 0
-    val tasbihVibrate: StateFlow<Boolean> = app.wearPrefs.data.map { it[keyVibrate] ?: true }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    /** The count as it is stored. */
+    private var stored: TasbihState? = null
+    private var saves = 0
+    private val _tasbihUnsaved = MutableStateFlow(false)
+    /** The count on the screen could not be saved: a bead touched is a bead counted all the same ([saveTasbih]). */
+    val tasbihUnsaved: StateFlow<Boolean> = _tasbihUnsaved.asStateFlow()
+    val tasbihVibrate: StateFlow<Boolean> = app.wearPrefs.data.readAgain().map { it[keyVibrate] ?: true }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     private val _phone = MutableStateFlow<PhoneLink.Phone?>(null)
     val phone: StateFlow<PhoneLink.Phone?> = _phone.asStateFlow()
@@ -58,7 +70,12 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     val versionName: String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: ""
 
     init {
-        viewModelScope.launch { noor.tasbih.state.collect { if (writing == 0) _tasbih.value = it } }
+        viewModelScope.launch { noor.tasbih.state.collect {
+            // (Not over a count that could not be saved.)
+            val same = _tasbih.value == stored
+            stored = it
+            if (writing == 0 && same) _tasbih.value = it
+        } }
         viewModelScope.launch { _phone.value = noor.phone.phone() }
         viewModelScope.launch { noor.config.refreshLocal() }
     }
@@ -72,8 +89,11 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
             _sync.value = try {
                 val before = noor.config.receivedAt.first()
                 val sent = noor.phone.requestSync()
-                answer(sent) { delay(500); noor.config.pullFromDataLayer(); noor.config.receivedAt.first() != before }
-            } catch (e: java.io.IOException) { Progress.FAILED }   // (the watch's settings could not be read)
+                var refused = false
+                val answer = answer(sent) { delay(500); refused = !noor.config.pullFromDataLayer(); refused || noor.config.receivedAt.first() != before }
+                // (The phone was reached: "Can't reach phone" would be the wrong word.)
+                if (refused) { sayNotSaved(); Progress.IDLE } else answer
+            } catch (e: IOException) { Progress.FAILED }   // (the watch's settings could not be read)
             delay(4000)
             if (_sync.value != Progress.WORKING) _sync.value = Progress.IDLE
         }
@@ -96,16 +116,28 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
 
     fun hasLocationPermission(): Boolean = noor.location.hasPermission()
 
+    /**
+     * A choice made on the watch. (25 December 2026) When it cannot be saved (the watch's storage is full), what was there
+     * stays, on the screen as in the alarms, and a line says so. Until 0.37 the exception ended the app, and an Adhan
+     * sounding with it.
+     */
+    private fun change(save: suspend () -> Unit) {
+        viewModelScope.launch { try { save() } catch (e: IOException) { Log.w("NoorStore", "not saved", e); sayNotSaved() } }
+    }
+
+    private var said: Toast? = null
+    private fun sayNotSaved() {
+        said?.cancel()
+        val context = getApplication<Application>().localizedFor(state.value?.config)
+        said = Toast.makeText(context, context.getString(R.string.not_saved), Toast.LENGTH_LONG).also { it.show() }
+    }
+
     // (0.36) Read and saved in one step (ConfigRepository.updateSetup): two quick taps both count.
-    fun pick(place: SetupPlace) {
-        viewModelScope.launch { noor.config.updateSetup { it.copy(place = place) } }
-    }
+    fun pick(place: SetupPlace) = change { noor.config.updateSetup { it.copy(place = place) } }
 
-    fun updateSetup(transform: (LocalSetup) -> LocalSetup) {
-        viewModelScope.launch { noor.config.updateSetup(transform = transform) }
-    }
+    fun updateSetup(transform: (LocalSetup) -> LocalSetup) = change { noor.config.updateSetup(transform = transform) }
 
-    fun useWatchSettings(watch: Boolean) { viewModelScope.launch { noor.config.useWatchSettings(watch) } }
+    fun useWatchSettings(watch: Boolean) = change { noor.config.useWatchSettings(watch) }
 
     private var searchJob: Job? = null
     /** (25 December 2026) A new search gives up the one before it, which else wrote its places over the newer answer. */
@@ -122,17 +154,36 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private var lastSave: Job? = null
-    /** Counting is instant on screen; each count is then written in order (DataStore queues the writes). */
-    fun saveTasbih(s: TasbihState) {
+    /**
+     * Counting is instant on screen; each count is then written in order (DataStore queues the writes).
+     * (25 December 2026) One that cannot be saved is counted all the same, for whoever counts without looking, and the
+     * counter says so ([tasbihUnsaved]): each write holds the whole count, so the next one that is taken saves all of it.
+     */
+    fun saveTasbih(s: TasbihState) = writeTasbih(s) {}
+
+    /** Another phrase, or "Start again": a choice, so when it cannot be saved the phrase and the count from before stand. */
+    fun chooseTasbih(s: TasbihState) {
+        val was = _tasbih.value
+        writeTasbih(s) { _tasbih.value = was; sayNotSaved() }
+    }
+
+    private fun writeTasbih(s: TasbihState, refused: () -> Unit) {
         _tasbih.value = s
         writing++
-        lastSave = viewModelScope.launch { try { noor.tasbih.save(s) } finally { writing-- } }
+        val n = ++saves
+        lastSave = viewModelScope.launch {
+            try { noor.tasbih.save(s); stored = s } catch (e: IOException) {
+                Log.w("NoorStore", "count not saved", e)
+                if (n == saves) refused()
+            } finally { writing-- }
+            if (writing == 0) _tasbihUnsaved.value = _tasbih.value != stored
+        }
     }
 
     /** Leaving the counter: the complication and tile show the new day total. */
     fun tasbihLeft() { viewModelScope.launch { lastSave?.join(); noor.tasbih.refreshSurfaces() } }
 
-    fun setTasbihVibrate(on: Boolean) { viewModelScope.launch { getApplication<Application>().wearPrefs.edit { it[keyVibrate] = on } } }
+    fun setTasbihVibrate(on: Boolean) = change { getApplication<Application>().wearPrefs.edit { it[keyVibrate] = on } }
 
     fun openPhoneDownload() { viewModelScope.launch { noor.phone.openDownloadOnPhone() } }
 
