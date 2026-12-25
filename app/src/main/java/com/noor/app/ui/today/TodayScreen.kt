@@ -180,9 +180,9 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     // (0.22) Each time the app comes back to the front, not only when the home screen is first composed: until 0.22 an
     // app left in the background (Android keeps it for hours) came back with the place where it was opened first, the
     // name and the times of where the user had been, until it was closed or the background updates' six hours.
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshIfStale(); vm.resumedForLocate(); onPauseOrDispose { } }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshIfStale(); vm.resumedForLocate(); vm.checkAlerts(); onPauseOrDispose { } }
     val locate = rememberLocate(vm, onOpenLocation)
-    val notifications = com.noor.app.ui.components.rememberNotificationRequest()
+    val notifications = com.noor.app.ui.components.rememberNotificationRequest { vm.checkAlerts() }
     val u = ui ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = NoorTheme.colors.gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
     }
@@ -211,7 +211,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
-        }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
+        }, onAskNotifications = notifications, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
@@ -401,6 +401,8 @@ fun TodayContent(
     onScrubbed: () -> Unit = {},
     /** A prayer's bell was touched (0.15): its alert on or off. */
     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> },
+    /** (25 December 2026) The bell of an alert Android stops was touched: ask for the notifications it needs. */
+    onAskNotifications: () -> Unit = {},
     /** (0.18.2) The moment to the second, for what counts seconds; [u]'s moment may be to the minute. */
     clock: () -> java.time.Instant = { u.now },
     /** Whether a moment on show is this moment (false for the old state shown a frame or two after a return, see [TodayScreen]). */
@@ -848,7 +850,7 @@ fun TodayContent(
             HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
-                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock)
+                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock, onAskNotifications)
             }
             // Where the times come from and the method now live in Settings (0.9.2); the home screen is the day itself.
             Spacer(Modifier.height(contentPadding.calculateBottomPadding() + 10.dp))
@@ -1948,7 +1950,7 @@ private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
  */
 @Composable
 private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: TodayUi, f: Formatter, home: HomeLayout, onOpenPrayer: (Prayer) -> Unit = {},
-                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }) {
+                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }, onAskNotifications: () -> Unit = {}) {
     val c = NoorTheme.colors
     val st = u.state
     val current = if (isToday) st?.current?.takeIf { it.date == date }?.prayer else null
@@ -2006,6 +2008,11 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
         // 0.14: the bell says what will happen at this time (the Adhan or a sound, a quiet notification, nothing).
         val alert = u.settings.alerts.alert(p)
         val alerting = u.settings.alerts.enabled && alert.enabled
+        // (25 December 2026) An alert Android stops (Minhad's notifications refused, the Adhan's category off) has the
+        // silent bell's look and says "Will not sound", as the Adhan tab does; its touch puts it right, as the tab's button.
+        val stopped = com.noor.app.ui.adhan.alertStopped(u.readiness, u.settings.alerts, p, onAskNotifications)
+        val bellNow = if (stopped != null) com.noor.prayer.alerts.Bell.SILENT else u.settings.alerts.bell(p)
+        val wontSound = stringResource(R.string.adhan_hero_blocked)
         TimelineRow(
             p, f.prayerName(p, date), day.minutes[p]?.let { f.time(it) },
             // (Worked out where it is shown: "in 2 h 5 min" reads the clock, so only that line follows it.)
@@ -2031,17 +2038,17 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
             // (0.27 review: each its own shape, com.noor.app.ui.adhan.bellSign, so colour is never the only difference.
             // 0.30, the owner: silent is the struck-through bell again; off is its hollow outline, in faint grey.)
             // (0.31, the owner: silent is the grey struck-through bell of 0.26 again; off is hollow and fainter.)
-            bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(u.settings.alerts.bell(p)),
-            bellTone = com.noor.app.ui.adhan.bellTone(u.settings.alerts.bell(p)),
+            bell = if (!u.settings.alerts.enabled) null else com.noor.app.ui.adhan.bellSign(bellNow),
+            bellTone = com.noor.app.ui.adhan.bellTone(bellNow),
             bellOn = alerting,
-            bellText = stringResource(R.string.today_row_alert, stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
-            onClick = { onOpenPrayer(p) }, onBell = { on -> onToggleAlert(p, on) },
+            bellText = stringResource(R.string.today_row_alert, if (stopped != null) wontSound else stringResource(if (alerting) com.noor.app.ui.adhan.modeLabel(alert.mode) else R.string.adhan_off)),
+            onClick = { onOpenPrayer(p) }, onBell = { on -> if (stopped != null) stopped.onAction?.invoke() else onToggleAlert(p, on) }, bellChange = stopped?.action,
             // (0.35) What the touch makes it, said in the row: the same step the touch saves (bellNext).
-            bellAfter = {
+            bellAfter = if (stopped != null) { { BellAnswer(com.noor.app.ui.adhan.bellSign(bellNow), com.noor.app.ui.adhan.bellTone(bellNow), wontSound) } } else { {
                 val after = u.settings.alerts.bellNext(p)
                 val b = after.bell(p)
                 BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))
-            },
+            } },
             modifier = Modifier.arrives(i + 1, Opening.PANEL_AT),
             stacked = stacked,
         )
@@ -2086,7 +2093,7 @@ private fun TimelineRow(
     height: Dp = 54.dp, minor: Boolean = false,
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
     bellTone: com.noor.app.ui.adhan.BellTone = if (bellOn) com.noor.app.ui.adhan.BellTone.GOLD else com.noor.app.ui.adhan.BellTone.GREY,
-    onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, bellChange: String? = null, modifier: Modifier = Modifier,
     stacked: Boolean = false,
 ) {
     val c = NoorTheme.colors
@@ -2152,7 +2159,7 @@ private fun TimelineRow(
         // 0.27: one touch moves it round Sound, Notification and Silent. Gold when it will alert: it can be acted on.
         if (bell != null) {
             val haptics = LocalHapticFeedback.current
-            val change = stringResource(R.string.a027_bell_change)
+            val change = bellChange ?: stringResource(R.string.a027_bell_change)
             // (0.35) The bell answers the touch with a small spring (with animations off Android ends it at once).
             val pop = remember { androidx.compose.animation.core.Animatable(1f) }
             val scope = androidx.compose.runtime.rememberCoroutineScope()

@@ -330,22 +330,6 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun readinessOf(ctx: Application): Readiness {
-        val granted = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        val nm = ctx.getSystemService(NotificationManager::class.java)
-        return Readiness(
-            notificationsAllowed = granted && NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
-            canRequestNotifications = Build.VERSION.SDK_INT >= 33 && !granted,
-            adhanChannelBlocked = nm?.getNotificationChannel(AlertNotifications.CHANNEL_ADHAN)?.importance == NotificationManager.IMPORTANCE_NONE,
-            exactAlarms = AlertScheduler.canScheduleExact(ctx),
-            alarmVolume = AlertPlayer.alarmVolume(ctx),
-            ownVolume = AlertPlayer.ownVolume(ctx),
-            batteryRestricted = ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == false,
-            fullScreenAllowed = Build.VERSION.SDK_INT < 34 || nm?.canUseFullScreenIntent() != false,
-        )
-    }
-
     /** The user's own sounds, read from disk off the main thread. */
     private suspend fun reloadCustom() {
         val list = withContext(Dispatchers.IO) { container.customSounds.list() }
@@ -784,8 +768,25 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         const val TEST_SECONDS = 5
         private const val PLAYER_TICK_MS = 200L
         /** What the last page asked of the system and read from disk: a new page starts from it, not from nothing. */
-        @Volatile private var lastReadiness: Readiness? = null
+        @Volatile internal var lastReadiness: Readiness? = null
         @Volatile private var lastCustom: List<CustomSound>? = null
+
+        /** What Android lets this phone's alerts do now (25 December 2026: asked by the home screen's bells too). Off the main thread. */
+        internal fun readinessOf(ctx: Application): Readiness {
+            val granted = Build.VERSION.SDK_INT < 33 ||
+                ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            return Readiness(
+                notificationsAllowed = granted && NotificationManagerCompat.from(ctx).areNotificationsEnabled(),
+                canRequestNotifications = Build.VERSION.SDK_INT >= 33 && !granted,
+                adhanChannelBlocked = nm?.getNotificationChannel(AlertNotifications.CHANNEL_ADHAN)?.importance == NotificationManager.IMPORTANCE_NONE,
+                exactAlarms = AlertScheduler.canScheduleExact(ctx),
+                alarmVolume = AlertPlayer.alarmVolume(ctx),
+                ownVolume = AlertPlayer.ownVolume(ctx),
+                batteryRestricted = ctx.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(ctx.packageName) == false,
+                fullScreenAllowed = Build.VERSION.SDK_INT < 34 || nm?.canUseFullScreenIntent() != false,
+            )
+        }
     }
 }
 

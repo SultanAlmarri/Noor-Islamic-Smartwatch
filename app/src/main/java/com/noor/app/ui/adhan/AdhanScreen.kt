@@ -433,7 +433,7 @@ internal fun FixList(issues: List<Issue>, title: String) {
  * here: it is not a fault.)
  */
 @Composable
-private fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, forAlarms: Boolean, onRequestNotifications: () -> Unit): List<Issue> = buildList {
+internal fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, forAlarms: Boolean, onRequestNotifications: () -> Unit): List<Issue> = buildList {
     // (What makes a sound: an alarm that rings, not one that only posts a notification; a prayer that plays one.)
     val audible = if (forAlarms) a.alarms.any { it.enabled && it.sound != AlarmSound.NOTIFICATION }
         else a.enabled && Prayer.entries.any { a.alert(it).enabled && a.alert(it).mode.playsAudio }
