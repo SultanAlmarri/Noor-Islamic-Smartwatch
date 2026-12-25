@@ -77,7 +77,9 @@ fun CalendarScreen(c: WatchConfig, t: WearText, today: LocalDate) {
 private fun EventRow(e: UpcomingEvent, t: WearText, today: LocalDate) {
     val soon = e.daysUntil <= 7
     val dates = t.dateRange(e.date, e.endDate, today)
-    val hijri = t.digits(e.hijri.day.toString()) + (if (e.event.span) t.digits("–" + e.event.lastDay) else "") + " " + t.hijriMonth(e.hijri.month)
+    // (25 December 2026) A span ends with its month: "21–30 Ramadan" was said in a Ramadan of 29 days too.
+    val lastDay = minOf(e.event.lastDay, IslamicCalendar.monthLength(e.hijri.year, e.hijri.month) ?: e.event.lastDay)
+    val hijri = t.digits(e.hijri.day.toString()) + (if (e.event.span) t.digits("–" + lastDay) else "") + " " + t.hijriMonth(e.hijri.month)
     val until = if (e.event.span && e.daysUntil == 0L) stringResource(R.string.calendar_under_way) else daysUntilText(e.daysUntil, t)
     // From two days on, the number of days stands large at the row's end; "Today", "Tomorrow" and "Now" are words.
     val counted = e.daysUntil >= 2

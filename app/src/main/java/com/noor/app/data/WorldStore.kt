@@ -91,6 +91,20 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
         else places().nearest(p, 100.0)?.zoneId?.takeIf { runCatching { ZoneId.of(it) }.isSuccess } ?: ZoneId.systemDefault().id
     }
 
+    /** What [countryNames] made last, and for which language. */
+    @Volatile private var named: Pair<Lang, Map<String, Set<String>>>? = null
+
+    /**
+     * (25 December 2026) The countries of the offline list by name, for a search of a city with its country: in [lang], in
+     * English and in Arabic, and the usual short ones ("UK"). The names are the ones the app shows ([countryName]).
+     */
+    suspend fun countryNames(lang: Lang): Map<String, Set<String>> = named?.takeIf { it.first == lang }?.second ?: withContext(Dispatchers.Default) {
+        val m = HashMap<String, MutableSet<String>>()
+        for (cc in places().countries()) for (name in setOf(lang, Langs.EN, Langs.AR).map { countryName(cc, it) } + WorldPlaces.COUNTRY_SHORT[cc].orEmpty())
+            m.getOrPut(WorldPlaces.countryKey(name)) { LinkedHashSet() } += cc
+        m.also { named = lang to it }
+    }
+
     /** A place from the offline list, chosen in the browser or the search. */
     suspend fun picked(p: WorldPlaces.Place): PickedPlace {
         // The list's zone is GeoNames'; the map's is the boundary's. They agree almost everywhere; the map decides.

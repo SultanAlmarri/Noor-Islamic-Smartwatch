@@ -83,7 +83,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         searchJob = viewModelScope.launch {
             delay(120)
             val w = world.value ?: store.places().also { world.value = it }
-            val offline = withContext(Dispatchers.Default) { w.search(q, 60).also { onOfflineSearch?.invoke(q) } }
+            val offline = withContext(Dispatchers.Default) { w.search(q, 60, store.countryNames(lang())).also { onOfflineSearch?.invoke(q) } }
             search.value = search.value.copy(offline = offline, online = emptyList(), searchingOnline = q.trim().length >= 3 && search.value.coordinates == null)
             if (q.trim().length < 3 || search.value.coordinates != null) return@launch
             delay(650)
