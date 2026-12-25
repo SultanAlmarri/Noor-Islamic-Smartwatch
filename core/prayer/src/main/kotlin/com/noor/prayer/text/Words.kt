@@ -119,6 +119,9 @@ interface Words {
     /** Shown where prayer information would be when the watch has no place yet. */
     val openApp: String
 
+    /** 0.38: "Tomorrow": said with times that are the next day's. */
+    val tomorrow: String
+
     /** The heart rate's unit. */
     val heartUnit: String
 
@@ -204,6 +207,7 @@ object EnglishWords : Words {
     override val compass: List<String> = listOf("N", "E", "S", "W")
     override val appName: String get() = "Minhad"
     override val openApp: String get() = "Open Minhad"
+    override val tomorrow: String get() = "Tomorrow"
     override val heartUnit: String get() = "bpm"
     override val stepsUnit: String get() = "steps"
 
@@ -259,6 +263,7 @@ class ArabicWords private constructor(private val monday: String) : Words {
     override val compass: List<String> = listOf("ش", "ق", "ج", "غ")
     override val appName: String get() = "منهاد"
     override val openApp: String get() = "افتح منهاد"
+    override val tomorrow: String get() = "غدًا"
     override val heartUnit: String get() = "ن/د"
     override val stepsUnit: String get() = "خطوة"
 

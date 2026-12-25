@@ -137,6 +137,8 @@ class AdhanService : Service() {
      * after onStartCommand, the player may for a moment still hold the alert a new one is taking the place of.
      */
     private var sounding: PlayRequest? = null
+    /** When [current] was accepted (since the phone's start, ms): a Stop after it and before its sound leaves it without a net ([RingNet.begin]). */
+    private var acceptedAt = 0L
     private val main = Handler(Looper.getMainLooper())
     /**
      * (0.35 bug hunt) The latest start delivered: the service stops for it only ([shutdown]), so a start Android has
@@ -158,7 +160,7 @@ class AdhanService : Service() {
      * whose screen had been put away, the phone asleep, sounded with no screen and so no Volume-down Stop).
      */
     private var playingId = AlertNotifications.ID_PLAYING
-    /** (Trial, 25 December 2026) The volume keys, from just before the sound to its end ([VolumeKeys]). */
+    /** The volume keys, from just before the sound to its end ([VolumeKeys]: Android 17 and later). */
     internal var keys: VolumeKeys? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -193,10 +195,13 @@ class AdhanService : Service() {
                 // as a notification while an Adhan plays, but an alarm due in the same minute as a prayer is sent before
                 // the Adhan has begun (both alarms arrive at once): it reached here second and replaced the Adhan a
                 // moment after it began. Here the order is known: the Adhan stays, the alarm comes as a notification.
-                current?.takeIf { it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
+                // (Nor does a ring that goes on take the place of one begun since: its spare came due between that one's start and
+                // this moment, when nothing sounded yet. It is closed, as [RingNet.fired] closes one that comes a moment later.)
+                current?.takeIf { req.closedMs > 0 || it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
                     val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz, test = adhan.test)
                     // (25 December 2026: refused, the Adhan goes on as it was, and the alarm is still told.)
                     runCatching { foreground(playingId, n) }
+                    if (req.closedMs > 0) { RingNet.close(this, req, req.closedMs); return START_NOT_STICKY }
                     AlertNotifications.post(this, req.notificationId, AlertNotifications.CHANNEL_NOTIFY, req.title, req.body, Instant.ofEpochMilli(req.atMs),
                         timeoutMs = if (req.nextPrayerAtMs > 0) AlertNotifications.prayerNoteStays(req.nextPrayerAtMs) else AlertNotifications.NOTE_STAYS_MS)
                     return START_NOT_STICKY
@@ -218,8 +223,12 @@ class AdhanService : Service() {
                 // notification, "starting" in the history. Now Android plays the backup itself, as where it refuses the start.
                 try { foreground(newId, n) } catch (e: Exception) {
                     android.util.Log.w("NoorAlert", "The foreground was refused", e)
-                    log(req) { it.copy(outcome = AlertOutcome.BACKUP_SOUND, detail = listOfNotNull(it.detail, "${e.javaClass.simpleName}: ${e.message}").joinToString("; ")) }
-                    backup(req)
+                    // (A ring that goes on was heard already: the backup would begin it anew.)
+                    if (req.closedMs > 0) RingNet.close(this, req, req.closedMs)
+                    else {
+                        log(req) { it.copy(outcome = AlertOutcome.BACKUP_SOUND, detail = listOfNotNull(it.detail, "${e.javaClass.simpleName}: ${e.message}").joinToString("; ")) }
+                        backup(req)
+                    }
                     // (What sounds already goes on.)
                     if (current == null) shutdown()
                     return START_NOT_STICKY
@@ -261,11 +270,12 @@ class AdhanService : Service() {
                 // notification was up. In a message of its own it starts a moment later, once onStartCommand has
                 // returned. ([current] === [req]: a Stop or another alert that came first is not undone.)
                 val since = SystemClock.elapsedRealtime()
+                acceptedAt = since
                 main.post { if (current === req && keys == null) keys = VolumeKeys.listen(this) { onVolumeKey() } }
                 main.post { whenForeground(since) { if (current === req) start(req, req.source, usingFallback = req.onFallback) } }
             }
             ACTION_STOP -> {
-                RingNet.end(this)
+                RingNet.end(this, byUser = true)
                 val req = current
                 when {
                     player.isPlaying && sounding === req -> player.stop()
@@ -319,7 +329,7 @@ class AdhanService : Service() {
         currentFallback = usingFallback
         sounding = req
         // (From here on the ring is brought back should Android end Minhad before its end: [RingNet].)
-        RingNet.begin(this, req, usingFallback)
+        RingNet.begin(this, req, usingFallback, acceptedAt)
         main.removeCallbacks(netStep)
         main.postDelayed(netStep, NET_FIRST_MS)
         player.play(source, req.volumePercent, req.gradualSeconds, req.maxSeconds, req.loop, fromMs = req.fromMs.toInt()) { result ->
@@ -538,13 +548,13 @@ class AdhanService : Service() {
 
         fun stop(context: Context) {
             // (In the touch itself, before the service hears of it: stopped, it never comes back.)
-            RingNet.end(context)
+            RingNet.end(context, byUser = true)
             runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_STOP)) }
         }
 
         /** 0.17: puts the alarm ringing now off by its snooze minutes. */
         fun snooze(context: Context) {
-            if ((live?.current?.snoozeMinutes ?: 0) > 0) RingNet.end(context)
+            if ((live?.current?.snoozeMinutes ?: 0) > 0) RingNet.end(context, byUser = true)
             runCatching { context.startService(Intent(context, AdhanService::class.java).setAction(ACTION_SNOOZE)) }
         }
 

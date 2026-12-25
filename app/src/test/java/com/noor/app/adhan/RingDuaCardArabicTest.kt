@@ -35,7 +35,7 @@ import java.time.ZoneId
 
 /**
  * (0.37) The du'a after the Adhan in Arabic, with Arabic-Indic digits: (the 11 December review) the one hadith, Sahih
- * al-Bukhari 614, its chain and its whole text with the du'a in it, then only its reference «صحيح البخاري ٦١٤»: no second
+ * al-Bukhari 614, its chain and its whole text with the du'a in it, then only its reference «البخاري ٦١٤»: no second
  * hadith, no Latin spelling, nothing to open; on the buttons, under half the screen, every word in sight without
  * scrolling, the prayer's words in sight above it; no Latin letter anywhere on the card; and (the 11 December review) the time the Adhan has left
  * read in words, «بقي ١:٤٠», not as a minus that right to left stood after the figures.
@@ -75,7 +75,7 @@ class RingDuaCardArabicTest {
         rule.onNodeWithTag("ring_dua_text", useUnmergedTree = true).assert(hasText(DuaEvidence.adhanDua, substring = true)).assert(hasText(bukhari.arabic, substring = true))
         rule.onNode(bareText("من قال حين يسمع النداء"), useUnmergedTree = true).assertIsDisplayed()
         rule.onNode(bareText("حلت له شفاعتي يوم القيامة"), useUnmergedTree = true).assertIsDisplayed()
-        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("صحيح البخاري ٦١٤"))
+        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("البخاري ٦١٤")) // (The owner, 25 December 2026: without the book's title, «صحيح».)
         // One hadith, nothing else under it.
         assertTrue("no second hadith", rule.onAllNodes(bareText("مسلم"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("no list of hadiths", rule.onAllNodes(bareText("من السنة"), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())

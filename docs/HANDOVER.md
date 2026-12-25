@@ -3049,8 +3049,8 @@ and maps, widgets and the notification, the watch, the use of the whole app). Ev
 or a picture, then mended. The commits say what was wrong and how it was seen; this section keeps what they do not.
 
 **Released** on `pc-build` and `main`: first version `90d0ee3c` / `bfc442f8`; second version `b4edb3fe` (GitHub run
-51710021555, 1,469 tests, none failed; `main`'s emulator runs for the Adhan, the home sky and the real sky passed). The third
-is this branch, `rel/1225d`.
+51710021555, 1,469 tests, none failed; `main`'s emulator runs for the Adhan, the home sky and the real sky passed). Third to
+sixth in the course of the day (`92e830ae`), the seventh `700df78a`. The eighth is gathered on `rel/1226a`.
 
 **Rules that came out of it, for whoever changes these parts next:**
 - A word that must be read is never cut or broken: `ui/components/WholeWords.kt` (letters step down, whole words), not
@@ -3064,17 +3064,26 @@ is this branch, `rel/1225d`.
   showed the place are on the owner's PC only.
 - GitHub: `android.yml` cancels an older run on the same branch when a new one starts.
 
-**Waiting for the owner's word** (asked on 25 December; not merged):
-1. The Adhan goes on by itself after up to about 20 s of silence if Android ends the app partway through.
-2. The hadith books' published names in nine languages (93 of 108; the rest have no two sources).
-3. `39d60fbd`: a place chosen in another country on phones whose time-zone data lack its zone's new name (Kyiv).
-4. `1ee8e399` (`night/dateline-1225`): days without Fajr or Asr near the date line.
-5. `cd6938be`: one time an hour off on the night the clocks change, far north.
-6. `night/watchplace-1225`: the watch without a phone looks for its place again after travel.
-7. `night/facestrip-1225`: the watch face after Isha (tomorrow's Fajr; Saturday's Dhuhr is not Jumu'ah).
-8. `night/borderplace-1225`: the place is asked for again across a border, and named on its own side of it.
-9. `night/volumekey-1225`: the volume keys end the Adhan from its first moment, in any app.
+**The owner's word** (25 December, 20:28: "Okay, add the things that you listed. Make sure you implement them in the best
+way."). All ten are in the seventh version of the day, `700df78a` (GitHub run 51829292320 and, for the Adhan on Android 14, 15 and
+17, 51829396262; both green), on `pc-build` and `main` since 23:10:
+1. The Adhan goes on by itself, after usually 15 to 25 s of silence, if Android ends the app partway through (`docs/ALERTS.md`).
+2. Hadiths name the compiler and the number ("Al-Bukhari 614"), never the book's title: the owner, 21:10 and 21:14. The names in
+   the languages come from published sources (listed with their pages in the PC's `reports/night-1225/hadith-books.md`).
+3. A place chosen in another country keeps its own clock on phones whose time-zone data lack its zone's new name (Kyiv, Ciudad
+   Juarez, Coyhaique, Qostanay, Kanton); the watch has the same stand-ins.
+4. No days without Fajr, sunrise or Asr near the date line (twelve places in New Zealand among them).
+5. The night the clocks change, from about 61 degrees north: one time was shown an hour off.
+6. The watch without a phone looks for its place again after travel.
+7. The watch face after Isha: tomorrow's Fajr; Saturday's Dhuhr is not Jumu'ah.
+8. The place is asked for again across a border, and named on its own side of it.
+9. The volume keys end the Adhan from its first moment, in any app: from Android 17 on only. Below it the wider way left the play
+   button of headphones without effect after an Adhan.
 10. Six dp more between the temperature and the sky's word in Arabic and Urdu on the weather page.
+Also his: "go through the whole app and make it more alive" (21:10; the plan and what the best apps do are in the PC's
+`reports/alive-1225`), and "Do what you see fit" to Minhad carrying its own newest time-zone data (22:27): first where the
+place is not in the phone's own zone; where the phone's own clock is wrong in its own country, the figure would differ from the
+status bar, and he hears of it first.
 
 **Known and open:** the soft shade behind the weather header's words greys the Sun where it passes under them (since 10
 December; being mended). Android 12 and older was never run on a device; nothing of this night was run on a real phone or

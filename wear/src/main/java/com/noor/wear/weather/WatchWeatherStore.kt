@@ -13,9 +13,10 @@ object WatchWeatherStore {
     @Volatile private var cached: WatchWeather? = null
     @Volatile private var read = false
 
-    /** Keeps [text] when it reads as a snapshot; false (nothing kept) otherwise. */
-    fun save(context: Context, text: String): Boolean {
+    /** Keeps [text] when it reads as a snapshot, with [ifLater] only one made after the one kept; false (nothing kept) otherwise. */
+    @Synchronized fun save(context: Context, text: String, ifLater: Boolean = false): Boolean {
         val w = WatchWeather.decode(text) ?: return false
+        if (ifLater && w.sentAt <= (current(context)?.sentAt ?: 0L)) return false
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, text).commit()
         cached = w; read = true
         return true
