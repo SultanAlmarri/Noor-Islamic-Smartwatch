@@ -952,15 +952,18 @@ fun TodayContent(
                 d?.let { day -> com.noor.prayer.Prayer.entries.filter { it.isPrayer }.firstNotNullOfOrNull { p -> day.instant(p)?.takeIf { it.isAfter(u.now) }?.let { Triple(p, it, date) } } }
             }
         }
+        // (26 December 2026) A forecast kept for more than half a day (a phone long without a connection) says nothing of the weather
+        // now: no degrees, the sign alone, as on the widget. The page it opens says how old it is.
+        val told = reading?.takeIf { u.now.epochSecond - (forecast?.fetchedAt ?: 0L) <= com.noor.app.widget.WeatherWidgets.OLD_SECONDS }
         WeatherSwitch(
             // (10 December 2026, the owner: "when I scroll through the day, why does the temperature not adjust in the top
             // right? ... to show me the real temperature throughout that specific time".) The degrees and the sign follow
             // the moment the sky is dragged to (the hour's forecast, or the model's value for an hour gone by), and come
             // back to now with it.
-            degrees = reading?.let { r -> units.temp(wxAt?.let { r.temperatureAt(it) } ?: r.temperature) } ?: "",
-            sign = { s -> if (reading != null) { val at = wxAt; if (at != null) com.noor.app.ui.weather.WeatherSign(reading.kindAt(at), reading.isNight(at), s) else com.noor.app.ui.weather.WeatherSign(reading.kindNow, reading.isNight(reading.now), s) }
+            degrees = told?.let { r -> units.temp(wxAt?.let { r.temperatureAt(it) } ?: r.temperature) } ?: "",
+            sign = { s -> if (told != null) { val at = wxAt; if (at != null) com.noor.app.ui.weather.WeatherSign(told.kindAt(at), told.isNight(at), s) else com.noor.app.ui.weather.WeatherSign(told.kindNow, told.isNight(told.now), s) }
                 else Icon(Icons.Rounded.Cloud, null, tint = Sky.OnSky, modifier = Modifier.size(s)) },
-            waiting = stringResource(R.string.tab_weather) + f.listComma + stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)),
+            waiting = stringResource(R.string.tab_weather) + f.listComma + stringResource(if (reading != null && !wxBusy) R.string.wx_stale else com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)),
             // (10 December 2026) The next prayer's name alone on the way back (its time is on the prayers it leads to): the
             // place's capsule keeps the middle of the line beside it.
             prayer = nextP?.let { (p, _, date) -> f.prayerName(p, date) } ?: stringResource(R.string.tab_today),
