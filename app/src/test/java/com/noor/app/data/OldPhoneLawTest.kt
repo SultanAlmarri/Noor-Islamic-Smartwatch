@@ -47,7 +47,7 @@ class OldPhoneLawTest {
     @Test fun theTimesAreCairos() {
         val place = PrayerProvider.place(s)!!
         assertEquals("+03:00", place.zone.rules.getOffset(july).id)
-        val noon = PrayerProvider.resolve(s, place, LocalDate.of(2027, 7, 1), null).day.instant(Prayer.DHUHR)!!.atZone(place.zone).toLocalTime()
+        val noon = PrayerProvider.resolve(LocalDate.of(2027, 7, 1), place, PrayerProvider.profile(s, place), s, null).day.instant(Prayer.DHUHR)!!.atZone(place.zone).toLocalTime()
         assertTrue("$noon", noon in LocalTime.of(12, 55)..LocalTime.of(13, 5))
         assertEquals("the phone's own clock is no one else's", "Asia/Dubai", ZoneLaw.of("Asia/Dubai").id)
     }
