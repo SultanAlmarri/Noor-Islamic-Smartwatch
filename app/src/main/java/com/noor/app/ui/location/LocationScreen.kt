@@ -690,6 +690,7 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
     }
     Box(Modifier.fillMaxSize().background(Color(0xFF0B1A2A))) {
         TileMap(state, layer, cache, Modifier.fillMaxSize())
+        com.noor.app.ui.components.PageBars.DarkTop(layer == MapLayer.SATELLITE)
         Pin(Modifier.align(Alignment.Center), lifted = state.moving)
         // Top: back and search. (0.25, second review: the app's own gold chevron and its pill search field, on one
         // pane of glass that floats over the picture, as the panel at the bottom does; they were an arrow in a circle

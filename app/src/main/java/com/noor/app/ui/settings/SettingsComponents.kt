@@ -225,7 +225,8 @@ fun SettingsItem(
                 val titleWants = parts[0].maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)
                 val detailWants = parts[1].maxIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)
                 val detailW = minOf(detailWants, (room - gap - minOf(titleWants, room / 2)).coerceAtLeast(0))
-                if (detailW < detailWants) {
+                // (Journeys, 25 December 2026) Nor may a word of the title break beside it ("Countdown-Benachrichtig / ung", German).
+                if (detailW < detailWants || room - gap - detailW < parts[0].minIntrinsicWidth(androidx.compose.ui.unit.Constraints.Infinity)) {
                     val all = parts[2].measure(androidx.compose.ui.unit.Constraints(maxWidth = room))
                     val h = maxOf(all.height, cs.minHeight)
                     return@Layout layout(room, h) { all.placeRelative(0, (h - all.height) / 2) }

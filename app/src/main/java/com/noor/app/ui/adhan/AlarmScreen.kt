@@ -415,34 +415,47 @@ private fun FootAction(text: String, onClick: () -> Unit, modifier: Modifier, st
  * from the right ("٢٥ د قبل الفجر"); the digits keep their own order.
  */
 @Composable
-private fun AlarmWheels(
+internal fun AlarmWheels(
     a: PrayerAlarm, hours: Int, mins: Int, f: Formatter,
     onHours: (Int) -> Unit, onMinutes: (Int) -> Unit, onAfter: (Boolean) -> Unit, onPrayer: (Prayer) -> Unit,
 ) {
     // (Each as wide as what it holds on a 360 dp phone with text at 1.3: two digits and "h" (0.27: up to 24 hours;
-    // until 0.26 one digit); two digits and "min"; "before"; the longest prayer's name, "Maghrib".)
+    // until 0.26 one digit); two digits and "min"; "before"; the longest prayer's name, "Maghrib". Where a word needs
+    // more, on a narrower screen, the wheels are as wide as their words: wheelsThatFit.)
     val w = listOf(0.82f, 1.04f, 1.0f, 1.3f)
     val row = 52.dp
     val numbers = 30f
     val words = 21f
+    val hourUnit = stringResource(R.string.alarm_unit_hours)
+    val minuteUnit = stringResource(R.string.alarm_unit_minutes)
+    val sides = listOf(stringResource(R.string.alarm_before_word), stringResource(R.string.alarm_after_word))
+    val names = Prayer.entries.map { f.prayerNameShort(it) } // (0.34 review: the short name, "Sonnenaufgang" was cut)
+    val figures = (1..9).map { f.number(it * 11) }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val fit = com.noor.app.ui.components.wheelsThatFit(maxWidth - 6.dp * 3, listOf(
+        com.noor.app.ui.components.WheelWords(figures, numbers, FontWeight.Normal, w[0], hourUnit, 14f, 0.66f),
+        com.noor.app.ui.components.WheelWords(figures, numbers, FontWeight.Normal, w[1], minuteUnit, 14f, 0.6f),
+        com.noor.app.ui.components.WheelWords(sides, words, FontWeight.Medium, w[2]),
+        com.noor.app.ui.components.WheelWords(names, words, FontWeight.Medium, w[3]),
+    ))
+    val k = fit.scale
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         // (0.27: 0 to 24 hours, as the owner asked; 0.26 stopped at 3 h 59 min.)
         Wheel((0..PrayerAlarm.MAX_MINUTES / 60).map { f.number(it) }, hours, onHours, stringResource(R.string.alarm_hours),
-            Modifier.weight(w[0]), band = false, size = numbers, awaySize = 21f, weight = FontWeight.Normal, unit = stringResource(R.string.alarm_unit_hours),
-            visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.66f)
+            Modifier.weight(fit.shares[0]), band = false, size = numbers * k, awaySize = 21f * k, weight = FontWeight.Normal, unit = hourUnit,
+            visible = 3, rowHeight = row, unitSize = 14f * k, numberShare = fit.numberShares[0])
         // (At 24 hours the minutes are 0 alone; back under 24, the wheel is as it was, at the minutes it had.)
         androidx.compose.runtime.key(hours >= 24) {
             Wheel(if (hours >= 24) listOf(f.number(0)) else (0..59).map { f.number(it) }, if (hours >= 24) 0 else mins, { m -> if (hours < 24) onMinutes(m) },
                 stringResource(R.string.alarm_minutes_head),
-                Modifier.weight(w[1]), loop = hours < 24, band = false, size = numbers, awaySize = 21f, weight = FontWeight.Normal, unit = stringResource(R.string.alarm_unit_minutes),
-                visible = 3, rowHeight = row, unitSize = 14f, numberShare = 0.6f)
+                Modifier.weight(fit.shares[1]), loop = hours < 24, band = false, size = numbers * k, awaySize = 21f * k, weight = FontWeight.Normal, unit = minuteUnit,
+                visible = 3, rowHeight = row, unitSize = 14f * k, numberShare = fit.numberShares[1])
         }
-        Wheel(listOf(stringResource(R.string.alarm_before_word), stringResource(R.string.alarm_after_word)), if (a.after) 1 else 0,
-            { i -> onAfter(i == 1) }, stringResource(R.string.alarm_before_word) + " / " + stringResource(R.string.alarm_after_word),
-            Modifier.weight(w[2]), band = false, size = words, awaySize = 16f, weight = FontWeight.Medium, visible = 3, rowHeight = row)
-        Wheel(Prayer.entries.map { f.prayerNameShort(it) }, a.prayer.ordinal, // (0.34 review: the short name, "Sonnenaufgang" was cut)
-            { i -> onPrayer(Prayer.entries[i]) },
-            stringResource(R.string.alarm_prayer), Modifier.weight(w[3]), band = false, size = words, awaySize = 16f, weight = FontWeight.Medium, visible = 3, rowHeight = row)
+        Wheel(sides, if (a.after) 1 else 0, { i -> onAfter(i == 1) }, sides.joinToString(" / "),
+            Modifier.weight(fit.shares[2]), band = false, size = words * k, awaySize = 16f * k, weight = FontWeight.Medium, visible = 3, rowHeight = row)
+        Wheel(names, a.prayer.ordinal, { i -> onPrayer(Prayer.entries[i]) },
+            stringResource(R.string.alarm_prayer), Modifier.weight(fit.shares[3]), band = false, size = words * k, awaySize = 16f * k, weight = FontWeight.Medium, visible = 3, rowHeight = row)
+    }
     }
 }
 
@@ -692,8 +705,7 @@ internal fun AlarmsList(
             next != null -> {
                 // (0.35 bug hunt: from a clock that ticks each minute; worked out from the moment the list was last
                 // worked out, it stood still for up to an hour while the page was open.)
-                val left = java.time.Duration.between(now, next.at).coerceAtLeast(java.time.Duration.ZERO)
-                val (h, m) = f.hoursMinutes(left)
+                val (h, m) = f.hoursMinutes(untilRing(now, next.at))
                 // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
                 // alarms themselves write an amount, "1 h 30 min after Asr".)
                 title = stringResource(R.string.alarm_header_in, when {
@@ -1021,6 +1033,9 @@ internal fun ringsAgain(next: java.time.Instant, now: java.time.Instant, zone: Z
         else -> string(R.string.alarm_rings_again, f.weekdayShort(day.dayOfWeek) + NBSP + time)
     }
 }
+
+/** (Journeys, 25 December 2026) By the countdown's own rule: in the last second before an alarm its page said "Alarm in 0 minutes". */
+internal fun untilRing(now: java.time.Instant, at: java.time.Instant): java.time.Duration = com.noor.prayer.Countdowns.timeLeft(now, at)
 
 /**
  * (0.35 bug hunt) The time now, again at the start of each minute while it is shown: what counts down to an alarm

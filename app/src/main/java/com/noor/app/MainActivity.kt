@@ -429,7 +429,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
     // Status bar icons: white over the Today sky, over the opening's dusk and in the dark theme, dark on light pages.
     val view = LocalView.current
     val veiled = opening.veiled
-    val lightPage = !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING
+    val lightPage = !dark && !veiled && route != Routes.PRAYERS && route != Routes.ONBOARDING && !com.noor.app.ui.components.PageBars.darkTop
     // (And once more when the launch screen has gone: MainActivity.launchGone.)
     androidx.compose.runtime.key(launchGone) {
         SideEffect {

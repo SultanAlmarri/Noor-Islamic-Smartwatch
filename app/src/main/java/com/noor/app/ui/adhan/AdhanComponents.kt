@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -73,6 +74,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.ui.components.glassEdge
 import com.noor.app.ui.components.limitedGrowth
+import com.noor.app.ui.components.scaleForWords
+import com.noor.app.ui.components.scaled
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.FootnoteStyle
 import com.noor.app.ui.settings.IconTile
@@ -187,12 +190,20 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         val many = options.size >= 4
         val grow = limitedGrowth(1.2f)
         val scope = rememberCoroutineScope()
+        // (Journeys, 25 December 2026) No label is cut, nor broken inside a word ("Григорианск / ий", an ordinary 360 dp
+        // phone): where one is wider than its segment all are written smaller, together.
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val chosen = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold)
+        val room = with(androidx.compose.ui.platform.LocalDensity.current) { (w - (if (many) 2.dp else 6.dp) * 2).roundToPx() }
+        val fit = remember(options.map { it.second }, chosen, room, androidx.compose.ui.platform.LocalDensity.current) {
+            options.filterIndexed { i, _ -> signs?.getOrNull(i) == null }.minOfOrNull { measurer.scaleForWords(it.second, chosen, room, asOneLine = many) } ?: 1f
+        }.coerceAtLeast(0.7f)
         Row(Modifier.fillMaxWidth()) {
             options.forEachIndexed { i, (value, label) ->
                 val on = value == selected
                 val sign = signs?.getOrNull(i)
                 val tip = rememberTooltipState()
-                val style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp * grow, letterSpacing = 0.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                val style = chosen.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium).scaled(fit)
                 val ink = if (on) SegmentedColors.selectedLabel(c) else SegmentedColors.label(c)
                 @Composable fun segment(m: Modifier) = Box(
                     m.heightIn(min = 42.dp).clip(thumbShape)
@@ -598,22 +609,40 @@ internal fun WeekDays(days: Int, f: Formatter, onChange: (Int) -> Unit) {
     val grow = limitedGrowth(1.15f)
     Text(daysLabel(days, f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = c.textPrimary,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+    val type = MaterialTheme.typography.labelLarge
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    // (Journeys, 25 December 2026) The seven a little smaller together where the card is too narrow for them: on a
+    // 320 dp screen the last one was left half a circle. Each is touched over the row's full 48 dp.
+    val side = minOf(40.dp, (maxWidth - 2.dp * 6) / 7)
+    // (Urdu's days are words, "جمعرات": in the smaller circles they are written smaller, all seven.)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    fun written(word: String, on: Boolean) = type.copy(fontSize = (if (word.length > 2) 10.5f else if (f.arabic) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+    val inside = with(androidx.compose.ui.platform.LocalDensity.current) { (side - 3.dp).roundToPx() }
+    val fit = remember(f, type, grow, inside) { week(f).minOf { d -> letter(d, f).let { measurer.scaleForWords(it, written(it, true), inside, asOneLine = true) } } }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
         for (d in week(f)) {
+            val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val bit = 1 shl (d.value - 1)
             val on = days and bit != 0
             val rim = WeekColors.rim(c)
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
-                    .then(if (on) Modifier.background(WeekColors.fill(c)).then(if (rim != null) Modifier.border(1.dp, rim, CircleShape) else Modifier) else Modifier)
-                    .toggleable(on, role = Role.Checkbox, onValueChange = withTick<Boolean> { onChange(if (it) days or bit else days and bit.inv()) })
+                Modifier.width(side).height(48.dp)
+                    .toggleable(on, touch, null, role = Role.Checkbox, onValueChange = withTick<Boolean> { onChange(if (it) days or bit else days and bit.inv()) })
                     .semantics { contentDescription = d.getDisplayName(java.time.format.TextStyle.FULL, f.locale) },
                 contentAlignment = Alignment.Center,
             ) {
+            Box(
+                Modifier.size(side).clip(CircleShape)
+                    .then(if (on) Modifier.background(WeekColors.fill(c)).then(if (rim != null) Modifier.border(1.dp, rim, CircleShape) else Modifier) else Modifier)
+                    .indication(touch, androidx.compose.foundation.LocalIndication.current),
+                contentAlignment = Alignment.Center,
+            ) {
                 val word = letter(d, f)
-                Text(word, style = MaterialTheme.typography.labelLarge.copy(fontSize = (if (word.length > 2) 10.5f else if (f.arabic) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                Text(word, style = written(word, on).scaled(fit),
                     color = if (on) WeekColors.onFill(c) else WeekColors.letter(c), maxLines = 1)
             }
+            }
         }
+    }
     }
 }

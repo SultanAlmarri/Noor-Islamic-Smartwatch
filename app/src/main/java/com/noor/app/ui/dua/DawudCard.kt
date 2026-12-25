@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.Hairline
+import com.noor.app.ui.components.scaleForWords
+import com.noor.app.ui.components.scaled
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
@@ -112,10 +114,20 @@ internal fun DawudCard(n: NightMarks, plan: DawudPlan, zone: ZoneId, f: Formatte
                 DawudLane(plan, part, clock)
                 Spacer(Modifier.height(8.dp))
                 // Each part's name and start under where it begins on the line; the part under way stands out.
+                // (Journeys, 25 December 2026) A time wider than its third of the card is written smaller, all three together
+                // ("11:39 p. m.", large text): cut, it had lost which half of the day it is in.
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val times = listOf(plan.sleepFrom, plan.standFrom, plan.standTo).map { f.timeAt(it, zone) }
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                val gap = with(LocalDensity.current) { LABEL_GAP.roundToPx() }
+                val fit = remember(times, style, constraints.maxWidth, LocalDensity.current) { times.minOf { measurer.scaleForWords(it, style, labelRoom(constraints.maxWidth, gap), asOneLine = true) }.coerceAtLeast(0.6f) }
+                val at = style.scaled(fit)
                 DawudLabels(listOf(plan.at(plan.sleepFrom), plan.at(plan.standFrom), plan.at(plan.standTo))) {
-                    DawudSpan(Icons.Rounded.Hotel, stringResource(R.string.dua_dawud_sleep_isha), f.timeAt(plan.sleepFrom, zone), false, part == 0)
-                    DawudSpan(PrayingFigure, stringResource(R.string.dua_dawud_stand), f.timeAt(plan.standFrom, zone), true, part == 1)
-                    DawudSpan(Icons.Rounded.Hotel, stringResource(R.string.dua_dawud_sleep_sixth), f.timeAt(plan.standTo, zone), false, part == 2)
+                    DawudSpan(Icons.Rounded.Hotel, stringResource(R.string.dua_dawud_sleep_isha), times[0], at, false, part == 0)
+                    DawudSpan(PrayingFigure, stringResource(R.string.dua_dawud_stand), times[1], at, true, part == 1)
+                    DawudSpan(Icons.Rounded.Hotel, stringResource(R.string.dua_dawud_sleep_sixth), times[2], at, false, part == 2)
+                }
                 }
             }
         }
@@ -136,6 +148,10 @@ private fun DawudPlan.partAt(t: Instant): Int = when {
     else -> 2
 }
 
+/** The gap between the three labels, and the widest one may be in a card [w] wide. */
+private val LABEL_GAP = 10.dp
+private fun labelRoom(w: Int, gap: Int) = (w - 2 * gap) / 3
+
 /**
  * The three labels, each placed where its part of the night begins on the line above ([at]: fractions of the night,
  * from the start side), kept apart and inside the card; if they cannot all fit so, in three equal columns.
@@ -143,7 +159,7 @@ private fun DawudPlan.partAt(t: Instant): Int = when {
 @Composable
 private fun DawudLabels(at: List<Float>, content: @Composable () -> Unit) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val gap = with(LocalDensity.current) { 10.dp.roundToPx() }
+    val gap = with(LocalDensity.current) { LABEL_GAP.roundToPx() }
     Layout(content) { ms, cs ->
         val w = cs.maxWidth
         val placeables = ms.map { it.measure(cs.copy(minWidth = 0, maxWidth = (w - 2 * gap) / 3 + gap)) }
@@ -215,13 +231,13 @@ private val PrayingFigure: ImageVector by lazy {
  * click the icons and it would tell them what it means... don't overdo it").
  */
 @Composable
-private fun DawudSpan(icon: ImageVector, name: String, from: String, lit: Boolean, now: Boolean) {
+private fun DawudSpan(icon: ImageVector, name: String, from: String, style: androidx.compose.ui.text.TextStyle, lit: Boolean, now: Boolean) {
     val c = NoorTheme.colors
     val tint = when { lit -> c.goldText; now -> c.textPrimary; else -> c.textMuted }
     Column {
         // (The shared sign that says its word: ui/components/NamedIcon.kt.)
         NamedIcon(icon, name, tint, iconSize = if (now) 24.dp else 22.dp, boxSize = 40.dp, boxHeight = 32.dp, contentAlignment = Alignment.CenterStart)
-        Text(from, style = MaterialTheme.typography.bodyLarge.merge(Tabular).copy(fontSize = 16.sp, fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal),
+        Text(from, style = style.copy(fontWeight = if (now) FontWeight.SemiBold else FontWeight.Normal),
             color = if (lit) c.goldText else c.textPrimary, maxLines = 1)
     }
 }
