@@ -41,7 +41,7 @@ internal class LaunchHandOver(private val decor: ViewGroup, private val window: 
         decor.viewTreeObserver.addOnPreDrawListener(this)
         val told = Window.OnFrameMetricsAvailableListener { _, m, _ ->
             if (drawn == 0L) drawn = (m.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP) + m.getMetric(FrameMetrics.TOTAL_DURATION)) / 1_000_000L
-            forgetMetrics()
+            com.noor.app.ThrowStart.say("told: drawn at ${drawn} by metrics, now ${SystemClock.uptimeMillis()}"); forgetMetrics()
         }
         // (Asynchronous: heard before the next frame's work, which would otherwise come first.)
         window?.addOnFrameMetricsAvailableListener(told, Handler.createAsync(Looper.getMainLooper()))
@@ -51,7 +51,7 @@ internal class LaunchHandOver(private val decor: ViewGroup, private val window: 
     private fun forgetMetrics() { metrics?.let { runCatching { window?.removeOnFrameMetricsAvailableListener(it) } }; metrics = null }
 
     /** How long the hand-over has still to wait: 0 when it may go on. */
-    fun toWait(): Long = if (began == 0L) 0L else held(clock(), began, done, drawn)
+    fun toWait(): Long = if (began == 0L || com.noor.app.ThrowStart.nohold) 0L else held(clock(), began, done, drawn)
 
     /** The launch screen has been taken away: from here on every frame is drawn. */
     fun over() { decor.viewTreeObserver.removeOnPreDrawListener(this); forgetMetrics() }
