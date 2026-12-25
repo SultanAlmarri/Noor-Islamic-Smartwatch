@@ -176,7 +176,10 @@ class MainActivity : AppCompatActivity() {
         val settingsFlow = container.settings.settings
         // (0.35 bug hunt C8) Only a fresh start follows a widget's tap: the launch intent is kept when Android restores the
         // app or rebuilds it for a change of language, and until 0.34 the app jumped back to the page the tap had asked for.
-        widgetOpen = if (savedInstanceState == null) intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN) else null
+        // (Journeys, 25 December 2026) Nor is it followed again from Android's recent apps: Back ends a screen a widget
+        // opened, and hours later the list started it with the old tap's intent, on the old tap's page.
+        val again = savedInstanceState != null || (intent?.flags ?: 0) and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        widgetOpen = if (again) null else intent?.getStringExtra(com.noor.app.widget.Widgets.EXTRA_OPEN)
         val restored = savedInstanceState != null
 
         // The launch screen stays until the first real frame is there (no blank page in between), and then hands over
