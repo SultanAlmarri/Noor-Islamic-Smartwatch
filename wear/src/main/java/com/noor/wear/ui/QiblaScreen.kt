@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -221,6 +222,12 @@ private fun Centre(q: QiblaResult, t: WearText, turn: Double?, aligned: Boolean,
     val bearing = stringResource(R.string.qibla_bearing_label, t.degrees(q.bearingDeg))
     val distance = stringResource(R.string.qibla_distance, t.count(q.distanceKm.toLong()))
     val spokenSummary = stringResource(R.string.qibla_summary, t.degrees(q.bearingDeg), t.count(q.distanceKm.toLong()))
+    // 0.37: the way to turn stands whole ("Nach rechts drehen", "Gira a la izquierda": until 0.36 "Nach", "Gira a la", the same
+    // for right and left). The turning letters leave a circle free in the middle; at the words' height it is wider than the
+    // column. One line, a little smaller where it must be, and where that would be too small to read at a glance, two.
+    val clear = Screen.width() / 2 - 42.dp
+    val beside = clear * 1.86f - 20.dp
+    val oneLine = rememberWhole(sub.orEmpty(), Type.row, beside, 40.dp, 1, least = 12.5.dp)
     // The arrival: the check lands with a spring.
     val land by animateFloatAsState(if (aligned) 1f else 0.6f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow), label = "qiblaLand")
     Column(
@@ -232,24 +239,26 @@ private fun Centre(q: QiblaResult, t: WearText, turn: Double?, aligned: Boolean,
     ) {
         if (hint != null) {
             if (reading != null) Icon(painterResource(if (notLevel) R.drawable.ic_level else R.drawable.ic_figure8), null, Modifier.padding(bottom = 6.dp).size(40.dp), tint = Gold)
-            Text(hint, style = Type.body, color = Ink, textAlign = TextAlign.Center, maxLines = 3)
+            WholeText(hint, Type.body, Ink, width = clear * 1.7f, height = 62.dp, lines = 4)
             return@Column
         }
         if (aligned && main != null) {
             Box(Modifier.padding(bottom = 4.dp).size(38.dp).scale(land).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_check), null, Modifier.size(26.dp), tint = ArrivalCentre)
             }
-            Text(main, style = Type.title, color = Ink, textAlign = TextAlign.Center, maxLines = 2)
+            WholeText(main, Type.title, Ink, width = clear * 1.7f, height = 48.dp, lines = 2)
         } else if (main != null) {
             // Three figures ("120°") a size down, so they stay inside the ring of letters.
-            Numeral(main, if (turn != null && abs(turn) >= 99.5) Screen.sp(38f, 50f) else Screen.sp(46f, 56f), Modifier.padding(bottom = 2.dp))
+            // (And when the way to turn takes two lines below it.)
+            Numeral(main, if (turn != null && (abs(turn) >= 99.5 || oneLine == null)) Screen.sp(38f, 50f) else Screen.sp(46f, 56f), Modifier.padding(bottom = 2.dp))
         }
         if (sub != null && turn != null) {
             // The arrow is on the side it points to, whatever the language: right is right.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.wrapContentWidth(unbounded = true), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (turn < 0) Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(16.dp).graphicsLayer { scaleX = -1f }, tint = Gold)
-                    Text(sub, style = Type.row, color = Gold, textAlign = TextAlign.Center, maxLines = 1)
+                    if (oneLine != null) Text(sub, style = oneLine, color = Gold, maxLines = 1, softWrap = false)
+                    else WholeText(sub, Type.row, Gold, width = beside, height = 34.dp, lines = 2)
                     if (turn > 0) Icon(painterResource(R.drawable.ic_arrow), null, Modifier.size(16.dp), tint = Gold)
                 }
             }
