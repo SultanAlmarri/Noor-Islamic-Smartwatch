@@ -42,12 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -216,6 +218,77 @@ internal object HeroGap {
     val wordsToRangeLatin = 38.dp
 }
 
+/**
+ * (Night hunt, 25 December 2026) The Sun and the Moon keep the light the sky gives them. The hero's soft shade and its words' wide
+ * shadows lay over them: the rising Sun was a grey disc in English, the setting one in Arabic and Urdu. What is soft opens
+ * round a disc now, by one curve ([discFall]), and by the same curve the letters near it get a close shadow of their own.
+ */
+@Composable
+private fun SkyLine(text: String, style: TextStyle, modifier: Modifier = Modifier) {
+    val discs = com.noor.app.ui.today.LocalSkyDiscs.current
+    val mine = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    val laid = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
+    Text(text, style = style, color = Sky.OnSky, maxLines = 1, onTextLayout = { laid[0] = it },
+        modifier = if (discs == null) modifier else modifier.onPlaced { mine[0] = it }.drawWithContent {
+            val line = androidx.compose.ui.geometry.Rect(Offset.Zero, size); val words = laid[0]
+            val near = discs.near(mine[0], line)
+            if (words == null || near.isEmpty()) { drawContent(); return@drawWithContent }
+            // (Letters all but clear: only their shadow is seen, which has its own strength.)
+            val ghost = Sky.OnSky.copy(alpha = 1f / 255f)
+            openAtDiscs(near, line.inflate(64.dp.toPx())) { drawText(words, color = ghost) }
+            // (Warm at the Sun: a blue one turned the piece of the disc beside a letter grey.)
+            val sun = mine[0]?.let { discs.sunIn(it) }
+            for (d in near) {
+                val close = androidx.compose.ui.graphics.Shadow(if (d == sun) Color(0xA6462A08) else Color(0xA6050A18), Offset.Zero, 4.dp.toPx())
+                keptAtDisc(d, line.inflate(12.dp.toPx())) { repeat(2) { drawText(words, color = ghost, shadow = close) } }
+            }
+            drawText(words, color = Sky.OnSky, shadow = androidx.compose.ui.graphics.Shadow.None)
+        })
+}
+
+/** The Sun's and the Moon's discs that come near [box], in the pixels of [mine]. */
+private fun com.noor.app.ui.today.SkyDiscs?.near(mine: androidx.compose.ui.layout.LayoutCoordinates?, box: androidx.compose.ui.geometry.Rect): List<com.noor.app.ui.today.SkyDiscs.Disc> =
+    if (this == null || mine == null) emptyList() else listOfNotNull(sunIn(mine), moonIn(mine)).filter { d ->
+        d.visibility > 0f && kotlin.math.hypot(d.x - d.x.coerceIn(box.left, box.right), d.y - d.y.coerceIn(box.top, box.bottom)) < discEnd(d)
+    }
+
+private fun discWhole(d: com.noor.app.ui.today.SkyDiscs.Disc) = maxOf(d.glow, d.radius * 1.2f)
+/** (So far out that no edge of the opening is seen: at 2.4 it was a round patch in the sky.) */
+private fun discEnd(d: com.noor.app.ui.today.SkyDiscs.Disc) = discWhole(d) * 5f
+/** 1 where a disc and its near glow are, easing to nothing at [discEnd]. */
+private fun discFall(far: Float, d: com.noor.app.ui.today.SkyDiscs.Disc): Float {
+    val t = ((discEnd(d) - far) / (discEnd(d) - discWhole(d)).coerceAtLeast(1f)).coerceIn(0f, 1f)
+    return t * t * t * (t * (6f * t - 15f) + 10f)
+}
+/** [discFall] as a brush, times how much of the disc is to be seen. */
+private fun discMask(d: com.noor.app.ui.today.SkyDiscs.Disc): Brush {
+    val end = discEnd(d); val seen = d.visibility.coerceIn(0f, 1f)
+    return Brush.radialGradient(*Array(25) { i -> i / 24f to Color.Black.copy(alpha = discFall(i / 24f * end, d) * seen) }, center = Offset(d.x, d.y), radius = end)
+}
+
+/** What [draw] draws within [bounds], opened softly round each of the [near] discs. */
+private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.openAtDiscs(
+    near: List<com.noor.app.ui.today.SkyDiscs.Disc>, bounds: androidx.compose.ui.geometry.Rect, draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
+) {
+    if (near.isEmpty()) { draw(); return }
+    val canvas = drawContext.canvas
+    canvas.saveLayer(bounds, androidx.compose.ui.graphics.Paint())
+    draw()
+    for (d in near) drawRect(discMask(d), bounds.topLeft, bounds.size, blendMode = androidx.compose.ui.graphics.BlendMode.DstOut)
+    canvas.restore()
+}
+
+/** What [draw] draws within [bounds], only near [d]. */
+private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.keptAtDisc(
+    d: com.noor.app.ui.today.SkyDiscs.Disc, bounds: androidx.compose.ui.geometry.Rect, draw: androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit,
+) {
+    val canvas = drawContext.canvas
+    canvas.saveLayer(bounds, androidx.compose.ui.graphics.Paint())
+    draw()
+    drawRect(discMask(d), bounds.topLeft, bounds.size, blendMode = androidx.compose.ui.graphics.BlendMode.DstIn)
+    canvas.restore()
+}
+
 @Composable
 fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier,
     // (Home, 25 December 2026) The room over the first card, less a little air.
@@ -245,9 +318,13 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     val wordsToRange = if (arabicScript) HeroGap.wordsToRange else HeroGap.wordsToRangeLatin
     // (Night hunt, 25 December 2026) At the largest text the header is shorter, and the land's melt into the cards lay over the two
     // small lines: "Feels like 13°" was half gone. The space over them ([wordsToRange]) gives way by what is missing of the [room].
-    androidx.compose.ui.layout.Layout(modifier = modifier.drawBehind {
+    val discs = com.noor.app.ui.today.LocalSkyDiscs.current
+    val mine = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
+    androidx.compose.ui.layout.Layout(modifier = modifier.onPlaced { mine[0] = it }.drawBehind {
         val c = Offset(size.width * 0.32f, size.height * 0.55f); val r = size.maxDimension * 0.85f
-        drawCircle(Brush.radialGradient(0f to Color(0x47081530), 0.55f to Color(0x24081530), 1f to Color(0x00081530), center = c, radius = r), radius = r, center = c)
+        openAtDiscs(discs.near(mine[0], androidx.compose.ui.geometry.Rect(c, r)), androidx.compose.ui.geometry.Rect(c, r)) {
+            drawCircle(Brush.radialGradient(0f to Color(0x47081530), 0.55f to Color(0x24081530), 1f to Color(0x00081530), center = c, radius = r), radius = r, center = c)
+        }
     }, content = {
         // (10 December 2026, the owner: "take heavier inspiration from the Samsung app ... where the temperature is, what's
         // written and where") Samsung's hero, start-aligned: the temperature huge and light, the sky in words under it, and
@@ -258,12 +335,11 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         // those words to the high and low 40 dp; the high and low and the feel 17 sp, 27 dp apart. Until then the digits
         // were 100 sp and the words some 40 dp under them: "why is partly cloudy having such a big gap".) The lines
         // are trimmed to their glyphs ([Tight]) so that the spaces here are the spaces seen.
-        Text(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, letterSpacing = (-1.5).sp, shadow = shadow).merge(Tabular).merge(Tight),
-            color = Sky.OnSky, maxLines = 1,
+        SkyLine(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, letterSpacing = (-1.5).sp, shadow = shadow).merge(Tabular).merge(Tight),
             // (Measured on the emulator: Plex's line keeps a third of an em of room under the digits even trimmed; it is
             // given back, so the words stand 11 dp under the digits, as Samsung's.)
             modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
-        Text(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = wordsSize, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight), color = Sky.OnSky, maxLines = 1,
+        SkyLine(kindWord(r.kindAt(at), night), style = TextStyle(fontSize = wordsSize, lineHeight = 30.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tight),
             modifier = Modifier.padding(top = digitsToWords))
         // (10 December 2026, the owner: "when I scroll through the scenery to look at the weather throughout the day, the
         // return to now button is partially hidden behind some data".) The way back to now takes the place of the high
@@ -274,10 +350,10 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
             Column(Modifier.graphicsLayer { alpha = 1f - shownAway }) {
                 // (Polish hunt, 15 December 2026) Each figure whole in the page's direction: with Arabic-Indic digits held left to
                 // right (Formatter.withDegree), the slash between them joined the two, and the arrows swapped figures.
-                Text(com.noor.app.util.bidiJoined(listOf("↑" + units.temp(hi), "↓" + units.temp(lo)), " / ",
-                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
-                Text(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
-                    style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight), color = Sky.OnSky, maxLines = 1)
+                SkyLine(com.noor.app.util.bidiJoined(listOf("↑" + units.temp(hi), "↓" + units.temp(lo)), " / ",
+                    androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl), style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight))
+                SkyLine(stringResource(R.string.wx_hero_feels, units.temp(r.fc.hourly.at(r.fc.hourly.feelsLike, at.epochSecond))),
+                    style = TextStyle(fontSize = HeroGap.small, lineHeight = 21.sp, fontWeight = FontWeight.Bold, shadow = shadow).merge(Tabular).merge(Tight))
             }
             if (shownAway > 0f) {
                 // (The owner, 10 Dec 2026: "the button to go back now is like slightly covered and blurred") Solid, not

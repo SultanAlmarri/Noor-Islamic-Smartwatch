@@ -9,8 +9,11 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.ui.opening.Opening
 import com.noor.app.ui.weather.WeatherNav
 import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +26,9 @@ import org.robolectric.annotation.GraphicsMode
  * (Night hunt, 25 December 2026) In the light theme Android's back, home and recents were dark grey on the weather's dark
  * ground: they were coloured for the home screen's light foot, which the weather covers.
  * One test method: DataStore is one per process.
+ *
+ * Without a network: the app asked Open-Meteo for real here, and in the runs where the answer came in time the weather's map card
+ * was made too, whose map library has no part for a computer (run 51742106554: UnsatisfiedLinkError; four others passed).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -33,6 +39,11 @@ class NavButtonsOverWeatherTest {
     private fun darkButtons(a: Activity) = WindowCompat.getInsetsController(a.window, a.window.decorView).isAppearanceLightNavigationBars
     private fun darkClock(a: Activity) = WindowCompat.getInsetsController(a.window, a.window.decorView).isAppearanceLightStatusBars
     private fun settle() { rule.mainClock.advanceTimeBy(1_500); rule.waitForIdle() }
+
+    private val proxy = listOf("https.proxyHost" to "127.0.0.1", "https.proxyPort" to "9")
+    private val before = proxy.map { (k, _) -> k to System.getProperty(k) }
+    @Before fun noNetwork() { proxy.forEach { (k, v) -> System.setProperty(k, v) } }
+    @After fun networkBack() { before.forEach { (k, v) -> if (v == null) System.clearProperty(k) else System.setProperty(k, v) } }
 
     @Test fun lightOverTheWeatherAndDarkAgainOnTheHomeScreen() {
         com.noor.app.sky.RealSky.forceOff = true
@@ -51,6 +62,7 @@ class NavButtonsOverWeatherTest {
             rule.waitUntil(30_000) { !WeatherNav.open.value }
             settle()
             s.onActivity { assertTrue("closed again: dark buttons", darkButtons(it)) }
+            assertNull("no forecast came: this test stands on no network", app.container.weather.forecast.value)
         }
     }
 }

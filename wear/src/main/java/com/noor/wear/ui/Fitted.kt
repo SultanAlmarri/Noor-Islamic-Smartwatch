@@ -12,6 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -30,8 +33,8 @@ import kotlin.math.roundToInt
  * are measured, not the lines they stand in, and each line is put where it was measured to be.
  */
 
-/** The letters themselves, not the line they stand in: to each side of the text's middle, above and below its baseline. */
-internal class Extent(val half: Float, val up: Float, val down: Float)
+/** The letters themselves, not the line they stand in: to each side of the text's middle, above and below its baseline; and how [wide] the text counts as. */
+internal class Extent(val half: Float, val up: Float, val down: Float, val wide: Float)
 
 internal class Inks(private val fonts: FontFamily.Resolver) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -44,7 +47,7 @@ internal class Inks(private val fonts: FontFamily.Resolver) {
         paint.fontFeatureSettings = style.fontFeatureSettings
         paint.getTextBounds(text, 0, text.length, box)
         val middle = paint.measureText(text) / 2
-        return Extent(max(middle - box.left, box.right - middle) / BASE, -box.top / BASE, box.bottom / BASE)
+        return Extent(max(middle - box.left, box.right - middle) / BASE, -box.top / BASE, box.bottom / BASE, middle * 2 / BASE)
     }
     private companion object { const val BASE = 200f }
 }
@@ -59,7 +62,10 @@ internal fun part(words: String, most: Int): List<List<String>> {
     return (1..minOf(most, w.size)).flatMap { of(0, it) }
 }
 
-/** [text] with its first baseline [y] px below the middle of the box, and its own middle [x] px to the right of it. */
+/**
+ * [text] with its first baseline [y] px below the middle of the box, and its own middle [x] px to the right of it. (Its line
+ * breaks are for the eye only: read aloud, it is the sentence it is.)
+ */
 @Composable
 internal fun BoxScope.Put(text: String, style: TextStyle, px: Float, color: Color, y: Float, x: Float = 0f, line: Float? = null, modifier: Modifier = Modifier) {
     val size: TextUnit = with(LocalDensity.current) { px.toSp() }
@@ -68,7 +74,7 @@ internal fun BoxScope.Put(text: String, style: TextStyle, px: Float, color: Colo
         text, modifier.align(Alignment.Center).wrapContentSize(unbounded = true).layout { m, _ ->
             val p = m.measure(Constraints())
             layout(p.width, p.height) { p.place(x.roundToInt(), (y + p.height / 2f - p[FirstBaseline]).roundToInt()) }
-        },
+        }.then(if (lines > 1) Modifier.semantics { this.text = AnnotatedString(text.replace('\n', ' ')) } else Modifier),
         style = style.copy(fontSize = size, lineHeight = line?.em ?: style.lineHeight), color = color, textAlign = TextAlign.Center, maxLines = lines, softWrap = false,
     )
 }

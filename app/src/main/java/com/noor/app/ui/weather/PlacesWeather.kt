@@ -287,7 +287,8 @@ fun PlacesHero(w: WxPlaces?, units: WxUnits, at: Instant, away: Boolean, onNow: 
                 if (k == 0) prayerHero()
                 else {
                     val r = w.reading(k)
-                    if (r != null) WeatherHero(r, units, at, away, onNow)
+                    // (An added place has no Sun or Moon behind its words: its own colours lie over the home sky.)
+                    if (r != null) androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.today.LocalSkyDiscs provides null) { WeatherHero(r, units, at, away, onNow) }
                     else Text(stringResource(if (wxBusyNow()) R.string.wx_busy else if (w.waiting(k)) R.string.wx_waiting else R.string.wx_offline), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Sky.OnSky)
                 }
             }
