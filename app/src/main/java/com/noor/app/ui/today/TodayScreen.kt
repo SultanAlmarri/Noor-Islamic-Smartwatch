@@ -7,6 +7,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.layout.heightIn
@@ -215,7 +216,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
-private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
+internal class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
 
 /**
  * (0.36) Gives the sky the real weather of [today] out of [forecast] (none: the switch is off, or no forecast yet).
@@ -242,21 +243,16 @@ internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, toda
  * be chosen by hand. Allowed: the search at once.
  */
 @Composable
-private fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
+internal fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
     val context = androidx.compose.ui.platform.LocalContext.current
     val open by androidx.compose.runtime.rememberUpdatedState(onOpenLocation)
+    val refusal = com.noor.app.ui.components.rememberRefusal(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val permission = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.relocate()
-        else {
-            val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
-            val a = context.findActivity()
-            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm)
-            com.noor.app.ui.components.markRefused(context, perm)
-            if (forGood) open() else vm.locateRefused(vm.ui.value?.place)
-        }
+        else if (refusal.forGood()) open() else vm.locateRefused(vm.ui.value?.place)
     }
-    return remember(vm, permission) {
-        val ask = { permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    return remember(vm, permission, refusal) {
+        val ask = { refusal.asking(); permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
         LocateActions(
             tap = { if (vm.locatePermitted()) vm.relocate() else ask() },
             ask = ask,
@@ -1219,8 +1215,17 @@ private fun SkyHeader(
     // back. What `shown` still has from before is not drawn on another day's path.
     val before = remember(today) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
 
+    // (25 December 2026) Where the Sun and the Moon stand, for the weather's words over them: with the sky's own movements
+    // as the weather opens (the real sky's: TodayContent's RealSkyLayer; the medium and low skies': their layer below).
+    val discs = remember { SkyDiscs() }
+    val discLift = with(density) { wxSkyLift.toPx() }
+    discs.placed = { d ->
+        val o = wxOpen(); val y = scroll.value * o
+        if (real != null) SkyDiscs.enlarged(d, 1f + o * discLift / (real.h * 0.6f).coerceAtLeast(1f), real.w, real.h, y)
+        else SkyDiscs.raised(d, discLift * o, y)
+    }
     Box(
-        Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }
+        Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }.onPlaced { discs.header = it }
             // (0.25) The Sun is dragged from one edge of the screen to the other, and its rising and setting stand near
             // the edges: there Android's back gesture took the drag and left the app (seen on an Android 15 emulator,
             // where a drag begun 12 dp from the edge closed Minhad). As a seek bar does, the sky keeps its drags: the
@@ -1264,7 +1269,7 @@ private fun SkyHeader(
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
                 }, parallax = { scroll.value.toFloat() * (1f - (if (real == null) wxOpen() else 0f)) }, stillTime = previewSkyTime,
-                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered,
+                opening = { opening.value }, real = real, simple = simple, pathFade = { 1f - wxOpen() }, covered = wxCovered, discs = discs,
             )
         }
 
@@ -1378,7 +1383,7 @@ private fun SkyHeader(
                     scaleX = k; scaleY = k
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin(heroOrigin, 0f)
                     translationY = -(1f - o) * 44.dp.toPx() + scroll.value * 0.3f * (1f - o)
-                }) { wxHero(at, away) { backToNow() } }
+                }) { androidx.compose.runtime.CompositionLocalProvider(LocalSkyDiscs provides discs) { wxHero(at, away) { backToNow() } } }
         }
         // 0.15: the sky's gesture said once, where it is done, until it has been used (help in context, not a tour):
         // a capsule of glass low on the sky. It goes at the first drag and does not come back.
