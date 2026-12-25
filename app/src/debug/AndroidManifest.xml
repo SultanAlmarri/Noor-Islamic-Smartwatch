@@ -12,6 +12,7 @@
             android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.noor.smartwatch.debug.SETUP" />
+                <action android:name="com.noor.smartwatch.debug.MEASURE" />
                 <action android:name="com.noor.smartwatch.debug.DUMP" />
                 <action android:name="com.noor.smartwatch.debug.CITY" />
                 <action android:name="com.noor.smartwatch.debug.STATUS" />
