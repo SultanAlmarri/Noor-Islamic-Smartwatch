@@ -140,7 +140,7 @@ fun PrayerAlertScreen(
     val a = alerts.alert(prayer)
     val custom by vm.custom.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
-    val rings by vm.rings.collectAsStateWithLifecycle()
+    val rings = vm.ringsNow(s)
     val ar = isArabicUi()
     val uiw = uiWords()
     val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
@@ -168,7 +168,8 @@ fun PrayerAlertScreen(
         PrayerHead(prayer, stringResource(R.string.adhan_alert_for, f.prayerName(prayer)),
             // (Polish hunt, 15 Dec 2026) The prayer's next time: "Tomorrow at" once today's has passed (it said "Today at
             // 5:34 AM" in the evening, when the next Fajr was tomorrow's, as the Adhan tab's own line said).
-            (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
+            // (25 December 2026: until it is worked out the line is empty, its place held.)
+            if (rings.of == null) NBSP.toString() else (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
                 val tomorrow = at.atZone(rings.zone).toLocalDate() != java.time.LocalDate.now(rings.zone)
                 stringResource(if (tomorrow) R.string.alarm_rings_tomorrow else R.string.a026_today_at, f.timeAt(at, rings.zone).together())
             }, on) { v ->
