@@ -25,6 +25,7 @@
     <string name="method">الطريقة</string>
     <string name="face_permission_settings">تم رفض الإذن. لاستخدام واجهة منهاد اضغط مطولاً على الواجهة الحالية واختر منهاد، أو اسمح بذلك من الإعدادات › التطبيقات › منهاد.</string>
     <string name="try_again">إعادة المحاولة</string>
+    <string name="not_saved">تعذّر الحفظ.</string>
     <string name="face_setup_title">واجهة منهاد</string>
     <string name="alerts_title">تنبيهات الصلاة</string>
     <string name="alerts_need_notifications">اسمح بالإشعارات لتعمل تنبيهات الصلاة على هذه الساعة.</string>

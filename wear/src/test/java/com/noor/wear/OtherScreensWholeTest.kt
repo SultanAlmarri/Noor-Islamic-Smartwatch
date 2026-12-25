@@ -92,6 +92,7 @@ abstract class OtherScreensWhole(private val dp: Int) {
         QiblaContent(here, t, reading(Qibla.from(here.point).bearingDeg), compass)
     }
     private fun counter(name: String, s: TasbihState) = Page("tasbih, $name", false) { _, t -> TasbihScreen(s, t, TasbihControls(today = { day })) }
+    private fun unsaved(name: String, s: TasbihState) = Page("tasbih, not saved, $name", false) { _, t -> TasbihScreen(s, t, TasbihControls(today = { day }, unsaved = true)) }
     private fun ui(c: WatchConfig, own: Boolean, phone: PhoneLink.Phone = PhoneLink.Phone.CONNECTED, sync: Progress = Progress.IDLE) = SettingsUi(
         WatchState(c, if (own) ConfigSource.WATCH else ConfigSource.PHONE, LocalSetup(place, hijriAdjust = -1, alertsOn = true, alertPrayers = Prayer.entries.toSet()), !own, null), phone, sync, "0.37.0")
 
@@ -105,6 +106,8 @@ abstract class OtherScreensWhole(private val dp: Int) {
         p.steps.indices.map { i -> counter("${p.name} ${i + 1} at 0", TasbihState(p, stepIndex = i, day = day, today = 254, lifetime = 5000)) }
     } + listOf(counter("after 17, second round", TasbihState(TasbihPreset.AFTER_PRAYER, 1, 17, 2, day, 1254, 5000)), counter("99 of 100, fourth round", TasbihState(TasbihPreset.SALAWAT, 0, 99, 3, day, 1254, 5000)),
         counter("free 1254", TasbihState(TasbihPreset.FREE, 0, 1254, 0, day, 1254, 5000)),
+        unsaved("17", TasbihState(TasbihPreset.AFTER_PRAYER, 1, 17, 2, day, 1254, 5000)), unsaved("a long phrase", TasbihState(TasbihPreset.AFTER_PRAYER, 3, 0, 0, day, 1254, 5000)),
+        unsaved("free 1254", TasbihState(TasbihPreset.FREE, 0, 1254, 0, day, 1254, 5000)),
         Page("tasbih options", true) { _, t -> TasbihOptionsScreen(TasbihState(day = day, today = 1254, lifetime = 125_400), t, true, day, {}, {}, {}) }))
     fun startWhole() = whole("start", listOf(LocateStatus.Idle, LocateStatus.Working, LocateStatus.NoPermission, LocateStatus.Unavailable).flatMap { l ->
         listOf(Page("first start, $l", true) { _, _ -> WelcomeScreen(WelcomeActions(locate = l, phoneConnected = l == LocateStatus.Working)) },

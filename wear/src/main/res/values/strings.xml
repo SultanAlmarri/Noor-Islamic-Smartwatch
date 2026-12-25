@@ -25,6 +25,7 @@
     <string name="method">Method</string>
     <string name="face_permission_settings">Permission declined. To use Minhad as your watch face, long-press the current face and choose Minhad, or allow it in Settings › Apps › Minhad.</string>
     <string name="try_again">Try again</string>
+    <string name="not_saved">Could not be saved.</string>
     <string name="face_setup_title">Minhad watch face</string>
     <string name="alerts_title">Prayer alerts</string>
     <string name="alerts_need_notifications">Allow notifications so prayer alerts can sound on this watch.</string>
