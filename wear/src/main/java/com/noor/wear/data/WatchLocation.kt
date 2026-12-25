@@ -15,6 +15,7 @@ import com.google.android.gms.tasks.CancellationTokenSource
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Places
 import com.noor.prayer.SetupPlace
+import com.noor.prayer.geo.KnownZones
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.shared.geo.GazetteerStore
 import com.noor.shared.location.PlatformLocation
@@ -93,10 +94,11 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
         /**
          * (25 December 2026) Whether [place] is to be looked for again: found by the watch itself, and either its clock
          * has moved to another zone since ([zoneId] is the watch's now) or it was found more than a day ago. (Or in the
-         * future: found while the watch's clock ran ahead.) A place chosen by hand never is.
+         * future: found while the watch's clock ran ahead.) A place chosen by hand never is. The zone's new name is no other
+         * zone: a watch in Kyiv has "Europe/Kiev" until an update, or its phone, brings "Europe/Kyiv".
          */
         fun due(place: SetupPlace, zoneId: String, now: Long): Boolean = place.fromGps &&
-            (place.zoneId != zoneId || place.fixedAtEpochMs.let { it == null || kotlin.math.abs(now - it) > DAY_MS })
+            (!KnownZones.same(place.zoneId, zoneId) || place.fixedAtEpochMs.let { it == null || kotlin.math.abs(now - it) > DAY_MS })
 
         /**
          * What is asked of the fused provider, in turn: (priority, seconds). City-level accuracy is plenty for prayer

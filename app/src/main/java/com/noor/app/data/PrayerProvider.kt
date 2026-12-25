@@ -11,6 +11,7 @@ import com.noor.prayer.PrayerDay
 import com.noor.prayer.PrayerEngine
 import com.noor.prayer.Profiles
 import com.noor.prayer.UserAdjustments
+import com.noor.prayer.geo.KnownZones
 import java.time.LocalDate
 import java.time.ZoneId
 
