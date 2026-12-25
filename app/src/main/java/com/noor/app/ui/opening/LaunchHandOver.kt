@@ -35,7 +35,7 @@ internal class LaunchHandOver(private val decor: ViewGroup, private val clock: (
     }
 
     /** How long the hand-over has still to wait: 0 when it may go on. */
-    fun toWait(): Long = if (began == 0L) 0L else held(clock(), began, done)
+    fun toWait(): Long = if (began == 0L || com.noor.app.ThrowStart.nohold) 0L else held(clock(), began, done)
 
     /** The launch screen has been taken away: from here on every frame is drawn. */
     fun over() { decor.viewTreeObserver.removeOnPreDrawListener(this) }
