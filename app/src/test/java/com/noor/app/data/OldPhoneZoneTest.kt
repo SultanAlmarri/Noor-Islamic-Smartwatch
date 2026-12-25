@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class OldPhoneZoneTest {
-    private val newer = setOf("Europe/Kyiv", "America/Ciudad_Juarez", "America/Coyhaique")
+    private val newer = setOf("Europe/Kyiv", "America/Ciudad_Juarez", "America/Coyhaique", "Asia/Qostanay", "Pacific/Kanton")
     private val before = java.util.TimeZone.getDefault()
     init { java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Asia/Dubai")); KnownZones.knows = { it !in newer && runCatching { ZoneId.of(it) }.isSuccess } }
     @After fun back() { java.util.TimeZone.setDefault(before); KnownZones.knows = { runCatching { ZoneId.of(it) }.isSuccess } }
@@ -32,6 +32,8 @@ class OldPhoneZoneTest {
         assertEquals("Kyiv", "Europe/Kiev", world.zoneAt(GeoPoint(50.4501, 30.5234)))
         assertEquals("Ciudad Juarez", "America/Denver", world.zoneAt(GeoPoint(31.7202, -106.4608)))
         assertEquals("Coyhaique", "America/Punta_Arenas", world.zoneAt(GeoPoint(-45.5752, -72.0662)))
+        assertEquals("Qostanay", "Asia/Oral", world.zoneAt(GeoPoint(53.2144, 63.6246)))
+        assertEquals("Kanton", "Pacific/Enderbury", world.zoneAt(GeoPoint(-2.8108, -171.6756)))
     }
 
     /** With today's zone data (this machine's): the stand-in's clock is the zone's own, every half hour to the end of 2031. */
