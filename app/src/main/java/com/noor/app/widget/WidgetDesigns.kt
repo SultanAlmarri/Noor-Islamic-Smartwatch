@@ -624,8 +624,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     private val infoOn: Boolean get() = o.placeShown != PlaceMode.OFF || datesOn
 
     /**
-     * The place line ("Madinat Al Mataar, Dubai", or the area alone as chosen) and (0.32) the dates the options ask for.
-     * The place and the dates share one line where it fits in both languages ("Madinat Al Mataar, Dubai  ·  6 Jumada
+     * The place line ("Umm Suqeim Second, Dubai", or the area alone as chosen) and (0.32) the dates the options ask for.
+     * The place and the dates share one line where it fits in both languages ("Umm Suqeim Second, Dubai  ·  6 Jumada
      * al-Akhirah  ·  27 Nov"); otherwise the dates go on a line of their own under the place ([dateLines]). Until 0.31
      * the dates were the first thing dropped when the line was long, so on most widgets the Hijri and Gregorian switches
      * showed nothing (the owner, 29 November 2026: "when I turn on Hijri date or Gregorian date, it doesn't show up").

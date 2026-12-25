@@ -218,14 +218,16 @@ private fun InForce(items: List<OfficialWarning>, source: WarningSource, r: Warn
 /** A warning's whole text, as issued, with its source and a link to it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUnits, zone: ZoneId, now: Long, checkedAt: Long, onClose: () -> Unit) {
+internal fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUnits, zone: ZoneId, now: Long, checkedAt: Long, onClose: () -> Unit) {
     val context = LocalContext.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val col = severityColor(w.severity)
+    val under = com.noor.app.ui.components.darkIconsUnderSheet()
     ModalBottomSheet(
         onDismissRequest = onClose, sheetState = state, containerColor = Color(0xFF16233B), contentColor = Value, scrimColor = Color(0x4D000000),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), dragHandle = null, tonalElevation = 0.dp,
     ) {
+        com.noor.app.ui.components.SheetBars(under, darkSheet = true)
         Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(col.copy(alpha = 0.22f), Color(0x00000000)), endY = 700f))) {
             Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.size(width = 36.dp, height = 5.dp).clip(CircleShape).background(Color(0x59FFFFFF)))

@@ -173,12 +173,12 @@ class LiveUpdateTest {
                 }
             }
         }
-        // The place with its city (the owner): "Madinat Al Mataar, Dubai"; none added where there is no context or a comma.
+        // The place with its city (the owner): "Umm Suqeim Second, Dubai"; none added where there is no context or a comma.
         run {
-            val p = com.noor.app.data.ResolvedPlace(com.noor.prayer.GeoPoint(24.9, 55.17), java.time.ZoneId.of("Asia/Dubai"), "Madinat Al Mataar", "\u0645\u062F\u064A\u0646\u0629 \u0627\u0644\u0645\u0637\u0627\u0631",
+            val p = com.noor.app.data.ResolvedPlace(com.noor.prayer.GeoPoint(25.15, 55.2), java.time.ZoneId.of("Asia/Dubai"), "Umm Suqeim Second", "\u0623\u0645 \u0633\u0642\u064A\u0645 \u0627\u0644\u062B\u0627\u0646\u064A\u0629",
                 true, "AE", "DU", null, "Dubai, United Arab Emirates", "\u062F\u0628\u064A\u060C \u0627\u0644\u0625\u0645\u0627\u0631\u0627\u062A")
-            assertEquals("Madinat Al Mataar, Dubai", StatusNotification.withCity("Madinat Al Mataar", p, false))
-            assertEquals("\u0645\u062F\u064A\u0646\u0629 \u0627\u0644\u0645\u0637\u0627\u0631\u060C \u062F\u0628\u064A", StatusNotification.withCity("\u0645\u062F\u064A\u0646\u0629 \u0627\u0644\u0645\u0637\u0627\u0631", p, true))
+            assertEquals("Umm Suqeim Second, Dubai", StatusNotification.withCity("Umm Suqeim Second", p, false))
+            assertEquals("\u0623\u0645 \u0633\u0642\u064A\u0645 \u0627\u0644\u062B\u0627\u0646\u064A\u0629\u060C \u062F\u0628\u064A", StatusNotification.withCity("\u0623\u0645 \u0633\u0642\u064A\u0645 \u0627\u0644\u062B\u0627\u0646\u064A\u0629", p, true))
             assertEquals("Al Barsha South, Dubai", StatusNotification.withCity("Al Barsha South, Dubai", p, false))
             assertEquals("Dubai", StatusNotification.withCity("Dubai", p.copy(contextEn = "Dubai"), false))
         }

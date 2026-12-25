@@ -22,7 +22,7 @@ compared with published tables.
 | Authority | Official source | Dates compared | Times | Exact | ±1 min | Worse | How the app can be exact |
 |---|---|---|---|---|---|---|---|
 | IACAD (Dulook DXB), Dubai | IACAD website feed (Nov 2026) + IACAD SmartPortal pages in the Internet Archive (2020-2023) | 2020-11-13 – 2026-11-30 (98 days) | 588 | 527 (89.6%) | 61 | 0 | Carried: the app shows IACAD's own times on the 97 official days it bundles (2021-2023 and Nov 2026). No public feed the app may use: IACAD's feed refuses non-browser clients (Cloudflare, HTTP 403, checked 16 Nov 2026). |
-| IACAD (Dulook DXB app), Dubai South | The official Dulook DXB app, read from the owner's screen recording (location "Dubai South"); dates outside the Nov 2026 feed | 2026-04-13 – 2026-12-18 (7 days) | 42 | 39 (92.9%) | 3 | 0 | Read by eye from the official app; validation only. |
+| IACAD (Dulook DXB app), Dubai | The official Dulook DXB app, read from the owner's screen recording; dates outside the Nov 2026 feed | 2026-04-13 – 2026-12-18 (7 days) | 42 | 39 (92.9%) | 3 | 0 | Read by eye from the official app; validation only. |
 | IACAD (Dulook DXB), Dubai: 2023-2026 days | Emirates247 prayer page (republishes IACAD; identical to the IACAD feed on all 180 times of Nov 2026), Internet Archive captures | 2023-05-13 – 2026-03-02 (62 days) | 372 | 305 (82.0%) | 67 | 0 | Secondary copy: used for validation only. |
 | Awqaf (UAE), Abu Dhabi | awqaf.gov.ae/prayer-times as shown on a visit (region "Abu Dhabi", official times), 16-17 Nov 2026 | 2026-11-16 – 2026-11-17 (2 days) | 12 | 12 (100.0%) | 0 | 0 | Calculated (profile fitted 16 Nov 2026 to the UAE calendar below). Awqaf's official API exists on the UAE Government API portal (api.government.ae, "Prayer Timings", needs an API key); not used yet. |
 | UAE Hijri Calendar (Sheikh Zayed Grand Mosque Centre), Abu Dhabi City | HijriBook1445_en.pdf: times "calculated by the International Astronomy Center - Abu Dhabi" under the Centre's Sharia and Astronomical Committee (not Awqaf's own table) | 2023-07-19 – 2024-07-06 (353 days) | 2118 | 2038 (96.2%) | 80 | 0 | Reference only (compared with the Awqaf profile). |
@@ -50,12 +50,12 @@ be exact on every day, whatever its constants.
 | IACAD (Dulook DXB), Dubai | Asr | 91/98 | 92/98 | 67 s | (-3, -0] |
 | IACAD (Dulook DXB), Dubai | Maghrib | 87/98 | 97/98 | 62 s | (126, 127] |
 | IACAD (Dulook DXB), Dubai | Isha | 86/98 | 89/98 | 74 s | (2, 2] |
-| IACAD (Dulook DXB app), Dubai South | Fajr | 7/7 | 7/7 | 33 s | (-128, -101] |
-| IACAD (Dulook DXB app), Dubai South | Shuruq | 6/7 | 7/7 | 51 s | (-240, -230] |
-| IACAD (Dulook DXB app), Dubai South | Dhuhr | 6/7 | 7/7 | 47 s | (104, 117] |
-| IACAD (Dulook DXB app), Dubai South | Asr | 7/7 | 7/7 | 49 s | (-5, 5] |
-| IACAD (Dulook DXB app), Dubai South | Maghrib | 6/7 | 7/7 | 57 s | (132, 135] |
-| IACAD (Dulook DXB app), Dubai South | Isha | 7/7 | 7/7 | 50 s | (-5, 4] |
+| IACAD (Dulook DXB app), Dubai | Fajr | 7/7 | 7/7 | 33 s | (-128, -101] |
+| IACAD (Dulook DXB app), Dubai | Shuruq | 6/7 | 7/7 | 51 s | (-240, -230] |
+| IACAD (Dulook DXB app), Dubai | Dhuhr | 6/7 | 7/7 | 47 s | (104, 117] |
+| IACAD (Dulook DXB app), Dubai | Asr | 7/7 | 7/7 | 49 s | (-5, 5] |
+| IACAD (Dulook DXB app), Dubai | Maghrib | 6/7 | 7/7 | 57 s | (132, 135] |
+| IACAD (Dulook DXB app), Dubai | Isha | 7/7 | 7/7 | 50 s | (-5, 4] |
 | IACAD (Dulook DXB), Dubai: 2023-2026 days | Fajr | 46/62 | 46/62 | 112 s | (-121, -118] |
 | IACAD (Dulook DXB), Dubai: 2023-2026 days | Shuruq | 53/62 | 56/62 | 80 s | (-232, -231] |
 | IACAD (Dulook DXB), Dubai: 2023-2026 days | Dhuhr | 54/62 | 56/62 | 67 s | (108, 111] |

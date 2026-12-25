@@ -93,8 +93,8 @@ class WidgetGalleryTest {
         repo.setOnboardingDone(); repo.setLocationMode(LocationMode.MANUAL); repo.setManualCity("dxb")
         // As the owner's phone names his place from its location: the area, and the city it is in (Dubai's own times).
         val dxb = com.noor.prayer.Places.byId("dxb")!!
-        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Madinat Al Mataar", dxb.countryCode, dxb.region, 0L,
-            "مدينة المطار", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
+        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Umm Suqeim Second", dxb.countryCode, dxb.region, 0L,
+            "أم سقيم الثانية", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
         val dubai = ZoneId.of("Asia/Dubai")
         // Wednesday 4 November 2026 in Dubai: 14:10 (day, before Asr), 17:15 (the golden hour, before Maghrib), 21:00
         // (night, counting to tomorrow's Fajr); and 15:50, Asr's "+" period.

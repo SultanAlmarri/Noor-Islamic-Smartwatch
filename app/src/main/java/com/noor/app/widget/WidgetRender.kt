@@ -492,7 +492,7 @@ internal object WidgetRender {
 
     /**
      * Where the times are for, as the app names the place: the area (a district or neighbourhood, or the chosen city)
-     * and the city or region it is in ("Madinat Al Mataar" and "Dubai"), in the app's language only (no English city
+     * and the city or region it is in ("Umm Suqeim Second" and "Dubai"), in the app's language only (no English city
      * beside an Arabic area). The country is left out; where the app writes one it is under its rule (Israel as
      * Palestine).
      */

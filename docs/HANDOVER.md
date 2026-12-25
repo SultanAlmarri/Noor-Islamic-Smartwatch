@@ -1901,7 +1901,7 @@ no dot, narrow spaces), with AM/PM at 0.8 and the seconds at 0.86 (as the home s
 on his 411 dp Galaxy, less 3 %) says it fits; only where nothing fits (360 dp at 1.3× for long lines) the seconds go.
 `LiveUpdateTest` tries 1800 combinations (longest names, times, ten-hour countdowns, both languages and digit sets, 1.0–1.3×,
 360–448 dp): all fit with their seconds from 411 dp at up to 1.15×; every real case fits from 384 dp; three real lines are
-too long at 360 dp and 1.3× (reported). The place line now has its city (`withCity`, as the widgets: "Madinat Al Mataar,
+too long at 360 dp and 1.3× (reported). The place line now has its city (`withCity`, as the widgets: "Umm Suqeim Second,
 Dubai"). Not yet seen on the phone.
 
 ## 37. The countdown keeps ticking when Minhad is closed (0.22.4, 18 November 2026, phone; watch rebuilt; a helper on `fix/live-ticker`)
@@ -2789,7 +2789,7 @@ bug hunt's findings (A home and sky, B alarms, C widgets and watch page, D watch
 - **Alarms (5)**: skip the next ring once, with Undo (off today, back tomorrow); alarms during calls, exact-alarm checks
   and a safety re-arm (bug hunt B).
 - **Widgets (8)**: seven kinds (a Qibla widget added), every shape fills its widget, the countdown's sizes, the bar on
-  more shapes, Minhad Sky shows the day; bug hunt C1–C10. Contact sheets: `docs/briefs/035_widgets/`.
+  more shapes, Minhad Sky shows the day; bug hunt C1–C10. Contact sheets: `docs/briefs/035_widgets/` (without the three that showed a place).
 - **Watch (9, 10)**: the page is "Watch" (every Wear OS watch); the face on it opens the editor (pencil badge, press
   feedback); nine presets (the owner asked for "exactly five" on 29 November: cutting back is one line in
   `FaceTemplates.all`, his decision), the Moon, Stars and Geometric options, live editing, face format v=3

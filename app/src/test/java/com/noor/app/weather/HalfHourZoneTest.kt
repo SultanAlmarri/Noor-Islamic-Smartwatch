@@ -76,6 +76,15 @@ class HalfHourZoneTest {
         }
     }
 
+    /** The day's sentence gives the warmest of the hours shown under it, whatever the minute it is looked at. */
+    @Test fun theDaysPeakIsTheWarmestHours() {
+        for (id in ZONES) for (minute in listOf(0, 10, 30, 50)) {
+            val x = WxFixture(ZoneId.of(id)); x.temperature.fill(20f); x.set(x.temperature, x.today(14), 1, 26f)
+            val day = x.reading(x.today(9, minute)).line() as WeatherReading.Line.Day
+            assertEquals("$id at 9:$minute", 26f, day.peak, 0.01f)
+        }
+    }
+
     private companion object { val ZONES = listOf("Asia/Kolkata", "Asia/Tehran", "Asia/Kathmandu", "Pacific/Chatham", "Asia/Dubai") }
 
     @Test fun wholeHourZonesAreUnchanged() {

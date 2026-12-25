@@ -110,7 +110,7 @@ CASES = [
     ('iacad', 'IACAD (Dulook DXB), Dubai', 'IACAD website feed (Nov 2026) + IACAD SmartPortal pages in the Internet Archive (2020-2023)',
      ['iacad_official_archive_2014_2023.csv', 'iacad_api_2026-11.iso.csv'], dt.date(2020, 8, 20), (25.12, 55.189), 4, DUBAI,
      'Carried: the app shows IACAD\'s own times on the 97 official days it bundles (2021-2023 and Nov 2026). No public feed the app may use: IACAD\'s feed refuses non-browser clients (Cloudflare, HTTP 403, checked 16 Nov 2026).', None),
-    ('dulook', 'IACAD (Dulook DXB app), Dubai South', 'The official Dulook DXB app, read from the owner\'s screen recording (location "Dubai South"); dates outside the Nov 2026 feed',
+    ('dulook', 'IACAD (Dulook DXB app), Dubai', 'The official Dulook DXB app, read from the owner\'s screen recording; dates outside the Nov 2026 feed',
      ['dulook_dxb_recording_2026.csv'], None, (25.12, 55.189), 4, DUBAI, 'Read by eye from the official app; validation only.', None),
     ('iacad247', 'IACAD (Dulook DXB), Dubai: 2023-2026 days', 'Emirates247 prayer page (republishes IACAD; identical to the IACAD feed on all 180 times of Nov 2026), Internet Archive captures',
      ['iacad_via_emirates247_wayback.csv'], dt.date(2020, 8, 20), (25.12, 55.189), 4, DUBAI, 'Secondary copy: used for validation only.', None),
