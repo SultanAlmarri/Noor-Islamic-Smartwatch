@@ -459,7 +459,7 @@ private fun VerticalHairline() = Box(Modifier.width(0.5.dp).height(40.dp).backgr
 
 /** (0.27, back from 0.25) "Hold your phone flat", on top of the compass, where the eye is. */
 @Composable
-private fun FlatWarning() {
+internal fun FlatWarning() {
     val c = NoorTheme.colors
     Column(
         Modifier.clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.94f)).padding(horizontal = 22.dp, vertical = 12.dp),

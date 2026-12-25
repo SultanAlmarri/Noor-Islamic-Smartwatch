@@ -415,7 +415,7 @@ private fun FootAction(text: String, onClick: () -> Unit, modifier: Modifier, st
  * from the right ("٢٥ د قبل الفجر"); the digits keep their own order.
  */
 @Composable
-private fun AlarmWheels(
+internal fun AlarmWheels(
     a: PrayerAlarm, hours: Int, mins: Int, f: Formatter,
     onHours: (Int) -> Unit, onMinutes: (Int) -> Unit, onAfter: (Boolean) -> Unit, onPrayer: (Prayer) -> Unit,
 ) {

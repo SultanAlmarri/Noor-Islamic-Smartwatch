@@ -5,16 +5,23 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 
 /**
  * (0.33) Opens another app's screen for a result (Android's file picker), and says whether it could be opened. A few
@@ -38,19 +45,42 @@ tailrec fun Context.findActivity(): Activity? = when (this) {
 fun rememberPermissionRequest(permission: String, settings: (Context) -> Intent, onResult: (Boolean) -> Unit = {}): () -> Unit {
     val context = LocalContext.current
     val result by rememberUpdatedState(onResult)
+    val refusal = rememberRefusal(permission)
     val launcher = rememberSingleLauncher(ActivityResultContracts.RequestPermission()) { granted ->
-        if (!granted) {
-            val activity = context.findActivity()
-            // (0.18 review: Android also gives "no rationale" when the dialog was only closed the first time; the
-            // settings page opens only once the user has said no before.)
-            if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(activity, permission) && refusedBefore(context, permission)) {
-                runCatching { context.startActivity(settings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            }
-            markRefused(context, permission)
-        }
+        if (!granted && refusal.forGood()) runCatching { context.startActivity(settings(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         result(granted)
     }
-    return { launcher.launch(permission) }
+    return { refusal.asking(); launcher.launch(permission) }
+}
+
+/**
+ * Whether a permission just refused was refused for good, that is by Android itself, with no dialog: the tap did
+ * nothing the user could see, so the app must show the way itself. (Journeys, 25 December 2026) The second "Don't
+ * allow", said in Android's dialog a moment before, counted as that too, and opened Android's settings over the answer.
+ * While Android gives a "rationale" it still shows its dialog, so what it gave before asking tells the two apart.
+ *
+ * Call [asking] just before the request, and [forGood] once, when the answer is no.
+ */
+class Refusal internal constructor(private val context: Context, private val permission: String, private val dialogDue: MutableState<Boolean>) {
+    fun asking() { dialogDue.value = rationale() }
+
+    fun forGood(): Boolean {
+        // (0.18 review: Android also gives "no rationale" when the dialog was only closed the first time: for good only
+        // once the user has said no before.)
+        val forGood = !dialogDue.value && context.findActivity() != null && !rationale() && refusedBefore(context, permission)
+        markRefused(context, permission)
+        return forGood
+    }
+
+    private fun rationale() = context.findActivity()?.let { ActivityCompat.shouldShowRequestPermissionRationale(it, permission) } == true
+}
+
+/** The [Refusal] of [permission] (for several asked together, the one that decides), kept while the activity is made again under Android's dialog. */
+@Composable
+fun rememberRefusal(permission: String): Refusal {
+    val context = LocalContext.current
+    val dialogDue = rememberSaveable(permission) { mutableStateOf(false) }
+    return remember(context, permission, dialogDue) { Refusal(context, permission, dialogDue) }
 }
 
 /** The notification permission (Android 13+); below 13 there is nothing to ask, and [onResult] gets true. */
@@ -66,6 +96,11 @@ fun rememberNotificationRequest(onResult: (Boolean) -> Unit = {}): () -> Unit {
     }
     return { if (Build.VERSION.SDK_INT >= 33) ask() else result(true) }
 }
+
+/** Whether Android lets this app show notifications now: with them off no alert can sound. */
+fun notificationsOn(context: Context): Boolean =
+    (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
 /** Android's notification settings page for this app. */
 fun notificationSettings(context: Context): Intent =

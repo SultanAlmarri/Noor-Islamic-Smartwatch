@@ -160,19 +160,24 @@ fun FeedbackContent(
             Spacer(Modifier.height(10.dp))
             com.noor.app.ui.adhan.Segmented(labels, topic, { topic = it }, signs = FeedbackTopic.entries.map { com.noor.app.ui.components.Sign.Symbols(it.icon) })
         }
-        // The message: a quiet glass field that grows with what is written.
-        Box(
-            Modifier.fillMaxWidth().heightIn(min = 160.dp).background(c.glassRaised, RoundedCornerShape(20.dp))
-                .border(1.dp, c.textMuted.copy(alpha = 0.18f), RoundedCornerShape(20.dp)).padding(16.dp),
-        ) {
-            if (message.isEmpty()) Text(stringResource(R.string.feedback_hint), style = MaterialTheme.typography.bodyLarge, color = c.textMuted)
-            BasicTextField(
-                message, { message = it.take(5000) }, Modifier.fillMaxWidth().testTag("feedback_text"),
-                textStyle = MaterialTheme.typography.bodyLarge.merge(TextStyle(color = c.textPrimary)),
-                cursorBrush = SolidColor(c.goldText),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-            )
-        }
+        // The message: a quiet glass field that grows with what is written. (Journeys, 25 December 2026) The whole box is
+        // the field: with the box drawn round it only the first line answered a finger, and TalkBack met a field with no
+        // name (its hint was a text beside it).
+        BasicTextField(
+            message, { message = it.take(5000) }, Modifier.fillMaxWidth().testTag("feedback_text"),
+            textStyle = MaterialTheme.typography.bodyLarge.merge(TextStyle(color = c.textPrimary)),
+            cursorBrush = SolidColor(c.goldText),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            decorationBox = { field ->
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = 160.dp).background(c.glassRaised, RoundedCornerShape(20.dp))
+                        .border(1.dp, c.textMuted.copy(alpha = 0.18f), RoundedCornerShape(20.dp)).padding(16.dp),
+                ) {
+                    if (message.isEmpty()) Text(stringResource(R.string.feedback_hint), style = MaterialTheme.typography.bodyLarge, color = c.textMuted)
+                    field()
+                }
+            },
+        )
         GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 20.dp) {
             SettingsSwitch(Icons.Rounded.Info, stringResource(R.string.feedback_details), stringResource(R.string.feedback_details_note), details) { details = it }
             if (details && lines.isNotEmpty()) {
