@@ -455,7 +455,7 @@ private fun nowWord(d: Detail, r: WeatherReading, units: WxUnits): String = when
     Detail.UV -> stringResource(UV_WORDS[uvBand(r.uv)])
     Detail.WIND -> stringResource(BFT[beaufort(r.wind)]) + " · " + stringResource(R.string.wx_wind_from, compassWord(r.windFrom))
     Detail.HUMIDITY -> stringResource(R.string.wx_dew, units.temp(r.dewPoint))
-    Detail.RAIN -> r.nextRain?.let { rainWhen(it, r, units) } ?: stringResource(R.string.wx_rain_none)
+    Detail.RAIN -> rainAhead(r, units)
     Detail.SUNSHINE, Detail.CLOUDS -> stringResource(cloudWord(r.coverAt(r.now.epochSecond)))
     Detail.VISIBILITY -> if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[
         r.visibilityKm.let { v -> if (v.isNaN() || v >= 10f) 0 else if (v >= 4f) 2 else 3 }])

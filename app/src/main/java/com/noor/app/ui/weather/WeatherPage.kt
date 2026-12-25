@@ -800,11 +800,16 @@ private fun lineText(r: WeatherReading, units: WxUnits): String {
     // "Clear tonight, 13° by Fajr." stood over 70% of rain at 9 PM.
     val promises = when (line) { is WeatherReading.Line.Day -> line.kind; is WeatherReading.Line.Night -> line.kind } == SkyKind.CLEAR
     val more = spell?.takeIf { !said || promises }?.let { s ->
-        val whenText = s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
-        stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText)
+        val whenText = s.from?.let { fromHour(stringResource(R.string.wx_from_hour, units.time(it, r.zone))) }
+            ?: s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
+        // (Spanish: "12:00 p. m." ends with the sentence's own full stop.)
+        stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText).replace("..", ".")
     }
     return if (more == null) main else "$main $more"
 }
+
+/** (Spanish: "desde las 12:00", but "desde la 1:00".) */
+internal fun fromHour(words: String): String = words.replace(Regex("^desde las (?=[0٠]?[1١]:)"), "desde la ")
 
 private fun WeatherReading.Insight.urgent() = this is WeatherReading.Insight.Rain || this is WeatherReading.Insight.Dust
 
@@ -852,12 +857,26 @@ internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: W
  */
 @Composable
 internal fun rainWhen(from: Instant, r: WeatherReading, units: WxUnits): String {
-    // (A clock time stays on one line: the tile said "Likely 7:00 PM – 9:00", and "PM" under it.)
-    @Composable fun time(t: Instant, after: Instant) = units.time(t, r.zone).let { timeWithDay(t, after, r, units).replace(it, it.replace(' ', '\u00A0')) }
+    @Composable fun time(t: Instant, after: Instant) = rainTime(t, after, r, units)
     val until = r.rainUntil(from) ?: return stringResource(R.string.wx_rain_from, time(from, r.now))
     return if (from <= r.now) stringResource(R.string.wx_rain_until, time(until, r.now))
         else stringResource(R.string.wx_rain_between, time(from, r.now), time(until, from))
 }
+
+/** (A clock time stays on one line: the tile said "Likely 7:00 PM – 9:00", and "PM" under it.) */
+@Composable
+private fun rainTime(t: Instant, after: Instant, r: WeatherReading, units: WxUnits): String =
+    units.time(t, r.zone).let { timeWithDay(t, after, r, units).replace(it, it.replace(' ', '\u00A0')) }
+
+/**
+ * (26 December 2026) The day ahead's rain on its tile and at the head of its page: when it is likely ([rainWhen]); where it is not, but some
+ * millimetres are forecast, their hour with its chance, "Next chance: 1:00 PM, 20%"; else none expected.
+ */
+@Composable
+internal fun rainAhead(r: WeatherReading, units: WxUnits): String = r.nextRain?.let { rainWhen(it, r, units) }
+    ?: r.slightRain?.let { (at, chance) ->
+        stringResource(R.string.wx_rain_next_day, if (at <= r.now) stringResource(R.string.wx_now) else rainTime(at, r.now, r, units), units.f.percent(chance)) }
+    ?: stringResource(R.string.wx_rain_none)
 
 /** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
 internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
@@ -1321,8 +1340,8 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val next = r.nextRain
             // (Where both times have their day, "Likely 9:00 PM tomorrow – Fri 3:00 AM", a third line: Spanish was cut in two.)
             fun day(t: Instant) = t.atZone(r.zone).toLocalDate()
-            val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) }
-            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) rainWhen(next, r, units) else stringResource(R.string.wx_rain_none),
+            val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) } || r.slightRain?.let { day(it.first) != r.today } == true
+            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, rainAhead(r, units),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF),
                 verdictLines = if (days) 3 else 2) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
