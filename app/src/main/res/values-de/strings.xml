@@ -1338,6 +1338,8 @@
     <string name="wx_uv_until">Stark bis %1$s</string>
     <string name="wx_feels_actual">Tatsächliche Temperatur %1$s</string>
     <string name="wx_rain_from">Wahrscheinlich ab %1$s</string>
+    <string name="wx_rain_between">Erwartet %1$s – %2$s</string>
+    <string name="wx_rain_until">Wahrscheinlich bis %1$s</string>
     <string name="wx_rain_none">Heute keiner erwartet</string>
     <string name="wx_rain_sub">In den letzten %2$s Stunden: %1$s</string>
     <string name="wx_sunshine">Sonnenschein</string>

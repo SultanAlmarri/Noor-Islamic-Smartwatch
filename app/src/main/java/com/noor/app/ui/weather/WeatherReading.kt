@@ -344,6 +344,18 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         repeat(24) { if (likely(t)) return Instant.ofEpochSecond(maxOf(t, now.epochSecond)); t += 3600 }
         return null
     }
+    /**
+     * (Night hunt, 25 December 2026) When the rain that begins at [from] ends, by the alerts' rule (WeatherAlerts.find): the
+     * first hour after it with a chance under 40%. Null, no end said, where the hours' chances run out first, where the rain
+     * goes on after a pause of one hour, and for rain named only by its amount (its chance is under 40% from the start).
+     */
+    fun rainUntil(from: Instant): Instant? {
+        fun chance(t: Long) = h.during(h.rainChance, t)
+        var t = startOf(from.epochSecond)
+        if (!(chance(t) >= 40f)) return null
+        while (chance(t) >= 40f) t += 3600
+        return if (chance(t).isNaN() || chance(t + 3600) >= 40f) null else Instant.ofEpochSecond(t)
+    }
     /** Today's hours of bright sun and of daylight (seconds), NaN when not given. */
     val sunshineToday: Float get() = fc.daily.sunshine.getOrElse(todayIndex) { Float.NaN }
     val daylightToday: Float get() = fc.daily.daylight.getOrElse(todayIndex) { Float.NaN }
