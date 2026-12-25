@@ -3,7 +3,6 @@ package com.noor.app.ui.location
 import com.noor.prayer.geo.WorldPlaces
 import com.noor.prayer.text.Lang
 import com.noor.prayer.text.Langs
-import java.text.Normalizer
 
 /**
  * How the offline list's place names are shown (0.25, second review). Display only: the list, its search and what is
@@ -17,29 +16,13 @@ import java.text.Normalizer
  * kept as they are.
  */
 internal object PlaceText {
-    /** Where GeoNames' names are romanised from the Arabic script: the Arab League's members, Iran and Afghanistan. */
-    private val ROMANISED = setOf(
-        "AE", "SA", "QA", "BH", "KW", "OM", "YE", "IQ", "SY", "JO", "LB", "PS", "IL", "EG", "LY", "TN", "DZ", "MA", "MR", "SD",
-        "SO", "DJ", "KM", "IR", "AF",
-    )
-
-    /** The marks of the romanisation that stand for letters English does not write: ‘ (ayn) and ’ (hamza), and kin. */
-    private val TRANSLITERATION_MARKS = charArrayOf('‘', '’', 'ʿ', 'ʾ', 'ʼ', 'ʻ', '`', '´')
-
-    private val COMBINING = Regex("\\p{M}+")
     // (0.33) Made once: each was made again at every call, which for a list's filter is several times for every place
     // of the list at every letter typed, on the main thread.
     private val SPACES = Regex(" {2,}")
     private val WHITESPACE = Regex("\\s+")
 
     /** [name] as it is shown in English: in plain letters where it is a romanisation of Arabic script, else as it is. */
-    fun en(name: String, countryCode: String?): String {
-        if (countryCode?.uppercase() !in ROMANISED || name.all { it.code < 128 }) return name
-        val plain = COMBINING.replace(Normalizer.normalize(name, Normalizer.Form.NFD), "")
-            .filterNot { it in TRANSLITERATION_MARKS }
-            .replace(SPACES, " ").trim()
-        return Normalizer.normalize(plain, Normalizer.Form.NFC).ifBlank { name }
-    }
+    fun en(name: String, countryCode: String?): String = com.noor.prayer.geo.PlaceNaming.plain(name, countryCode)
 
     /** A place's name as shown: its Arabic name on the Arabic page (its Latin one where it has none), else [en]. */
     fun of(p: WorldPlaces.Place, ar: Boolean): String = if (ar) p.nameAr ?: en(p.name, p.countryCode) else en(p.name, p.countryCode)

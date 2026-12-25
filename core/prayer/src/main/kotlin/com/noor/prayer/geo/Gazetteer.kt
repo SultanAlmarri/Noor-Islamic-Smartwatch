@@ -171,6 +171,35 @@ object PlaceNaming {
     fun arabicStandsIn(lang: com.noor.prayer.text.Lang): Boolean =
         lang != com.noor.prayer.text.Langs.AR && lang.script == com.noor.prayer.text.Script.ARABIC
 
+    /** Where GeoNames' names are romanised from the Arabic script: the Arab League's members, Iran and Afghanistan. */
+    private val ROMANISED = setOf(
+        "AE", "SA", "QA", "BH", "KW", "OM", "YE", "IQ", "SY", "JO", "LB", "PS", "IL", "EG", "LY", "TN", "DZ", "MA", "MR", "SD",
+        "SO", "DJ", "KM", "IR", "AF",
+    )
+
+    /** The marks of the romanisation that stand for letters English does not write: ‘ (ayn) and ’ (hamza), and kin. */
+    private val TRANSLITERATION_MARKS = charArrayOf('‘', '’', 'ʿ', 'ʾ', 'ʼ', 'ʻ', '`', '´')
+    private val COMBINING = Regex("\\p{M}+")
+    private val SPACES = Regex(" {2,}")
+    /** The scripts of a romanised name's letters: Latin, and the marks for ayn and hamza, which belong to none. */
+    private val LATIN = setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED)
+
+    /**
+     * An English name as it is shown: in plain letters where it is a romanisation of Arabic script ("Al Buraymī" is
+     * "Al Buraymi"), else as it is. (25 December 2026: here for the phone and the watch alike. It was the location page's
+     * and Settings' own, and every other screen, the widgets and the watch wrote the list's letters.) Only for showing:
+     * what is saved, sent and compared keeps the list's name. A place known only by its name in another script keeps every
+     * letter (the marks taken off were an Arabic name's hamzas too: "الأندلس").
+     */
+    fun plain(name: String, countryCode: String?): String {
+        fun latin(s: String) = s.none { it.isLetter() && Character.UnicodeScript.of(it.code) !in LATIN }
+        if (countryCode?.uppercase() !in ROMANISED || name.all { it.code < 128 } || !latin(name)) return name
+        val letters = COMBINING.replace(java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFD), "")
+            .filterNot { it in TRANSLITERATION_MARKS }
+            .replace(SPACES, " ").trim()
+        return java.text.Normalizer.normalize(letters, java.text.Normalizer.Form.NFC).ifBlank { name }
+    }
+
     fun shown(lang: com.noor.prayer.text.Lang, own: String?, ownContext: String?, en: String, enContext: String?): PlaceLabel {
         if (lang != com.noor.prayer.text.Langs.EN) {
             own?.trim()?.takeIf { PlaceScript.fits(it, lang) }?.let { o ->

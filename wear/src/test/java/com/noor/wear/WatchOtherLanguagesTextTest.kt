@@ -99,4 +99,18 @@ class WatchOtherLanguagesTextTest {
         assertEquals("دبي", WeatherWords(context, config("ar"), w).place)
         assertEquals("Dubai", WeatherWords(context, en, w).place)
     }
+
+    /**
+     * (25 December 2026) One spelling on the watch too: the phone and the watch's own list send a place in the letters of a
+     * map maker ("Al Buraymī"); it is shown in plain ones, over the prayers and over the weather.
+     */
+    @Test fun aPlaceIsSpeltTheSameOverThePrayersAndTheWeather() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        for (tag in listOf("en", "de")) for (names in listOf(emptyMap(), mapOf("en" to "Al Buraymī"))) {
+            val c = config(tag).copy(placeEn = "Al Buraymī", placeAr = "البريمي", countryCode = "OM", placeNames = names)
+            val w = WatchWeather(true, fetchedAt = 1L, sentAt = 1L, placeEn = "Al Buraymī", placeAr = c.placeAr)
+            assertEquals("Al Buraymi", c.place(if (tag == "de") com.noor.prayer.text.Langs.DE else com.noor.prayer.text.Langs.EN))
+            assertEquals("Al Buraymi", WeatherWords(context, c, w).place)
+        }
+    }
 }
