@@ -114,9 +114,12 @@ data class WatchConfig(
          * 0.35 (bug hunt): the zone [id] when this device knows it; else the [offset] sent alongside it (right until the
          * zone's clocks next change); else the device's own zone. Until 0.34 an unknown name (a zone newer than the
          * watch's time-zone data, "Europe/Kyiv", "America/Ciudad_Juarez") became UTC: every time hours off, with no word.
+         * (25 December 2026) Before the offset, the zone that stands in for it ([com.noor.prayer.geo.KnownZones]): the
+         * offset is an hour out from the zone's next clock change until the phone sends anew, and Kyiv chosen on the watch
+         * itself, which has no offset, was shown on the watch's own clock.
          */
         fun knownZone(id: String?, offset: String? = null): String =
-            id?.takeIf { runCatching { ZoneId.of(it) }.isSuccess }
+            id?.let { com.noor.prayer.geo.KnownZones.of(it) }
                 ?: offset?.let { o -> runCatching { java.time.ZoneOffset.of(o).id }.getOrNull() }
                 ?: ZoneId.systemDefault().id
 

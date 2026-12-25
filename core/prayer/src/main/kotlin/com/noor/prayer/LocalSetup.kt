@@ -78,7 +78,7 @@ data class LocalSetup(
      */
     fun toConfig(nowMs: Long, deviceZone: ZoneId, device24h: Boolean, timetable: (String) -> Timetable?): WatchConfig? {
         val p = place ?: return null
-        val zone = if (p.fromGps) deviceZone else runCatching { ZoneId.of(p.zoneId) }.getOrDefault(deviceZone)
+        val zone = if (p.fromGps) deviceZone else com.noor.prayer.geo.KnownZones.of(p.zoneId)?.let { ZoneId.of(it) } ?: deviceZone
         val near = Places.nearest(p.point)
         val authority = Authorities.forPlace(p.countryCode ?: near.countryCode, p.regionCode ?: near.region)
         val profile = authority.profile

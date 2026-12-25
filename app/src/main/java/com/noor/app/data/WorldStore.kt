@@ -10,6 +10,7 @@ import com.noor.prayer.authority.Authorities
 import com.noor.prayer.geo.AddressParts
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.Gazetteer
+import com.noor.prayer.geo.KnownZones
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.prayer.geo.PlaceScript
 import com.noor.prayer.text.Lang

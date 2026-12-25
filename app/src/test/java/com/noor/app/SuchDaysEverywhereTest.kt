@@ -12,7 +12,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import com.noor.app.data.KnownLocation
-import com.noor.app.data.KnownZones
 import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.TimeFormat
@@ -33,6 +32,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import com.noor.prayer.Schedule
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.KnownZones
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertPlanner
 import com.noor.prayer.alerts.AlertSettings
