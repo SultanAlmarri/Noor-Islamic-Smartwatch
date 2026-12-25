@@ -118,6 +118,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag as semanticsTag
 import androidx.compose.ui.semantics.contentDescription
@@ -1046,6 +1047,7 @@ private fun SkyHeader(
     // (0.33: the clock read without making the whole header its reader for a second, as in Timeline; the value is the same.)
     val shown = remember { Animatable((previewScrub ?: (if (ambient) androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { path.fraction(clock()) }.coerceIn(0.0, 1.0) else scene.nowFraction)).toFloat()) }
     var scrubbing by remember { mutableStateOf(previewScrub != null) }
+    LaunchedEffect(Unit) { androidx.compose.runtime.snapshotFlow { dayPaleness(current.elevationAt(shown.value.toDouble())) }.collect { SkyText.pale.floatValue = it } }
     // (0.36) The sky kept where a drag left it (the weather open), until "Now" or the weather closes.
     var held by remember { mutableStateOf(false) }
     var caught by remember { mutableStateOf<Pair<Prayer, java.time.Instant>?>(null) }
@@ -1272,7 +1274,7 @@ private fun SkyHeader(
                         Column(Modifier.weight(0.85f)) {
                             title(false)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(f.timeAt(shownAt, place.zone), style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
+                                SkyWords(f.timeAt(shownAt, place.zone), style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
                             }
                         }
                         Box(Modifier.weight(1.15f)) { LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax) }
@@ -1281,7 +1283,7 @@ private fun SkyHeader(
                         Box(Modifier.arrives(4, Opening.HEADER_AT, lift = 22.dp)) { LiveCountdown(st, clock, u.settings.elapsedAfterPrayer, f, hero.countdownMax) }
                         // 0.15: what the number counts, in words ("until Maghrib", "since Asr began"): a sign alone
                         // had to be learned, and "+15:21" read as a time of day.
-                        if (hero.caption || !viewingToday) Text(
+                        if (hero.caption || !viewingToday) SkyWords(
                             when {
                                 !viewingToday -> stringResource(R.string.cd_today_now)
                                 !cd.elapsed -> stringResource(R.string.cd_until, f.prayerNameUntil(cd.event.prayer, cd.event.date))
@@ -1400,12 +1402,12 @@ private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String
         heading()
         if (spoken != null) contentDescription = listOfNotNull(spoken, name, time).joinToString(comma)
     }) {
-        Text(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
+        SkyWords(name, style = (if (arabic) MaterialTheme.typography.headlineMedium.copy(fontFamily = Kufi, fontSize = (size + 2).sp, lineBreak = com.noor.app.ui.theme.KufiBreak)
             else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
         if (time != null) {
-            Text("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
+            SkyWords("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(time, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = (size * 0.68f).sp, fontWeight = FontWeight.Normal, shadow = SkyText.Shadow),
+                SkyWords(time, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = (size * 0.68f).sp, fontWeight = FontWeight.Normal, shadow = SkyText.Shadow),
                     color = Sky.OnSkySecondary, maxLines = 1)
             }
         }
@@ -1435,7 +1437,7 @@ private fun ScrubReadout(
                 val whole = abs(elevation.roundToInt())
                 val deg = f.number(whole)
                 // (0.32 review) Within half a degree of the horizon it says so, never "0° below the horizon".
-                Text(
+                SkyWords(
                     (if (whole == 0) stringResource(R.string.sky_sun_on_horizon)
                     else if (elevation >= 0) stringResource(R.string.sky_sun_above, deg) else stringResource(R.string.sky_sun_below, deg)).uppercase(),
                     style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold, shadow = SkyText.Shadow), color = Sky.OnSkyMuted,
@@ -1450,7 +1452,7 @@ private fun ScrubReadout(
                 fontWeight = FontWeight.Light, shadow = SkyText.Shadow, color = Sky.OnSky))
         }
         val d = scrubOffset(now, at)
-        Text(
+        SkyWords(
             when {
                 abs(d.toMinutes()) < 1 -> stringResource(R.string.now)
                 d.isNegative -> stringResource(R.string.time_ago, durationText(d.negated(), f))
@@ -1539,6 +1541,37 @@ private object SkyText {
         MoonLook.shown.value?.let { m -> m.y - m.radius < textBottomPx.floatValue } == true
     }
     val Shadow get() = if (moonBehind.value) halo else if (real) deep else soft
+
+    /** (25 December 2026) How pale a day's sky stands behind the letters, 0 (the Sun is down: nothing is added) to 1. */
+    val pale = androidx.compose.runtime.mutableFloatStateOf(0f)
+}
+
+/** How pale the sky behind the header is, 0..1, for the Sun's height in degrees; in twentieths, so a drag does not draw the letters at each frame. */
+internal fun dayPaleness(elevation: Double): Float {
+    val t = ((elevation + 2.0) / 12.0).coerceIn(0.0, 1.0)
+    return (t * t * (3 - 2 * t) * 20).roundToInt() / 20f
+}
+
+/**
+ * Text on the sky. (25 December 2026) By day white letters on white cloud had 1.3 to 2.4 to 1 at their edges. The sky keeps
+ * its light (the owner, 0.12: its darkened clouds were bland); the letters get a second, tight shade under the soft one, as
+ * strong as the sky is pale and none once the Sun is down. [share]: how much of it, less for half-transparent letters,
+ * through which it shows.
+ */
+@Composable
+private fun SkyWords(
+    text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, color: Color = Color.Unspecified,
+    maxLines: Int = Int.MAX_VALUE, softWrap: Boolean = true, textAlign: TextAlign? = null, share: Float = 1f,
+) {
+    val laid = remember { arrayOfNulls<androidx.compose.ui.text.TextLayoutResult>(1) }
+    Text(text, style = style, color = color, maxLines = maxLines, softWrap = softWrap, textAlign = textAlign, onTextLayout = { laid[0] = it },
+        modifier = modifier.drawBehind {
+            val a = 0.70f * share * SkyText.pale.floatValue
+            val l = laid[0]
+            // (The letters themselves all but unseen: a shade that is not solid keeps its own strength.)
+            if (a > 0.01f && l != null) drawText(l, color = Color.White.copy(alpha = 0.004f),
+                shadow = androidx.compose.ui.graphics.Shadow(Color(0xFF050A18).copy(alpha = a), Offset(0f, 1f), 3.dp.toPx()))
+        })
 }
 
 /**
@@ -1652,7 +1685,7 @@ private fun RollingChar(ch: Char, style: androidx.compose.ui.text.TextStyle, i: 
     AnimatedContent(ch, contentAlignment = Alignment.BottomCenter, transitionSpec = {
         (slideInVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { -it / 3 } + fadeIn(tween(NoorMotion.Standard))) togetherWith
             (slideOutVertically(tween(NoorMotion.Standard, easing = NoorMotion.Ease)) { it / 3 } + fadeOut(tween(NoorMotion.Quick))) using SizeTransform(clip = false)
-    }, label = "digit$i") { d -> Text(d.toString(), style = style, maxLines = 1, softWrap = false) }
+    }, label = "digit$i") { d -> SkyWords(d.toString(), style = style, maxLines = 1, softWrap = false, share = if (style.color.alpha < 0.6f) 0.5f else 1f) }
 }
 
 /**
@@ -1725,19 +1758,19 @@ private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatt
         Row(modifier.offset(x = fit[3].toDp()).clearAndSetSemantics { contentDescription = if (suffix == null) t else "$t $suffix"; semanticsTag = "scrub_time" }) {
             // (Every part on the digits' line, the small AM/PM too.)
             @Composable fun ch(c: Char, width: androidx.compose.ui.unit.Dp? = if (isDigitChar(c)) slot else null) =
-                Text(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
+                SkyWords(c.toString(), style = style, maxLines = 1, softWrap = false, textAlign = TextAlign.Center,
                     modifier = Modifier.alignByBaseline().then(if (width != null) Modifier.width(width) else Modifier))
             // (The hour's first slot is narrower than the digit's advance: a Text given less than its width is laid out from
             // its start and clipped at the slot's end. Centred over the slot, unbounded, its ink stands where `fit` reckons.)
             if (hour.length >= 2) Box(Modifier.alignByBaseline().width(fit[0].toDp())) {
-                Text(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
+                SkyWords(hour[0].toString(), style = style, maxLines = 1, softWrap = false, modifier = Modifier.align(Alignment.Center).wrapContentWidth(unbounded = true))
             }
             else Spacer(Modifier.width(fit[0].toDp()))
             hour.lastOrNull()?.let { ch(it) }
             rest.forEach { ch(it) }
             if (suffix != null) {
                 Spacer(Modifier.width(fit[2].toDp()))
-                Text(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
+                SkyWords(suffix, style = small, maxLines = 1, softWrap = false, textAlign = TextAlign.Center, modifier = Modifier.alignByBaseline().width(fit[1].toDp()))
             }
         }
     }

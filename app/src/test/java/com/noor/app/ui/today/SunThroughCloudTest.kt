@@ -136,6 +136,33 @@ class SunThroughCloudTest {
         assertTrue("every kind of cloud met", buckets.values.all { it.n >= 20 })
     }
 
+    /**
+     * (25 December 2026) The real sky's crown of glare round the Sun by day (final.frag), where the white disc was lost in
+     * white sky: it grows in and goes with the Sun's height without a step, is gone well before the Sun nears the horizon
+     * (the disc must not look larger there), keeps close round the disc, and gives way under an overcast.
+     */
+    @Test fun theRealSkysCrownComesAndGoesGently() {
+        val shader = java.io.File("src/main/assets/sky2/final.frag").readText()
+        fun numbers(rule: String) = Regex(rule).find(shader)?.destructured?.toList()?.map { it.toDouble() } ?: error("not found in final.frag: $rule")
+        val n = "([0-9.]+)"
+        val (low, high, overcast) = numbers("smoothstep\\($n, $n, uSunEl\\) \\* mix\\(1\\.0, $n, uSunPart\\.w\\);")
+        val (start, width, power) = numbers("exp\\(-pow\\(max\\(sd - $n, 0\\.0\\) / $n, $n\\)\\)")
+        val (strength) = numbers("$n \\* crown \\*")
+        assertTrue("no crown with the Sun under $low degrees", low >= 5.0)
+        assertTrue("under an overcast $overcast of it", overcast <= 0.5)
+        val far = Math.exp(-Math.pow((7.0 - start) / width, power)) * strength
+        assertTrue("seven of the disc's radii out $far of it is left", far < 0.03)
+        fun crown(el: Double): Double { val t = ((el - low) / (high - low)).coerceIn(0.0, 1.0); return t * t * (3 - 2 * t) * strength }
+        for (lat in listOf(0.0, 25.2, 51.5, 64.1, -33.9)) for (decl in listOf(-23.4, 0.0, 23.4)) {
+            fun el(m: Int) = Math.toDegrees(Math.asin(Math.sin(Math.toRadians(lat)) * Math.sin(Math.toRadians(decl)) +
+                Math.cos(Math.toRadians(lat)) * Math.cos(Math.toRadians(decl)) * Math.cos(Math.toRadians((m - 720) * 0.25))))
+            for (m in 1..1440) {
+                val step = abs(crown(el(m)) - crown(el(m - 1)))
+                assertTrue("latitude $lat, declination $decl, minute $m: the crown changes by $step", step < 0.06)
+            }
+        }
+    }
+
     private companion object {
         /** The least the Sun's place may be brighter than round it, L*: locked from the device frames judged good. */
         const val MARGIN = 6.0

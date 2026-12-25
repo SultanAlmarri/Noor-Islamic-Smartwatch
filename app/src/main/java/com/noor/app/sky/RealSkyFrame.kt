@@ -95,10 +95,12 @@ internal class LightWeights(val names: Array<String>, val w: FloatArray, val glo
 
         /**
          * [el]: the light's elevation (degrees); [side]: -1 light from the left (morning) .. +1 from the right;
-         * [under]: the picture has Suns under the horizon (clouds); [glow]: how strong the glow round a low Sun is, 0..1.
+         * [under]: the picture has Suns under the horizon (clouds); [glow]: how strong the glow round a low Sun is, 0..1,
+         * from [glowSide] (the Sun's side, also while the Moon is the light).
          */
-        fun of(el: Double, side: Double, under: Boolean, glow: Float): LightWeights {
+        fun of(el: Double, side: Double, under: Boolean, glow: Float, glowSide: Double = side): LightWeights {
             val wr = smooth(-1.0, 1.0, side); val wl = 1 - wr
+            val gr = smooth(-1.0, 1.0, glowSide)
             val a: String; val b: String; val f: Double; val ea: Double; val eb: Double
             var top = 0.0
             if (el >= SUN_EL[0] || !under) {
@@ -127,7 +129,7 @@ internal class LightWeights(val names: Array<String>, val w: FloatArray, val glo
             if (el < SUN_EL[0]) d[1] = sin(el * DEG)
             val len = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).coerceAtLeast(1e-6)
             return LightWeights(
-                names, FloatArray(5) { w[it].toFloat() }, floatArrayOf((wl * glow).toFloat(), (wr * glow).toFloat()),
+                names, FloatArray(5) { w[it].toFloat() }, floatArrayOf(((1 - gr) * glow).toFloat(), (gr * glow).toFloat()),
                 floatArrayOf((d[0] / len).toFloat(), (d[1] / len).toFloat(), (d[2] / len).toFloat()),
             )
         }
@@ -1082,12 +1084,17 @@ internal class RealSkyFrame(
             // will set in the afternoon); as the Sun nears the horizon it comes from the Sun as it is seen. Deep in the
             // night the Moon lights the scene the same way, from where it stands.
             val moonLight = el < -6.0
-            val side = if (moonLight) ((look.moonX - 0.5f * w) / (0.2f * w)).toDouble().coerceIn(-1.0, 1.0)
-            else ((display - scene.noonFraction) / 0.07).coerceIn(-1.0, 1.0) * view.geometry.travel * (if (flip) -1 else 1)
+            // (25 December 2026: over at noon and round true midnight, both gently, as SkyScene.eveningShare; in a night
+            // that is not dark the light changed sides in the one frame of 00:00.)
+            val sunSide = (sin(2 * PI * (display - scene.noonFraction)) / 0.4258).coerceIn(-1.0, 1.0) * view.geometry.travel * (if (flip) -1 else 1)
+            val side = if (moonLight) ((look.moonX - 0.5f * w) / (0.2f * w)).toDouble().coerceIn(-1.0, 1.0) else sunSide
+            // (25 December 2026) The glow is the Sun's own, over the horizon it went down behind. It went over to the Moon's
+            // side with the light, in one frame, six degrees under the horizon: a third of the clouds' brightness went at a
+            // stroke, evening and morning.
             val moonEl = max(asin(moonDir[1].toDouble().coerceIn(-1.0, 1.0)) / DEG, 0.7)
             val glow = (((12.0 - el) / 10.0).coerceIn(0.0, 1.0)).let { it * it * (3 - 2 * it) }.toFloat()
-            var lw = LightWeights.of(if (moonLight) moonEl else max(el, 0.7), side, false, glow)
-            var cw = LightWeights.of(if (moonLight) moonEl else el, side, true, glow)
+            var lw = LightWeights.of(if (moonLight) moonEl else max(el, 0.7), side, false, glow, sunSide)
+            var cw = LightWeights.of(if (moonLight) moonEl else el, side, true, glow, sunSide)
             // (The weights are found for the screen as it is seen; the scene's own x runs the other way when mirrored.)
             var light = if (moonLight && !moonUp) floatArrayOf(0f, 1f, 0f) else lw.dir
             if (flip) { lw = lw.mirrored(); cw = cw.mirrored(); light = floatArrayOf(-light[0], light[1], light[2]) }

@@ -540,6 +540,12 @@ vec3 heavens(vec3 rd, vec2 vp, float soft, float sunShows) {
     if (uSunEl > -2.0 && through < 0.999) {
         float mu = dot(rd, uSunDir);
         col += mSunDisc() * 0.012 * min(hg(mu, 0.86), 30.0) * through * (1.0 - through) * smoothstep(-2.0, 1.0, uSunEl);
+        // (25 December 2026) And its disc is seen through it, the fainter the deeper the cloud: by the medium sky's rule
+        // (SunThroughCloud.at: exp(-depth / 2.4), the depth -ln(through)). Behind a middle cloud by day there was no Sun
+        // at all, and its path ended in nothing. (Under an overcast a pale disc is left of it.)
+        float sd = acos(clamp(mu, -1.0, 1.0)) / 0.00945;   // (sunLight's R)
+        if (sd < 1.0) col += mSunDisc() * smoothstep(1.0, 0.86, sd) * smoothstep(-1.10, -0.80, uSunEl) * mix(1.0, 0.45, uSunPart.w)
+            * max(pow(max(through, 1e-3), 0.4167) - through * sunShows, 0.0);
     }
     return col;
 }

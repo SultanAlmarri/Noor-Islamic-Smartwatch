@@ -111,14 +111,19 @@ void main() {
     // straight line: the Sun's depth is read there shrunk by the same 1.75, so its colours reach the shadow's edge.
     float dip = sqrt(2.0 * high / RE) / DEG, shadowEl = -1.75 * dip;
     float elGeo = elThere >= 0.0 ? elThere : elThere / 1.75;
-    vec3 direct = warm(transmittance(high, sin(elGeo * DEG)) * mSunWhite()) * (1.0 - moonW) + mMoonLight() * moonW;
+    // (25 December 2026) The Sun's light has gone from every cloud by six degrees under the horizon: there the pictures
+    // change from the Sun's to the Moon's (RealSkyFrame.of), and what was left of it changed with them in one frame.
+    vec3 direct = warm(transmittance(high, sin(elGeo * DEG)) * mSunWhite()) * smoothstep(-6.0, -5.0, uSunEl) + mMoonLight() * moonW;
     // (0.37, the afterglow) Along the grazing path the table's light dies long before the cloud's shadow comes, so in
     // the first quarter hour after sunset every low cloud went grey at once. A real one does not: lit from below by the
     // Sun still shining at its height, it burns orange, then red, then pink and magenta, and goes grey-violet as the
     // shadow reaches it; the low clouds first, the high ones last, the side towards the Sun the longest. The light it
     // has is the Sun's at its own horizon, coloured by how far under that horizon the Sun now is.
     float below = clamp(elThere / shadowEl, 0.0, 1.0);
-    float sees = 1.0 - smoothstep(0.85, 1.10, elThere / shadowEl);
+    // (25 December 2026) The shadow takes a sheet of middle or high cloud over a quarter of an hour, not in two or three
+    // minutes: its near and far ends, and its thickness, stand in the shadow at different times.
+    float sees = uLay.y < 0.5 ? (1.0 - smoothstep(0.85, 1.10, elThere / shadowEl)) * smoothstep(-6.0, -5.0, uSunEl)
+               : (1.0 - smoothstep(0.55, 1.50, elThere / shadowEl)) * smoothstep(-6.0, -2.8, uSunEl);
     vec3 ramp = below < 0.60 ? mix(vec3(1.00, 0.60, 0.26), vec3(1.00, 0.42, 0.18), below / 0.60)
               : below < 0.90 ? mix(vec3(1.00, 0.42, 0.18), vec3(1.00, 0.28, 0.22), (below - 0.60) / 0.30)
               : below < 0.97 ? mix(vec3(1.00, 0.28, 0.22), vec3(0.95, 0.38, 0.56), (below - 0.90) / 0.07)
