@@ -19,6 +19,7 @@ import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.pow
+import kotlinx.coroutines.flow.first
 
 /**
  * (Map round 13, the owner, 10 December 2026: clouds should "look like clouds", rain "like radar".) Satellite pictures
@@ -73,7 +74,26 @@ object MapTileLooks {
         fun busy(f: Family) = (pending[f] ?: 0) > 0
     }
     val net = kotlinx.coroutines.flow.MutableStateFlow(Net(emptyMap(), null))
+    /** (Night hunt, 25 December 2026) The world forecast's tiles given to the map (from the network or the phone), and those that failed, so far. */
+    val given = java.util.concurrent.atomic.AtomicInteger(); val failed = java.util.concurrent.atomic.AtomicInteger()
+
+    /**
+     * (Night hunt, 25 December 2026) Returns once the map has something to show of [family]: a tile was given since [given]
+     * was [had]; or nothing is asked for and nothing failed since [failed] was [lost] (MapLibre has them itself, or the phone
+     * is offline and it holds them); or the service refuses. While all fail, [again] asks for them anew every [every] ms:
+     * after one timeout MapLibre did not ask again (seen for 48 s on the emulator, its names' server gone and back).
+     */
+    suspend fun firstTile(family: Family, had: Int, lost: Int, every: Long = AGAIN_MS, again: () -> Unit) {
+        fun none(n: Net) = given.get() == had && family !in n.refused && (n.busy(family) || failed.get() != lost)
+        while (none(net.value)) {
+            kotlinx.coroutines.withTimeoutOrNull(every) { net.first { !none(it) } }
+            if (none(net.value) && !net.value.busy(family)) again()
+        }
+    }
+    private const val AGAIN_MS = 30_000L
+
     private fun count(f: Family, d: Int, failure: Failure? = null, ok: Boolean = false) = synchronized(net) {
+        if (ok) given.incrementAndGet(); if (failure != null) failed.incrementAndGet()
         val p = net.value.pending.toMutableMap(); p[f] = ((p[f] ?: 0) + d).coerceAtLeast(0)
         // (Which kinds of tiles a service refused lately: the map draws those layers another way, map round 15.)
         val r = net.value.refused.let { if (ok) it - f else if (failure == Failure.REFUSED) it + f else it }
@@ -138,7 +158,7 @@ object MapTileLooks {
             val ttl = TileStore.ttlSeconds(look)
             // (Map round 17) A tile on the phone is served from there at once: no network, no redrawing.
             val key = if (ttl > 0) TileStore.key(req.url) else null
-            if (key != null) TileStore.get(key)?.let { return stored(req, it, ttl) }
+            if (key != null) TileStore.get(key)?.let { if (!ahead && look?.world == true) given.incrementAndGet(); return stored(req, it, ttl) }
             if (!ahead) count(family, +1)
             try {
                 fun make(): Response = if (look != null && look.world) world(chain, req, clean, look) else seen(chain, req, clean, look, ahead)
