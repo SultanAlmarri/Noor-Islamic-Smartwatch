@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -114,6 +115,25 @@ class AliveTest {
         assertEquals("at rest", 0, differ(rest, shot()))
     }
 
+    /** The two movements a touch causes, opening the app and turning to the day's times, are over in half a second. */
+    @Test fun whatATouchCausesEndsInHalfASecond() {
+        rule.mainClock.autoAdvance = false
+        lateinit var entrance: androidx.compose.animation.core.Animatable<Float, *>; lateinit var light: androidx.compose.animation.core.Animatable<Float, *>
+        var away by mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalAlive provides remember { Alive().apply { on = true; openings = 1 } }) {
+                entrance = com.noor.wear.ui.rememberEntrance(); light = com.noor.wear.ui.rememberDayLight(away)
+            }
+        }
+        fun millisTo(end: () -> Boolean): Int { var ms = 0; while (!end() && ms < 3_000) { rule.mainClock.advanceTimeBy(16); ms += 16 }; return ms }
+        val opening = millisTo { entrance.value == 1f }
+        assertEquals("the signs wait until they are turned to", 0f, light.value, 0f)
+        away = true; Snapshot.sendApplyNotifications()
+        val turning = millisTo { light.value == 1f }
+        assertTrue("opening $opening ms", opening in 100..500)
+        assertTrue("turning to the day's times $turning ms", turning in 100..500)
+    }
+
     /** The crown let go between two counts: the bead goes back, and the picture is the one before the crown was touched. */
     @Test fun aBeadNeverStaysHalfWay() {
         rule.mainClock.autoAdvance = false
@@ -124,11 +144,11 @@ class AliveTest {
         }
         rule.mainClock.advanceTimeBy(800); val before = shot()
         val click = android.view.ViewConfiguration.get(rule.activity).scaledVerticalScrollFactor * 0.9f
-        rule.onRoot().performRotaryScrollInput { rotateToScrollVertically(click * 0.5f) }
+        rule.onNode(androidx.compose.ui.test.isFocused()).performRotaryScrollInput { rotateToScrollVertically(click * 0.5f) }; Snapshot.sendApplyNotifications()
         rule.mainClock.advanceTimeBy(250); assertNotEquals("the bead goes with the crown", 0, differ(before, shot()))
         rule.mainClock.advanceTimeBy(1_500); assertEquals("the bead is back", 0, differ(before, shot()))
         // A count: over in less than half a second, and still after it.
-        rule.onRoot().performTouchInput { click() }
+        rule.onRoot().performTouchInput { click() }; Snapshot.sendApplyNotifications()
         rule.mainClock.advanceTimeBy(1_500); val counted = shot()
         assertNotEquals(0, differ(before, counted))
         rule.mainClock.advanceTimeBy(3_000); assertEquals("at rest", 0, differ(counted, shot()))
