@@ -224,6 +224,9 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
     fun gregorianDate(date: LocalDate): String = other?.let { w -> w.date(number(date.dayOfMonth), w.month(date.month, inDate = true), number(date.year)) } ?:
         "${digits(date.dayOfMonth.toString())} ${monthName(date.month)} ${digits(date.year.toString())}"
 
+    fun shortDate(date: LocalDate, weekday: Boolean = false, year: Boolean = false): String =
+        (if (weekday) "${weekdayShort(date.dayOfWeek)} " else "") + "${number(date.dayOfMonth)} ${monthShort(date.month)}" + (if (year) " ${digits(date.year.toString())}" else "")
+
     fun monthYear(ym: YearMonth): String = other?.monthYear(monthName(ym.month), number(ym.year)) ?: "${monthName(ym.month)} ${digits(ym.year.toString())}"
 
     private companion object { const val LRM = "\u200E" }
