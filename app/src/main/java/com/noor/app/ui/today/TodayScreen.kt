@@ -185,6 +185,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
     val locate = rememberLocate(vm, onOpenLocation)
     val notifications = com.noor.app.ui.components.rememberNotificationRequest { vm.checkAlerts() }
     val u = ui ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        com.noor.app.ui.opening.LaunchScreenStays()
         CircularProgressIndicator(color = NoorTheme.colors.gold, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
     }
     // (0.18.2) The clock ticks every second, the rest of the home screen changes once a minute at most: the screen is
@@ -877,7 +878,14 @@ fun TodayContent(
             // (0.33) Yesterday's and tomorrow's lists, which stand ready either side of the one on show, are composed in
             // the frame after the first, not in it: they are out of sight, and were two thirds of the rows the first
             // frame of the home screen had to make. From the second frame on, exactly as before.
-            val neighbours by androidx.compose.runtime.produceState(0) { androidx.compose.runtime.withFrameNanos { }; value = 1 }
+            // (25 December 2026) And after a start, once the opening is over: made in the second frame, they stood between
+            // the first and the launch screen's hand-over, for which Android waits only 2 seconds ([LaunchScreenStays]).
+            val opening = LocalOpening.current
+            val neighbours by androidx.compose.runtime.produceState(0, opening) {
+                androidx.compose.runtime.withFrameNanos { }
+                if (!com.noor.app.ThrowStart.old) androidx.compose.runtime.snapshotFlow { opening.active }.first { !it }
+                value = 1
+            }
             HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
