@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
@@ -682,6 +684,8 @@ internal fun AlarmsList(
     val picked = choice.picked(a)
     // (15 December 2026) The alarms snoozed now, and when each rings again.
     val snoozed by vm.snoozed.collectAsStateWithLifecycle()
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    val ringPlace = remember(settings) { settings?.let { com.noor.app.adhan.RingPrefs.of(it).scene } }
     fun stop() = choice.stop()
     androidx.activity.compose.BackHandler(enabled = selecting) { stop() }
     if (a.alarms.isEmpty()) {
@@ -792,7 +796,7 @@ internal fun AlarmsList(
                 skipped = rings.skipped[al.id],
                 onSkip = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.skipNext(al.id) },
                 onUndo = { vm.unskip(al.id) },
-                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) })
+                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace)
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
@@ -859,12 +863,17 @@ private fun AlarmCard(
     skipped: PlannedAlarm? = null, onSkip: () -> Unit = {}, onUndo: () -> Unit = {},
     /** (15 December 2026) When a snoozed alarm rings again (ms); null when it is not snoozed. */
     snoozedAt: Long? = null, onDismissSnooze: () -> Unit = {},
+    /** (26 December 2026) The place whose sky stands over the card's head at the time it rings ([AlarmSkyStrip]); null: the glass alone. */
+    place: com.noor.app.adhan.RingPlace? = null,
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(26.dp)
+    val sky = place != null && next != null
     // (0.35: skipped, a little dimmed, less than off: it is on, and rings again by itself.)
     val skipping = skipped != null && a.enabled && !selecting
     val dim = if (!a.enabled) 0.45f else if (skipping) 0.62f else 1f
+    // (Over an alarm's own night, white at 45% would leave the small letters of its name too little.)
+    val dimAbove = if (sky && !a.enabled) 0.62f else dim
     // 0.35: "Skip", one touch, on every alarm that is on (the owner: "turn off an alarm just for today ... just like in
     // the Samsung Alarms app"): its next ring does not ring; the card then says so, with Undo.
     val canSkip = a.enabled && !selecting && skipped == null && next != null
@@ -883,16 +892,17 @@ private fun AlarmCard(
         Layout(
             content = {
                 Box { if (selecting) PickMark(picked) }
-                Box(Modifier.alpha(dim)) {
-                    if (a.label.isNotBlank()) Text(a.label, style = small.copy(fontWeight = FontWeight.Medium), color = c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(Modifier.alpha(dimAbove)) {
+                    if (a.label.isNotBlank()) Text(a.label, style = small.copy(fontWeight = FontWeight.Medium, shadow = if (sky) AlarmSky.WordShade else null), color = if (sky) Color.White else c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.alpha(dim)) { next?.let { ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary, maxLines = 1) }
+                Box(Modifier.alpha(dimAbove)) { next?.let { if (sky) ClockText(f.clockAt(it.at, zone), big.copy(shadow = AlarmSky.WordShade), Color.White, markerColor = Color.White) else ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary, maxLines = 1) }
                 Box(Modifier.alpha(dim)) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
                 Box(Modifier.alpha(dim)) { DayLetters(a.days, f) }
-                Box { if (!selecting) NamedSwitch(switchName, a.enabled, onToggle) }
-                Box { if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip) }
+                Box { if (!selecting) OnSky(sky) { NamedSwitch(switchName, a.enabled, onToggle) } }
+                Box { if (canSkip) OnSky(sky) { CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip) } }
                 Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
                 Box { if (snoozedAt != null && !selecting) SnoozedStrip(snoozedLine(snoozedAt, zone, f), onDismissSnooze) }
+                Box { if (place != null && next != null) AlarmSkyStrip(place, next.at, a.enabled, Modifier.fillMaxSize()) }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 15.dp),
         ) { m, cs ->
@@ -928,28 +938,38 @@ private fun AlarmCard(
             val lower = if (beside) maxOf(line.height, days.height) else line.height + 4.dp.roundToPx() + days.height
             val pillBelow = if (pill.width > 0 && !pillBeside) pill.height else 0
             val stripGap = if (strip.height > 0) 8.dp.roundToPx() else 0
-            val height = upper + lower + pillBelow + stripGap + strip.height + snoozeGap + snoozeStrip.height
+            // (The sky from the card's top to a little under its words, over the card's whole width; "Skip", where it has a
+            // line of its own, stands over it too, and what the alarm is under it, on the card's glass.)
+            val foot = if (sky) AlarmSky.stripFoot.dp.roundToPx() else 0
+            val under = upper + if (sky) pillBelow + (if (AlarmSky.stripFoot > 6f) foot + 6.dp.roundToPx() else 0) else 0
+            val height = under + lower + (if (sky) 0 else pillBelow) + stripGap + strip.height + snoozeGap + snoozeStrip.height
+            val skyPart = if (sky) m[9].measure(Constraints.fixed(width + 34.dp.roundToPx(), 14.dp.roundToPx() + upper + pillBelow + foot)) else null
             layout(width, height) {
+                skyPart?.place(if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) -14.dp.roundToPx() else -20.dp.roundToPx(), -14.dp.roundToPx(), zIndex = -1f)
                 check.placeRelative(0, (height - check.height) / 2)
                 label.placeRelative(lead, 0)
                 val row = label.height + labelGap
                 time.placeRelative(lead, row + (rowH - time.height) / 2)
                 toggle.placeRelative(width - toggle.width, row + (rowH - toggle.height) / 2)
                 if (pillBeside) pill.placeRelative(width - tail - pill.width, row + (rowH - pill.height) / 2)
-                else if (pillBelow > 0) pill.placeRelative(width - pill.width, upper + lower)
-                if (strip.height > 0) strip.placeRelative(lead, upper + lower + stripGap)
-                if (snoozeStrip.height > 0) snoozeStrip.placeRelative(lead, upper + lower + stripGap + strip.height + snoozeGap)
+                else if (pillBelow > 0) pill.placeRelative(width - pill.width, if (sky) upper else upper + lower)
+                if (strip.height > 0) strip.placeRelative(lead, under + lower + stripGap)
+                if (snoozeStrip.height > 0) snoozeStrip.placeRelative(lead, under + lower + stripGap + strip.height + snoozeGap)
                 if (beside) {
-                    line.placeRelative(lead, upper + (lower - line.height) / 2)
-                    days.placeRelative(width - days.width, upper + (lower - days.height) / 2)
+                    line.placeRelative(lead, under + (lower - line.height) / 2)
+                    days.placeRelative(width - days.width, under + (lower - days.height) / 2)
                 } else {
-                    line.placeRelative(lead, upper)
-                    days.placeRelative(lead, upper + line.height + 4.dp.roundToPx())
+                    line.placeRelative(lead, under)
+                    days.placeRelative(lead, under + line.height + 4.dp.roundToPx())
                 }
             }
         }
     }
 }
+
+/** What stands over a card's sky, in its dark dress whatever the page's theme (as on the Moon's page). */
+@Composable
+private fun OnSky(sky: Boolean, content: @Composable () -> Unit) { if (sky) NoorTheme(com.noor.app.data.ThemeMode.DARK) { content() } else content() }
 
 /**
  * (0.35) A small capsule on an alarm's card ("Skip", "Undo"): the accent's words on a faint wash of it, as quiet as a
