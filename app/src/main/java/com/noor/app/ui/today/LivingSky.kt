@@ -194,6 +194,17 @@ data class SkyScene(
     fun instantAt(fraction: Double): Instant =
         path.start.plusMillis(((path.end.toEpochMilli() - path.start.toEpochMilli()) * fraction.coerceIn(0.0, 1.0)).toLong())
     fun eveningAt(fraction: Double): Boolean = fraction > noonFraction
+    /**
+     * (25 December 2026) How far the morning has become the evening, 0..1: a half at solar noon, over the 1.7 hours on
+     * either side of it, and back again round true midnight, so that a day passes into the next. For what is lit from one
+     * side or coloured by the hour: until now that asked [eveningAt], and the painted land's light, the dawn's mist and
+     * the horizon's colour turned over in the one frame of solar noon. NoonTurnsGentlyTest.
+     */
+    fun eveningShare(fraction: Double): Float {
+        val side = (sin(2 * PI * (fraction - noonFraction)) / 0.4258).coerceIn(-1.0, 1.0)   // (0.4258: the sine 0.07 of a day on)
+        val t = ((side + 1) / 2).toFloat()
+        return t * t * (3 - 2 * t)
+    }
     /** (0.23) The Sun's real path across the sky that day, as seen facing the noon Sun ([SkyGeometry]). */
     internal val panorama: SunPanorama by lazy { SunPanorama.of(this) }
 }
@@ -443,6 +454,18 @@ internal data class Light(
     val sunCore: Color, val sunGlow: Color,
 )
 
+/** The light with the Sun at [elevation], [evening] (0..1) of the way from the morning's to the evening's ([SkyScene.eveningShare]). */
+internal fun lightAt(elevation: Double, evening: Float): Light {
+    val a = lightAt(elevation, evening >= 1f)
+    if (evening <= 0f || evening >= 1f) return a
+    val b = lightAt(elevation, true)
+    fun c(of: (Light) -> Color) = Sky.mix(of(a), of(b), evening)
+    return a.copy(
+        zenith = c { it.zenith }, mid = c { it.mid }, horizon = c { it.horizon }, mist = a.mist + (b.mist - a.mist) * evening,
+        cloudTop = c { it.cloudTop }, cloudBase = c { it.cloudBase }, cloudGlow = c { it.cloudGlow }, sunCore = c { it.sunCore }, sunGlow = c { it.sunGlow },
+    )
+}
+
 internal fun lightAt(elevation: Double, evening: Boolean): Light {
     val s = Sky.colors(elevation, evening)
     val e = elevation.toFloat()
@@ -555,7 +578,7 @@ internal fun LivingSky(
     val rtl = false
     // (0.19: under the low graphics nothing moves by itself: the clocks, the breathing ring and the birds rest.)
     val ambient = LocalAmbientMotion.current && !simple
-    val light = lightAt(scene.elevationAt(display), scene.eveningAt(display))
+    val light = lightAt(scene.elevationAt(display), scene.eveningShare(display))
     val spec = if (scrubbing || !ambient) snap<Color>() else tween(1200)
     val zenithState = animateColorAsState(light.zenith, spec, label = "zenith")
     val zenith by zenithState

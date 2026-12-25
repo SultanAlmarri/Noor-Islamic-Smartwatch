@@ -55,7 +55,7 @@ internal fun SimpleSkyLayer(
     // The scene changes once a minute (its "now"); what is built here depends only on the day, the place and the
     // scenery, so it is built once a day, not once a minute.
     val day = remember(scene.path, scene.events, scene.terrain, scene.landSeed, scene.hijriDay, scene.southernHemisphere) { scene }
-    val light = remember(day, display) { lightAt(day.elevationAt(display), day.eveningAt(display)) }
+    val light = remember(day, display) { lightAt(day.elevationAt(display), day.eveningShare(display)) }
     // Read while drawing, never in composition: a new moment draws again without building anything.
     val displayNow = rememberUpdatedState(display)
     val lightNow = rememberUpdatedState(light)

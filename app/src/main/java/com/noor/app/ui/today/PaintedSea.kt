@@ -38,14 +38,16 @@ internal class PaintedSea(val sea: Sea) {
 
     /**
      * Draws the waves at [t] seconds over the painting drawn [w] px wide with its horizon at [hy] (and [drop] px lower),
-     * in the light between [a] and [b] ([mix] of [b]), muted by [overcast] as the painting is; [dp] px per dp.
+     * in the [lights] on show and their shares ([PaintedLand.shares]), muted by [overcast] as the painting is; [dp] px per dp.
      */
-    fun draw(c: Canvas, w: Float, hy: Float, t: Float, a: String, b: String, mix: Float, overcast: Float, dp: Float) {
-        val ca = sea.colors[a] ?: return; val cb = sea.colors[b] ?: ca
+    fun draw(c: Canvas, w: Float, hy: Float, t: Float, lights: List<Pair<String, Float>>, overcast: Float, dp: Float) {
+        val known = lights.filter { it.first in sea.colors }
+        val all = known.fold(0f) { s, l -> s + l.second }
+        if (all <= 0f) return
         fun col(f: (Colors) -> FloatArray): FloatArray {
-            val x = f(ca); val y = f(cb)
             val o = overcast.coerceIn(0f, 1f)
-            val out = FloatArray(3) { x[it] + (y[it] - x[it]) * mix }
+            val out = FloatArray(3)
+            for ((name, share) in known) { val x = f(sea.colors.getValue(name)); for (i in 0..2) out[i] += x[i] * share / all }
             // (As the painting's colour filter under an overcast: less colour, a little darker.)
             val l = 0.2126f * out[0] + 0.7152f * out[1] + 0.0722f * out[2]
             for (i in 0..2) out[i] = (out[i] + (l - out[i]) * 0.5f * o) * (1f - 0.22f * o)
