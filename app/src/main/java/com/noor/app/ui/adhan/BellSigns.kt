@@ -55,11 +55,13 @@ internal fun bellTone(b: Bell): BellTone = when (b) {
 /**
  * (25 December 2026) What stops [p]'s alert on this phone altogether, with the way to put it right, by the Adhan tab's
  * own rule ([phoneIssues], as if [p] alone alerted); null: it comes as chosen, or is switched off, or is the watch's.
+ * The alerts the watch's alone and [gap] known (no watch will ring): that, and this phone as the way out ([watchGapIssue]).
  * With Minhad's notifications refused the tab said "Will not sound" while the home screen's bells stayed gold.
  */
 @Composable
-internal fun alertStopped(ready: Readiness, a: AlertSettings, p: Prayer, onRequestNotifications: () -> Unit): Issue? {
-    if (!a.enabled || !a.alert(p).enabled || !a.device.includes(AlertDevice.PHONE)) return null
+internal fun alertStopped(ready: Readiness, a: AlertSettings, p: Prayer, onRequestNotifications: () -> Unit, gap: WatchGap? = null, onUsePhone: () -> Unit = {}): Issue? {
+    if (!a.enabled || !a.alert(p).enabled) return null
+    if (!a.device.includes(AlertDevice.PHONE)) return gap?.let { watchGapIssue(it, onUsePhone) }
     val alone = remember(a, p) { Prayer.entries.fold(a) { x, q -> if (q == p) x else x.with(q, x.alert(q).copy(enabled = false)) } }
     return phoneIssues(ready, alone, LocalContext.current, forAlarms = false, onRequestNotifications).firstOrNull { it.blocking }
 }

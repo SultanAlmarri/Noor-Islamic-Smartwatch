@@ -527,9 +527,7 @@ internal fun phoneIssues(ready: Readiness, a: AlertSettings, context: Context, f
  */
 @Composable
 private fun watchIssues(watches: List<WatchAlertState>, gap: WatchGap?, alone: Boolean, onOpen: (String) -> Unit, onUsePhone: () -> Unit): List<Issue> {
-    if (alone && watches.isEmpty() && gap != null) return listOf(Issue(
-        stringResource(when (gap) { WatchGap.NO_WATCH -> R.string.adhan_warn_no_watch; WatchGap.NOT_SET -> R.string.adhan_warn_watch_not_set }),
-        stringResource(R.string.adhan_action_use_phone), onUsePhone, blocking = true))
+    if (alone && watches.isEmpty() && gap != null) return listOf(watchGapIssue(gap, onUsePhone))
     val noneRings = alone && watches.all { it.report?.notificationsAllowed == false || it.report?.silentByItsOwnSettings() == true }
     return watches.mapNotNull { w -> watchIssue(w, noneRings) { onOpen(w.node.id) } }
 }
