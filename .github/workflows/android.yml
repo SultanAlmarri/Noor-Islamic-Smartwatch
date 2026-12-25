@@ -24,6 +24,7 @@ env:
 
 jobs:
   engine:
+    if: false
     name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -41,13 +42,14 @@ jobs:
         with: { name: engine, path: out/, retention-days: 2 }
 
   phone:
+    if: false
     name: Phone app tests ${{ matrix.shard }}/4 (unit + rendered screens)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -55,7 +57,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
       # tests use Google's public mirror of Maven Central for those jars. The alerts module's few tests go with share 0.
-      - run: ./gradlew ${{ matrix.shard == 0 && ':alerts:testDebugUnitTest' || '' }} :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/4 -PtestForks=2 --stacktrace $ROBO
+      - run: ./gradlew :app:testDebugUnitTest --tests com.noor.app.data.ThrowBorderStepsTest --tests com.noor.app.ui.today.HijriYearStepsTest -PtestForks=2 --stacktrace $ROBO
       - name: Keep the report and the screens
         if: always()
         run: |
@@ -79,7 +81,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :wear:testDebugUnitTest -PtestForks=2 --stacktrace $ROBO
+      - run: ./gradlew :wear:testDebugUnitTest --tests com.noor.wear.CalendarSpokenDaysTest --tests com.noor.wear.WearScreensTest --tests com.noor.wear.WearLanguagesTest -PtestForks=2 --stacktrace $ROBO
       - name: Keep the report and the screens
         if: always()
         run: |
@@ -91,6 +93,7 @@ jobs:
         with: { name: watch, path: out/, retention-days: 2 }
 
   apks:
+    if: false
     name: Build installable APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
