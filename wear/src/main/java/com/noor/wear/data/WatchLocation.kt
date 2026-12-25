@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.LocationServices
@@ -46,24 +47,25 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
     val hasGps: Boolean get() = context.packageManager.hasSystemFeature(PackageManager.FEATURE_LOCATION_GPS) ||
         runCatching { context.getSystemService(LocationManager::class.java)?.allProviders?.contains(LocationManager.GPS_PROVIDER) == true }.getOrDefault(false)
 
+    /** Where the watch is. With no fresh fix to be had, one that is remembered, [oldestMs] old at most (an hour). */
     @SuppressLint("MissingPermission")
-    suspend fun locate(): Result {
+    suspend fun locate(oldestMs: Long = HOUR_MS): Result {
         if (!hasPermission()) return Result.NoPermission
         // (0.33) A watch without Google Play services asks Android itself at once (PlayServices says why).
         val google = PlayServices.available(context)
-        val fix = (if (google) fused() else null) ?: platform(fresh = !google) ?: return Result.Unavailable
+        val fix = (if (google) fused(oldestMs) else null) ?: platform(fresh = !google, oldestMs) ?: return Result.Unavailable
         return Result.Found(describe(GeoPoint(fix.latitude, fix.longitude, if (fix.hasAltitude()) fix.altitude else 0.0), precise()))
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun fused(): Location? = runCatching {
+    private suspend fun fused(oldestMs: Long): Location? = runCatching {
         val client = LocationServices.getFusedLocationProviderClient(context)
         var fix: Location? = null
         for ((priority, seconds) in attempts(hasGps)) {
             val cts = CancellationTokenSource()
             val request = CurrentLocationRequest.Builder()
                 .setPriority(priority)
-                .setMaxUpdateAgeMillis(10 * 60_000L)
+                .setMaxUpdateAgeMillis(FRESH_MS)
                 .setDurationMillis(seconds * 1000L)
                 .build()
             fix = try {
@@ -72,11 +74,29 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
             if (fix != null) break
         }
         // (0.33: bounded like the requests above: the page says "Finding your location…" for as long as this waits.)
+        // (25 December 2026) And not older than [oldestMs]: until then whatever Google remembered counted as today's, so
+        // a watch just landed in London, indoors, could be set to Dubai again. Its age by the watch's running time, not
+        // by its clock, which can be put right meanwhile.
         fix ?: withTimeoutOrNull(5_000L) { client.lastLocation.await() }
+            ?.takeIf { (SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L in 0 until oldestMs }
     }.getOrNull()
 
     companion object {
         private const val HOUR_MS = 60 * 60_000L
+
+        /** A position of now: what Google's service may give as fresh ([fused]). An hour ago can be before a flight. */
+        const val FRESH_MS = 10 * 60_000L
+
+        /** A place found by the watch itself is looked for again after a day ([due]). */
+        private const val DAY_MS = 24 * 60 * 60_000L
+
+        /**
+         * (25 December 2026) Whether [place] is to be looked for again: found by the watch itself, and either its clock
+         * has moved to another zone since ([zoneId] is the watch's now) or it was found more than a day ago. (Or in the
+         * future: found while the watch's clock ran ahead.) A place chosen by hand never is.
+         */
+        fun due(place: SetupPlace, zoneId: String, now: Long): Boolean = place.fromGps &&
+            (place.zoneId != zoneId || place.fixedAtEpochMs.let { it == null || kotlin.math.abs(now - it) > DAY_MS })
 
         /**
          * What is asked of the fused provider, in turn: (priority, seconds). City-level accuracy is plenty for prayer
@@ -97,9 +117,9 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
      * to answer), then a remembered one.
      * (0.33: until now only a remembered fix was looked for, so such a watch found its place only by luck.)
      */
-    private suspend fun platform(fresh: Boolean): Location? = runCatching {
-        if (fresh) PlatformLocation.current(context, precise(), timeoutMs = if (hasGps) 45_000L else 20_000L, lastKnownMaxAgeMs = HOUR_MS)
-        else PlatformLocation.lastKnown(context, HOUR_MS)
+    private suspend fun platform(fresh: Boolean, oldestMs: Long): Location? = runCatching {
+        if (fresh) PlatformLocation.current(context, precise(), timeoutMs = if (hasGps) 45_000L else 20_000L, lastKnownMaxAgeMs = oldestMs)
+        else PlatformLocation.lastKnown(context, oldestMs)
     }.getOrNull()
 
     /**

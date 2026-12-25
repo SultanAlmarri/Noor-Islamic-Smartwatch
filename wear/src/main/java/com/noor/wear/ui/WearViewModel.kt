@@ -18,6 +18,7 @@ import com.noor.wear.data.WatchLocation
 import com.noor.wear.data.WatchState
 import com.noor.wear.data.readAgain
 import com.noor.wear.localizedFor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.IOException
+import kotlinx.coroutines.withContext
 
 private val android.content.Context.wearPrefs by com.noor.shared.settingsStore("noor_watch_ui")
 
@@ -108,6 +110,29 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
                 is WatchLocation.Result.Found -> { pick(r.place); _locate.value = LocateStatus.Idle; onFound() }
                 WatchLocation.Result.NoPermission -> _locate.value = LocateStatus.NoPermission
                 WatchLocation.Result.Unavailable -> _locate.value = LocateStatus.Unavailable
+            }
+        }
+    }
+
+    private val _follow = MutableStateFlow<LocateStatus>(LocateStatus.Idle)
+    /** How the watch's own look for its place stands ([followPlace]). */
+    val follow: StateFlow<LocateStatus> = _follow.asStateFlow()
+    private var following: Job? = null
+
+    /**
+     * (25 December 2026) The app is opened: a place the watch found itself is looked for again when its clock has moved to
+     * another zone or a day has gone by. Until then only "Use my location" did: flown from Dubai to London, the watch took
+     * London's clock and went on calculating for Dubai. Only a position of now counts; without one all stays as it is.
+     */
+    fun followPlace() {
+        if (following?.isActive == true || _locate.value == LocateStatus.Working) return
+        following = viewModelScope.launch {
+            val old = noor.config.placeDue() ?: return@launch
+            _follow.value = LocateStatus.Working
+            _follow.value = when (val r = withContext(Dispatchers.Default) { noor.location.locate(WatchLocation.FRESH_MS) }) {
+                is WatchLocation.Result.Found -> { noor.config.placeFound(old, r.place); LocateStatus.Idle }
+                WatchLocation.Result.NoPermission -> LocateStatus.NoPermission
+                WatchLocation.Result.Unavailable -> LocateStatus.Unavailable
             }
         }
     }
