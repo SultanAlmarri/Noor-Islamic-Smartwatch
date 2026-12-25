@@ -93,6 +93,9 @@ internal class MapCanvas(private val style: org.maplibre.android.maps.Style, pri
         tiles[id] = PRELOAD
     }
 
+    /** Asks for the tiles [id] anew (all of them failed). */
+    fun again(id: String, url: String, maxZoom: Float) { drop(id); ensureTiles(id, url, maxZoom) }
+
     /** Shows tiles [id] at [opacity] over the others, which fade out ([keep] stay loaded, unseen). */
     fun showTiles(id: String?, opacity: Float, keep: Set<String> = emptySet()) {
         for (other in tiles.keys.toList()) if (other != id) {

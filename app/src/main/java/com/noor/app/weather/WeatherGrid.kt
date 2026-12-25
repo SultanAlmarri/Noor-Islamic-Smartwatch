@@ -291,7 +291,11 @@ class WeatherGrid(
  * Fetches and keeps the map's grids: an hour on the phone (files in weather/grids, the last few in memory), so that
  * opening the map again, or moving it a little, asks Open-Meteo nothing.
  */
-class WeatherGrids(private val context: Context) {
+class WeatherGrids(
+    private val context: Context,
+    /** (Tests) The network: the answer to a request's address and body, or a throw. */
+    private val network: ((String, String) -> String)? = null,
+) {
     private val lock = Mutex()
     /**
      * (Map round 17) One lock for each grid, not one for all: before, the view's grid, waiting for Open-Meteo's minute
@@ -402,7 +406,8 @@ class WeatherGrids(private val context: Context) {
         // (Map round 17) The map's own share of Open-Meteo's free calls (MapCallBudget: an hour's and a day's, kept across
         // the app's restarts), counted as Open-Meteo counts them; the rest is the forecast's, which the map never spends.
         val calls = (if (kept == null) callsFor(r.points, FORECAST_VARIABLES, HOURS) else 0) + (if (air) callsFor(r.points, AIR_VARIABLES, HOURS) else 0)
-        if (!MapCallBudget.shared(context).take(calls, System.currentTimeMillis())) {
+        val asked = System.currentTimeMillis()
+        if (!MapCallBudget.shared(context).take(calls, asked)) {
             Log.i(TAG, "grid: the map's share of Open-Meteo is spent ($calls calls asked)")
             retryAtMs = MapCallBudget.shared(context).freesAt(calls, System.currentTimeMillis())
             failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED; return null
@@ -411,6 +416,14 @@ class WeatherGrids(private val context: Context) {
         if (kept == null && !GridBudget.take(FORECAST_HOST, r.points)) { Log.i(TAG, "grid: the hour's share of Open-Meteo is spent"); failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED; return null }
         val airOk = air && GridBudget.take(AIR_HOST, r.points)
         var tooMany: HttpRefused? = null
+        // (Night hunt, 25 December 2026) The requests that reached Open-Meteo, or may have (a silence after asking).
+        val reached = java.util.concurrent.atomic.AtomicInteger()
+        fun ask(url: String, form: String): String {
+            try { return http(url, form).also { reached.incrementAndGet() } } catch (e: Throwable) {
+                if (e !is java.net.UnknownHostException && e !is java.net.ConnectException && e !is java.net.NoRouteToHostException) reached.incrementAndGet()
+                throw e
+            }
+        }
         val g = withContext(Dispatchers.IO) {
             runCatching {
                 // (Map round 17) Open-Meteo answers a request of many points one point after another (465 points took
@@ -424,8 +437,8 @@ class WeatherGrids(private val context: Context) {
                     "latitude=${c.joinToString(",") { it.first }}&longitude=${c.joinToString(",") { it.second }}&timeformat=unixtime&forecast_hours=$HOURS"
                 }
                 val (f, a) = kotlinx.coroutines.coroutineScope {
-                    val fj = if (kept != null) null else parts.map { at -> async { http("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m") } }
-                    val aj = if (airOk) parts.map { at -> async { runCatching { http("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
+                    val fj = if (kept != null) null else parts.map { at -> async { ask("https://$FORECAST_HOST/v1/forecast", "$at&hourly=temperature_2m,precipitation,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m") } }
+                    val aj = if (airOk) parts.map { at -> async { runCatching { ask("https://$AIR_HOST/v1/air-quality", "$at&hourly=dust,us_aqi") }
                         .onFailure { Log.i(TAG, "grid air: ${it.message}"); if (it is HttpRefused && it.code == 429) tooMany = it }.getOrNull() } } else null
                     (kept ?: joined(fj!!.awaitAll())) to aj?.awaitAll()?.let { all -> if (all.any { it == null }) null else joined(all.filterNotNull()) }
                 }
@@ -446,7 +459,15 @@ class WeatherGrids(private val context: Context) {
                 Log.i(TAG, "grid: ${it.message}")
                 if (it is HttpRefused && it.code == 429) tooMany = it
                 failure = if (it is HttpRefused) com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED else com.noor.app.ui.weather.map.MapTileLooks.Failure.OFFLINE
-            }.getOrNull()
+            }.getOrNull().also {
+                // (None reached it: nothing was spent. Counted, a few looks at the map without a connection spent the hour's
+                // share, and the connection back it said "The weather service is busy" for up to an hour.)
+                if (reached.get() == 0) {
+                    MapCallBudget.shared(context).giveBack(calls, asked)
+                    if (kept == null) GridBudget.giveBack(FORECAST_HOST, r.points)
+                    if (airOk) GridBudget.giveBack(AIR_HOST, r.points)
+                }
+            }
         }
         // (The forecast had but the air refused for asking too much: the dust waits and asks again; what came is kept.)
         if (g != null) { synchronized(memory) { memory[r.key] = g; trimMemory() }; failure = null; HostBackoff.of(FORECAST_HOST).ok(); ForecastGate.of(context).answered() }
@@ -483,6 +504,7 @@ class WeatherGrids(private val context: Context) {
         WeatherGrid.parse(o.getString("forecast"), o.optString("air").ifBlank { null }, r.south, r.west, r.step, r.rows, r.cols, o.getLong("fetchedAt"))
 
     private fun http(url: String, form: String): String {
+        network?.let { return it(url, form) }
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 12_000; readTimeout = 25_000
             setRequestProperty("User-Agent", WeatherRepository.USER_AGENT)
@@ -535,7 +557,8 @@ class WeatherGrids(private val context: Context) {
         const val FORECAST_HOST = "api.open-meteo.com"
         const val AIR_HOST = "air-quality-api.open-meteo.com"
         fun normLon(l: Double): Double = ((l + 540.0) % 360.0) - 180.0
-        @Volatile private var shared: WeatherGrids? = null
+        /** (Tests put their own here.) */
+        @Volatile internal var shared: WeatherGrids? = null
         fun of(context: Context): WeatherGrids = shared ?: synchronized(this) { shared ?: WeatherGrids(context.applicationContext).also { shared = it } }
     }
 }
@@ -648,6 +671,13 @@ class MapCallBudget(private val file: File?, val perHour: Int = PER_HOUR, val pe
         return true
     }
 
+    /** Takes back [calls] counted at [atMs]: they never reached Open-Meteo. */
+    @Synchronized fun giveBack(calls: Int, atMs: Long) {
+        load()
+        val i = spent.indexOfLast { it[0] == atMs && it[1] == calls.toLong() }
+        if (i >= 0) { spent.removeAt(i); save() }
+    }
+
     /** The calls counted in the hour and the day before [nowMs]. */
     @Synchronized fun used(nowMs: Long): Pair<Long, Long> { load(); drop(nowMs); return within(nowMs, HOUR_MS) to within(nowMs, DAY_MS) }
 
@@ -693,6 +723,13 @@ internal object GridBudget {
             tryTake(host, n, System.currentTimeMillis())?.let { return it }
             kotlinx.coroutines.delay(2_000)
         }
+    }
+
+    /** Takes back the last [n] calls counted to [host]: they never reached it. */
+    @Synchronized internal fun giveBack(host: String, n: Int) {
+        val q = spent[host] ?: return
+        val i = q.indexOfLast { it[1] == n.toLong() }
+        if (i >= 0) q.removeAt(i)
     }
 
     @Synchronized internal fun reset() = spent.clear()
