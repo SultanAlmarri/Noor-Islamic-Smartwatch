@@ -627,6 +627,20 @@ place (`Terrain.of(Biome)`). Within High, the real sky still chooses its own ste
 Medium, Low: the size of the picture, how often it is redrawn, whether the baked pictures are read at half size),
 guessed from the GPU and memory and stepped down by itself. Compiled shader programs are cached.
 
+**Which phone gets which way of drawing (25 December 2026; read in `LivingSky.kt`: `built`, `painted`).** A look checked in
+one of them says nothing of the others:
+
+| Level | Sky, Sun | Land: the dunes (the default) | Land: the other sceneries |
+|---|---|---|---|
+| High | the real sky's own renderer (GLES 3) | in the same scene | in the same scene |
+| Medium, Android 13 and later | GPU shader `sky_layer.agsl` | GPU shader `land_layer.agsl` (`GpuLandLayer`) | painted pictures (`PaintedLand.kt`), whatever the Android version |
+| Medium, below Android 13, or where a shader cannot be built | Canvas (`LivingSky.kt`) | Canvas (`drawLand`) | painted pictures |
+| Low | `SimpleSky.kt` | `SimpleSky.kt` | `SimpleSky.kt` |
+
+(The old layered mountains have no painted picture either; painted pictures that fail to load give way to the land of the
+dunes' column.) **The tests' pictures of Medium are the Canvas row**: Robolectric's view is not hardware accelerated, so no
+shader is ever built there. What most phones draw on Medium with the default scenery is seen on an emulator or a phone only.
+
 **While the Sun is dragged (0.18.2).** On a phone whose frames of a drag come slower than about 48 a second, the scene
 is drawn a step smaller (down to 0.6 of its size, `RealSkyEngine.busyScale`) and enlarged by the last pass, so the
 drag keeps pace with the finger, a little softer while it moves; each new drag tries a step finer again, and a still
