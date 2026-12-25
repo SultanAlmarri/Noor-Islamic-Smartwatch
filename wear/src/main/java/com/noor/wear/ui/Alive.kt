@@ -38,7 +38,8 @@ import java.time.Instant
  * 0.38: what moves in the watch's app, and when:
  * - the ring draws itself to now when the app is opened;
  * - the ring and the words pass on when a prayer comes in while the page is looked at;
- * - the light goes once through the signs of the day's times when they are first turned to.
+ * - the light goes once through the signs of the day's times when they are first turned to;
+ * - the sky stands back as the page is turned away with the crown.
  * Each ends by itself; at rest nothing is drawn again. With Android's animations off or the battery saver on ([on] false)
  * every page is finished and still from its first frame.
  */

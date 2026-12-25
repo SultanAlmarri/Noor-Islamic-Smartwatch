@@ -66,6 +66,7 @@ to change and what was and was not tested are in [WATCH_025_NOTES.md](WATCH_025_
   - The sign of each time of prayer (`PrayerSky`) is a small window on the sky as it is then, in the app's sky colours
     (`SkyPalette`): Fajr's band of light, the Sun rising, high, low and setting, the crescent. When the day's times are
     first turned to, the light goes once through them, Fajr to Isha (420 ms).
+  - The page is turned away with the crown: the near dune goes with it, the far one a little behind, the sky least.
 
 ## The Noor watch face (0.9.8)
 

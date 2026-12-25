@@ -2,6 +2,7 @@ package com.noor.wear
 
 import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -100,6 +101,20 @@ class AliveTest {
         rule.mainClock.advanceTimeBy(1_000); val rest = shot()
         rule.mainClock.advanceTimeBy(3_000)
         assertEquals("at rest", 0, differ(rest, shot()))
+    }
+
+    /** The page turned away: the sky and the far dune stand back while the near dune goes with it; turned back, the picture is the one before. */
+    @Test fun theSkyStandsBackAndComesHome() {
+        rule.mainClock.autoAdvance = false
+        var away by mutableStateOf(0f)
+        val night = com.noor.wear.ui.WatchSky.stops(-20.0, true)
+        rule.setContent { com.noor.wear.ui.SkyBackdrop(night, androidx.compose.ui.Modifier.fillMaxSize(), away = { away }) }
+        rule.mainClock.advanceTimeBy(64); val home = shot(); val h = home.height
+        away = 100f; Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(64); val back = shot()
+        assertNotEquals("the sky", 0, differ(home, back) { _, y -> y < h * 0.66f })
+        assertEquals("the near dune", 0, differ(home, back) { _, y -> y > h * 0.90f })
+        away = 0f; Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(64)
+        assertEquals("home again", 0, differ(home, shot()))
     }
 
     /** The two movements a touch causes, opening the app and turning to the day's times, are over in half a second. */

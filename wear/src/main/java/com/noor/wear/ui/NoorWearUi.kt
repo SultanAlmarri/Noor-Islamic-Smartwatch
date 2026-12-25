@@ -136,8 +136,8 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
     ) { _ ->
         Box(Modifier.fillMaxSize()) {
             // The sky and the ring belong to the first screenful: they leave with it, fading into the black below.
-            Box(Modifier.fillMaxSize().graphicsLayer { translationY = (heroOffset ?: 0).toFloat(); alpha = heroAlpha() }) {
-                SkyBackdrop(sky, Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().graphicsLayer { translationY = (heroOffset ?: 0).toFloat(); alpha = heroAlpha(); clip = true }) {
+                SkyBackdrop(sky, Modifier.fillMaxSize(), away = { -(heroOffset ?: 0).toFloat() })
                 // The interval to the next prayer, drawn around the edge of the screen (gap at the top for the clock).
                 HomeRing(clockState, st, entrance, passing)
             }
