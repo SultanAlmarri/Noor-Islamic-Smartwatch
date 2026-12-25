@@ -71,10 +71,10 @@ internal fun BoxScope.Put(text: String, style: TextStyle, px: Float, color: Colo
     val size: TextUnit = with(LocalDensity.current) { px.toSp() }
     val lines = text.count { it == '\n' } + 1
     Text(
-        text, (if (lines > 1) modifier.semantics { this.text = AnnotatedString(text.replace('\n', ' ')) } else modifier).align(Alignment.Center).wrapContentSize(unbounded = true).layout { m, _ ->
+        text, modifier.align(Alignment.Center).wrapContentSize(unbounded = true).layout { m, _ ->
             val p = m.measure(Constraints())
             layout(p.width, p.height) { p.place(x.roundToInt(), (y + p.height / 2f - p[FirstBaseline]).roundToInt()) }
-        },
+        }.then(if (lines > 1) Modifier.semantics { this.text = AnnotatedString(text.replace('\n', ' ')) } else Modifier),
         style = style.copy(fontSize = size, lineHeight = line?.em ?: style.lineHeight), color = color, textAlign = TextAlign.Center, maxLines = lines, softWrap = false,
     )
 }
