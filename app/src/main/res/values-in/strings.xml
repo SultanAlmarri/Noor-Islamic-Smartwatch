@@ -1083,7 +1083,7 @@
     <string name="feedback_topic_other">Lainnya</string>
     <string name="feedback_hint">Tulis pesan Anda…</string>
     <string name="feedback_details">Sertakan detail aplikasi</string>
-    <string name="feedback_details_note">Membantu kami menemukan masalah. Tidak pernah posisi Anda.</string>
+    <string name="feedback_details_note">Membantu kami menemukan masalah. Nama tempat Anda, tidak pernah posisi persis Anda.</string>
     <string name="feedback_send">Lanjutkan di email</string>
     <string name="feedback_how">Aplikasi email Anda terbuka dengan pesan siap ke %1$s: ketuk Kirim di sana. Minhad sendiri tidak mengirim apa pun.</string>
     <string name="feedback_no_mail">Tidak ada aplikasi email di ponsel ini. Tulis kepada kami di %1$s</string>
