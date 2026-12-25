@@ -3040,3 +3040,42 @@ lead's main line in `w036`: `1c46a2e6`, then `181f3617`, the wave, the tab and t
 weather bug hunt, the emulator check's fixes). The repository: one object in a pack (a cloud picture, `s_r6.webp`) was
 found corrupt on 9 December (`git fsck` found only that one); a clean pack from the GitHub mirror was added (the
 multi-pack-index was moved aside to the session's scratchpad). The cause is unknown; a `git repack -a -d` when no one is committing would tidy it up.
+
+## 56. The night of 25 December 2026: a hunt for bugs through the whole app (still 0.36.0 / 60, watch 43)
+
+The owner, going to sleep at about 00:40: "Find and fix all the problems and bugs in the app. And improve the aspects that
+need improving." Seven parts were searched side by side (prayer engine and places, Adhan and alarms, home and sky, weather
+and maps, widgets and the notification, the watch, the use of the whole app). Every fault was first shown by a failing test
+or a picture, then mended. The commits say what was wrong and how it was seen; this section keeps what they do not.
+
+**Released** on `pc-build` and `main`: first version `90d0ee3c` / `bfc442f8`; second version `b4edb3fe` (GitHub run
+51710021555, 1,469 tests, none failed; `main`'s emulator runs for the Adhan, the home sky and the real sky passed). The third
+is this branch, `rel/1225d`.
+
+**Rules that came out of it, for whoever changes these parts next:**
+- A word that must be read is never cut or broken: `ui/components/WholeWords.kt` (letters step down, whole words), not
+  `maxLines = 1` with an ellipsis. It measures itself: not where a parent asks for intrinsic sizes.
+- Sheets leave the status bar as the page under them had it (`SheetBars`); dark pages say so (`PageBars.darkTop`).
+- Short dates come from `Formatter.shortDate`; `ShortDatesTest` fails if a screen puts one together by hand.
+- Android's permission dialog may no longer appear after two refusals: `rememberRefusal` (phone, `Permissions.kt`) and
+  `rememberLocationRequest` (watch) lead to the settings then, and only then.
+- A test that walks through pages must prove which page it is looking at (`OtherScreensWholeTest` once looked one page late).
+- The owner's area is not written in this repository. Tests use "Umm Suqeim Second" and "Zaa'beel First". Pictures that
+  showed the place are on the owner's PC only.
+- GitHub: `android.yml` cancels an older run on the same branch when a new one starts.
+
+**Waiting for the owner's word** (asked on 25 December; not merged):
+1. The Adhan goes on by itself after up to about 20 s of silence if Android ends the app partway through.
+2. The hadith books' published names in nine languages (93 of 108; the rest have no two sources).
+3. `39d60fbd`: a place chosen in another country on phones whose time-zone data lack its zone's new name (Kyiv).
+4. `1ee8e399` (`night/dateline-1225`): days without Fajr or Asr near the date line.
+5. `cd6938be`: one time an hour off on the night the clocks change, far north.
+6. `night/watchplace-1225`: the watch without a phone looks for its place again after travel.
+7. `night/facestrip-1225`: the watch face after Isha (tomorrow's Fajr; Saturday's Dhuhr is not Jumu'ah).
+8. `night/borderplace-1225`: the place is asked for again across a border, and named on its own side of it.
+9. `night/volumekey-1225`: the volume keys end the Adhan from its first moment, in any app.
+10. Six dp more between the temperature and the sky's word in Arabic and Urdu on the weather page.
+
+**Known and open:** the soft shade behind the weather header's words greys the Sun where it passes under them (since 10
+December; being mended). Android 12 and older was never run on a device; nothing of this night was run on a real phone or
+watch, only on Android 14 emulators and in tests.
