@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -549,6 +550,8 @@ internal fun LivingSky(
     cloudsLater: Boolean = false,
     /** (16 December 2026) The ringing screen: the medium graphics' painted land reaches the screen's foot (PaintedLandPainter.draw). */
     landToFoot: Boolean = false,
+    /** (25 December 2026) How much the land's foot melts into a light page: 1, or 0 while the weather, not that page, lies under it. */
+    pageMelt: () -> Float = { 1f },
     /** (25 December 2026) Something opaque lies over the whole screen (the weather map): nothing here moves until it is gone. */
     covered: () -> Boolean = { false },
     /** (25 December 2026) Told where the Sun and the Moon stand, for the weather's words over them ([SkyDiscs]). */
@@ -1021,7 +1024,7 @@ internal fun LivingSky(
 
         // 4 · The land: far ridges pale with distance, near ones darker, the nearest one the page itself.
         if (real != null || simple) Unit
-        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, page, { seaSeconds.floatValue }, toFoot = landToFoot)
+        else if (painted) PaintedLandLayer(landPainter!!, gpuInputs, { displayNow.value }, landLift, if (LandFoot.lightPage(page) > 0f) null else page, { seaSeconds.floatValue }, toFoot = landToFoot)
         else if (shaders != null && Build.VERSION.SDK_INT >= 33) GpuLandLayer(shaders as SkyShaders, gpuInputs, landLift, quality) { landSeconds.floatValue + OpeningSky.cloudLapse(opening()) }
         else Box(Modifier.fillMaxSize().graphicsLayer { translationY = landLift() }.drawWithCache {
             val w = size.width; val h = size.height
@@ -1036,6 +1039,7 @@ internal fun LivingSky(
             }
         })
 
+        if (real == null && !landToFoot && LandFoot.lightPage(page) > 0f) PageMelt(page, pageMelt, if (simple) { { 0f } } else landLift, wholly = painted)
         // Rain falling here (0.9.9), in front of the land.
         if (real == null && !simple) RainLayer(gpuInputs, ambient, seen)
 
@@ -1796,6 +1800,23 @@ internal object LandFoot {
 }
 
 /**
+ * (25 December 2026) The land's foot over a light page, on the medium and low skies: over its last [LandFoot.FADE_DP] all of
+ * it melts into the page. Laid over the land, not painted into it, so that it can go as the weather opens ([share]): there
+ * the light page shone through between the land and the weather's colours as a pale strip across the screen.
+ */
+@Composable
+private fun PageMelt(page: Color, share: () -> Float, lift: () -> Float, wholly: Boolean) {
+    val own = if (wholly) 1f else LandFoot.lightPage(page)
+    Box(Modifier.fillMaxSize().graphicsLayer { translationY = lift() }.drawBehind {
+        val a = own * share().coerceIn(0f, 1f)
+        if (a <= 0f) return@drawBehind
+        val fade = LandFoot.FADE_DP * density
+        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = a)), startY = size.height - fade, endY = size.height),
+            topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade))
+    })
+}
+
+/**
  * Atmospheric perspective: the farthest land is nearly the colour of the air at the horizon, each nearer layer shows
  * more of the ground's own colour (as the light of the moment colours it) and is closer to the page colour, and the
  * nearest fades into the page itself, so the land flows into the day's times beneath it. Mist lies in the valleys at
@@ -1850,11 +1871,6 @@ private fun DrawScope.drawLand(shapes: LandField.Shapes, light: Light, horizon: 
             drawRect(Brush.verticalGradient(0f to Color.Transparent, 0.7f to mistColor.copy(alpha = a), 1f to Color.Transparent, startY = y - hgt, endY = y + 8.dp.toPx()),
                 topLeft = Offset(0f, y - hgt), size = Size(w, hgt + 8.dp.toPx()))
         }
-    }
-    if (own > 0f) {
-        val fade = LandFoot.FADE_DP * density
-        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = own)), startY = size.height - fade, endY = size.height),
-            topLeft = Offset(0f, size.height - fade), size = Size(w, fade))
     }
 }
 
