@@ -97,6 +97,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.geometry.lerp
@@ -111,6 +112,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -139,6 +142,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -490,14 +494,17 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
         val corner = if (spec.row) Alignment.TopStart else Alignment.TopCenter
 
         // ---- The sky -------------------------------------------------------------------------------------------------
+        // (26 December 2026) No star where the mark and its name stand: one lay under the small "MINHAD" (3.4:1), and which letter it
+        // met hung on a pixel of the name above it.
+        var markAt by remember { mutableStateOf(Rect.Zero) }
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(spec.skyHeight)) {
             WelcomeSky(
                 clock, spec.scene, page, stringResource(if (step == COVER) R.string.welcome_sky_desc else R.string.welcome_sky_still_desc), { f.prayerName(it) }, Modifier.fillMaxSize().testTag(WELCOME_SKY),
                 interactive = step == COVER && !leaving,
-                pathShown = { part(enter.value, 1, 5) }, beacon = { beacon.value * (1f - leave()) }, found = { foundPulse.value }, breath = { breath?.value ?: -1f },
+                pathShown = { part(enter.value, 1, 5) }, beacon = { beacon.value * (1f - leave()) }, found = { foundPulse.value }, breath = { breath?.value ?: -1f }, starless = { markAt },
             )
             // Minhad's mark and name (the cover).
-            if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(corner).padding(top = spec.brandTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
+            if (brandOn) Brand(spec, { carry.value }, { enter.value }, Modifier.align(corner).onPlaced { markAt = Rect(it.positionInParent(), it.size.toSize()) }.padding(top = spec.brandTop, start = spec.cornerSide, end = spec.cornerSide).graphicsLayer {
                 val b = brand.value
                 alpha = markAlpha(b); val k = 0.9f + 0.1f * b; scaleX = k; scaleY = k; translationY = -(1f - b) * 12.dp.toPx()
             })

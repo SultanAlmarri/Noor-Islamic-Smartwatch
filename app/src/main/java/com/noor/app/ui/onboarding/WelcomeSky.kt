@@ -313,6 +313,7 @@ private val Deep = Color(0x40000A24)
  * - [beacon] 0..1: "you are here" on the land (the place's page); [found] 0..1 a ring of light going out from it once,
  *   when the place is known. [breath] 0..1 turns endlessly while ambient motion is allowed (the Sun's ring breathes,
  *   the beacon's rings go out); below 0 they are still.
+ * - [starless]: where Minhad's mark and name stand, a piece of the sky without stars.
  * - Never mirrored: the Sun rises on the left in every language (the owner, 18 November 2026).
  */
 @Composable
@@ -328,6 +329,7 @@ internal fun WelcomeSky(
     beacon: () -> Float = { 0f },
     found: () -> Float = { 0f },
     breath: () -> Float = { -1f },
+    starless: () -> Rect = { Rect.Zero },
 ) {
     val scene = remember { WelcomeDay.scene }
     val geometry = remember { arrayOfNulls<SkyGeometry>(1) }
@@ -349,7 +351,7 @@ internal fun WelcomeSky(
                 ) { change, _ -> geometry[0]?.let { clock.dragTo(it.fractionAt(change.position.x)) } }
             } else Modifier),
     ) {
-        Picture(clock, scene, layout, page)
+        Picture(clock, scene, layout, page, starless)
         Box(Modifier.fillMaxSize().drawWithCache {
             val w = size.width; val h = size.height
             val g = SkyGeometry(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, WELCOME_DISC_DP.dp.toPx())
@@ -444,8 +446,8 @@ internal fun WelcomeSky(
 
 /** The sky's own picture: the one part that is composed again as the moment changes (it hands the moment on to the draw). */
 @Composable
-private fun Picture(clock: DayClock, scene: SkyScene, layout: SceneLayout, page: Color) {
-    SimpleSkyLayer(scene, layout, clock.shown, page, rtl = false, parallax = { 0f }, modifier = Modifier.fillMaxSize())
+private fun Picture(clock: DayClock, scene: SkyScene, layout: SceneLayout, page: Color, starless: () -> Rect) {
+    SimpleSkyLayer(scene, layout, clock.shown, page, rtl = false, parallax = { 0f }, modifier = Modifier.fillMaxSize(), starless = starless)
 }
 
 /**
