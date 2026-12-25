@@ -59,6 +59,8 @@ fun HeroCard(
     subtitleHeld: Boolean = false,
     /** (25 December 2026) What the [subtitle] says in fewer words, for where it does not fit on one line ([OneOf]). */
     subtitleShorter: List<String> = emptyList(),
+    /** (26 December 2026) What is drawn about the round seal, in the space the card leaves round it. */
+    seal: Modifier = Modifier,
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(30.dp)
@@ -86,12 +88,12 @@ fun HeroCard(
         val head = MaterialTheme.typography.headlineSmall.copy(fontSize = titleSize, lineHeight = titleSize * 1.25f, fontWeight = FontWeight.SemiBold, letterSpacing = 0.sp)
         val whole = constraints.maxWidth - if (trailing == null) 0 else with(density) { 12.dp.roundToPx() + 52.dp.roundToPx() }
         val beside = whole - with(density) { 56.dp.roundToPx() + 16.dp.roundToPx() }
-        val (seal, titleScale) = androidx.compose.runtime.remember(title, head, whole, beside, density) {
+        val (sealed, titleScale) = androidx.compose.runtime.remember(title, head, whole, beside, density) {
             val k = measurer.scaleForWords(title.breakable(), head, beside)
             if (k >= 0.78f) true to k else false to measurer.scaleForWords(title.breakable(), head, whole)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (seal) { Medallion(icon); Spacer(Modifier.width(16.dp)) }
+            if (sealed) { Box(seal) { Medallion(icon) }; Spacer(Modifier.width(16.dp)) }
             Column(Modifier.weight(1f)) {
                 // (0.21: two lines at most; on one, large text cut "PRAYER TIMES ARE FOR" to "PRAYER TIMES".)
                 // (Polish hunt, 16 December 2026: three; with the phone's text at 2.0 two lines cut it to "PRAYER TIMES ARE …".)
