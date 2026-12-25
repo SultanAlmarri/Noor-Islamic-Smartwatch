@@ -31,6 +31,7 @@
     <string name="face_permission_settings">اجازت نہیں دی گئی۔ منہاد کو واچ فیس بنانے کے لیے موجودہ فیس کو دبائے رکھیں اور منہاد منتخب کریں، یا ترتیبات › ایپس › منہاد میں اجازت دیں۔</string>
     <!-- long -->
     <string name="try_again">دوبارہ کوشش کریں</string>
+    <string name="not_saved">محفوظ نہیں ہو سکا۔</string>
     <string name="face_setup_title">منہاد واچ فیس</string>
     <string name="alerts_title">نماز کے الرٹس</string>
     <string name="alerts_need_notifications">اطلاعات کی اجازت دیں تاکہ اس گھڑی پر نماز کے الرٹس بج سکیں۔</string>
