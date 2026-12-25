@@ -18,6 +18,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.noor.app.NoorApplication
@@ -88,9 +90,12 @@ class WidgetConfigActivity : AppCompatActivity() {
         // (25 December 2026) The place's name in the widget's own language, asked for where there is none yet as the language
         // is chosen, as when the app's own is ([com.noor.app.data.LocationRepository.nameIn]).
         var named = start.language
+        val then = WidgetOptionsStore.putBack.value
         setContent {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
+            // (26 December 2026) What a full phone did not take is put back: this page, still open, is made again on what stands.
+            val back by WidgetOptionsStore.putBack.collectAsState()
             NoorTheme(s.theme, rememberSun(s)) {
                 val dark = NoorTheme.colors.isDark
                 SideEffect {
@@ -99,7 +104,7 @@ class WidgetConfigActivity : AppCompatActivity() {
                     bars.isAppearanceLightNavigationBars = !dark
                 }
                 NoorBackground {
-                    if (settings != null) WidgetEditor(kind, start, size,
+                    if (settings != null) key(back) { WidgetEditor(kind, remember { if (back == then) start else standing(id, kind, editingDefaults, start) }, size,
                         onChange = { o ->
                             if (o.language != named) {
                                 named = o.language
@@ -118,7 +123,7 @@ class WidgetConfigActivity : AppCompatActivity() {
                         own = !editingDefaults,
                         onAdd = if (editingDefaults) pinner(this@WidgetConfigActivity, kind) else null,
                         added = !editingDefaults && added == id,
-                    )
+                    ) }
                 }
             }
         }
@@ -158,8 +163,17 @@ class WidgetConfigActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         val container = (application as NoorApplication).container
-        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) { if (!WidgetOptionsStore.written(application)) container.settings.sayNotSaved() }
+        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (WidgetOptionsStore.written(application)) return@launch
+            Widgets.refreshAsync(application)
+            container.settings.sayNotSaved()
+        }
     }
+
+    /** The options as they stand now, in the arrangement the page opened with where they have none of their own. */
+    private fun standing(id: Int, kind: WidgetKind, defaults: Boolean, start: WidgetOptions): WidgetOptions =
+        if (defaults) WidgetOptionsStore.defaults(this, kind)
+        else WidgetOptionsStore.load(this, id, kind).let { o -> if (o.layout in kind.layouts) o else o.copy(layout = start.layout, layoutBy = start.layoutBy) }
 
     override fun onDestroy() { placedWord?.let { unregisterReceiver(it) }; placedWord = null; super.onDestroy() }
 

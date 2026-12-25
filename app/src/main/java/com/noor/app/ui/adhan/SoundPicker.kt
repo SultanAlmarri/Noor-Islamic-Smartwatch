@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -77,6 +78,9 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.SoundIds
 import java.time.Duration
 import com.noor.app.ui.components.Feel
+import com.noor.app.ui.components.alive.glideStop
+import com.noor.app.ui.components.alive.glidingPane
+import com.noor.app.ui.components.alive.rememberGlidingChoice
 import com.noor.app.ui.components.feel
 import com.noor.app.ui.components.withFeel
 
@@ -361,6 +365,9 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
  * The player under the playing row (0.27): the time gone at its start, the progress bar (drag it to move through the
  * sound), the length at its end, in the user's digits ("0:12", "3:05"). Calm: no other control; the row's own button
  * holds and plays on. Mirrored in Arabic, as the slider is.
+ *
+ * (25 December 2026) The bar is the sound itself: its own loudness from start to end ([SoundShape]), gold as far as it has
+ * been heard. Until that has been read from the file it is the plain line, which then grows into it, once.
  */
 @Composable
 private fun Scrubber(s: PlayerState, f: Formatter, onSeek: (Int) -> Unit) {
@@ -371,11 +378,14 @@ private fun Scrubber(s: PlayerState, f: Formatter, onSeek: (Int) -> Unit) {
     val pos = if (dragging) at else s.positionMs.toFloat().coerceIn(0f, total.toFloat())
     val style = MaterialTheme.typography.labelMedium.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 12.sp, letterSpacing = 0.sp)
     fun clock(ms: Float) = f.countdown(Duration.ofMillis(ms.toLong()))
+    val grown = androidx.compose.animation.core.animateFloatAsState(if (s.shape != null) 1f else 0f,
+        if (com.noor.app.ui.components.LocalAmbientMotion.current) androidx.compose.animation.core.tween(com.noor.app.ui.components.NoorMotion.Standard, easing = com.noor.app.ui.components.NoorMotion.Ease)
+        else androidx.compose.animation.core.snap(), label = "wave")
     Row(Modifier.fillMaxWidth().padding(start = 50.dp, end = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(clock(pos), style = style, color = c.textSecondary, maxLines = 1, modifier = Modifier.widthIn(min = 34.dp))
         Spacer(Modifier.width(8.dp))
         NoorSlider(pos, { v -> dragging = true; at = v }, 0f..total.coerceAtLeast(1).toFloat(), stringResource(R.string.a027_position),
-            Modifier.weight(1f), onValueChangeFinished = { onSeek(at.toInt()); dragging = false }, small = true)
+            Modifier.weight(1f), onValueChangeFinished = { onSeek(at.toInt()); dragging = false }, small = true, wave = s.shape, grown = { grown.value })
         Spacer(Modifier.width(8.dp))
         Text(if (total > 0) clock(total.toFloat()) else "", style = style, color = c.textSecondary, maxLines = 1, textAlign = TextAlign.End, modifier = Modifier.widthIn(min = 34.dp))
     }
@@ -438,11 +448,14 @@ internal fun <T> SmallSegmented(options: List<Pair<T, String>>, selected: T, onS
     val c = NoorTheme.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val grow = limitedGrowth(1.15f)
-    Row(modifier.clip(RoundedCornerShape(10.dp)).background(SegmentedColors.track(c)).padding(2.dp)) {
+    val glide = rememberGlidingChoice(selected)
+    val r = 8.dp
+    Row(modifier.clip(RoundedCornerShape(10.dp)).background(SegmentedColors.track(c)).padding(2.dp)
+        .glidingPane(glide) { drawRoundRect(SegmentedColors.thumb(c), it.topLeft, it.size, CornerRadius(r.toPx())) }) {
         options.forEach { (value, label) ->
             val on = value == selected
             Box(
-                Modifier.heightIn(min = 32.dp).clip(RoundedCornerShape(8.dp)).then(if (on) Modifier.background(SegmentedColors.thumb(c)) else Modifier)
+                Modifier.glideStop(glide, value, SegmentedColors.label(c), SegmentedColors.selectedLabel(c)).heightIn(min = 32.dp).clip(RoundedCornerShape(r))
                     .clickable(role = Role.RadioButton) {
                         if (!on) haptics.feel(Feel.TICK)
                         onSelect(value)

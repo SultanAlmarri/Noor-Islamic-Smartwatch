@@ -56,6 +56,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.WbCloudy
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -702,7 +703,7 @@ fun TodayContent(
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
-                else Text(stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky)
+                else com.noor.app.ui.weather.HeroWait { Text(stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky) }
             } } else null)
         }
         // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
@@ -939,7 +940,12 @@ fun TodayContent(
     // degrees turning into the way back to the prayers within the one capsule, on the sky line's centre (the place's
     // capsule's and the du'a sign's: it was 7 dp above them). On the weather, the place's name right after it.
     val swAway by remember { androidx.compose.runtime.derivedStateOf { !wxOpenTarget && wxOpenState.value < 0.02f && scroll.value > swAwayPx } }
-    if ((reading != null || wxVisible) && !swAway) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+    // (25 December 2026) With Real weather on and no forecast on hand (a new place on a slow line, Open-Meteo refusing) nothing stood
+    // here: it looked as if there were no weather. The capsule stands with the weather's sign alone and opens the page, which says
+    // why; the degrees take their place beside it. Not in the first moments, while the forecast kept is being read.
+    var wxLate by remember { mutableStateOf(false) }
+    LaunchedEffect(wxOn && reading == null) { wxLate = false; if (wxOn && reading == null) { kotlinx.coroutines.delay(800); wxLate = true } }
+    if ((reading != null || wxVisible || wxOn && wxLate) && !swAway) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
         // (Bug hunt, 9 Dec 2026) After Isha, tomorrow's Fajr: the chip said "Today" until midnight.
         val nextP = remember(u.now, wxDays) {
             listOf(today to wxDays.getOrNull(0), today.plusDays(1) to wxDays.getOrNull(1)).firstNotNullOfOrNull { (date, d) ->
@@ -952,7 +958,9 @@ fun TodayContent(
             // the moment the sky is dragged to (the hour's forecast, or the model's value for an hour gone by), and come
             // back to now with it.
             degrees = reading?.let { r -> units.temp(wxAt?.let { r.temperatureAt(it) } ?: r.temperature) } ?: "",
-            sign = { s -> if (reading != null) { val at = wxAt; if (at != null) com.noor.app.ui.weather.WeatherSign(reading.kindAt(at), reading.isNight(at), s) else com.noor.app.ui.weather.WeatherSign(reading.kindNow, reading.isNight(reading.now), s) } },
+            sign = { s -> if (reading != null) { val at = wxAt; if (at != null) com.noor.app.ui.weather.WeatherSign(reading.kindAt(at), reading.isNight(at), s) else com.noor.app.ui.weather.WeatherSign(reading.kindNow, reading.isNight(reading.now), s) }
+                else Icon(Icons.Rounded.Cloud, null, tint = Sky.OnSky, modifier = Modifier.size(s)) },
+            waiting = stringResource(R.string.tab_weather) + f.listComma + stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)),
             // (10 December 2026) The next prayer's name alone on the way back (its time is on the prayers it leads to): the
             // place's capsule keeps the middle of the line beside it.
             prayer = nextP?.let { (p, _, date) -> f.prayerName(p, date) } ?: stringResource(R.string.tab_today),

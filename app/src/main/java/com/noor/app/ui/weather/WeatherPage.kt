@@ -390,6 +390,24 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     }
 }
 
+/**
+ * (26 December 2026) The [words] that stand while there are no degrees ("Fetching the weather…") where the degrees will come: from the same
+ * edge, their middle on the digits'. They stuck right under the way back to the prayers.
+ */
+@Composable
+internal fun HeroWait(words: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = {
+        Text("0", style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits).merge(Tabular).merge(Tight))
+        words()
+    }) { parts, c ->
+        // (The digit is only measured: Plex's stand 0.698 em over their line.)
+        val line = parts[0].measure(androidx.compose.ui.unit.Constraints())[androidx.compose.ui.layout.FirstBaseline]
+        val w = parts[1].measure(c.copy(minWidth = 0, minHeight = 0))
+        val top = (line - HeroGap.digits.toPx() * 0.349f - w.height / 2f).roundToInt().coerceAtLeast(0)
+        layout(w.width, top + w.height) { w.place(0, top) }
+    }
+}
+
 @Composable
 internal fun Card(modifier: Modifier = Modifier, padding: Dp = CardInset, onClick: (() -> Unit)? = null,
                   /** (10 December 2026) Drawn over the card's glass, under its content: a tile's colour and picture. */
@@ -778,7 +796,10 @@ private fun lineText(r: WeatherReading, units: WxUnits): String {
     }
     val spell = when (line) { is WeatherReading.Line.Day -> line.spell; is WeatherReading.Line.Night -> line.spell }
     val said = remember(r) { r.insights().any { it.urgent() } }
-    val more = spell?.takeIf { !said }?.let { s ->
+    // (Night hunt, 25 December 2026) The note under it says the rain; but a sentence that says "clear" or "sunny" may not leave it at that:
+    // "Clear tonight, 13° by Fajr." stood over 70% of rain at 9 PM.
+    val promises = when (line) { is WeatherReading.Line.Day -> line.kind; is WeatherReading.Line.Night -> line.kind } == SkyKind.CLEAR
+    val more = spell?.takeIf { !said || promises }?.let { s ->
         val whenText = s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
         stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText)
     }
