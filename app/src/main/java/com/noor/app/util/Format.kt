@@ -199,6 +199,9 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
      *  on the figure's left, as Arabic writes "٥٠٪". */
     val percentSign: String get() = if (arabic) "٪" else "%"
 
+    /** (Journeys, 25 December 2026) "+3", "−2", "0": a whole number with its sign, left of the figure in Arabic too ([ltrFigure]; it stood as "2-"). */
+    fun signed(n: Int): String = if (n == 0) digits("0") else ltrFigure((if (n > 0) "+" else "−") + digits("${kotlin.math.abs(n)}"))
+
     /** Signed degrees: "+83.49°" / "−43.09°". */
     fun signedDegrees(d: Double): String = LRM + (if (d > 0) "+" else if (d < 0) "−" else "") + degrees(kotlin.math.abs(d))
 
