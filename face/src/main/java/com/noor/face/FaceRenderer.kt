@@ -203,6 +203,14 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         if (text.textSize < READABLE * r) { fit(s, size, maxW); text.textSize = min(text.textSize, READABLE * r) }
     }
 
+    /** The name to write in [maxW] at [size]: whole, else the language's short one; smaller only where that is too long as well. */
+    private fun fitName(l: FaceData.Line, size: Float, maxW: Float): String {
+        text.textSize = size
+        val name = if (text.measureText(l.name) <= maxW) l.name else l.short
+        fit(name, size, maxW)
+        return name
+    }
+
     /** Draws [s] centred on ([x], [y]), with the current paint. */
     private fun centred(canvas: Canvas, s: String, x: Float, y: Float) {
         text.getFontMetrics(fm)
@@ -674,12 +682,15 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             val e = FaceGeometry.extent(slot, design)
             val h = e.hh * 2f * r
             val y = cy + e.cy * r
-            val rowH = h / lines.size
+            // (25 December 2026: a usual day's six rows at least. In the far north a day has four times or two: shared among
+            // those the rows grew until the names ran into the times, and two stood out of the screen.)
+            val rowH = h / lines.size.coerceAtLeast(ROWS)
+            val top = y - rowH * lines.size / 2f
             val nameX = if (rtl) x + w * 0.36f else x - w * 0.36f
             val timeX = if (rtl) x - w * 0.36f else x + w * 0.36f
             for (i in lines.indices) {
                 val l = lines[i]
-                val ry = y - h / 2f + rowH * (i + 0.5f)
+                val ry = top + rowH * (i + 0.5f)
                 val hl = l.isNext
                 if (hl && !ambient) {
                     fill.shader = null; fill.color = lit(design.theme.accent, 0.16f)
@@ -696,7 +707,12 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
                 text.getFontMetrics(fm)
                 val base = ry - (fm.ascent + fm.descent) / 2f
                 if (!hl) text.color = lit(color)
-                drawWords(canvas, l.name, nameX, base, text)
+                // (25 December 2026: what the time leaves it, and a little between them. "Sonnenaufgang" and "Salida del sol" ran
+                // into their times on every day at the template's own size.)
+                val size = text.textSize
+                val name = fitName(l, size, w * 0.72f - text.measureText(l.time) - size * 0.4f)
+                drawWords(canvas, name, nameX, base, text)
+                text.textSize = size
                 text.textAlign = if (rtl) Paint.Align.LEFT else Paint.Align.RIGHT
                 if (!hl) text.color = lit(design.theme.text)
                 drawWords(canvas, l.time, timeX, base, text)
@@ -710,16 +726,19 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         // Isha the strip showed that day's Fajr, already past, where the next prayer beside it was tomorrow's.)
         val coming = data.coming
         val colW = w / count
+        // (The two lines as far apart as their size asks: at the largest a tail of the name stood in the time under it.)
+        val apart = k.coerceAtLeast(1f)
         for (i in 0 until count) {
             val l = coming.getOrNull(i) ?: break
             val col = if (rtl) count - 1 - i else i
             val lx = x - w / 2f + colW * (col + 0.5f)
             textPaint(fonts.body(design.theme.font), if (i == 0) design.theme.accent else color)
-            fitWords(l.name, h0 * 0.34f * k, colW * 0.94f)
-            centred(canvas, l.name, lx, y - h0 * 0.2f)
+            val name = if (text.apply { textSize = h0 * 0.34f * k }.measureText(l.name) <= colW * 0.94f) l.name else l.short
+            fitWords(name, h0 * 0.34f * k, colW * 0.94f)
+            centred(canvas, name, lx, y - h0 * 0.2f * apart)
             textPaint(fonts.strong(design.theme.font), if (i == 0) design.theme.text else design.theme.soft)
             fitWords(l.time, h0 * 0.36f * k, colW * 0.94f)
-            centred(canvas, l.time, lx, y + h0 * 0.22f)
+            centred(canvas, l.time, lx, y + h0 * 0.22f * apart)
         }
     }
 
@@ -959,6 +978,9 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val SLOTS = Slot.entries.toTypedArray()
         /** The least size of words beside the middle, in the radius: 10 dp on the smallest round watch (192 dp). */
         const val READABLE = 0.104f
+
+        /** The rows of a usual day's times: Fajr, Shuruq, Dhuhr, Asr, Maghrib, Isha. */
+        const val ROWS = 6
         val AMBIENT_TIME = Placement(Element.TIME, color = ColorRole.TEXT)
     }
 }
