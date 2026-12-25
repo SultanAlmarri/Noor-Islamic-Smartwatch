@@ -98,7 +98,6 @@ import com.noor.app.ui.components.NoorButton
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSearchField
 import com.noor.app.ui.components.NoorSheet
-import com.noor.app.ui.components.findActivity
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.feel
 import com.noor.app.ui.theme.NoorTheme
@@ -200,21 +199,16 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val locating by vm.locating.collectAsStateWithLifecycle()
     val located by vm.located.collectAsStateWithLifecycle()
     // (Precise and approximate together, as every other place asks: Android ignores a request for precise alone.)
-    val askContext = androidx.compose.ui.platform.LocalContext.current
     // (0.35 bug hunt) Refused: the row says the times stay for the place on show. Refused for good (Android no longer
     // shows its dialog): the row says where it can be allowed, and its next touch opens Android's page for the app.
     // Until then the first "Don't allow" sent the person straight to Android's App info.
+    val refusal = com.noor.app.ui.components.rememberRefusal(Manifest.permission.ACCESS_COARSE_LOCATION)
     val locationAsk = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r: Map<String, Boolean> ->
         if (r.values.any { it }) vm.refreshLocation()
-        else {
-            val perm = Manifest.permission.ACCESS_COARSE_LOCATION
-            val a = askContext.findActivity()
-            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(askContext, perm)
-            com.noor.app.ui.components.markRefused(askContext, perm)
-            vm.locateAnswer(if (forGood) com.noor.app.data.Relocator.Outcome.Blocked else com.noor.app.data.Relocator.Outcome.Refused(vm.currentPlace()))
-        }
+        // (Journeys, 25 December 2026) By the rule every place that asks shares ([Refusal]): the second "Don't allow" counted as for good.
+        else vm.locateAnswer(if (refusal.forGood()) com.noor.app.data.Relocator.Outcome.Blocked else com.noor.app.data.Relocator.Outcome.Refused(vm.currentPlace()))
     }
-    val askLocation = { locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    val askLocation = { refusal.asking(); locationAsk.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }
 
     val currentPlace = remember(s) { PrayerProvider.place(s.copy(profileId = null)) }
     val autoAuthority = currentPlace?.let { PrayerProvider.authority(s.copy(profileId = null), it) }
