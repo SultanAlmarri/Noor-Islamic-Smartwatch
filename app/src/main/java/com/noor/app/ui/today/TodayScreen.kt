@@ -1939,7 +1939,7 @@ private fun DateBar(
                     withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = c.textPrimary)) { append(if (narrow) f.weekdayShort(date.dayOfWeek) else f.weekday(date)) }
                     append("  ")
                     withStyle(SpanStyle(color = c.textSecondary, fontWeight = FontWeight.Normal)) {
-                        append(if (narrow) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month)} ${f.digits(date.year.toString())}" else f.gregorianDate(date))
+                        append(if (narrow) f.shortDate(date, year = true) else f.gregorianDate(date))
                     }
                 }, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.weight(1f, fill = false))
                 Spacer(Modifier.width(2.dp))

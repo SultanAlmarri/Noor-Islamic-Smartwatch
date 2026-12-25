@@ -136,6 +136,8 @@
     <string name="core_percent">%1$s٪</string>
     <string name="core_date">%1$s %2$s %3$s</string>
     <string name="core_date_no_year">%1$s %2$s</string>
+    <string name="core_date_short">%1$s %2$s %3$s</string>
+    <string name="core_date_short_no_year">%1$s %2$s</string>
     <string name="core_weekday_date">%1$s %2$s</string>
     <string name="core_month_year">%1$s %2$s</string>
     <string name="core_day_range">%1$s–%2$s %3$s</string>
