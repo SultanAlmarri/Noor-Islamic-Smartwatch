@@ -97,7 +97,10 @@ private class AdhanPage(private val rule: AppRule) {
 private fun red(p: Int) = p shr 16 and 255
 private fun green(p: Int) = p shr 8 and 255
 private fun blue(p: Int) = p and 255
-private fun apart(a: IntArray, b: IntArray): Double = a.indices.sumOf { abs(red(a[it]) - red(b[it])) + abs(green(a[it]) - green(b[it])) + abs(blue(a[it]) - blue(b[it])) } / (3.0 * a.size)
+/** How far two pictures of a sign are apart, per channel, over the disc (what lies outside it is 0 in both). */
+private fun apart(a: IntArray, b: IntArray): Double = a.indices.filter { a[it] != 0 || b[it] != 0 }.let { disc ->
+    disc.sumOf { abs(red(a[it]) - red(b[it])) + abs(green(a[it]) - green(b[it])) + abs(blue(a[it]) - blue(b[it])) } / (3.0 * disc.size.coerceAtLeast(1))
+}
 private fun lum(p: Int): Double = listOf(red(p) to 0.2126, green(p) to 0.7152, blue(p) to 0.0722).sumOf { (v, k) -> val x = v / 255.0; k * if (x <= 0.04045) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4) }
 
 /**
