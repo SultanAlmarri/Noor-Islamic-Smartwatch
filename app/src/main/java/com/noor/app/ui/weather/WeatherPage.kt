@@ -676,7 +676,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     val tempArea = 40.dp + with(LocalDensity.current) { 18.sp.toDp() }
     val openHours = stringResource(R.string.wx_hourly_more)
     Card(Modifier.animateContentSize(), padding = 0.dp) {
-        Text(lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = Value,
+        Text(if (r.stale) oldLine(r, units) else lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = Value,
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = openHours) { onOpen(Detail.TEMP) }
                 .padding(start = CardInset, end = CardInset, top = 16.dp, bottom = 12.dp))
         Box(Modifier.padding(horizontal = CardInset).fillMaxWidth().height(0.75.dp).background(Color(0x29FFFFFF)))
