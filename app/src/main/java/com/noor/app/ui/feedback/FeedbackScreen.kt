@@ -97,7 +97,10 @@ object FeedbackMail {
         }
     }
 
-    /** The details, as the page shows them and the e-mail carries them: never a position, only the place's name. */
+    /**
+     * The details, as the page shows them and the e-mail carries them: never a position, only the place's name. (25 December
+     * 2026) A place without a name is called by its coordinates in the app; here it is said to have none.
+     */
     fun details(s: AppSettings, language: String): List<Pair<String, String>> {
         val place = PrayerProvider.place(s)
         val profile = place?.let { PrayerProvider.profile(s, it) }
@@ -105,7 +108,7 @@ object FeedbackMail {
             "App" to "Minhad ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
             "Language" to "$language · ${s.numerals.name.lowercase()} digits · ${s.timeFormat.name.lowercase()}",
             "Phone" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
-            place?.let { p -> "Times for" to listOfNotNull(p.nameEn, p.countryCode).joinToString(", ") },
+            place?.let { p -> "Times for" to listOfNotNull(p.nameToShare(com.noor.prayer.text.Langs.EN) ?: "a place without a name", p.countryCode).joinToString(", ") },
             profile?.let { p -> "Method" to (p.id + (s.asrSchool?.let { " · Asr ${it.name.lowercase()}" } ?: "") + if (s.profileId == null) " (automatic)" else "") },
         )
     }

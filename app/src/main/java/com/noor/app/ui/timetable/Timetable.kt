@@ -207,11 +207,11 @@ object TimetableText {
 
     private fun widths(table: Table, f: Formatter): List<Int> = Prayer.entries.map { p -> table.days.maxOfOrNull { time(it.minutes[p], f).length } ?: 0 }
 
-    fun of(table: Table, place: String, method: String, adjust: Int, f: Formatter, words: Words): String = buildString {
+    fun of(table: Table, place: String?, method: String, adjust: Int, f: Formatter, words: Words): String = buildString {
         val m = table.month
         appendLine("${words.title} · ${MonthWords.title(m, f)}")
         MonthWords.span(m, adjust, f).takeIf { it.isNotEmpty() }?.let(::appendLine)
-        appendLine("$place · $method")
+        appendLine(listOfNotNull(place, method).joinToString(" · "))
         appendLine()
         appendLine((listOf(words.day) + Prayer.entries.map(f::prayerName)).joinToString(" · "))
         val widths = widths(table, f)
