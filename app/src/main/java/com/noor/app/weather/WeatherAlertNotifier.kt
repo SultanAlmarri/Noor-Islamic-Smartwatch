@@ -147,7 +147,7 @@ object WeatherAlertNotifier {
     private const val OFFICIAL_SLOTS = 40
     internal fun officialId(warningId: String) = OFFICIAL_ID + Math.floorMod(warningId.hashCode(), OFFICIAL_SLOTS)
 
-    private fun official(app: Context, ctx: Context, w: OfficialWarning, now: Instant, quietly: Boolean): android.app.Notification {
+    internal fun official(app: Context, ctx: Context, w: OfficialWarning, now: Instant, quietly: Boolean): android.app.Notification {
         val agency = OfficialWarnings.source(w.source)?.let { ctx.getString(it.name) } ?: w.sender ?: ""
         val title = w.headline?.takeIf { it.isNotBlank() } ?: w.event
         val body = listOfNotNull(w.description?.takeIf { it.isNotBlank() }, w.instruction?.takeIf { it.isNotBlank() }).joinToString("\n\n").ifBlank { w.event }
