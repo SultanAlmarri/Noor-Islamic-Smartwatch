@@ -52,7 +52,7 @@
     <string name="wi_err_unreachable">آپ کی گھڑی نے جواب نہیں دیا۔ دیکھیں کہ وہ اسی Wi-Fi پر ہے جس پر یہ فون ہے، وائرلیس ڈی بگنگ آن ہے، اور اس کی اسکرین جاگ رہی ہے۔</string>
     <string name="wi_err_refused">آپ کی گھڑی نے اسے انسٹال نہیں کیا۔ اس نے کہا: %1$s</string>
     <string name="wi_privacy">منہاد صرف آپ کی گھڑی سے بات کرتا ہے، آپ کے اپنے Wi-Fi پر۔</string>
-    <string name="credits_adb_body">فون سے گھڑی پر انسٹال کرنا adb کی جوڑنے کی ترکیب اور پروٹوکول (© The Android Open Source Project)، BoringSSL کے SPAKE2 (© The BoringSSL Authors) اور Shizuku (© RikkaW and RikkaApps) پر مبنی ہے، سب Apache License 2.0 کے تحت۔</string>
+    <string name="credits_adb_body">فون سے گھڑی پر انسٹال کرنا adb کی جوڑنے کی ترکیب اور پروٹوکول (⁦© The Android Open Source Project⁩)، BoringSSL کے SPAKE2 (⁦© The BoringSSL Authors⁩) اور Shizuku (⁦© RikkaW and RikkaApps⁩) پر مبنی ہے، سب ⁦Apache License 2.0⁩ کے تحت۔</string>
     <string name="wi_file_title">آپ کی گھڑی کے لیے منہاد</string>
     <string name="wi_file_body">اس فون پر Noor-watch.apk ڈاؤن لوڈ کریں، پھر اسے یہاں منتخب کریں۔ منہاد اسے آپ کی گھڑی پر انسٹال کرے گا، یا اس سے گھڑی کو اپ ڈیٹ کرے گا۔</string>
     <string name="wi_file_button">Noor-watch.apk منتخب کریں</string>

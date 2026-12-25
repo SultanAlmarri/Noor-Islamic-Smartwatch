@@ -19,6 +19,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.design.RenderHarness
+import com.noor.app.design.drawnLayout
 import com.noor.prayer.calendar.IslamicEvent
 import com.noor.prayer.calendar.evidence
 import com.noor.prayer.dua.DuaItem
@@ -66,13 +67,24 @@ class HadithCreditTest {
                 val node = rule.onAllNodes(hasText(words.getString(row)) and hasClickAction()).onFirst()
                 node.performScrollTo(); node.performSemanticsAction(SemanticsActions.OnClick); settle()
             }
-            val texts = rule.onAllNodes(SemanticsMatcher("text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true)
-                .fetchSemanticsNodes().flatMap { it.config[SemanticsProperties.Text] }
+            val nodes = rule.onAllNodes(SemanticsMatcher("text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true).fetchSemanticsNodes()
+            val texts = nodes.flatMap { it.config[SemanticsProperties.Text] }
             assertTrue("$l: the page is open", texts.any { "SIL Open Font License" in it.text })
             if (texts.none { "HadeethEnc.com" in it.text }) wrong += "$l: HadeethEnc.com is not named"
             // (Arabic screens show the hadith itself, no translation: no translator to name.)
             if (l != "ar") for (name in shown.mapNotNull { it.translator?.name(l) }.distinct()) if (texts.none { name in it.text }) wrong += "$l: $name is not named"
             for (t in texts) if (t.getLinkAnnotations(0, t.length).any { it.item is LinkAnnotation.Url }) wrong += "$l: a link in \"${t.text}\""
+            // (On the Arabic and Urdu page too a © stands before the name it belongs to, as its owner writes it: "The Android Open
+            // Source Project ©" was drawn there.)
+            for (n in nodes) {
+                val laid = n.drawnLayout() ?: continue
+                val t = laid.layoutInput.text.text
+                for (i in t.indices) if (t[i] == '©') {
+                    val next = (i + 1 until t.length).first { t[it].isLetter() }
+                    if (laid.getLineForOffset(i) == laid.getLineForOffset(next) && laid.getBoundingBox(i).center.x > laid.getBoundingBox(next).center.x)
+                        wrong += "$l: © after its name: \"${t.substring(i, minOf(t.length, i + 34))}\""
+                }
+            }
             h.shot("credits_hadith_$l")
         }
         assertEquals(wrong.joinToString("\n"), 0, wrong.size)
