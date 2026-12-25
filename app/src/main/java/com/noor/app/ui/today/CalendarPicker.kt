@@ -266,12 +266,12 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
             val canBack = when (mode) { PickerMode.DAYS -> month > first; PickerMode.MONTHS -> month.year > first.year; PickerMode.YEARS -> yearPage > 0 }
             val canFwd = when (mode) { PickerMode.DAYS -> month < last; PickerMode.MONTHS -> month.year < last.year; PickerMode.YEARS -> first.year + (yearPage + 1) * 12 <= last.year }
             IconButton(onClick = {
-                when (mode) { PickerMode.DAYS -> month = month.plus(-1); PickerMode.MONTHS -> month = month.plus(-12); PickerMode.YEARS -> yearPage-- }
+                when (mode) { PickerMode.DAYS -> month = month.plus(-1); PickerMode.MONTHS -> month = month.plus(-12).coerceAtLeast(first); PickerMode.YEARS -> yearPage-- }
             }, enabled = canBack) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous), tint = if (canBack) c.gold else c.textMuted.copy(alpha = 0.4f))
             }
             IconButton(onClick = {
-                when (mode) { PickerMode.DAYS -> month = month.plus(1); PickerMode.MONTHS -> month = month.plus(12); PickerMode.YEARS -> yearPage++ }
+                when (mode) { PickerMode.DAYS -> month = month.plus(1); PickerMode.MONTHS -> month = month.plus(12).coerceAtMost(last); PickerMode.YEARS -> yearPage++ }
             }, enabled = canFwd) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.next_page), tint = if (canFwd) c.gold else c.textMuted.copy(alpha = 0.4f))
             }

@@ -161,8 +161,10 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         if (nightNow) return Line.Night(ruling(now, until), h.at(h.temperature, until.epochSecond), spell)
         // the day's warmest hour still to come, and the prayer nearest it
         var peakT = Float.NEGATIVE_INFINITY; var peakAt = now.epochSecond
-        var t = now.epochSecond
-        while (t <= sunset.epochSecond) { val v = h.at(h.temperature, t); if (v > peakT) { peakT = v; peakAt = t }; t += 3600 }
+        // (Night hunt, 25 December 2026) Now, and then the forecast's hours, as the row under it shows them. It looked at now and
+        // every hour after it: at 9:30 a warmest hour of 26° at 2 PM was read at 1:30 and 2:30, and said to be cooler.
+        var t = startOf(now.epochSecond)
+        while (t <= sunset.epochSecond) { val at = maxOf(t, now.epochSecond); val v = h.at(h.temperature, at); if (v > peakT) { peakT = v; peakAt = at }; t += 3600 }
         val near = prayers.filter { it.first.isPrayer }.minBy { abs(it.second.epochSecond - peakAt) }.first
         return Line.Day(ruling(now, sunset), peakT, near, spell)
     }
@@ -239,7 +241,9 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         // hour looked at was said to last "1 h" (at 10:39 PM: "12:00 PM – 1:00 PM", the end of the look-ahead).
         fc.air?.let { air ->
             var from: Long? = null; var until: Long? = null
-            var t = now.epochSecond / 3600 * 3600
+            // (Night hunt, 25 December 2026: the forecast's own hours, here, for the sun, for [dustRises] and in the Clouds page's
+            // sentence. In a half-hour zone the UTC's hours gave dust from 4 PM as from 4:30.)
+            var t = hourStart
             for (k in 0..14 + DUST_FOLLOW_H) {
                 if (from == null && k > 14) break
                 val dusty = air.at(air.dust, t) >= DUSTY
@@ -251,7 +255,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         // strong sun still to come today
         run {
             var from: Long? = null; var until: Long? = null
-            var t = now.epochSecond / 3600 * 3600
+            var t = hourStart
             for (k in 0..12) { val uv = h.uv.getOrElse(h.hourOf(t)) { 0f }
                 if (uv >= 6f) { if (from == null) from = t; until = t + 3600 } else if (from != null) break
                 t += 3600 }
@@ -320,7 +324,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     val dustRises: Instant? get() {
         val air = fc.air ?: return null
         if (air.at(air.dust, now.epochSecond) >= DUSTY) return null
-        var t = now.epochSecond / 3600 * 3600
+        var t = hourStart
         repeat(12) { t += 3600; if (air.at(air.dust, t) >= DUSTY) return Instant.ofEpochSecond(t) }
         return null
     }

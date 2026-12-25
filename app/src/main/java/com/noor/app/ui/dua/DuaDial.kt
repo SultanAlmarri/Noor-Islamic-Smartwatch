@@ -55,6 +55,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
+import com.noor.app.ui.components.WholeWords
+import com.noor.app.ui.components.scaleForWords
+import com.noor.app.ui.components.scaled
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
@@ -109,20 +112,32 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
             ) {
                 Canvas(Modifier.size(d).clearAndSetSemantics { }) { dial(u, zone, sky, threads, first, clock(), c.gold, c.isDark) }
                 if (w != null) Column(Modifier.width(d * 0.58f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(windowName(w, f), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp, lineBreak = LineBreak.Heading),
+                    // (Journeys, 25 December 2026) With the phone's text large, the name and the figure under it are written
+                    // smaller where the dial has no room for them ("Satu saat pada ha…", "3:18 دو").
+                    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold, lineHeight = 21.sp, lineBreak = LineBreak.Heading)
+                    val name = windowName(w, f)
+                    val measurer = rememberTextMeasurer()
+                    val density = LocalDensity.current
+                    val k = remember(name, nameStyle, d, density) {
+                        val room = with(density) { (d * 0.58f).roundToPx() }
+                        var k = measurer.scaleForWords(name, nameStyle, room)
+                        while (k > 0.5f && measurer.measure(name, nameStyle.scaled(k), maxLines = 2, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room)).hasVisualOverflow) k -= 0.05f
+                        k
+                    }
+                    Text(name, style = nameStyle.scaled(k),
                         color = if (first != null) c.goldText else c.textPrimary, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(8.dp))
                     val caption = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
                     when {
-                        first != null -> { Text(stringResource(R.string.w033_big_left), style = caption, color = c.textMuted, maxLines = 1); Countdown(first.end, clock, f, big = true) }
+                        first != null -> { Text(stringResource(R.string.w033_big_left), style = caption, color = c.textMuted, maxLines = 1); Countdown(first.end, clock, f, big = true, room = d * 0.58f) }
                         // Under an hour away: the countdown. Further: the hour it begins, and how long until then (to the minute).
                         waitFrom != null && Duration.between(clock(), w.start) < Duration.ofHours(1) -> {
-                            Text(stringResource(R.string.dua_begins_in), style = caption, color = c.textMuted, maxLines = 1); Countdown(w.start, clock, f, big = true)
+                            Text(stringResource(R.string.dua_begins_in), style = caption, color = c.textMuted, maxLines = 1); Countdown(w.start, clock, f, big = true, room = d * 0.58f)
                         }
                         waitFrom != null -> {
                             Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(f.timeAt(w.start, zone), style = BigFigure(), color = c.textPrimary, maxLines = 1)
+                                WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
                             }
                             val left = Duration.between(clock(), w.start).let { it.minusSeconds(it.seconds % 60) }
                             Text(stringResource(R.string.today_in, duaDuration(left, f)), style = caption.merge(Tabular), color = c.textSecondary, maxLines = 1)
@@ -130,7 +145,7 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
                         else -> {
                             Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                Text(f.timeAt(w.start, zone), style = BigFigure(), color = c.textPrimary, maxLines = 1)
+                                WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
                             }
                         }
                     }

@@ -117,8 +117,9 @@ float3 meteor(float2 fc) {
     float n = floor(uTime / period);
     float t = (uTime - n * period) / 0.9;              // lasts 0.9 s
     if (t > 1.0 || hash11(n * 3.7 + 1.0) > 0.45) return float3(0.0);
-    float2 start = float2(hash11(n * 5.1) * uSize.x, (0.08 + 0.35 * hash11(n * 7.9)) * uHorizon);
-    float ang = radians(200.0 + 50.0 * hash11(n * 2.3)) * (hash11(n * 1.1) > 0.5 ? 1.0 : -1.0);
+    // (25 December 2026: under the top row's buttons, and never steeper than 60 degrees: beside them it read as a scratch.)
+    float2 start = float2((0.25 + 0.70 * hash11(n * 5.1)) * uSize.x, 108.0 * uDp + 0.22 * hash11(n * 7.9) * uHorizon);
+    float ang = radians(200.0 + 40.0 * hash11(n * 2.3));
     float2 dir = float2(cos(ang), abs(sin(ang)));
     float len = (60.0 + 80.0 * hash11(n * 4.4)) * uDp;
     float2 head = start + dir * len * t;

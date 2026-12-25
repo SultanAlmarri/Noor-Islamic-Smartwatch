@@ -496,7 +496,9 @@ vec3 meteor(vec2 vp) {
     if (along < -3.0 || along > 0.16 * W) return vec3(0.0);
     float across = abs(dot(q, vec2(dir.y, -dir.x)));
     float tail = exp(-along / (0.045 * W)) * step(0.0, along) + exp(-along * along / 6.0);
-    float glow = exp(-across * across / (1.6 + 0.00002 * along * W));
+    // (25 December 2026) Drawn out to a point behind its head: as wide at its end as at its head, it read as a scratch.
+    float thin = mix(1.0, 0.22, smoothstep(0.0, 0.13 * W, along));
+    float glow = exp(-across * across / (1.6 * thin * thin)) * thin;
     float life = smoothstep(0.0, 0.12, uMeteor.x) * (1.0 - smoothstep(0.7, 1.0, uMeteor.x));
     return vec3(0.85, 0.93, 1.0) * tail * glow * life * 1.6;
 }

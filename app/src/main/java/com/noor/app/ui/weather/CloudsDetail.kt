@@ -58,7 +58,7 @@ internal fun cloudStory(day: LocalDate, r: WeatherReading, units: WxUnits, res: 
     // (Round 13 critique) Today is told from this hour on: in the evening the page said "Clear skies until 3 AM, then
     // some cloud", a morning already gone. With under three hours of the day left there is nothing worth a sentence.
     val today = r.now.epochSecond in dayStart until dayEnd
-    val start = if (today) r.now.epochSecond / 3600L * 3600L else dayStart
+    val start = if (today) r.hourStart else dayStart
     val span = ((dayEnd - start) / 3600L).toInt()
     if (span < 3) return emptyList()
     val hours = (0 until span).map { start + it * 3600L }.filter { covers(h, it) }

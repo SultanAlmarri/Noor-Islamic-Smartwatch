@@ -32,7 +32,7 @@ Fixed in 014709b9, **tests not yet run** (run: the `com.noor.app.Widget*` tests,
 `HomeDuaAlignDesignTest`, `LanguageSurfacesTest`, `ScreenshotTest`):
 1. Sky widget (`WidgetDesigns.sky4x2`): in Arabic the row of times under the arc was mirrored while the arc is not
    (Isha under sunrise). Now the row keeps the arc's order in every language (`sheet.mirror = false` for the row).
-   Remake `docs/briefs/035_widgets/sky_arc.jpg`: run `WidgetFillTest`, then
+   Remake the sheet `sky_arc.jpg` (not kept here since 25 December 2026): run `WidgetFillTest`, then
    `python tools/widget/sheet.py app/build/widgets035 <out>`, and look at the Arabic rows.
 2. Du'a dial (`DuaDial.kt`): two threads under way at once (Ramadan) were drawn 5 dp apart at 3.5 dp wide; now
    6.5 dp apart, the dial's margin 32 dp. Look at `app/build/design/dua_ramadan_en.png`.

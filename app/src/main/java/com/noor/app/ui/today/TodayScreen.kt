@@ -927,8 +927,8 @@ fun TodayContent(
     // (The owner, 10 Dec 2026, Samsung's recording) Scrolled, the weather's top stays: a shade over the status bar so
     // the cards pass under it, the way back (sharp, never faded) and the place's name where it stood.
     // (Measured on the owner's Samsung recording: its name's dark capsule is whole within the first few dp of the scroll.)
-    // (10 December 2026, the owner's Samsung recording, frame by frame at 20 a second: "Look at the text saying Madinat Al
-    // Mataar, I want Minhad to act in the exact same way".) Samsung's name is not drawn into its capsule by the finger: once
+    // (10 December 2026, the owner's Samsung recording, frame by frame at 20 a second: "Look at the text saying [the
+    // place's name], I want Minhad to act in the exact same way".) Samsung's name is not drawn into its capsule by the finger: once
     // the page has gone some 20 dp, the capsule comes in by itself, its dark in a tenth of a second and the words settling
     // to their smaller size in two; scrolled back, it goes the same way.
     val wxPinnedOn by remember { androidx.compose.runtime.derivedStateOf { scroll.value > wxPinFrom } }

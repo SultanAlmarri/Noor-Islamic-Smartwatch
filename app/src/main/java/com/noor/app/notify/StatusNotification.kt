@@ -986,7 +986,7 @@ object StatusNotification {
     internal const val LIVE_MARGIN = 0.94f
 
     /**
-     * (0.22.3) The place with its city, as the widgets write it: "Madinat Al Mataar, Dubai" (the owner). The city is the
+     * (0.22.3) The place with its city, as the widgets write it: "Umm Suqeim Second, Dubai" (the owner). The city is the
      * first part of the place's context that is not the area itself, in the app's language; nothing is added where the
      * name already holds a comma or there is no context.
      */

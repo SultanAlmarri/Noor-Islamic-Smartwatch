@@ -70,8 +70,8 @@ abstract class WidgetScaleTest(part: Int) {
         val repo = app.container.settings
         repo.setOnboardingDone(); repo.setLocationMode(LocationMode.MANUAL); repo.setManualCity("dxb")
         val dxb = com.noor.prayer.Places.byId("dxb")!!
-        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Madinat Al Mataar", dxb.countryCode, dxb.region, 0L,
-            "مدينة المطار", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
+        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Umm Suqeim Second", dxb.countryCode, dxb.region, 0L,
+            "أم سقيم الثانية", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
         val at = ZonedDateTime.of(2026, 11, 4, 14, 10, 0, 0, ZoneId.of("Asia/Dubai")).toInstant()
         val d = app.resources.displayMetrics.density
         val problems = ArrayList<String>()

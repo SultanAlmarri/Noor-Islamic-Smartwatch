@@ -41,6 +41,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.withStarted
 import com.noor.app.R
 import com.noor.app.ui.weather.WxUnits
 import com.noor.app.weather.WeatherGrid
@@ -65,6 +66,8 @@ import kotlin.math.pow
 
 /** The zoom the card shows the region at (a few hundred kilometres around the place). */
 private const val CARD_ZOOM = 5.6
+/** How long after a failure the card asks for its picture again. */
+private const val CARD_AGAIN_MS = 60_000L
 
 /**
  * (0.36) The map's card on the weather page (Apple's and Samsung's): a still picture of the region around the place,
@@ -77,6 +80,7 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
     val density = LocalDensity.current.density
     val arabic = units.f.arabic
     var picture by remember { mutableStateOf<ImageBitmap?>(null) }
+    var pictureOf by remember { mutableStateOf<GeoPoint?>(null) }
     var shown by remember { mutableStateOf(MapLayer.TEMP) }
     val shape = RoundedCornerShape(26.dp)
     // (Map round 17) The map's lists (the world forecast's hours, the pictures seen of rain and clouds) asked for now, so
@@ -100,14 +104,23 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
         }
         BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1.6f).padding(start = 10.dp, end = 10.dp, bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF141E30))) {
             val wDp = maxWidth.value.toDouble(); val hDp = maxHeight.value.toDouble()
-            LaunchedEffect(point, wDp, hDp, arabic) {
+            // (Night hunt, 25 December 2026) The picture is of now: drawn anew once the hour has turned (within a quarter of an hour
+            // of it, as the map's own Now moves: [rememberMapNow]), and asked for
+            // again a minute after it could not be had, while the page is on the screen. It was drawn once: opened without a
+            // connection the card stayed an empty dark box, and a page left open showed the morning's temperatures at night.
+            val hour = rememberMapNow(moving = false) / 3600
+            var tries by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            LaunchedEffect(point, wDp, hDp, arabic, hour, tries) {
                 // (The view's edges at the card's zoom: the world is 512 × 2^zoom dp across.)
                 val world = 512.0 * 2.0.pow(CARD_ZOOM)
                 val lonSpan = wDp / world * 360.0
                 val my = MapLayer.mercY(point.latitude); val dy = hDp / world * 2 * PI
                 val north = MapLayer.latOfMercY(my + dy / 2); val south = MapLayer.latOfMercY(my - dy / 2)
                 val r = WeatherGrid.Region.around(south, point.longitude - lonSpan / 2, north, point.longitude + lonSpan / 2)
-                val g = WeatherGrids.of(context).get(r, false) ?: return@LaunchedEffect
+                val g = WeatherGrids.of(context).get(r, false)
+                suspend fun againLater() { kotlinx.coroutines.delay(CARD_AGAIN_MS); lifecycle.withStarted { tries++ } }
+                if (g == null) { againLater(); return@LaunchedEffect }
                 val now = g.hourIndex(Instant.now().epochSecond)
                 // (Rain on the card if any is forecast in the region in the next six hours; the temperature otherwise.)
                 val wet = withContext(Dispatchers.Default) {
@@ -134,13 +147,16 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
                     .withPixelRatio(density).withLogo(false)
                     .withCameraPosition(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(CARD_ZOOM).build())
                     .withStyleBuilder(style)
-                picture = runCatching {
+                val drawn = runCatching {
                     suspendCancellableCoroutine<ImageBitmap?> { cont ->
                         val snap = MapSnapshotter(context, opts)
                         cont.invokeOnCancellation { snap.cancel() }
                         snap.start({ s -> if (cont.isActive) cont.resume(s.bitmap.asImageBitmap()) }, { _ -> if (cont.isActive) cont.resume(null) })
                     }
                 }.getOrNull()
+                // (The place's last picture stays when a newer one could not be drawn.)
+                if (drawn != null || pictureOf != point) { picture = drawn; pictureOf = point }
+                if (drawn == null) againLater()
             }
             picture?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
             // (The place of the prayer times, in the middle, as on the map.)

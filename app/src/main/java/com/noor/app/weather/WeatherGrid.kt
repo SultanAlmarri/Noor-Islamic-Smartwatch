@@ -557,7 +557,8 @@ class WeatherGrids(
         const val FORECAST_HOST = "api.open-meteo.com"
         const val AIR_HOST = "air-quality-api.open-meteo.com"
         fun normLon(l: Double): Double = ((l + 540.0) % 360.0) - 180.0
-        @Volatile private var shared: WeatherGrids? = null
+        /** (Tests put their own here.) */
+        @Volatile internal var shared: WeatherGrids? = null
         fun of(context: Context): WeatherGrids = shared ?: synchronized(this) { shared ?: WeatherGrids(context.applicationContext).also { shared = it } }
     }
 }

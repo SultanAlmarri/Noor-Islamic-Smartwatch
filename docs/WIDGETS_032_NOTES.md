@@ -21,7 +21,7 @@ compared the pictures (`app/build/option_probe.txt` while working). On 0.31, in 
 
 | Choice (Show section and others) | Layouts where it changed nothing on 0.31 |
 |---|---|
-| **Hijri date, Gregorian date** | every layout of every widget, **including** Next prayer's Wide and Tall (the only two that drew them): there the dates were the first thing dropped when the place left no room, so with "Madinat Al Mataar, Dubai" they never showed. Only the Gregorian date alone showed, in Tall. |
+| **Hijri date, Gregorian date** | every layout of every widget, **including** Next prayer's Wide and Tall (the only two that drew them): there the dates were the first thing dropped when the place left no room, so with "Umm Suqeim Second, Dubai" they never showed. Only the Gregorian date alone showed, in Tall. |
 | Place | all but Next prayer Wide and Tall |
 | Progress bar | all but Square and Tall (Next, Sky) and Full (Today) |
 | The next prayers | all but Wide and Tall |

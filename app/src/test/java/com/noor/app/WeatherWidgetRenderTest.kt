@@ -57,8 +57,8 @@ class WeatherWidgetRenderTest {
         val repo = app.container.settings
         repo.setOnboardingDone(); repo.setLocationMode(LocationMode.MANUAL); repo.setManualCity("dxb")
         val dxb = com.noor.prayer.Places.byId("dxb")!!
-        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Madinat Al Mataar", dxb.countryCode, dxb.region, 0L,
-            "مدينة المطار", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
+        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Umm Suqeim Second", dxb.countryCode, dxb.region, 0L,
+            "أم سقيم الثانية", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
         fun text(name: String) = javaClass.getResource("/weather/$name")!!.readText()
         val fc = Forecast.parse(text("forecast.json"), text("air.json"), text("sea.json"), 1796785632L)
         WeatherWidgets.source = { fc }

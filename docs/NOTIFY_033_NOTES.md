@@ -2,8 +2,9 @@
 
 The owner, 30 November 2026, with a screenshot of his Galaxy (One UI, the phone in Arabic with Arabic-Indic digits,
 Minhad in Arabic with Western digits; the notification expanded: «−7:48:06» and «الفجر» on the first line, then
-«5:25 ص», «مدينة المطار، دبي», «20 جمادى الآخرة 1448 هـ»): "By the way the notification layout is still changing (how is
-this not fixed by now?!)". The screenshot is `docs/owner/notification_033_owner.jpg`.
+«5:25 ص», «أم سقيم الثانية، دبي», «20 جمادى الآخرة 1448 هـ»): "By the way the notification layout is still changing (how is
+this not fixed by now?!)". The screenshot shows where the owner is: kept on the owner's PC,
+not here (25 December 2026; so are the other pictures these notes speak of that named the place).
 
 He was right: it had been "fixed" in 0.27, 0.28 and by 0.33's background helper, and each time the tests could not see
 the cause. Branch `fix/033-notify`. Everything below was tested in Robolectric (software Android, its own fonts plus
@@ -60,7 +61,7 @@ the font), it failed: 78 624 layouts, **33 561 changes from one second to the ne
 
 The Live Update with Arvo, on the owner's moment (−7:48:06 to Fajr), as 0.32 chose its first line: on a 356 dp phone in
 Arabic the card went from 4 lines (time on its own line) at −7:48:06 to 3 lines at −7:48:05 and back at −7:48:04, and
-so on (see `docs/notify033/arvo_live_ar_356.jpg`); in English the time lost and regained its AM/PM ("Fajr 5:25",
+so on; in English the time lost and regained its AM/PM ("Fajr 5:25",
 "Fajr 5:25AM", "Fajr 5:25 AM") from second to second. (The test of 0.32 could not see any of it: with Roboto the digits
 are one width.) Counted over 244 runs (61 phone widths from 340 to 460 dp, two languages, ten minutes from his moment and
 the two minutes around −1:00:00), 0.32's way of choosing the first line changed it within **77 runs with Arvo**, and
@@ -123,7 +124,7 @@ the same), `StatusRaceTest`, `StatusRefreshWindowTest`, `StatusBlockedTest`, `St
 `NotificationTestsTest`, `ScreenshotTest` (11 classes, one test each; the last run of all of them together passed).
 
 Contact sheets (before | after, each frame under the last, two red lines where the first frame's countdown begins and
-ends): `docs/notify033/` (a selection: the owner's case collapsed and expanded, ten seconds at 360/384/411 dp in both
+ends), kept on the owner's PC (a selection: the owner's case collapsed and expanded, ten seconds at 360/384/411 dp in both
 languages, the hour's turn, the ten hours' turn; the Live Update's card as 0.32 chose its lines beside now). The full set
 is written by the test to `app/build/steady/` (one sheet per font, run, view, language and phone).
 
@@ -203,11 +204,11 @@ His words, with two screenshots of his Galaxy (One UI 8, the phone in Arabic, Mi
 **"The prayer name should be beside the prayer time. This screenshot has the layout i want always (both for arabic and
 english)."**
 
-- **Wanted**, `docs/owner/notification_033_wanted.jpg` (29 November, 1:29:52 PM, Minhad 0.31): the Live Update's card in
+- **Wanted** (the owner's screenshot, 29 November, 1:29:52 PM, Minhad 0.31): the Live Update's card in
   three lines: «−1:39:09  العصر 3:09 م» (the countdown on the right, then an en space, the name, the time and «م»; no dot),
   then «زعبيل الأولى، دبي», then «19 جمادى الآخرة 1448 هـ». The first line ends well before the card's middle.
-- **Not wanted**, `docs/owner/notification_033_owner.jpg` (30 November, 9:36:54 PM): four lines: «−7:48:06    الفجر» (an
-  em space: the name without its time, form "name only"), «5:25 ص» on a line of its own, «مدينة المطار، دبي»,
+- **Not wanted** (the owner's screenshot, 30 November, 9:36:54 PM): four lines: «−7:48:06    الفجر» (an
+  em space: the name without its time, form "name only"), «5:25 ص» on a line of its own, «أم سقيم الثانية، دبي»,
   «20 جمادى الآخرة 1448 هـ».
 
 ## The risk in the first session's fix
@@ -399,8 +400,8 @@ on a phone.
    date alone only where even the place's own name does not fit (a very long place). The usual place is now never left
    out (`StatusNotificationFitTest`: of 384 collapsed rows, the date alone in 36, all with the very long test place; was
    the usual place too at 360 dp). On One UI's narrowest collapsed row (360 dp: about 162 dp, the line chosen for 90 % of it) in English, place and date
-   do not fit together at a readable size: there the place's own name stands alone ("Zaa’beel First", "Madinat Al
-   Mataar"); the date is in the expanded view. The Live Update's collapsed second line follows the same order
+   do not fit together at a readable size: there the place's own name stands alone ("Zaa’beel First", "Umm Suqeim
+   Second"); the date is in the expanded view. The Live Update's collapsed second line follows the same order
    (`secondLine`: the place's own name with the date without its year, then the name alone, before the date alone; it
    also never shows an empty line where there is no place).
 3. **Hierarchy (SHOULD):** the expanded view's place and date are now sized at 85 % of the prayer's planned size (at most
