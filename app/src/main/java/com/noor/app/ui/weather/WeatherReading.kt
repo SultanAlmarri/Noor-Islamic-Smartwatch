@@ -239,7 +239,9 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         // hour looked at was said to last "1 h" (at 10:39 PM: "12:00 PM – 1:00 PM", the end of the look-ahead).
         fc.air?.let { air ->
             var from: Long? = null; var until: Long? = null
-            var t = now.epochSecond / 3600 * 3600
+            // (Night hunt, 25 December 2026: the forecast's own hours, here, for the sun, for [dustRises] and in the Clouds page's
+            // sentence. In a half-hour zone the UTC's hours gave dust from 4 PM as from 4:30.)
+            var t = hourStart
             for (k in 0..14 + DUST_FOLLOW_H) {
                 if (from == null && k > 14) break
                 val dusty = air.at(air.dust, t) >= DUSTY
@@ -251,7 +253,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         // strong sun still to come today
         run {
             var from: Long? = null; var until: Long? = null
-            var t = now.epochSecond / 3600 * 3600
+            var t = hourStart
             for (k in 0..12) { val uv = h.uv.getOrElse(h.hourOf(t)) { 0f }
                 if (uv >= 6f) { if (from == null) from = t; until = t + 3600 } else if (from != null) break
                 t += 3600 }
@@ -320,7 +322,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     val dustRises: Instant? get() {
         val air = fc.air ?: return null
         if (air.at(air.dust, now.epochSecond) >= DUSTY) return null
-        var t = now.epochSecond / 3600 * 3600
+        var t = hourStart
         repeat(12) { t += 3600; if (air.at(air.dust, t) >= DUSTY) return Instant.ofEpochSecond(t) }
         return null
     }
