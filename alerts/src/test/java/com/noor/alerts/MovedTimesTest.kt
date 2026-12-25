@@ -132,6 +132,56 @@ class MovedTimesTest {
         none()
     }
 
+    /** As [phone], Minhad being updated at [update] from a version that kept neither what an alarm was set to nor the reminders it showed. */
+    private fun updated(from: Long, config: WatchConfig, update: Long, change: Long, then: WatchConfig, until: Long): SimPhone {
+        val phone = SimPhone(from)
+        phone.app.config = config; phone.arm(); phone.run(update)
+        val kept = phone.app.createDeviceProtectedStorageContext().getSharedPreferences("noor_alert_state", android.content.Context.MODE_PRIVATE)
+        val e = kept.edit()
+        for ((k, v) in kept.all) when {
+            k.startsWith("am.") || k.startsWith("ar.") -> e.putString(k, (v as String).split('|').take(2).joinToString("|"))
+            k.startsWith("rr.") -> e.remove(k)
+        }
+        e.commit()
+        phone.arm(); phone.run(change)
+        phone.app.config = then; phone.arm(); phone.run(until)
+        return phone
+    }
+
+    /**
+     * (Seen on the emulator, 25 December 2026) The day Minhad is updated, with what the version before it left: nothing the
+     * person sets is silent for it. An alarm that rang, set to a later time that day, did not ring until the next.
+     */
+    @Test fun onTheDayOfTheUpdateNothingIsLost() {
+        val c = on.copy(alarms = listOf(tenBefore)); fun with(a: PrayerAlarm) = on.copy(alarms = listOf(a))
+        fun rings(p: SimPhone) = p.rang.filter { it.alarmId == 1 }.map { it.nowMs }
+        fun adhans(p: SimPhone) = p.adhans.filter { it.prayer == Prayer.MAGHRIB }.map { it.nowMs }
+        fun notes(p: SimPhone) = p.notes.filter { it.channel == AlertNotifications.CHANNEL_REMIND }.map { it.nowMs }
+        val beforeMaghrib = dubai(with(PrayerAlarm(1, Prayer.MAGHRIB, 10, after = false)))
+        // An alarm that rang at 5:20.
+        fun rung(then: WatchConfig) = rings(updated(at(0, 4, 0), dubai(c), at(0, 5, 21), at(0, 5, 21, 30), then, at(1, 4, 0)))
+        same("rung, nothing changed", listOf(at(0, 5, 20)), rung(dubai(c)))
+        same("rung, then set to 10 minutes before Maghrib", listOf(at(0, 5, 20), at(0, 18, 10)), rung(beforeMaghrib))
+        same("rung, then set to 5 minutes before Fajr", listOf(at(0, 5, 20), at(0, 5, 25)), rung(dubai(with(tenBefore.copy(minutes = 5)))))
+        // (What it was set to is not known: rather once more, this one day, than an alarm of the person's not at all.)
+        same("rung, then Fajr 2 min later", listOf(at(0, 5, 20), at(0, 5, 22)), rung(dubai(c, moved(Prayer.FAJR, 2))))
+        // An alarm armed, not rung.
+        fun armed(change: Long, then: WatchConfig) = rings(updated(at(0, 4, 0), dubai(c), at(0, 5, 0), change, then, at(1, 4, 0)))
+        same("armed, then set to 10 minutes before Maghrib", listOf(at(0, 18, 10)), armed(at(0, 5, 1), beforeMaghrib))
+        same("armed, then Fajr 1 min earlier 30 s before it", listOf(at(0, 5, 19, 30)), armed(at(0, 5, 19, 30), dubai(c, moved(Prayer.FAJR, -1))))
+        // A prayer called.
+        fun called(then: WatchConfig) = adhans(updated(at(0, 17, 0), dubai(on), at(0, 18, 21), at(0, 18, 21, 30), then, at(0, 23, 0)))
+        same("called, then Maghrib 2 min later", listOf(at(0, 18, 20)), called(dubai(on, moved(Prayer.MAGHRIB, 2))))
+        same("called, then set to vibrate or not", listOf(at(0, 18, 20)), called(dubai(on.with(Prayer.MAGHRIB, on.alert(Prayer.MAGHRIB).let { it.copy(vibrate = !it.vibrate) }))))
+        // A reminder shown (nothing was kept of it: again, this one day), and one armed.
+        fun remind(before: Int, by: Int = 0) = dubai(on.withEach(listOf(Prayer.MAGHRIB)) { _, a -> a.copy(beforeMinutes = before) }, moved(Prayer.MAGHRIB, by))
+        fun reminded(update: Long, change: Long, then: WatchConfig, until: Long) = notes(updated(at(0, 17, 0), remind(15), update, change, then, until))
+        same("reminded, then 5 minutes before", listOf(at(0, 18, 5), at(0, 18, 15)), reminded(at(0, 18, 5, 20), at(0, 18, 5, 40), remind(5), at(0, 18, 19)))
+        same("reminded, then Maghrib 2 min later", listOf(at(0, 18, 5), at(0, 18, 7)), reminded(at(0, 18, 5, 20), at(0, 18, 5, 40), remind(15, 2), at(0, 18, 19)))
+        same("to remind, then Maghrib 1 min earlier", listOf(at(0, 18, 4, 30)), reminded(at(0, 18, 4), at(0, 18, 4, 30), remind(15, -1), at(0, 18, 18)))
+        none()
+    }
+
     @Test fun anAlarmThatHasNotRungYetRingsAtOnceWhenItsNewTimeHasJustPassed() {
         val c = on.copy(alarms = listOf(tenBefore))
         for (m in listOf(1, 2, 10)) {
