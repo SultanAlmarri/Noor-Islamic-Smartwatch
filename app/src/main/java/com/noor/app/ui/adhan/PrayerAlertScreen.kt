@@ -317,7 +317,7 @@ internal fun SoundSettings(
     onOpenSound: () -> Unit, stopAfter: Pair<String, () -> Unit>? = null,
 ) {
     val lib = vm.library
-    val plays = if (target != null) playsOf(target, a.alert(target), lib, custom) else sharedPlays(a, lib, custom)
+    val plays = if (target != null) playsOf(target, a.alert(target), lib, custom) else heardPlays(a, lib, custom)
     val (icon, tint) = playsSign(plays)
     SettingsItem(icon, stringResource(R.string.adhan_sound_section), null, onClick = onOpenSound, tint = tint,
         detail = (if (target != null) prayerFacts(target, a.alert(target), lib, custom, ar) else plays?.let { playsFacts(it, lib, custom, ar) })?.joinToString(" · ") ?: stringResource(R.string.voice_mixed))
