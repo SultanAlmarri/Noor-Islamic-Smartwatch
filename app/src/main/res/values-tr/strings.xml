@@ -1296,6 +1296,8 @@
     <string name="wx_uv_until">%1$s saatine kadar güçlü</string>
     <string name="wx_feels_actual">Gerçek sıcaklık %1$s</string>
     <string name="wx_rain_from">%1$s itibarıyla bekleniyor</string>
+    <string name="wx_rain_between">%1$s – %2$s bekleniyor</string>
+    <string name="wx_rain_until">%1$s saatine kadar bekleniyor</string>
     <string name="wx_rain_none">Bugün beklenmiyor</string>
     <string name="wx_rain_sub">Son %2$s saatte: %1$s</string>
     <string name="wx_sunshine">Güneşlenme</string>
