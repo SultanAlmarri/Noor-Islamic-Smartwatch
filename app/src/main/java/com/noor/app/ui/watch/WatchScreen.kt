@@ -81,7 +81,7 @@ fun WatchScreen(
     // (Worked out off the main thread once for the settings and the day: eight weeks of times. Until the view model
     // has it, the one already kept for these settings, if any, so a page opened again is whole at once.)
     val worked by vm.config.collectAsStateWithLifecycle()
-    val config = worked ?: remember(settings) { settings?.let { com.noor.app.data.DailyConfig.peek(it, null) } }
+    val config = if (worked != null) worked?.config else remember(settings) { settings?.let { com.noor.app.data.DailyConfig.peek(it, null) } }
     val context = LocalContext.current
     val s = settings ?: AppSettings()
     // The page's own clock: for the steps that wait on the watch (minutes) and the light under the watch (the sky's,

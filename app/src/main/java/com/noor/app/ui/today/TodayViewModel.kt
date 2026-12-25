@@ -20,12 +20,12 @@ import com.noor.prayer.Schedule
 import com.noor.prayer.ScheduleState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
@@ -129,17 +129,45 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val ui: StateFlow<TodayUi?> = combine(container.settings.settings, ticker, container.relocator.running, container.relocator.last, combine(readiness, watchGap, ::Pair)) { s, now, r, lr, (ready, gap) ->
-        val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr, readiness = ready, watchGap = gap)
-        val profile = PrayerProvider.profile(s, place)
-        val state = Schedule.state(now, place.zone) { d -> cache.get(s, place, profile, d) }
+    /** The place and the method, found off the main thread, with the days a first frame needs ([days]). */
+    private val ground = Ground.flow(container.settings.settings, viewModelScope) { g -> g.place?.let { days(g, it, HomeClock.now()) } }
+
+    val ui: StateFlow<TodayUi?> = NowState(viewModelScope,
+        combine(ground.filterNotNull(), ticker, container.relocator.running, container.relocator.last, combine(readiness, watchGap, ::Pair)) { g, now, r, lr, (ready, gap) ->
+            g.place?.let { days(g, it, now) }
+            shown(g, now, r, lr, ready, gap)
+        }.transform { u ->
+            emit(u)
+            // And then tomorrow's, so that a return after midnight finds them done.
+            if (u.place != null && u.profile != null && u.today != null) {
+                cache.get(u.settings, u.place, u.profile, u.today.plusDays(2)); SunPaths.of(u.today.plusDays(1), u.place.point, u.place.zone)
+            }
+        }.flowOn(kotlinx.coroutines.Dispatchers.Default)) { u ->
+        // (26 December 2026) As it is this moment, worked out at once from what is known ([NowState]).
+        val g = ground.value; val now = HomeClock.now()
+        val ofNow = kotlin.math.abs(java.time.Duration.between(u.now, now).toMillis()) < SAME_MOMENT_MS * maxOf(1.0, HomeClock.speed)
+        if (g == null || (ofNow && u.settings == g.settings && u.place?.zone == g.place?.zone)) u
+        else shown(g, now, container.relocator.running.value, container.relocator.last.value, readiness.value, watchGap.value)
+    }
+
+    /**
+     * (0.18) The home screen's day is worked out here, off the main thread: its sun path, and the days on either side that
+     * the list of times can be swiped to.
+     */
+    private fun days(g: Ground, place: ResolvedPlace, now: Instant) {
+        val profile = g.profile ?: return
         val today = now.atZone(place.zone).toLocalDate()
-        // (0.18) The home screen's day is worked out here, off the main thread: its sun path, and the days on either
-        // side that the list of times can be swiped to.
+        for (d in -1L..1L) cache.get(g.settings, place, profile, today.plusDays(d))
         SunPaths.of(today, place.point, place.zone)
-        cache.get(s, place, profile, today.minusDays(1)); cache.get(s, place, profile, today.plusDays(1))
-        TodayUi(s, place, profile, PrayerProvider.authority(s, place), now, state, today, r, lr, container.timetables.version, ready, gap)
-    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
+
+    private fun shown(g: Ground, now: Instant, refreshing: Boolean, last: com.noor.app.data.Relocator.Event?, ready: com.noor.app.ui.adhan.Readiness, gap: com.noor.app.ui.adhan.WatchGap?): TodayUi {
+        val s = g.settings
+        val place = g.place; val profile = g.profile
+        if (place == null || profile == null) return TodayUi(s, null, null, null, now, null, null, refreshing, last, readiness = ready, watchGap = gap)
+        val state = Schedule.state(now, place.zone) { d -> cache.get(s, place, profile, d) }
+        return TodayUi(s, place, profile, g.authority, now, state, now.atZone(place.zone).toLocalDate(), refreshing, last, container.timetables.version, ready, gap)
+    }
 
     /** Times for any date in [DateWindow], for the current place and settings, with their source. */
     fun day(u: TodayUi, date: LocalDate): ResolvedDay? {
@@ -237,6 +265,9 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         container.scope.launch { if (container.location.servicesOn()) container.relocator.run() }
     }
 }
+
+/** A moment this near to now is now: a second is given up to [TICK_LEAD_MS] ahead and stands until the next. */
+private const val SAME_MOMENT_MS = 1_500L
 
 /** How long before each second the home screen is given it (TodayViewModel's ticker): about the countdown roll's first half. */
 internal const val TICK_LEAD_MS = 110L
