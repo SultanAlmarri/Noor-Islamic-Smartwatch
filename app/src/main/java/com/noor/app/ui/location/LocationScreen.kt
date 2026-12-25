@@ -211,6 +211,14 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
     fun pop() { if (stack.size > 1) { if (stack.last() == LocStep.Confirm) vm.clearPreview(); stack.removeAt(stack.lastIndex) } else onDone() }
     BackHandler(enabled = stack.size > 1) { pop() }
     var coordsDialog by rememberSaveable { mutableStateOf(false) }
+    // (25 December 2026) The word searched for outlives the app as the steps do: it was the view model's alone, and after
+    // the app was ended in the background the page came back without it. It is searched for again then.
+    var typed by rememberSaveable { mutableStateOf(vm.search.value.query) }
+    val arabic = isArabicUi()
+    LaunchedEffect(vm) {
+        if (typed.isNotBlank() && vm.search.value.query.isBlank()) vm.setQuery(typed, arabic)
+        vm.search.collect { typed = it.query }
+    }
     val top = stack.last()
     // The keyboard never stays open over the next step (it would cover the confirmation's buttons).
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
