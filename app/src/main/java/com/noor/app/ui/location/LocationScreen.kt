@@ -444,19 +444,39 @@ private fun onceReady(now: Boolean): Boolean {
 
 /** One place in a list, opening its areas (or choosing it at once when it has none). */
 @Composable
-private fun OpenablePlace(p: WorldPlaces.Place, ar: Boolean, world: WorldPlaces?, opening: Int?, setOpening: (Int?) -> Unit,
-                          showRegion: Boolean, onCity: (WorldPlaces.Place, List<WorldPlaces.Place>) -> Unit) {
-    val scope = rememberCoroutineScope()
-    PlaceItem(p, ar, showRegion = showRegion, inCountry = true, busy = opening == p.row) {
-        if (opening != null) return@PlaceItem
-        if (p.neighbourhood || world == null) { onCity(p, emptyList()); return@PlaceItem }
-        setOpening(p.row)
+private fun OpenablePlace(p: WorldPlaces.Place, ar: Boolean, opener: PlaceOpener, showRegion: Boolean) =
+    PlaceItem(p, ar, showRegion = showRegion, inCountry = true, busy = opener.opening == p.row) { opener.touch(p) }
+
+/**
+ * (25 December 2026) Opens the place touched in a page's list, its areas worked out in the background in the page's [scope].
+ * It was the row's own: a row that left the list meanwhile (the search cleared, the list scrolled) took the answer with it,
+ * and the page stood as opening for ever: no place on it answered a touch until the page was left.
+ */
+private class PlaceOpener(
+    private val scope: kotlinx.coroutines.CoroutineScope, private val world: () -> WorldPlaces?,
+    private val onCity: (WorldPlaces.Place, List<WorldPlaces.Place>) -> Unit,
+) {
+    /** The row whose place is being opened: it shows so, and no other is opened meanwhile. */
+    var opening by mutableStateOf<Int?>(null)
+        private set
+
+    fun touch(p: WorldPlaces.Place) {
+        if (opening != null) return
+        val w = world()
+        if (p.neighbourhood || w == null) { onCity(p, emptyList()); return }
+        opening = p.row
         scope.launch {
-            val areas = withContext(Dispatchers.Default) { world.areas(p) }
-            setOpening(null)
+            val areas = try { withContext(Dispatchers.Default) { w.areas(p) } } finally { opening = null }
             onCity(p, areas)
         }
     }
+}
+
+@Composable
+private fun rememberPlaceOpener(world: WorldPlaces?, onCity: (WorldPlaces.Place, List<WorldPlaces.Place>) -> Unit): PlaceOpener {
+    val scope = rememberCoroutineScope()
+    val worldNow = androidx.compose.runtime.rememberUpdatedState(world); val onCityNow = androidx.compose.runtime.rememberUpdatedState(onCity)
+    return remember { PlaceOpener(scope, { worldNow.value }) { p, areas -> onCityNow.value(p, areas) } }
 }
 
 /** A country with regions: its largest cities at a glance, then its regions; a search across the whole country. */
@@ -468,7 +488,7 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
     val c = NoorTheme.colors
     val world = vm.world.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
-    var opening by remember { mutableStateOf<Int?>(null) }
+    val opener = rememberPlaceOpener(world, onCity)
     val country = WorldStore.countryName(countryCode, lang)
     val regions by produceState<List<WorldPlaces.Region>?>(null, world, countryCode, ar) { value = world?.let { w -> withContext(Dispatchers.Default) { w.regions(countryCode, ar) } } }
     val largestOrNone by produceState<List<WorldPlaces.Place>?>(null, world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } } }
@@ -485,14 +505,14 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
         if (onceReady(if (filter.trim().length < 2) regions != null && largestOrNone != null else found != null)) LazyColumn(Modifier.fillMaxSize()) {
             val f = found
             if (f != null) {
-                items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
+                items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, opener, showRegion = true) }
                 if (f.isEmpty()) item {
                     Text(stringResource(R.string.search_no_results, filter), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 24.dp))
                 }
             } else {
                 if (largest.isNotEmpty()) item { SectionLabel(stringResource(R.string.loc_largest_cities)) }
-                items(largest, key = { "l" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
+                items(largest, key = { "l" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, opener, showRegion = true) }
                 item { SectionLabel(stringResource(regionsWord(countryCode))) }
                 items(regions.orEmpty(), key = { "r" + it.index }, contentType = { "region" }) { r ->
                     val name = PlaceText.of(r, lang).ifBlank { stringResource(R.string.loc_other_places) }
@@ -524,7 +544,7 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
     val lang = com.noor.app.ui.components.uiLang()
     val world = vm.world.collectAsStateWithLifecycle().value
     var filter by rememberSaveable { mutableStateOf("") }
-    var opening by remember { mutableStateOf<Int?>(null) }
+    val opener = rememberPlaceOpener(world, onCity)
     var villagesOpen by rememberSaveable { mutableStateOf(false) }
     val cities by produceState<List<WorldPlaces.Place>?>(null, world, countryCode, region) {
         value = world?.let { w -> withContext(Dispatchers.Default) { if (region != null) w.cities(region) else w.cities(countryCode) } }
@@ -551,7 +571,7 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
         val towns = remember(all, searched) { all.orEmpty().filter { searched || it.population > 0 } }
         val villages = remember(all, searched) { if (searched) emptyList() else all.orEmpty().filter { it.population <= 0 }.sortedBy { WorldPlaces.sortKey(it.name) } }
         if (onceReady(if (filter.trim().length < 2) cities != null else filtered != null)) LazyColumn(Modifier.fillMaxSize()) {
-            items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
+            items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, opener, showRegion = region == null) }
             if (villages.isNotEmpty()) {
                 item(key = "villages") {
                     val uiw = uiWords()
@@ -559,7 +579,7 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
                     PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_villages, f2.number(villages.size)), subtitle = null,
                         chevron = !villagesOpen) { villagesOpen = !villagesOpen }
                 }
-                if (villagesOpen) items(villages, key = { "v" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
+                if (villagesOpen) items(villages, key = { "v" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, opener, showRegion = region == null) }
             }
             if (filtered != null && filtered!!.isEmpty()) item {
                 Text(stringResource(R.string.search_no_results, filter), style = MaterialTheme.typography.bodyMedium, color = NoorTheme.colors.textSecondary,
