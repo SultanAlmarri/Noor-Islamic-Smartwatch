@@ -104,6 +104,14 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
     val rgb = FloatArray(w * h * 3)
     private val gx = FloatArray(w * MASSES.size); private val gy = FloatArray(h * MASSES.size)
     private val sx = FloatArray(w); private val sy = FloatArray(h)
+    private val before = FloatArray(w * h * 3); private var beforeAt = Float.NaN
+
+    /**
+     * How many pictures a second the sky needs just now: as few as keep every place of it within [STEP] of 255 from one picture
+     * to the next, by how fast its fastest place changed since the last one. (26 December 2026: six at every hour cost 85 ms of
+     * the processor a second, though only a low Sun over the light page needs so many.)
+     */
+    var pace = PACE.toFloat(); private set
 
     /** [t] seconds of its own clock, [amp] 0 (the still sky) .. 1, [aspect] the page's height over its width. */
     fun paint(b: Backdrop, light: PageLight, t: Float, amp: Float, aspect: Float) {
@@ -147,6 +155,11 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
                 rgb[k++] = one(from.blue, to.blue, under, end.blue, s, b.glow.blue, g)
             }
         }
+        val since = t - beforeAt; var most = 0f
+        for (i in rgb.indices) { val d = kotlin.math.abs(rgb[i] - before[i]); if (d > most) most = d; before[i] = rgb[i] }
+        // (Still coming, or after a pause: no measure of the way it goes.)
+        pace = if (amp < 1f || !(since > 0.05f && since < 1f)) PACE.toFloat() else (most * 255f / since / STEP).coerceIn(SLOWEST, PACE.toFloat())
+        beforeAt = t
     }
 
     private fun one(a: Float, b: Float, k: Float, end: Float, share: Float, glow: Float, g: Float): Float {
@@ -162,8 +175,10 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
 
     companion object {
         private const val TAU = (2 * PI).toFloat()
-        /** Pictures a second. */
+        /** Pictures a second, at the most and at the least ([pace]), and the largest change of any place from one to the next, of 255. */
         const val PACE = 6
+        const val SLOWEST = 2.5f
+        const val STEP = 0.85f
         /** How far a mass takes the page towards its end, in the dark and in the light theme, and the Sun's side towards the light. */
         const val DEPTH_DARK = 0.9f
         const val DEPTH_LIGHT = 0.6f
@@ -238,6 +253,8 @@ internal class BackdropLife {
     var seconds = 11f; private set
     var amp = 0f; private set
     private var rise = 0f
+    /** Pictures a second the sky needs, as the last one tells ([BackdropField.pace]). */
+    @Volatile var pace = BackdropField.PACE.toFloat()
     @Volatile private var scrolledAt = 0L
 
     /** A list or a page moves under a finger: the masses wait. */
@@ -275,7 +292,7 @@ internal class BackdropLife {
                 if (!still || rise != was) { amp = BackdropField.smooth(rise); frame.intValue++ }
             }
             if (++asked % 32 == 0) saving = saver()
-            if (!gliding) delay(1000L / BackdropField.PACE - 14)
+            if (!gliding) delay((1000f / pace).toLong() - 14)
         }
     }
 
@@ -301,7 +318,7 @@ internal fun LivingBackdrop(light: PageLight, life: BackdropLife, modifier: Modi
     Spacer(modifier.fillMaxSize().drawBehind {
         life.frame.intValue
         val (b, l) = now.value
-        pictures.draw(this, b, l, life.seconds, life.amp)
+        life.pace = pictures.draw(this, b, l, life.seconds, life.amp)
         if (b.night > 0.05f) for ((i, s) in l.stars.withIndex()) {
             // (They twinkle low in the sky more than high up, as stars do.)
             val beat = 0.5f + 0.5f * sin(life.seconds * (1.1f + 0.37f * (i % 7)) + i * 2.4f)
@@ -323,8 +340,9 @@ private class BackdropPictures {
     private val matrix = Matrix()
     private var turn = 0
 
-    fun draw(s: DrawScope, b: Backdrop, light: PageLight, t: Float, amp: Float) {
-        if (s.size.width < 1f || s.size.height < 1f) return
+    /** Draws the sky of [t]; back comes how many pictures a second it needs now. */
+    fun draw(s: DrawScope, b: Backdrop, light: PageLight, t: Float, amp: Float): Float {
+        if (s.size.width < 1f || s.size.height < 1f) return field.pace
         field.paint(b, light, t, amp, s.size.height / s.size.width)
         halves.clear()
         var k = 0
@@ -337,6 +355,7 @@ private class BackdropPictures {
         matrix.setScale(kx, ky); matrix.postTranslate(-kx / 2, -ky / 2)
         paint.shader = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply { setLocalMatrix(matrix) }
         s.drawContext.canvas.nativeCanvas.drawRect(0f, 0f, s.size.width, s.size.height, paint)
+        return field.pace
     }
 
     private companion object { val ONE: Short = android.util.Half.toHalf(1f) }

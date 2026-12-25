@@ -107,6 +107,29 @@ class LivingBackdropTest {
         assertTrue("too little or too much:\n$wrong", wrong.isEmpty())
     }
 
+    /**
+     * (26 December 2026) No more pictures than it needs: drawn at the pace each picture asks for the next one, no place changes
+     * by a whole step of 255 from one to the next, at any hour, and most hours need far fewer than six a second.
+     */
+    @Test fun itAsksForNoMorePicturesThanItNeeds() {
+        val said = StringBuilder(); val wrong = StringBuilder(); var all = 0f; var hours = 0
+        for (dark in listOf(true, false)) for (e in listOf(-60, -30, -18, -12, -8, -6, -4, -2, 0, 1, 2, 4, 7, 10, 20, 42, 65)) for (evening in listOf(false, true)) {
+            val f = BackdropField(); val last = FloatArray(f.rgb.size); val b = Backdrop.of(e.toDouble(), evening, dark); val l = light(e, evening)
+            var t = 3f; var step = 0f; var at = 0f; var pictures = 0
+            f.paint(b, l, t, 1f, aspect); f.rgb.copyInto(last)
+            while (t < 99f) {
+                t += 1f / f.pace; f.paint(b, l, t, 1f, aspect); pictures++
+                for (k in last.indices) { val d = abs(f.rgb[k] - last[k]) * 255f; if (d > step) { step = d; at = t } }
+                f.rgb.copyInto(last)
+            }
+            val pace = pictures / 96f; all += pace; hours++
+            val line = "${if (dark) "dark" else "light"} e=$e ${if (evening) "evening" else "morning"}: %.1f pictures a second, a step of %.2f of 255 at most (at %.0f s)\n".format(pace, step, at)
+            said.append(line); if (step >= 1f || pace > BackdropField.PACE + 0.1f) wrong.append(line)
+        }
+        println("PACE on the whole %.2f\n$said".format(all / hours))
+        assertTrue("a step that may be seen:\n$wrong", wrong.isEmpty()); assertTrue("${all / hours} pictures a second on the whole", all / hours < 4.5f)
+    }
+
     /** Round sunset the horizon's colour is on the Sun's side of the page, in both themes: redder there against blue than across from it. */
     @Test fun theSunsetsColourIsWhereTheSunIs() {
         val f = BackdropField()
