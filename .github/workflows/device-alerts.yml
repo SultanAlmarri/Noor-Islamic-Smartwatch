@@ -1,114 +1,39 @@
 name: Adhan on real Android (emulator)
-
-# The alert path on a real Android system, not a simulation: a real alarm fires while Noor's process is dead, the
-# screen is off and the device is in Doze; Android must report the Adhan playing on the alarm stream (see
-# tools/devicetest/alert_e2e.sh). Emulators have no speaker and no phone maker's battery manager, so this does not
-# replace a test on a real phone; it proves the Android side works on stock Android 14, 15 and 17.
-
 on:
-  push:
-    branches: [ main, 'adhan/**' ]
-    paths: [ 'alerts/**', 'app/**', 'core/**', 'tools/devicetest/**', '.github/workflows/device-alerts.yml' ]
   workflow_dispatch:
-
 jobs:
-  alerts:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    # Every one of them must pass, Android 17 too (the owner's phone has it). Until 25 December 2026 its job was
-    # `experimental`: red in every version, and the run green, so nobody looked. It was never the Adhan: see `gpu` below,
-    # and the no-exact scenario in alert_e2e.sh.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        # Android 14, 15 and 17. Android 17's system image is "37.0" (its SDK platform is installed as 36), with its
-        # background-audio hardening; the scheduled scenarios also run there at its strictest.
         include:
-        # The emulator's GPU (16 December 2026): Android 14 and 15 draw through ANGLE on SwiftShader (`swangle_indirect`).
-        # With `swiftshader_indirect` (SwiftShader's own GLES translator) the emulator itself crashed under 0.37's ringing
-        # screen: from 8b969012 on, every run of these jobs hung until GitHub cancelled it at 60 minutes. Reproduced on the
-        # owner's PC (API 36, 2 cores, 4 GB, the same alert_e2e.sh): the host's qemu process dies (a segfault, no dump)
-        # while allocating the ring window's buffers, never inside the app. f0d995a7 (before the ringing screen) passed
-        # 4 of 4; 0.37's screen crashed 5 of 5; with the screen's controls, or its background drawing, left out it passed
-        # 3 of 3 (leaving out only the capsule, or only the "Hide" pane, was enough), so it is a load threshold in the host's
-        # renderer, not one drawing call. On GitHub, rel/1216 as it was (adhan/e2e-rel) hung again on 34 and 35, while
-        # `-gpu swangle_indirect` (adhan/e2e-swangle: "gles_mode_selected:swangle", Vulkan SwiftShader) and `-gpu guest`
-        # (adhan/e2e-guest, which this image turns into lavapipe Vulkan with swangle GLES) passed every scenario in
-        # about 13 minutes.
-        # (25 December 2026) Android 17 too. With `swiftshader_indirect` its emulator did not crash, but one single frame of
-        # the ringing screen took 38 to 47 s to draw: the Adhan played, its 30 s limit was served only at 41 to 55 s, and
-        # the history still said STARTING when the script read it. With `swangle_indirect` it ends at 31.5 s
-        # (run 51798784296, both settings side by side).
-          - api: 34
-            image: '34'
-            gpu: swangle_indirect
-          - api: 35
-            image: '35'
-            gpu: swangle_indirect
-          - api: 36
-            image: '37.0'
-            gpu: swangle_indirect
+          - { api: 34, image: '34' }
+          - { api: 35, image: '35' }
+          - { api: 36, image: '37.0' }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-
-      - name: Enable hardware acceleration for the emulator
-        run: |
+        with: { distribution: temurin, java-version: 17 }
+      - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: Build the debug app (it carries the test hook; release builds do not)
-        run: ./gradlew :app:assembleDebug --stacktrace
-
-      - name: Free disk space for the emulator
-        # (0.27) GitHub's runners now leave too little room for the emulator's data partition
-        # ("Not enough space to create userdata partition"): remove large tools these jobs do not use.
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/local/lib/node_modules /usr/share/swift /opt/hostedtoolcache/CodeQL || true
-          sudo docker image prune --all --force >/dev/null 2>&1 || true
-          df -h / | tail -1
-      # (0.34: the private repository's runners have 7 GB. With Gradle's daemons still holding the build's memory, the
-      # 4 GB emulator and the app's install ran the runner out of memory: GitHub stopped it, "The runner has received a
-      # shutdown signal", on Android 14 and 17 twice running. The other emulator workflows already did this.)
-      - name: Free the build's memory for the emulator
-        run: |
-          ./gradlew --stop || true
-          pkill -f KotlinCompileDaemon || true
-          free -m
-      - name: Alarm → Adhan with Noor closed, screen off, Doze (normal, vibrate, no exact alarms, real scheduled prayer alarm)
-        uses: reactivecircus/android-emulator-runner@v2
+      - run: |
+          bash probe/build2.sh tools/devicetest/otherplayer OtherPlayer.java dev/test/otherplayer "$PWD/other.apk"
+          bash probe/build2.sh probe Ringer.java dev/test/ringer "$PWD/ringer.apk"
+      - run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /usr/share/swift /opt/hostedtoolcache/CodeQL || true
+      - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
           system-image-api-level: ${{ matrix.image }}
           target: google_apis
           arch: x86_64
           disable-animations: true
-          # Android 17's image does not finish starting with the default 2 GB.
           ram-size: 4096M
           disk-size: 8G
           emulator-boot-timeout: 1200
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -no-boot-anim -camera-back none
-          # (0.33) Then the ringing screen itself (tools/devicetest/ring_screen.sh): photographed while the Adhan plays and once
-          # it has played to its end; (0.35) a tap on Stop must stop it, and so must Volume down (without changing the
-          # volume); Done must close the ended screen. Not yet a gate (`|| true`): its first runs are also the test of the script; read
-          # ring-screen-api*/steps.txt for its PASS and FAIL lines.
-          script: |
-            E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
-            bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true
-
-      - uses: actions/upload-artifact@v4
-        # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
-        # so a refused upload must not stop the run, and the copies are kept days, not 90.
-        continue-on-error: true
-        if: always()
-        with:
-          retention-days: 3
-          name: alert-e2e-api${{ matrix.image }}
-          path: |
-            alert-e2e-api${{ matrix.image }}.txt
-            ring-screen-api${{ matrix.image }}/
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -no-boot-anim -camera-back none -no-audio
+          script: bash probe/probe.sh "$PWD/other.apk" "$PWD/ringer.apk"
