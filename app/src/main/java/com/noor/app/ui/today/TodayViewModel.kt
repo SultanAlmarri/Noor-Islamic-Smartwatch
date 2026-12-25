@@ -148,7 +148,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
     fun refreshTimetables() = viewModelScope.launch {
         val s = container.settings.current()
         val place = PrayerProvider.place(s) ?: return@launch
-        container.timetableUpdater.refreshIfDue(PrayerProvider.authority(s, place))
+        container.timetableUpdater.refreshIfDue(PrayerProvider.publishing(s, place))
     }
 
     /** Refresh on open when automatic and the last fix is older than 30 minutes. */

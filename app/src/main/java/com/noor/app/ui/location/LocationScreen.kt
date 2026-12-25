@@ -1,6 +1,5 @@
 package com.noor.app.ui.location
 
-import com.noor.app.ui.components.findActivity
 import com.noor.app.ui.components.uiWords
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -211,6 +210,14 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
     fun pop() { if (stack.size > 1) { if (stack.last() == LocStep.Confirm) vm.clearPreview(); stack.removeAt(stack.lastIndex) } else onDone() }
     BackHandler(enabled = stack.size > 1) { pop() }
     var coordsDialog by rememberSaveable { mutableStateOf(false) }
+    // (25 December 2026) The word searched for outlives the app as the steps do: it was the view model's alone, and after
+    // the app was ended in the background the page came back without it. It is searched for again then.
+    var typed by rememberSaveable { mutableStateOf(vm.search.value.query) }
+    val arabic = isArabicUi()
+    LaunchedEffect(vm) {
+        if (typed.isNotBlank() && vm.search.value.query.isBlank()) vm.setQuery(typed, arabic)
+        vm.search.collect { typed = it.query }
+    }
     val top = stack.last()
     // The keyboard never stays open over the next step (it would cover the confirmation's buttons).
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
@@ -220,6 +227,16 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
     val tiles = rememberTileCache()
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { tiles.release() } }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // (25 December 2026) A list keeps its place while a step opened from it is on show (as Settings' pages do): the
+    // countries scrolled down to Belarus came back at their top, as the regions, cities and districts did. Only the steps
+    // on the way back keep theirs: one opened again starts at its top. (The map keeps its own, as before.)
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val kept = remember { HashSet<String>() }
+    LaunchedEffect(stack.toList()) {
+        val way = stack.map(LocSteps::encode).toSet()
+        for (k in kept - way) places.removeState(k)
+        kept.clear(); kept += way
+    }
     AnimatedContent(top, transitionSpec = {
         val forward = stack.indexOf(targetState) >= stack.indexOf(initialState) && targetState != initialState
         val dir = (if (forward) 1 else -1) * (if (rtl) -1 else 1)
@@ -228,7 +245,7 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
         // Lists and cards keep a readable width on wide screens (a foldable's inner screen, tablets: [Pane]); the map
         // fills it.
         if (step is LocStep.MapPick) MapPane(vm, step.start, step.zoom, onBack = { pop() }, onPinned = { p -> vm.pin(p); push(LocStep.Confirm) })
-        else when (step) {
+        else places.SaveableStateProvider(LocSteps.encode(step)) { when (step) {
             LocStep.Home -> HomePane(contentPadding, vm, onBack = { pop() }, onCountries = { push(LocStep.Countries) },
                 onMap = { push(LocStep.MapPick(it, if (it == null) 2.5 else 12.0)) }, onCoords = { coordsDialog = true },
                 onPicked = { push(LocStep.Confirm) }, onAutomatic = onDone)
@@ -248,7 +265,7 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
             is LocStep.MapPick -> {}
             LocStep.Confirm -> ConfirmPane(contentPadding, vm, onBack = { pop() },
                 onAdjust = { p -> push(LocStep.MapPick(p, 16.0)) }, onSaved = onDone)
-        }
+        } }
     }
     if (coordsDialog) CoordinatesDialog(onDismiss = { coordsDialog = false }, onPoint = { p -> coordsDialog = false; vm.pin(p); push(LocStep.Confirm) })
 }
@@ -269,14 +286,11 @@ private fun HomePane(
     val search = vm.search.collectAsStateWithLifecycle().value
     // (0.18: precise and approximate together, so Android 12+ offers "precise"; once refused for good, Android's page for the app.)
     val context = androidx.compose.ui.platform.LocalContext.current
+    // (25 December 2026: at the next touch, not over the second "Don't allow" just given in Android's own dialog.)
+    val refusal = com.noor.app.ui.components.rememberRefusal(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val permission = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.useAutomatic(onAutomatic)
-        else context.findActivity()?.let { a ->
-            val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
-            if (!androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm))
-                runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            com.noor.app.ui.components.markRefused(context, perm)
-        }
+        else if (refusal.forGood()) runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     // (0.33: kept for the settings in force. It was worked out again at every recomposition, twice for each letter typed
     // in the search; with the automatic location that is the nearest of the built-in cities each time.)
@@ -311,7 +325,8 @@ private fun HomePane(
                 // place has come from it, yet the row stood ticked as if chosen.
                 OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), null,
                     selected = s?.locationMode == LocationMode.AUTO && current != null) {
-                    if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic) else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                    if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic)
+                    else { refusal.asking(); permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
                 }
                 // (0.25: the dividers of every grouped list: from under the text to the card's edge.)
                 com.noor.app.ui.settings.SettingsDivider()
@@ -411,6 +426,17 @@ internal fun regionsWord(cc: String): Int = when (cc) {
     else -> R.string.loc_regions_regions
 }
 
+/**
+ * (25 December 2026) True from the first time [now] is: a list whose rows are worked out in the background is drawn once it
+ * has them. Drawn empty for a moment, it could not come back to the place it was left at.
+ */
+@Composable
+private fun onceReady(now: Boolean): Boolean {
+    val was = remember { booleanArrayOf(false) }
+    if (now) was[0] = true
+    return was[0]
+}
+
 /** One place in a list, opening its areas (or choosing it at once when it has none). */
 @Composable
 private fun OpenablePlace(p: WorldPlaces.Place, ar: Boolean, world: WorldPlaces?, opening: Int?, setOpening: (Int?) -> Unit,
@@ -440,7 +466,8 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
     var opening by remember { mutableStateOf<Int?>(null) }
     val country = WorldStore.countryName(countryCode, lang)
     val regions by produceState<List<WorldPlaces.Region>?>(null, world, countryCode, ar) { value = world?.let { w -> withContext(Dispatchers.Default) { w.regions(countryCode, ar) } } }
-    val largest by produceState<List<WorldPlaces.Place>>(emptyList(), world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } }.orEmpty() }
+    val largestOrNone by produceState<List<WorldPlaces.Place>?>(null, world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } } }
+    val largest = largestOrNone.orEmpty()
     val found by produceState<List<WorldPlaces.Place>?>(null, world, filter) {
         val f = filter.trim()
         value = if (f.length < 2) null else world?.let { w -> withContext(Dispatchers.Default) { PlaceText.search(w, f, 200, countryCode) } }
@@ -450,7 +477,7 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
     Pane(contentPadding, (Flags.emoji(countryCode)?.let { "$it  " } ?: "") + country, onBack) {
         SearchField(filter, stringResource(R.string.loc_find_in, country), onChange = { filter = it })
         if (regions == null) Loading()
-        LazyColumn(Modifier.fillMaxSize()) {
+        if (onceReady(if (filter.trim().length < 2) regions != null && largestOrNone != null else found != null)) LazyColumn(Modifier.fillMaxSize()) {
             val f = found
             if (f != null) {
                 items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
@@ -518,7 +545,7 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
         val searched = filtered != null
         val towns = remember(all, searched) { all.orEmpty().filter { searched || it.population > 0 } }
         val villages = remember(all, searched) { if (searched) emptyList() else all.orEmpty().filter { it.population <= 0 }.sortedBy { WorldPlaces.sortKey(it.name) } }
-        LazyColumn(Modifier.fillMaxSize()) {
+        if (onceReady(if (filter.trim().length < 2) cities != null else filtered != null)) LazyColumn(Modifier.fillMaxSize()) {
             items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             if (villages.isNotEmpty()) {
                 item(key = "villages") {

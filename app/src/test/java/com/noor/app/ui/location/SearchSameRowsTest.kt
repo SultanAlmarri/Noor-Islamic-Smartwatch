@@ -32,8 +32,8 @@ class SameRowsGeocoder {
         }
 
         val answers = mapOf(
-            // As the emulator answered on 25 December 2026: the city, and two more points of it that read the same.
-            "abu dhabi" to listOf(a("Abu Dhabi", "United Arab Emirates", "AE", 24.30, 54.70), a("Abu Dhabi", "United Arab Emirates", "AE", 24.48, 54.42), a("Abu Dhabi", "United Arab Emirates", "AE", 24.20, 54.50)),
+            // A listed city, by words its row does not have: three points of it that read the same.
+            "al ain" to listOf(a("Al Ain", "United Arab Emirates", "AE", 24.40, 55.60, state = "Eastern Region"), a("Al Ain", "United Arab Emirates", "AE", 24.20, 55.74, state = "Eastern Region"), a("Al Ain", "United Arab Emirates", "AE", 24.05, 55.95, state = "Eastern Region")),
             // Not in the offline list, a few kilometres apart: the first.
             "zzyzx one" to listOf(a("Zzyzx One", "United States", "US", 35.14, -116.10), a("Zzyzx One", "United States", "US", 35.20, -116.12)),
             // The same words for two places far apart: both, told apart by what the answer has.
@@ -68,9 +68,10 @@ class SearchSameRowsTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone() }
         val vm = LocationViewModel(app)
-        val dhabi = online(vm, "abu dhabi")
-        assertEquals("one Abu Dhabi: $dhabi", 1, dhabi.size)
-        assertEquals("the one nearest the city", 24.48, dhabi.single().point.latitude, 1e-9)
+        // (Abu Dhabi, whose three rows read as the offline list's own does, is in [SearchListedRowTest]: none of them stays.)
+        val ain = online(vm, "al ain")
+        assertEquals("one Al Ain: $ain", 1, ain.size)
+        assertEquals("the one nearest the city", 24.20, ain.single().point.latitude, 1e-9)
         assertEquals("the first", listOf(35.14), online(vm, "zzyzx one").map { it.point.latitude })
         val two = online(vm, "zzyzx two")
         assertEquals(2, two.size)
