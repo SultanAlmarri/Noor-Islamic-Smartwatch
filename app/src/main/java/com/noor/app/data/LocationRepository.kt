@@ -18,6 +18,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.Places
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.geo.AddressParts
+import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.PlaceLabel
 import com.noor.prayer.geo.PlaceNaming
@@ -186,25 +187,47 @@ class LocationRepository(
      * English") Each language's name is kept only if it is written in that language's script ([PlaceScript]); a name
      * the geocoder did not give in a language is taken from the offline list on its own (until 0.34 only when the
      * English one was missing too); a reused name missing in the app's language is looked up again.
+     *
+     * (25 December 2026) A border may lie between the last position and this one, however close they are ([border]): the
+     * place is then asked for again, and is the same only if the answer has it in the same country and emirate. Until then
+     * Johor Bahru, 1.9 km from Woodlands, kept Singapore's name and times, and Sharjah and Dubai each other's.
      */
     suspend fun describe(point: GeoPoint, precise: Boolean, previous: KnownLocation?, fixedAt: Long = System.currentTimeMillis()): KnownLocation {
         val now = fixedAt
         val ui = uiLang()
         val reuseKm = if (precise) 0.3 else 3.0
+        var english: Address? = null
         if (previous != null && previous.placeName != null && previous.precise == precise &&
             Gazetteer.distanceKm(previous.point, point) <= reuseKm
         ) {
-            val kept = previous.copy(point = point, zoneId = ZoneId.systemDefault().id, fixedAtEpochMs = now,
-                countryCode = previous.countryCode ?: offlineCountry(point))
-            // (0.35) Until 0.34 a missing Arabic name was carried forward for as long as the user stayed put.
-            return if (kept.nameIn(ui) != null) kept else complete(kept, ui)
+            // (Not moved, but for the phone's own wavering: nothing to look into, and the point stays, so that many such
+            // steps do not add up to a way over a border.)
+            val still = Gazetteer.distanceKm(previous.point, point) < 0.05
+            val border = if (still) Border.NONE else border(previous, point)
+            if (border != Border.NONE) english = reverseGeocode(point, Langs.EN.locale())
+            val here = english?.takeIf { it.countryCode != null }
+            val same = when {
+                border == Border.NONE -> true
+                // The answer decides, not the nearest name: someone living beside a border stays where they are.
+                here != null -> !differs(previous, here.countryCode, if (here.adminArea != null) regionCode(here) else previous.regionCode)
+                // No answer (no network over there): the offline data alone, where all of it has the same other country.
+                else -> border != Border.CROSSED
+            }
+            if (same) {
+                val kept = previous.copy(zoneId = ZoneId.systemDefault().id, fixedAtEpochMs = now,
+                    // (Not known which side: the next way is measured from the same point, so that no border is passed unseen.)
+                    point = if (still || (border != Border.NONE && here == null)) previous.point else point,
+                    countryCode = previous.countryCode ?: offlineCountry(point))
+                // (0.35) Until 0.34 a missing Arabic name was carried forward for as long as the user stayed put.
+                return if (kept.nameIn(ui) != null) kept else complete(kept, ui)
+            }
         }
 
         // (0.33) The names at once, not one after the other: the same answers, in a fraction of the wait (each may wait
         // up to 8 s for the geocoder; offline or on a slow network a new place waited for each in turn).
         val langs = linkedSetOf(Langs.EN, Langs.AR, ui).toList()
         val answers = kotlinx.coroutines.coroutineScope {
-            langs.map { l -> async { reverseGeocode(point, l.locale()) } }.map { it.await() }
+            langs.map { l -> async { english?.takeIf { l == Langs.EN } ?: reverseGeocode(point, l.locale()) } }.map { it.await() }
         }
         val byLang = langs.zip(answers).toMap()
         val labels = byLang.mapValues { (l, a) -> a?.let { PlaceNaming.label(it.parts(), precise, l) } }
@@ -285,6 +308,33 @@ class LocationRepository(
         return Offline(PlaceNaming.label(gaz, false), PlaceNaming.label(gaz, true), emptyMap(), gaz.countryCode,
             gaz.countryCode.takeIf { Gazetteer.distanceKm(gaz.point, point) <= 5.0 }, gaz.region)
     }
+
+    /** What the offline data says of the way from a named place to a point close by ([border]). */
+    private enum class Border { NONE, POSSIBLE, CROSSED }
+
+    /**
+     * (25 December 2026) Whether [point] may lie in another country (or, in the Emirates, on the other side of Dubai's
+     * border) than [previous], the place named a little way off: the nearest place of the offline list is another
+     * country's or emirate's, or the zone map changes to another country on the way (POSSIBLE); or both, and to the same
+     * country (CROSSED). NONE: no border known there, and nothing needs to be asked.
+     */
+    private suspend fun border(previous: KnownLocation, point: GeoPoint): Border = withContext(Dispatchers.Default) {
+        val cc = previous.countryCode ?: return@withContext Border.NONE
+        val near = runCatching { gazetteer.get() }.getOrNull()?.nearest(point, 30.0, specific = true)
+        val zone = offlineCountry(point)
+        val listOver = near != null && differs(previous, near.countryCode, near.region)
+        val mapOver = zone != null && Flags.displayCountry(zone) != Flags.displayCountry(cc) && zone != offlineCountry(previous.point)
+        when {
+            mapOver && near != null && Flags.displayCountry(near.countryCode) == Flags.displayCountry(zone) -> Border.CROSSED
+            listOver || mapOver -> Border.POSSIBLE
+            else -> Border.NONE
+        }
+    }
+
+    /** True if [country] and [region] are another country than [k]'s, or the other side of the emirate of Dubai's border. */
+    private fun differs(k: KnownLocation, country: String?, region: String?): Boolean =
+        Flags.displayCountry(country) != Flags.displayCountry(k.countryCode) ||
+            (k.countryCode == "AE" && (region == Authorities.DUBAI_REGION) != (k.regionCode == Authorities.DUBAI_REGION))
 
     /** The country of the time zone at [p] on the offline map; null at sea or if the map cannot be read. */
     private suspend fun offlineCountry(p: GeoPoint): String? = world?.let { w ->
