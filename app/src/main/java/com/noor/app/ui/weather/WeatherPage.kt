@@ -533,8 +533,10 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
         add(stringResource(R.string.wx_wind) to units.speed(h.at(h.wind, s)) + " " + stringResource(speedUnit(units)) + " " + compassWord(h.windFrom.getOrElse(idx) { 0f }))
         add(stringResource(R.string.wx_gusts) to units.speed(h.during(h.gusts, s)) + " " + stringResource(speedUnit(units)))
         add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
-        add(stringResource(R.string.wx_uv) to pct(f, h.uv.getOrElse(idx) { 0f }))
-        add(stringResource(R.string.wx_clouds) to share(f, h.cloud.getOrElse(idx) { 0f }))
+        // (Night hunt, 25 December 2026) As the tiles give them: the UV between the hours, the cloud as it is seen (it was the
+        // model's bare total: "Clouds 100%" for thin cirrus, under a clear sky's sign and over a tile saying 40%).
+        add(stringResource(R.string.wx_uv) to pct(f, h.at(h.uv, s)))
+        add(stringResource(R.string.wx_clouds) to share(f, r.coverAt(s)))
         if (air != null) add(stringResource(R.string.wx_air) to air.at(air.usAqi, s).let { if (it.isNaN()) "–" else f.number(it.roundToInt()) })
     }
 }
