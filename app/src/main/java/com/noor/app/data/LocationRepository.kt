@@ -248,7 +248,7 @@ class LocationRepository(
         val geo = byLang[Langs.EN] ?: answers.firstOrNull { it?.countryCode != null }
         val country = geo?.countryCode ?: off?.countryCloseBy ?: offlineCountry(point) ?: off?.countryCode
             ?: near.countryCode.takeIf { Places.distanceKm(near.point, point) < 150 }
-        val region = regionCode(geo) ?: off?.region ?: near.region.takeIf { Places.distanceKm(near.point, point) < 40 }
+        val region = regionCode(geo) ?: off?.region ?: near.region.takeIf { near.countryCode == country && Places.distanceKm(near.point, point) < 40 }
         return KnownLocation(
             point = point, zoneId = ZoneId.systemDefault().id,
             placeName = label?.primary, countryCode = country, regionCode = region, fixedAtEpochMs = now,
@@ -302,10 +302,15 @@ class LocationRepository(
      * and its Arabic one where GeoNames has one (never a Latin name in the Arabic slot; never the larger town's Arabic
      * name in its place: the screens then show the English name, the owner's rule).
      */
-    private suspend fun offline(point: GeoPoint, precise: Boolean): Offline? {
-        val g = runCatching { gazetteer.get() }.getOrNull() ?: return null
-        val gaz = g.nearest(point, 30.0, specific = precise) ?: return null
-        return Offline(PlaceNaming.label(gaz, false), PlaceNaming.label(gaz, true), emptyMap(), gaz.countryCode,
+    private suspend fun offline(point: GeoPoint, precise: Boolean): Offline? = withContext(Dispatchers.Default) {
+        val g = runCatching { gazetteer.get() }.getOrNull() ?: return@withContext null
+        // (25 December 2026) A place of the country the position is in, by the zone map, not one from over the border that
+        // happens to be nearer; unless the map does not have the nearest place itself in its own country (Hanoi's zone is
+        // Bangkok's there).
+        val closest = g.nearest(point, 30.0, specific = true) ?: return@withContext null
+        val country = offlineCountry(point).takeIf { offlineCountry(closest.point) == closest.countryCode }
+        val gaz = g.nearest(point, 30.0, specific = precise, country = country) ?: return@withContext null
+        Offline(PlaceNaming.label(gaz, false), PlaceNaming.label(gaz, true), emptyMap(), gaz.countryCode,
             gaz.countryCode.takeIf { Gazetteer.distanceKm(gaz.point, point) <= 5.0 }, gaz.region)
     }
 

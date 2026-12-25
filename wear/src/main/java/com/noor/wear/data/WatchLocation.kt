@@ -17,6 +17,8 @@ import com.noor.prayer.SetupPlace
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.shared.geo.GazetteerStore
 import com.noor.shared.location.PlatformLocation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
@@ -100,8 +102,11 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
         else PlatformLocation.lastKnown(context, HOUR_MS)
     }.getOrNull()
 
-    /** Names a position with the offline gazetteer; falls back to coordinates rather than inventing a name. */
-    suspend fun describe(point: GeoPoint, precise: Boolean): SetupPlace {
+    /**
+     * Names a position with the offline gazetteer; falls back to coordinates rather than inventing a name.
+     * (25 December 2026: the list's 44 000 places are gone through off the main thread.)
+     */
+    suspend fun describe(point: GeoPoint, precise: Boolean): SetupPlace = withContext(Dispatchers.Default) {
         val gaz = runCatching { gazetteer.get().nearest(point, 30.0, specific = precise) }.getOrNull()
         val near = Places.nearest(point)
         val en = gaz?.let { PlaceNaming.label(it, false)?.primary } ?: "%.3f, %.3f".format(java.util.Locale.ROOT, point.latitude, point.longitude)
@@ -110,7 +115,7 @@ class WatchLocation(private val context: Context, private val gazetteer: Gazette
         val ar = gaz?.let { PlaceNaming.label(it, true)?.primary }
             ?: gaz?.let { runCatching { gazetteer.get().nearest(point, 30.0, specific = false) }.getOrNull() }?.let { PlaceNaming.label(it, true)?.primary }
         val elevation = if (point.elevationM != 0.0) point.elevationM else gaz?.point?.elevationM ?: 0.0
-        return SetupPlace(
+        SetupPlace(
             point = GeoPoint(point.latitude, point.longitude, elevation),
             zoneId = ZoneId.systemDefault().id,
             nameEn = en,
