@@ -199,18 +199,24 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
             }
         }) {
         GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 30.dp, highlighted = true) {
-            Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 22.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                // When it rings, very large, where Samsung's card shows the time being set: the answer to every turn
-                // of the wheels below, at once. (Worked out off the main thread, so the wheels turn smoothly; the
-                // answer before stays until the new one.)
-                val next by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft) }, draftText, rings) { value = vm.nextRing(draft) }
+            // When it rings, very large, where Samsung's card shows the time being set: the answer to every turn
+            // of the wheels below, at once. (Worked out off the main thread, so the wheels turn smoothly; the
+            // answer before stays until the new one.)
+            val next by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft) }, draftText, rings) { value = vm.nextRing(draft) }
+            // (25 December 2026) It stands under the sky of that very moment over the user's place, which turns with the
+            // wheels ([AlarmSky]). No place known, or no ring to show yet: the card's own glass, as before.
+            val ringPlace = remember(s) { com.noor.app.adhan.RingPrefs.of(s).scene }
+            var lastRing by remember { mutableStateOf(next?.at) }
+            next?.at?.let { lastRing = it }
+            AlarmSkyHead(ringPlace, lastRing) { ink, soft, warn, shade ->
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
-                    .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
-                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary)
+                    .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp, shadow = shade)
+                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, ink, Modifier.testTag("alarm_time"), markerColor = soft) } ?: Text("–", style = big, color = ink)
                 FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else next?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(draft, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
-                    MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp), if (total == 0) c.danger else c.textSecondary,
-                    Modifier.fillMaxWidth().padding(top = 2.dp, start = 8.dp, end = 8.dp), center = true)
-                Spacer(Modifier.height(12.dp))
+                    MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp, shadow = shade), if (total == 0) warn else soft,
+                    Modifier.fillMaxWidth().padding(top = 2.dp, start = 8.dp, end = 8.dp).testTag("alarm_line"), center = true)
+            }
+            Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 AlarmWheels(draft, hours, mins, f,
                     onHours = { h -> hours = h; minutesOf(h, mins) }, onMinutes = { m -> mins = m; minutesOf(hours, m) },
                     onAfter = { after -> set { it.copy(after = after) } }, onPrayer = { p -> set { it.copy(prayer = p) } })
