@@ -85,6 +85,7 @@ import com.noor.app.ui.settings.Tints
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.dua.Book
@@ -238,7 +239,7 @@ internal fun HandsDisc(size: androidx.compose.ui.unit.Dp, look: IconTileLook = D
 
 /** The figure on the right of the card: the countdown's or the hour's. */
 @Composable
-private fun FigureStyle() = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.3).sp)
+private fun FigureStyle(text: String) = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light).tight(text, (-0.3).sp)
 
 /** The countdown: h:mm:ss in the user's numerals, read from the clock in a scope of its own; no wider than [room]. */
 @Composable
@@ -247,7 +248,7 @@ internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Bo
     // (Journeys, 25 December 2026) As the home screen counts: the moment less what the phone's clock shows. It ran a second short of it.
     val text = f.timer(com.noor.prayer.Countdowns.timeLeft(clock(), end))
     val cut = text.lastIndexOf(':').takeIf { it > 0 } ?: text.length
-    val full = if (big) BigFigure() else FigureStyle()
+    val full = if (big) BigFigure(text) else FigureStyle(text)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val k = if (room == null) 1f else remember(text.length, full, room, density) { measurer.scaleForWords(text, full, with(density) { room.roundToPx() }, asOneLine = true) }
