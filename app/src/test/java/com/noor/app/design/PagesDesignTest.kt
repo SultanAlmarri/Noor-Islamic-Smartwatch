@@ -210,8 +210,11 @@ class PagesDesignTest {
             n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                 listOfNotNull(n.config.getOrNull(SemanticsProperties.EditableText)?.text)
         }.distinct()
-        texts.forEach { t ->
-            if (arabic) { if (latinLetters.containsMatchIn(allowedInArabic.fold(t) { a, r -> a.replace(r, "") })) languageProblems += "$name (Arabic): \"$t\"" }
+        // (25 December 2026) HadeethEnc's terms ask for its name as it writes it: on the acknowledgements alone, and this word alone.
+        val source = if ("settings_credits" in name) "HadeethEnc.com" else null
+        texts.forEach { shown ->
+            val t = if (source != null) shown.replace(source, "") else shown
+            if (arabic) { if (latinLetters.containsMatchIn(allowedInArabic.fold(t) { a, r -> a.replace(r, "") })) languageProblems += "$name (Arabic): \"$shown\"" }
             else if (arabicLetters.containsMatchIn(allowedInEnglish.fold(t) { a, r -> a.replace(r, "") })) languageProblems += "$name (English): \"$t\""
         }
     }

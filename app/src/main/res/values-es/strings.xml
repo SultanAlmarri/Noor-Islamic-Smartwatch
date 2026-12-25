@@ -70,6 +70,8 @@
     <string name="credits_times_body">Horarios oficiales: IACAD Dubái (iacad.gov.ae) y MUIS Singapur (data.gov.sg, Singapore Open Data Licence). La posición del Sol sigue el Solar Position Algorithm de I. Reda y A. Andreas (NREL).</string>
     <string name="credits_sky">El cielo y la tierra</string>
     <string name="credits_sky_body">Escaneos de rocas, suelos y plantas: Poly Haven y ambientCG (CC0). Relieve: USGS 3DEP. Mapas de estrellas y de la Luna: NASA/Goddard Space Flight Center Scientific Visualization Studio. Contiene datos de Kartverket (la autoridad cartográfica de Noruega), Nasjonal høydemodell, CC BY 4.0. Contiene datos modificados de Copernicus DEM: © DLR e.V. 2010-2014 y © Airbus Defence and Space GmbH 2014-2018, proporcionados en el marco de COPERNICUS por la Unión Europea y la ESA; todos los derechos reservados. Nubes representadas a partir de volúmenes de nubes de CGHEVEN.</string>
+    <string name="credits_hadith">Hadices</string>
+    <string name="credits_hadith_body">Traducciones de HadeethEnc.com: las palabras del Adhan y, en siete idiomas, la dua después del Adhan.\nLos hadices en inglés: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan y Darussalam.</string>
     <string name="credits_sounds">Grabaciones</string>
     <string name="credits_sounds_body">El autor, la fuente y la licencia de cada grabación están en la biblioteca de Adhan, en la página de la propia grabación.</string>
     <string name="credits_software">Software</string>
@@ -1717,7 +1719,6 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Dua después del Adhan</string>
-    <string name="ring_dua_hadiths">De la Sunna</string>
     <string name="ring_dua_transliteration">Transliteración</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Omitida por ti: esta vez no suena. Vuelve a sonar en su próximo día.</string>
