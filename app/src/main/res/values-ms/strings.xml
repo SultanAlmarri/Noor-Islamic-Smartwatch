@@ -1330,6 +1330,8 @@
     <string name="wx_uv_until">Terik hingga %1$s</string>
     <string name="wx_feels_actual">Suhu sebenar %1$s</string>
     <string name="wx_rain_from">Mungkin mulai %1$s</string>
+    <string name="wx_rain_between">Mungkin %1$s – %2$s</string>
+    <string name="wx_rain_until">Mungkin hingga %1$s</string>
     <string name="wx_rain_none">Tiada hujan dijangka hari ini</string>
     <string name="wx_rain_sub">Dalam %2$s jam lalu: %1$s</string>
     <string name="wx_sunshine">Cahaya matahari</string>
