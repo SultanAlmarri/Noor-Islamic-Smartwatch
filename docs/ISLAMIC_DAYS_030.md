@@ -21,7 +21,8 @@ translators. Change this document and the code together.
   (a small disc of sky), its name and a small ⓘ: "13 Rajab 1448 AH  (sign) White Days ⓘ". The line keeps its height
   whether a day has one or not. Touched, it opens the day's **sheet**: the sign and the name, what to do in one line
   (only what the hadith shown says), then each text as the times of du'a show theirs: whose words they are, the Arabic,
-  the published English translation (in English), and the reference, grading, grader and translator on one small line.
+  the published English translation (in English), and the reference, grading, grader and translator on one small line
+  (the compiler's name and the number, not the book's title: the owner, 25 December 2026; DUA_TIMES.md section 9).
   A text cut at its start or end shows "…" there.
 - **The calendar** (touch the date): the days marked in the grid itself, a small dot in each kind's colour (a smaller
   dot for a day of a span: the last ten nights, the first ten of Dhu al-Hijjah, Tashreeq, the White Days). Under the
