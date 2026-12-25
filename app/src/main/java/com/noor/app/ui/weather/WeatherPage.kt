@@ -676,7 +676,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     val tempArea = 40.dp + with(LocalDensity.current) { 18.sp.toDp() }
     val openHours = stringResource(R.string.wx_hourly_more)
     Card(Modifier.animateContentSize(), padding = 0.dp) {
-        Text(lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = Value,
+        Text(if (r.stale) oldLine(r, units) else lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = Value,
             modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = openHours) { onOpen(Detail.TEMP) }
                 .padding(start = CardInset, end = CardInset, top = 16.dp, bottom = 12.dp))
         Box(Modifier.padding(horizontal = CardInset).fillMaxWidth().height(0.75.dp).background(Color(0x29FFFFFF)))
@@ -814,12 +814,27 @@ internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: W
     return dayTime(units.time(t, r.zone), t, after, r.zone, { res.getString(R.string.wxa_tomorrow, it) }, r.now) { d, s -> units.f.weekdayShort(d) + " " + s }
 }
 
+/**
+ * (Night hunt, 25 December 2026) When rain is likely, in the note, the Rain tile and the Rain page alike: "Likely 3:00 PM –
+ * 5:00 PM"; "Likely until 5:00 PM" when its hour is the present one; "Likely from 3:00 PM" where no end can be said
+ * ([WeatherReading.rainUntil]).
+ */
+@Composable
+internal fun rainWhen(from: Instant, r: WeatherReading, units: WxUnits): String {
+    // (A clock time stays on one line: the tile said "Likely 7:00 PM – 9:00", and "PM" under it.)
+    @Composable fun time(t: Instant, after: Instant) = units.time(t, r.zone).let { timeWithDay(t, after, r, units).replace(it, it.replace(' ', '\u00A0')) }
+    val until = r.rainUntil(from) ?: return stringResource(R.string.wx_rain_from, time(from, r.now))
+    return if (from <= r.now) stringResource(R.string.wx_rain_until, time(until, r.now))
+        else stringResource(R.string.wx_rain_between, time(from, r.now), time(until, from))
+}
+
 /** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
 internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
     Math.ceil(java.time.Duration.between(if (item.now) now else item.from, item.until).toMinutes() / 60.0).toInt().coerceAtLeast(1)
 
 private val Amber = Color(0xFFF1C878)
-private class HL(val glyph: Glyph, val head: String, val line: String, val figure: String)
+/** [said]: the line as TalkBack reads it, where a dash in it stands for a word. */
+private class HL(val glyph: Glyph, val head: String, val line: String, val figure: String, val said: String? = null)
 
 @Composable
 private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
@@ -828,7 +843,8 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
     // 10:39 PM the card said "In the air 12:00 PM – 1:00 PM", as if at noon today, long past.
     @Composable fun at(t: Instant, after: Instant) = timeWithDay(t, after, r, units)
     val hl = when (item) {
-        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), stringResource(R.string.wx_rain_from, at(item.from, r.now)), f.percent(item.chance))
+        is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), rainWhen(item.from, r, units), f.percent(item.chance),
+            r.rainUntil(item.from)?.takeIf { item.from > r.now }?.let { stringResource(R.string.wx_fog_between, at(item.from, r.now), at(it, item.from)) })
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
             if (item.now) stringResource(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
             // (Self-review, 10 December 2026: the big figure repeated the time already in the line.) How long the dust
@@ -837,7 +853,8 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
             dustHours(r.now, item).let { n -> androidx.compose.ui.res.pluralStringResource(R.plurals.moon_age_hours, n, f.number(n)) })
         else -> return
     }
-    Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(if (item is WeatherReading.Insight.Rain) Detail.RAIN else Detail.AIR) }
+    Column(Modifier.fillMaxWidth().then(if (hl.said == null) Modifier else Modifier.semantics { contentDescription = "${hl.head}, ${hl.said}, ${hl.figure}" })
+        .clickable(role = Role.Button) { onOpen(if (item is WeatherReading.Insight.Rain) Detail.RAIN else Detail.AIR) }
         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GlyphIcon(hl.glyph, 15.dp, Amber)
@@ -1053,6 +1070,8 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
                  accent: Color? = null,
                  /** Drawn across the whole tile, behind its words (the humidity's water). */
                  fill: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null,
+                 /** How many lines the [verdict] may take at the usual text size. */
+                 verdictLines: Int = 2,
                  visual: (@Composable BoxScope.() -> Unit)? = null) {
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
     val glow: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = if (accent == null && fill == null) null else ({
@@ -1075,7 +1094,7 @@ private fun Tile(label: String, glyph: Glyph, verdict: String, value: String?, u
         // long verdict or note is set smaller instead of cut ("About the same as the day b…", "Some clo…" at 2.0).
         val g = com.noor.app.ui.components.limitedGrowth(1.3f)
         androidx.compose.foundation.text.BasicText(verdict, style = TextStyle(fontSize = 16.5.sp, lineHeight = (22f / 16.5f).em, fontWeight = FontWeight.Medium, color = Value),
-            maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
+            maxLines = if (large) 3 else verdictLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp),
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (13 * g).sp, maxFontSize = 16.5.sp, stepSize = 0.5.sp))
         // (Polish hunt, 16 December 2026) The little drawing (the UV's curve, the compass, the pressure dial, the felt
         // temperature's scale...) is a picture: its words grow with the font size up to 1.3 and no further, or at 2.0
@@ -1264,8 +1283,12 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                     else -> R.string.wx_feels_actual }, units.temp(r.temperature))) }))
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
-            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) stringResource(R.string.wx_rain_from, timeWithDay(next, r.now, r, units)) else stringResource(R.string.wx_rain_none),
-                mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF)) {
+            // (Where both times have their day, "Likely 9:00 PM tomorrow – Fri 3:00 AM", a third line: Spanish was cut in two.)
+            fun day(t: Instant) = t.atZone(r.zone).toLocalDate()
+            val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) }
+            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) rainWhen(next, r, units) else stringResource(R.string.wx_rain_none),
+                mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF),
+                verdictLines = if (days) 3 else 2) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
             }
         }
