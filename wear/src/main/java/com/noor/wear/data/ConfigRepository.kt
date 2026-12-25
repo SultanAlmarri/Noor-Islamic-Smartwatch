@@ -45,9 +45,10 @@ import java.time.ZoneId
 /**
  * (25 December 2026) Damaged, it is replaced by the copy of the times and choices kept with the Adhan's alarms (none: the
  * watch is as new), and the phone's settings are looked for again, as after a first install. An empty file alone would have
- * taken the alarms away.
+ * taken the alarms away. A file of no bytes is damaged too: before the watch is set up there is none, and once it is, every
+ * writing leaves something in it. (Only a damaged file with no copy to take from is written empty; found so, it is as new again.)
  */
-private val Context.store by settingsStore("noor_watch") { app ->
+private val Context.store by settingsStore("noor_watch", noBytesIsDamage = true) { app ->
     Log.w("NoorConfig", "the settings' file was damaged; taken from the alarms' copy")
     (app as? NoorWearApp)?.let { CoroutineScope(Dispatchers.Default).launch { it.config.pullFromDataLayer() } }
     alarmsCopy(app)
