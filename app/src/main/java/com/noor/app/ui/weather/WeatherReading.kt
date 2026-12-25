@@ -150,7 +150,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         data class Night(val kind: SkyKind, val byFajr: Float, val spell: Spell?) : Line
     }
     /** Rain or dust coming: [kind] RAIN or HAZE, [after] the prayer it follows (null: before Fajr). */
-    data class Spell(val kind: SkyKind, val after: Prayer?)
+    data class Spell(val kind: SkyKind, val after: Prayer?,
+                     /** When it begins, where [after] is already over and says nothing of when (at 9 AM, rain from noon came "after Fajr"). */ val from: Instant? = null)
 
     fun line(): Line {
         val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
@@ -179,7 +180,11 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         while (t < b.epochSecond) {
             val wet = likely(t)
             val dusty = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(h.hourOf(t)) < 50f
-            if (wet || dusty) return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, prayerBefore(Instant.ofEpochSecond(t)))
+            if (wet || dusty) {
+                val at = Instant.ofEpochSecond(t); val after = prayerBefore(at)
+                val over = after != null && prayers.last { it.first == after && it.second <= at }.second <= now
+                return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, after, at.takeIf { over })
+            }
             t += 3600
         }
         return null
