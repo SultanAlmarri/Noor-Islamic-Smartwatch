@@ -441,9 +441,9 @@ internal object CountdownFit {
             val unit = adv(zero.toString(), paint)
             val rest = adv(widest(longest, paint), paint) - adv(f, paint)
             if (rest <= 0.01f || unit <= 0.01f) return Steady(f, base.flags or LINEAR)
-            val sp = android.text.SpannableString(zero.toString()).apply {
+            val sp = android.text.SpannableString(if (rtl) zero.toString() else "$zero$LRM").apply {
                 setSpan(android.text.style.ScaleXSpan(rest / unit), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                setSpan(android.text.style.ForegroundColorSpan(0), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(android.text.style.ForegroundColorSpan(0), 0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
             return Steady(if (rtl) android.text.SpannableStringBuilder(f).append(sp) else android.text.SpannableStringBuilder(sp).append(f), base.flags or LINEAR)
         }
@@ -453,10 +453,10 @@ internal object CountdownFit {
         val unit = adv(zero.toString(), paint).takeIf { it > 0.01f } ?: return Steady(text, null)
         val slots = sets.associateWith { z -> (0..9).maxOf { adv((z + it).toString(), paint) } }
         val sb = android.text.SpannableStringBuilder()
-        fun pad(px: Float): CharSequence {
-            val sp = android.text.SpannableString(zero.toString())
+        fun pad(px: Float, mark: String = ""): CharSequence {
+            val sp = android.text.SpannableString("$zero$mark")
             sp.setSpan(android.text.style.ScaleXSpan(px / unit), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            sp.setSpan(android.text.style.ForegroundColorSpan(0), 0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sp.setSpan(android.text.style.ForegroundColorSpan(0), 0, sp.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             return sp
         }
         for (ch in text) {
@@ -468,9 +468,16 @@ internal object CountdownFit {
         // nothing.)
         val target = Layout.getDesiredWidth(widest(longest, paint), paint) + KERN_EM * STEADY_PX
         val rest = target - Layout.getDesiredWidth(sb, paint)
-        if (rest > 0.001f) { if (rtl) sb.append(pad(rest)) else sb.insert(0, pad(rest)) }
+        if (rest > 0.001f) { if (rtl) sb.append(pad(rest)) else sb.insert(0, pad(rest, LRM)) }
         return Steady(sb, base.flags or LINEAR, uneven = true)
     }
+
+    /**
+     * (25 December 2026) Between transparent digits and the countdown's sign after them (a shade laid out left to right),
+     * transparent with them: between two Arabic-Indic numbers a sign is read right to left, and it stood on the figure's
+     * right, "٢٠:٤٢−". With the mark it stands on its left, as in the Live Update ([StatusNotification.ltr]) and on Home.
+     */
+    private const val LRM = "\u200E"
 
     /**
      * [text] with what it lacks of [longest] (its digits and colons, as zeros of its own set and colons) written beside it
@@ -484,8 +491,8 @@ internal object CountdownFit {
         // (Round 11) Each colon between two digits ("0:0", not "00:"): a colon with no digit after it is taken from another
         // font where the digits are Arabic-Indic (in Robolectric's fonts 53 px at 200 px against 41 between them), and the
         // countdown padded so was wider than its longest form, and drawn a step smaller (StatusDayTest).
-        val fill = android.text.SpannableString(if (digits >= colons) zero.toString().repeat(digits - colons) + (":" + zero).repeat(colons)
-            else zero.toString().repeat(digits) + ":".repeat(colons))
+        val fill = android.text.SpannableString((if (digits >= colons) zero.toString().repeat(digits - colons) + (":" + zero).repeat(colons)
+            else zero.toString().repeat(digits) + ":".repeat(colons)) + if (rtl) "" else LRM)
         fill.setSpan(android.text.style.ForegroundColorSpan(0), 0, fill.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return if (rtl) android.text.SpannableStringBuilder(text).append(fill) else android.text.SpannableStringBuilder(fill).append(text)
     }
