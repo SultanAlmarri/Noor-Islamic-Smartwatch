@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onAllNodesWithText
 import com.noor.prayer.GeoPoint
@@ -56,5 +57,32 @@ class LocationResultsArabicTest {
         rule.waitForIdle()
         show("Doha")
         assertTrue("English: the region in English", has("Baladiyat ad Dawhah") && !has("بلدية الدوحة"))
+    }
+
+    /** (25 December 2026) A result is spelt as the watch will write it once it is chosen: "Al Buraymi", not the map maker's "Al Buraymī"; so is its region. */
+    @Test fun aResultIsSpeltAsItWillBeShown() {
+        val results = listOf(
+            GazPlace(1, "Al Buraymī", "البريمي", GeoPoint(24.25, 55.79), "OM", "10", "Al Buraymī", 73_670, "Asia/Muscat", admin1NameAr = "البريمي"),
+            GazPlace(2, "Azemmoûr", "أزمور", GeoPoint(33.29, -8.34), "MA", "06", "Casablanca-Settat", 36_722, "Africa/Casablanca"),
+            GazPlace(3, "Köln", null, GeoPoint(50.93, 6.95), "DE", "07", "Nordrhein-Westfalen", 963_395, "Europe/Berlin"),
+        )
+        var language by androidx.compose.runtime.mutableStateOf("en")
+        val picked = mutableListOf<com.noor.prayer.SetupPlace>()
+        rule.setContent { NoorWearTheme(TestConfigs.dubai(language)) { t -> LocationScreen(t, LocateStatus.Idle, results, false, {}, {}, { picked += it }) } }
+        for (tag in listOf("en", "de", "fr")) {
+            language = tag; rule.waitForIdle()
+            val lang = com.noor.prayer.text.Langs.byTag(tag)!!
+            for (g in results) {
+                val shown = TestConfigs.dubai(tag).copy(placeEn = g.name, placeAr = g.nameAr, countryCode = g.countryCode, placeNames = com.noor.prayer.Places.namesFor(g.name, g.countryCode)).place(lang)
+                rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(shown, substring = true))
+                assertTrue("$tag: $shown", has(shown))
+                if (shown != g.name) assertTrue("$tag: ${g.name}", !has(g.name))
+            }
+        }
+        // What is chosen and saved keeps the list's own name.
+        language = "en"; rule.waitForIdle()
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Buraym", substring = true))
+        rule.onAllNodesWithText("Buraym", substring = true)[0].performClick()
+        org.junit.Assert.assertEquals("Al Buraymī", picked.single().nameEn)
     }
 }

@@ -387,11 +387,15 @@ fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, 
                     item {
                         // (21 December 2026) A town that is one of the bundled places has its names in every language.
                         val names = Places.namesFor(g.name, g.countryCode)
-                        NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + (names[t.lang.tag] ?: if (t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)) g.nameAr ?: g.name else g.name), null,
+                        // (25 December 2026) In the letters the watch writes the place in once it is chosen (WatchConfig.place):
+                        // "Al Buraymi", not the list's "Al Buraymī". What is chosen and saved stays the list's own name.
+                        val arabic = t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)
+                        fun plain(s: String) = com.noor.prayer.geo.PlaceNaming.plain(s, g.countryCode, t.lang)
+                        NoorChip((Flags.emoji(g.countryCode)?.let { "$it " } ?: "") + (names[t.lang.tag]?.takeIf { t.lang != com.noor.prayer.text.Langs.EN } ?: g.nameAr?.takeIf { arabic } ?: plain(g.name)), null,
                             { onPick(SetupPlace(g.point, g.zoneId, g.name, g.nameAr, g.countryCode, g.region, fromGps = false, names = names)) },
                             // (Bug hunt, 11 December 2026) The region in Arabic where its Arabic name is known, as on
                             // the phone; until then always in English ("البرشاء" over "Dubai").
-                            secondary = ((if (t.arabic || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(t.lang)) g.admin1NameAr?.ifBlank { null } else null) ?: g.admin1Name).ifBlank { null })
+                            secondary = (g.admin1NameAr?.ifBlank { null }?.takeIf { arabic } ?: plain(g.admin1Name)).ifBlank { null })
                     }
                 }
                 item { Spacer(Modifier.height(6.dp)) }
