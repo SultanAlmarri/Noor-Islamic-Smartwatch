@@ -176,11 +176,10 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
                 onOpenTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null, onOpenDua: (() -> Unit)? = null) {
     val uiState = vm.ui.collectAsStateWithLifecycle()
     val ui = uiState.value
-    LaunchedEffect(Unit) { vm.refreshTimetables() }
     // (0.22) Each time the app comes back to the front, not only when the home screen is first composed: until 0.22 an
     // app left in the background (Android keeps it for hours) came back with the place where it was opened first, the
     // name and the times of where the user had been, until it was closed or the background updates' six hours.
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshIfStale(); vm.resumedForLocate(); onPauseOrDispose { } }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { vm.refreshTimetables(); vm.refreshIfStale(); vm.resumedForLocate(); onPauseOrDispose { } }
     val locate = rememberLocate(vm, onOpenLocation)
     val notifications = com.noor.app.ui.components.rememberNotificationRequest()
     val u = ui ?: return Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
