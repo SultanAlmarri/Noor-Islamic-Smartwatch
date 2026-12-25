@@ -130,8 +130,8 @@ object OfficialForecasts {
             val lang = if (arabic) "ar" else "en"
             val f = File(dir(context), "${city.id}_$lang.json")
             val now = System.currentTimeMillis()
-            val fresh = f.exists() && now - f.lastModified() < FRESH_HOURS * 3_600_000L
-            if (!fresh && now - (lastTry[f.name] ?: 0L) > RETRY_MINUTES * 60_000L) {
+            val fresh = f.exists() && recent(now, f.lastModified(), FRESH_HOURS * 3_600_000L, 60_000L)
+            if (!fresh && !recent(now, lastTry[f.name] ?: 0L, RETRY_MINUTES * 60_000L, 60_000L)) {
                 lastTry[f.name] = now
                 // (WWIS's documented files: English as JSON, Arabic in a file named .xml that holds the same JSON.)
                 val url = if (arabic) "https://worldweather.wmo.int/ar/json/${city.id}_ar.xml" else "https://worldweather.wmo.int/en/json/${city.id}_en.json"
