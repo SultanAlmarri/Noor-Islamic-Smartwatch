@@ -298,6 +298,11 @@ turns the notices off, as on a Galaxy.
   Dismiss. A tap opens the Alarms tab. It goes by itself at the ring's time, when the alarm rings, and when the ring it
   names is no longer the alarm's next ring (edited, turned off, deleted, skipped in the list, moved). Swiping it away
   changes nothing, and it does not come back for that ring.
+  (25 December 2026) On Dismiss it goes only once the skip is written. Where it cannot be (the phone's storage full), it stays
+  and says so: "This could not be saved. Your alarm will still ring." Where the settings are not there at that moment, the
+  ring is looked up in the alarms' copy; until 0.37 the notice then went without a word, and the alarm rang. The skip itself
+  is not kept with the alarms' copy: the next re-arming goes by the settings, and the alarm's card would show it unskipped.
+  `SkipNotSavedTest` (a prayer's Adhan sounds in every case).
 - **Dismiss** (until 15 December 2026 "Skip today") writes `PrayerAlarm.skipDate` for that ring's prayer date (`AlertHost.setAlarmSkip`; on the phone the
   same transaction as the list's own Skip), cancels a snooze of the alarm, and re-arms, all while no other re-arming runs
   (`AlertScheduler.exclusive`): the ring's alarm and its notice go, the next ring and its notice are armed. Only that

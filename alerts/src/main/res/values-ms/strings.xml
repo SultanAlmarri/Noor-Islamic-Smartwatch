@@ -66,6 +66,7 @@
     <string name="noor_channel_upcoming">Penggera akan datang</string>
     <string name="noor_channel_upcoming_desc">Notis senyap sebelum setiap penggera anda berbunyi (setengah jam sebelumnya, melainkan diubah dalam tetapan tab Penggera), dengan pilihan Ketepikan.</string>
     <string name="noor_upcoming_alarm">Penggera akan datang</string>
+    <string name="noor_upcoming_not_saved">Tidak dapat disimpan. Penggera anda tetap akan berbunyi.</string>
     <string name="noor_upcoming_skipped_title">Dilangkau</string>
     <string name="noor_upcoming_skipped">Penggera %1$s anda tidak akan berbunyi hari ini</string>
     <string name="noor_upcoming_undo">Buat asal</string>

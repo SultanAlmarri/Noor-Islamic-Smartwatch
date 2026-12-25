@@ -78,6 +78,7 @@
     <string name="noor_channel_upcoming">Próximas alarmas</string>
     <string name="noor_channel_upcoming_desc">Un aviso discreto antes de que suene cada una de tus alarmas (media hora antes, salvo que lo cambies en los ajustes de la pestaña Alarmas), con la opción de descartarla.</string>
     <string name="noor_upcoming_alarm">Próxima alarma</string>
+    <string name="noor_upcoming_not_saved">No se pudo guardar. Tu alarma sonará de todos modos.</string>
     <string name="noor_upcoming_skipped_title">Omitida</string>
     <string name="noor_upcoming_skipped">Tu alarma de las %1$s no sonará hoy</string>
     <string name="noor_upcoming_undo">Deshacer</string>

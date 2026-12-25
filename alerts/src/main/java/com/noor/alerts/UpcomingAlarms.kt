@@ -223,21 +223,24 @@ object UpcomingAlarms {
             .setLocalOnly(true)
     }
 
-    /** "Upcoming alarm" · "5:30 AM · Wake up · 30 minutes before Fajr", with Dismiss (Samsung's). */
-    internal fun postNotice(context: Context, config: WatchConfig, ring: PlannedAlarm) {
+    /** "Upcoming alarm" · "5:30 AM · Wake up · 30 minutes before Fajr", with Dismiss (Samsung's); [refused]: [notice]. */
+    internal fun postNotice(context: Context, config: WatchConfig, ring: PlannedAlarm, refused: Boolean = false) {
         AlertNotifications.ensureChannelsIfMissing(context)
         if (!AlertNotifications.canPost(context, AlertNotifications.CHANNEL_UPCOMING)) return
-        runCatching { NotificationManagerCompat.from(context).notify(noticeId(ring.alarm.id), notice(context, config, ring)) }
+        runCatching { NotificationManagerCompat.from(context).notify(noticeId(ring.alarm.id), notice(context, config, ring, refused)) }
     }
 
-    /** The notice itself ([postNotice]). */
-    internal fun notice(context: Context, config: WatchConfig, ring: PlannedAlarm): android.app.Notification {
+    /** The notice itself ([postNotice]). [refused]: Dismiss was pressed and could not be saved; it says so first, the alarm will ring. */
+    internal fun notice(context: Context, config: WatchConfig, ring: PlannedAlarm, refused: Boolean = false): android.app.Notification {
         val text = AlertText(context, config)
         val dismiss = NotificationCompat.Action.Builder(0, text.string(R.string.noor_alarm_dismiss), action(context, ACTION_SKIP, REQUEST_SKIP, ring))
             // (Unlocked first: the skip is written where the app keeps its alarms, which cannot be read before the
             // first unlock after a restart; and no one should dismiss an alarm from a locked phone in a pocket.)
             .setAuthenticationRequired(true).build()
-        return builder(context, text.string(R.string.noor_upcoming_alarm), body(text, ring), ring)
+        val body = body(text, ring)
+        val said = if (refused) text.string(R.string.noor_upcoming_not_saved) else body
+        return builder(context, text.string(R.string.noor_upcoming_alarm), said, ring)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (refused) said + "\n" + body else body))
             .addAction(dismiss)
             .build()
     }
@@ -279,13 +282,17 @@ object UpcomingAlarms {
      * Dismiss (until 15 December 2026, Skip today): the ring the notice names ([Asked.date]) is skipped, if it is still to
      * come and the alarm still rings that day (it may have been turned off, deleted or rung meanwhile: then the notice
      * only goes). Only that ring: the alarm stays on, and its next day rings.
+     *
+     * (25 December 2026) The notice goes only once the skip is written; else it says that the alarm will ring. Until 0.37
+     * it went without a word when the settings were not there for a moment, and the alarm rang: now the ring is looked up
+     * in the copy kept with the alarms, by which it would ring too.
      */
     internal suspend fun skip(context: Context, intent: Intent) {
         val a = asked(intent) ?: return
         val host = context.alertHost ?: return
         if (!host.ringsAlarms) return
         AlertScheduler.exclusive {
-            val config = AlertScheduler.configFor(context)
+            val config = AlertScheduler.configFor(context) ?: AlertScheduler.lockedConfig(context)
             val alerts = config?.alerts
             val now = AlertClock.now()
             val ring = if (config != null && alerts != null) AlarmPlanner.ringOf(config, alerts, a.id, a.date) else null
@@ -298,7 +305,11 @@ object UpcomingAlarms {
                 prefs(context).edit().putString("v.${a.id}", a.date.toString()).apply()
                 val ok = runCatching { host.setAlarmSkip(a.id, a.date, null, now.atZone(config.zone).toLocalDate()) }
                     .onFailure { Log.e(TAG, "skip of alarm ${a.id} could not be written", it) }.getOrDefault(false)
-                if (!ok) { prefs(context).edit().remove("v.${a.id}").apply(); Log.w(TAG, "alarm ${a.id}: skip not written"); return@exclusive }
+                if (!ok) {
+                    prefs(context).edit().remove("v.${a.id}").apply(); Log.w(TAG, "alarm ${a.id}: skip not written")
+                    postNotice(context, config, ring, refused = true)
+                    return@exclusive
+                }
                 AlertScheduler.cancelSnooze(context, a.id)
             }
             // (Samsung's Dismiss: the notice goes; what was skipped is on the alarm's card, with Undo.)

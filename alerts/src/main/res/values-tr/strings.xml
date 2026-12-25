@@ -73,6 +73,7 @@
     <string name="noor_channel_upcoming">Yaklaşan alarmlar</string>
     <string name="noor_channel_upcoming_desc">Her alarmınız çalmadan önce, Kapat seçeneğiyle sessiz bir bildirim (Alarmlar sekmesinin ayarlarında değiştirilmedikçe yarım saat önce).</string>
     <string name="noor_upcoming_alarm">Yaklaşan alarm</string>
+    <string name="noor_upcoming_not_saved">Kaydedilemedi. Alarmınız yine de çalacak.</string>
     <string name="noor_upcoming_skipped_title">Atlandı</string>
     <string name="noor_upcoming_skipped">%1$s alarmınız bugün çalmayacak</string>
     <string name="noor_upcoming_undo">Geri al</string>
