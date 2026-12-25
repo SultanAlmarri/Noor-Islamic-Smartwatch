@@ -1640,4 +1640,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">আপনি এড়িয়ে গেছেন: এবার এটি বাজবে না। পরের দিন আবার বাজবে।</string>
     <string name="history_o_alarm_skip_undone">এড়িয়ে যাওয়া হয়েছিল, পরে সময়ের আগেই ফিরিয়ে আনা হয়েছে: যেমন ঠিক করা তেমন বাজবে।</string>
+    <string name="not_saved">এটি সংরক্ষণ করা যায়নি।</string>
 </resources>

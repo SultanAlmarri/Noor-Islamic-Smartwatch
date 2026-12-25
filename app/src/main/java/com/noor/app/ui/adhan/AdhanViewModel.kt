@@ -342,7 +342,10 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         lastCustom = list
     }
 
-    private fun update(change: (AlertSettings) -> AlertSettings) = viewModelScope.launch { repo.updateAlerts(change) }
+    private fun update(change: (AlertSettings) -> AlertSettings) = viewModelScope.launch {
+        // (Not saved: nothing changed for every prayer, and there is nothing to undo.)
+        try { repo.updateAlerts(change) } catch (e: com.noor.app.data.NotSaved) { _undo.value = null; throw e }
+    }
 
     fun setEnabled(on: Boolean) = update { it.copy(enabled = on) }
     /** (15 December 2026) Minutes before each alarm its "Upcoming alarm" notice comes (the re-arming that follows moves it). */
@@ -552,7 +555,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             val fajr = Regex("fajr|الفجر|فجر", RegexOption.IGNORE_CASE).containsMatchIn(display) && uris.size > 1
             val result = withContext(Dispatchers.IO) { container.customSounds.import(ctx.contentResolver, uri, null) }
             if (result !is ImportResult.Ok) { importSoundResult(result); continue }
-            withContext(Dispatchers.IO) { container.customSounds.rename(result.sound.id, if (fajr) "$name Fajr" else name) }
+            repo.saving { withContext(Dispatchers.IO) { container.customSounds.rename(result.sound.id, if (fajr) "$name Fajr" else name) } }
             if (!fajr) main = result.sound.id
         }
         reloadCustom()
@@ -579,7 +582,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     fun setDays(p: Prayer, days: Int) = setPrayer(p) { it.copy(days = days) }
 
     fun renameSound(id: String, name: String) = viewModelScope.launch {
-        withContext(Dispatchers.IO) { container.customSounds.rename(id, name) }
+        repo.saving { withContext(Dispatchers.IO) { container.customSounds.rename(id, name) } }
         reloadCustom()
     }
 
@@ -603,7 +606,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
                     soundId = when (p) { Prayer.SHURUQ -> SoundIds.DEFAULT_SOUND; Prayer.FAJR -> SoundIds.DEFAULT_FAJR_ADHAN; else -> SoundIds.DEFAULT_ADHAN }))
             }
         }
-        withContext(Dispatchers.IO) { container.customSounds.delete(id) }
+        repo.saving { withContext(Dispatchers.IO) { container.customSounds.delete(id) } }
         reloadCustom()
         // (0.27: said, as the recording leaves its list.)
         if (name != null) _message.value = getApplication<Application>().getString(com.noor.app.R.string.a027_deleted, name)

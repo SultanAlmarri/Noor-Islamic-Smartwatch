@@ -1648,4 +1648,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">آپ نے چھوڑ دیا: اس بار نہیں بجے گا۔ اگلے دن پھر بجے گا۔</string>
     <string name="history_o_alarm_skip_undone">چھوڑا گیا، پھر وقت سے پہلے واپس لیا گیا: ترتیب کے مطابق بجے گا۔</string>
+    <string name="not_saved">محفوظ نہیں ہو سکا۔</string>
 </resources>

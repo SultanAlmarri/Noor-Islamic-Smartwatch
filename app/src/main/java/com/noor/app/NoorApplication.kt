@@ -122,7 +122,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     override suspend fun setAlarmSkip(id: Int, date: java.time.LocalDate?, undoing: java.time.LocalDate?, today: java.time.LocalDate): Boolean {
         if (!androidx.core.os.UserManagerCompat.isUserUnlocked(this)) return false
         var done = false
-        container.settings.updateAlerts { a ->
+        // (Not saved: the notice says so itself.)
+        container.settings.updateAlerts(tell = false) { a ->
             val alarm = a.alarms.firstOrNull { it.id == id && it.enabled }
             if (alarm == null || (date == null && alarm.skipDate != undoing)) { done = false; a }
             else { done = true; a.withSkip(id, date, today) }
@@ -355,11 +356,11 @@ internal suspend fun warmFirstDay(container: AppContainer) {
 internal suspend fun adhanMigrations(context: Context, settings: SettingsRepository) {
     val prefs = context.getSharedPreferences("noor_migrations", 0)
     if (!prefs.getBoolean("adhan_full_from_start", false)) {
-        settings.updateAlerts { a -> if (a.gradualSeconds == 10) a.copy(gradualSeconds = 0) else a }
+        settings.updateAlerts(tell = false) { a -> if (a.gradualSeconds == 10) a.copy(gradualSeconds = 0) else a }
         prefs.edit().putBoolean("adhan_full_from_start", true).apply()
     }
     if (!prefs.getBoolean("adhan_full_from_start_026", false)) {
-        settings.updateAlerts { it.fullVolumeFromStart() }
+        settings.updateAlerts(tell = false) { it.fullVolumeFromStart() }
         prefs.edit().putBoolean("adhan_full_from_start_026", true).apply()
     }
 }
