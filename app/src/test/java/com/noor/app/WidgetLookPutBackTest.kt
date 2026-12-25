@@ -73,6 +73,12 @@ class WidgetLookPutBackTest {
 
     /** A disk that takes nothing: a file stands where the folder of the app's small files was. */
     private fun disk(takes: Boolean) { File(app.dataDir, "shared_prefs").run { deleteRecursively(); if (!takes) writeText("") } }
+    /** Put on the home screen as the app does it: Android then knows whose widget it is, and its editor opens for it. */
+    private fun place(): Int {
+        val date = ComponentName(app, WidgetKind.DATE.provider); val before = manager.getAppWidgetIds(date).toSet()
+        assertTrue(manager.requestPinAppWidget(date, null, null))
+        return manager.getAppWidgetIds(date).single { it !in before }
+    }
     private fun own(id: Int) = WidgetOptionsStore.load(app, id, WidgetKind.DATE)
     private fun brightness(v: View): Double {
         val b = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888).also { v.draw(Canvas(it)) }
@@ -88,8 +94,9 @@ class WidgetLookPutBackTest {
     @Test fun whatTheDiskRefusedIsTakenBackEverywhere() {
         runBlocking { app.container.settings.setOnboardingDone(); app.container.settings.setManualCity("dxb"); app.container.settings.setTheme(ThemeMode.DARK) }
         val shadow = shadowOf(manager)
+        shadow.setRequestPinAppWidgetSupported(true)
         shadow.addInstalledProvider(AppWidgetProviderInfo().apply { provider = ComponentName(app, WidgetKind.DATE.provider) })
-        val id = shadow.createWidget(WidgetKind.DATE.provider, R.layout.widget_v3)
+        val id = place()
         WidgetOptionsStore.save(app, id, WidgetKind.DATE.defaults.copy(background = WidgetBackground.DARK))
         runBlocking { Widgets.refresh(app) }
         assertTrue("there is room", WidgetOptionsStore.written(app))
@@ -134,7 +141,7 @@ class WidgetLookPutBackTest {
         assertEquals("nothing chosen, nothing said", said + 1, ShadowToast.shownToastCount())
 
         // A widget removed after a choice the disk refused: nothing of it comes back.
-        val gone = shadow.createWidget(WidgetKind.DATE.provider, R.layout.widget_v3)
+        val gone = place()
         WidgetOptionsStore.save(app, gone, before.copy(background = WidgetBackground.GLASS))
         WidgetOptionsStore.save(app, gone, before.copy(background = WidgetBackground.LIGHT))
         WidgetOptionsStore.delete(app, intArrayOf(gone))
