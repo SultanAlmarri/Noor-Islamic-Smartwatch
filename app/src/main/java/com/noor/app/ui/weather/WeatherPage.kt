@@ -1252,11 +1252,16 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
             val j0 = r.todayIndex
             val next = if (j0 < 0) -1 else ((j0 + 1) until dl.size).firstOrNull { dl.rainChance[it] >= 20f } ?: -1
             Row(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(12.dp)).background(Color(0x14FFFFFF)).padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlyphIcon(Glyph.DROP, 16.dp, RainBlue)
-                Spacer(Modifier.width(8.dp))
-                Text(if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.percent(dl.rainChance[next].roundToInt()))
+                // (25 December 2026) With large text the words have the drop's room and a third line, and are set smaller
+                // before they are cut: "Dry for the next 15 days" lost its "days" at 1.3 and at 2.0.
+                val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
+                if (!large) { GlyphIcon(Glyph.DROP, 16.dp, RainBlue); Spacer(Modifier.width(8.dp)) }
+                androidx.compose.foundation.text.BasicText(
+                    if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.percent(dl.rainChance[next].roundToInt()))
                     else stringResource(R.string.wx_rain_dry_days, units.f.number(maxOf(0, dl.size - 1 - maxOf(j0, 0)))),
-                    style = TextStyle(fontSize = 12.5.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, maxLines = 2)
+                    style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(fontSize = 12.5.sp, lineHeight = (16f / 12.5f).em, fontWeight = FontWeight.Medium, color = Value).merge(Tabular)),
+                    maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.5.sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp))
             }
             return@Column
         }
