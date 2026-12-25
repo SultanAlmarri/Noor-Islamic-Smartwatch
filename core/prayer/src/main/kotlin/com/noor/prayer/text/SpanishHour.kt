@@ -7,7 +7,7 @@ package com.noor.prayer.text
  */
 object SpanishHour {
     // (In any of the digits the app writes. "las 10:00", "las 11:00" and "las 12:00" stay.)
-    private val ONE = Regex("""\b([Ll]a)s(?=[ \u00A0][0٠۰]?[1١۱](?![0-9٠-٩۰-۹.,]))""")
+    private val ONE = Regex("""(?<!\p{L})([Ll]a)s(?=[ \u00A0][0٠۰]?[1١۱](?![0-9٠-٩۰-۹.,]))""")
 
     fun set(sentence: String): String = if (sentence.contains("las", ignoreCase = true)) ONE.replace(sentence, "$1") else sentence
 }
