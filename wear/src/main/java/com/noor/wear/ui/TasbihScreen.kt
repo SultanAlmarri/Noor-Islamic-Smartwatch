@@ -224,7 +224,7 @@ private fun Beads(s: TasbihState, crown: () -> Float) {
         // (A phrase done: the beads stand all said, and the string goes back for the next.)
         if (another) { said.snapTo(at.toFloat()); if (alive.on && at == 0) { turned.snapTo(1f); launch { turned.animateTo(0f, tween(420, easing = Settle)) } } else turned.snapTo(0f) }
         androidx.compose.runtime.snapshotFlow { (at + part()).coerceIn(0f, n.toFloat()) }
-            .collectLatest { if (alive.on) said.animateTo(it, spring(dampingRatio = 1f, stiffness = 600f)) else said.snapTo(at.toFloat()) }
+            .collectLatest { if (alive.on) said.animateTo(it, spring(dampingRatio = 1f, stiffness = 900f, visibilityThreshold = 0.03f)) else said.snapTo(at.toFloat()) }
     }
     Canvas(Modifier.fillMaxSize().padding(4.dp).graphicsLayer()) { beads(n, said.value, turned.value, 6.dp.toPx(), 60f) }
 }
