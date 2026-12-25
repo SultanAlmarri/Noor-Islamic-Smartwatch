@@ -92,6 +92,7 @@ import com.noor.app.widget.DigitChoice
 import com.noor.app.widget.HighlightStyle
 import com.noor.app.widget.IconStyle
 import com.noor.app.widget.LanguageChoice
+import com.noor.app.widget.LayoutBy
 import com.noor.app.widget.MainNumber
 import com.noor.app.widget.Offer
 import com.noor.app.widget.PastStyle
@@ -161,7 +162,7 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
     if (m.kind.layouts.size <= 1) return
     val o = m.o
     val layouts = (if (m.own) emptyList() else listOf(WidgetLayout.AUTO)) + m.kind.layouts
-    val shapes = rememberMinis(m, o.copy(layout = WidgetLayout.AUTO), m.kind.layouts.map { it.name to o.copy(layout = it) }, SHAPE_W, SHAPE_H, at)
+    val shapes = rememberMinis(m, o.copy(layout = WidgetLayout.AUTO, layoutBy = LayoutBy.UNSAID), m.kind.layouts.map { it.name to o.copy(layout = it) }, SHAPE_W, SHAPE_H, at)
     val chosen = o.layout.takeIf { it in layouts } ?: if (m.own) m.layout else layouts.first()
     Column {
         GroupLabel(stringResource(R.string.w033_shape))
@@ -170,7 +171,7 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
             horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             layouts.forEach { l ->
                 val on = l == chosen
-                if (l == WidgetLayout.AUTO) PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l)) }) {
+                if (l == WidgetLayout.AUTO) PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l, layoutBy = LayoutBy.UNSAID)) }) {
                     // No shape chosen for new widgets: each takes the one for the size it is placed at.
                     Box(Modifier.size((SHAPE_W + 8).dp, (SHAPE_H + 8).dp).then(if (on) Modifier.border(2.dp, NoorTheme.colors.goldFill, RoundedCornerShape(14.dp)) else Modifier).padding(4.dp)
                         .clip(RoundedCornerShape(12.dp)).background(NoorTheme.colors.glassRaised), contentAlignment = Alignment.Center) {
@@ -179,7 +180,7 @@ internal fun ShapesRow(m: EditorModel, at: Instant? = null) {
                 } else {
                     val k = minOf(SHAPE_W / l.baseW, SHAPE_H / l.baseH)
                     val w = (l.baseW * k).dp; val h = (l.baseH * k).dp
-                    PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l)) }) { MiniPicture(shapes[l.name], w, h, on, (22 * k).dp) }
+                    PictureTile(stringResource(l.nameRes), on, SHAPE_W.dp, SHAPE_H.dp, { m.set(o.copy(layout = l, layoutBy = LayoutBy.USER)) }) { MiniPicture(shapes[l.name], w, h, on, (22 * k).dp) }
                 }
             }
         }

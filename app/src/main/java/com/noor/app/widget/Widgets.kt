@@ -570,11 +570,23 @@ object Widgets {
      * home screen reports for it ([WidgetRender.autoLayout]: what 0.24 showed at that size, so a widget placed before
      * looks as it did) and keeps it, saved with its options: resized later, it stays the same. Until a size is reported
      * it is left to choose at each update.
+     *
+     * (25 December 2026) A Today's prayers widget from before [LayoutBy] is looked at once: Compact where the rule of then gives
+     * Compact for its size and today's an arrangement that shows the day, it takes that one; else it is left as it is. (Compact
+     * by the rule and by hand were saved alike.) Not where Compact is the shape chosen for new widgets, nor one that only
+     * reads those choices.
      */
     internal fun withLayout(app: Context, manager: AppWidgetManager, id: Int, kind: WidgetKind, o: WidgetOptions): WidgetOptions {
-        if (o.layout != WidgetLayout.AUTO && o.layout in kind.layouts) return o
+        val has = o.layout != WidgetLayout.AUTO && o.layout in kind.layouts
+        if (has && (kind != WidgetKind.TODAY || o.layoutBy != LayoutBy.UNSAID || !WidgetOptionsStore.has(app, id))) return o
         val size = reportedSize(manager, id) ?: return o
-        val settled = o.copy(layout = WidgetRender.autoLayout(kind, size.first, size.second))
+        val byRule = WidgetRender.autoLayout(kind, size.first, size.second)
+        val settled = when {
+            !has -> o.copy(layout = byRule, layoutBy = LayoutBy.RULE)
+            o.layout == WidgetLayout.COMPACT && byRule != WidgetLayout.COMPACT && WidgetOptionsStore.defaults(app, kind).layout != WidgetLayout.COMPACT &&
+                WidgetRender.largestLayout(kind, size.first, size.second) == WidgetLayout.COMPACT -> o.copy(layout = byRule, layoutBy = LayoutBy.RULE)
+            else -> o.copy(layoutBy = LayoutBy.KEPT)
+        }
         WidgetOptionsStore.save(app, id, settled)
         return settled
     }

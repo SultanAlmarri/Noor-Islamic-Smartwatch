@@ -749,12 +749,16 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         if (dates.isNotEmpty()) sheet.block { drawLines(dates, ph, pv, inner, Align.START) }
         val top0 = if (dates.isEmpty()) pv else pv + linesHeight(dates) + 5f * s
         val list = shown
-        val cols = if (W >= 1.5f * H && list.size > 2) 2 else 1
-        val perCol = (list.size + cols - 1) / cols
         val gap = 22f * s
-        val colW = (inner - gap * (cols - 1)) / cols
         val nameSize0 = 14.5f * t; val timeSize0 = 15f * t
         val widest = list.maxOf { p -> sheet.width(line(run(name(p, listDate), nameSize0, Weight.SEMIBOLD, ink))) + 8f + sheet.width(line(*time(at(p), timeSize0, Weight.SEMIBOLD, ink).toTypedArray())) }
+        // (25 December 2026) Not in two columns where a long name ("Sonnenaufgang") would make them all smaller than 11 dp as shown,
+        // and one column would not.
+        fun sizeIn(w: Float) = nameSize0 * minOf(1f, w / widest)
+        val small = sizeIn((inner - gap) / 2) < readable(11f) && sizeIn(inner) >= readable(11f)
+        val cols = if (W >= 1.5f * H && list.size > 2 && !small) 2 else 1
+        val perCol = (list.size + cols - 1) / cols
+        val colW = (inner - gap * (cols - 1)) / cols
         val area = H - top0 - pv
         // Each row's share of the height, and the text as large as the widest row and that share allow.
         val share = area / perCol
