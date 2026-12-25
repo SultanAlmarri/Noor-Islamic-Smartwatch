@@ -37,7 +37,8 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * (Journeys, 25 December 2026) The place map in the dark theme: the card at its foot was clear glass, and neither the place's
  * name, nor its coordinates, nor the map's sources (which their makers ask to be shown) could be read over the picture. Over a
- * white map and a black one, in both themes, every text there stands against what is really drawn beside it at 4.5 to 1.
+ * white map and a black one, in both themes, every text there stands against what is really drawn beside it at 4.5 to 1. The
+ * same for the search at its head and the list of what it finds.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -48,16 +49,23 @@ class MapFootTest {
     @Test fun everyTextIsReadableOverAnyMap() {
         var map by mutableStateOf(Color.White)
         var layer by mutableStateOf(MapLayer.SATELLITE)
+        var head by mutableStateOf(false)
         val h = RenderHarness(rule)
         h.screen = {
             Box(Modifier.fillMaxWidth().height(420.dp).background(map), contentAlignment = Alignment.BottomCenter) {
-                MapFoot("Dubai International Financial Centre, United Arab Emirates", { coords(GeoPoint(25.2048, 55.2708)) }, layer.attribution, offline = true) {}
+                if (head) Box(Modifier.align(Alignment.TopCenter)) {
+                    MapHead("", {}, {}) {
+                        item { PlaceRow(title = "Dubai Marina", subtitle = "Dubai, United Arab Emirates") {} }
+                        item { MapSearching() }
+                    }
+                } else MapFoot("Dubai International Financial Centre, United Arab Emirates", { coords(GeoPoint(25.2048, 55.2708)) }, layer.attribution, offline = true) {}
             }
         }
         h.start()
         val wrong = mutableListOf<String>()
-        for (theme in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) for (l in listOf("en", "ar")) for ((name, colour) in listOf("white" to Color.White, "black" to Color.Black)) for (m in MapLayer.entries) {
-            h.theme = theme; h.language = l; map = colour; layer = m
+        for (top in listOf(false, true)) for (theme in listOf(ThemeMode.DARK, ThemeMode.LIGHT)) for (l in listOf("en", "ar")) for ((name, colour) in listOf("white" to Color.White, "black" to Color.Black)) for (m in MapLayer.entries) {
+            if (top && m != MapLayer.SATELLITE) continue // (the head is the same over both)
+            head = top; h.theme = theme; h.language = l; map = colour; layer = m
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
             val root = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(bmp))
@@ -74,8 +82,8 @@ class MapFootTest {
                     if (ratio < 4.5) wrong += "$at ${"%.1f".format(ratio)} to 1"
                 }
             }
-            if (m == MapLayer.SATELLITE) h.shot("mapfoot_${theme.name.lowercase()}_${l}_$name")
+            if (m == MapLayer.SATELLITE) h.shot("map${if (top) "head" else "foot"}_${theme.name.lowercase()}_${l}_$name")
         }
-        assertEquals("on the map's foot:\n" + wrong.joinToString("\n"), 0, wrong.size)
+        assertEquals("over the map:\n" + wrong.joinToString("\n"), 0, wrong.size)
     }
 }

@@ -709,48 +709,27 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     fun closeSearch() { searching = false; keyboard?.hide(); focus.clearFocus() }
     LaunchedEffect(state.moving) { if (state.moving) closeSearch() }
-    // The place under the pin, from the offline list, once the map rests.
+    // The place under the pin, once the map rests.
     LaunchedEffect(world) {
-        snapshotFlow { Triple(state.x, state.y, state.zoom) }.distinctUntilChanged().debounce(250).collect {
-            val w = world ?: return@collect
-            val p = state.center
-            val near = withContext(Dispatchers.Default) { w.nearest(p, if (state.zoom > 11) 8.0 else 40.0) }
-            label = near?.let { n -> PlaceText.of(n, lang) + PlaceText.comma(lang) + WorldStore.countryName(n.countryCode, lang) }
-        }
+        val w = world ?: return@LaunchedEffect
+        PinName(lang, { p, km -> w.nearest(p, km) }) { vm.store.nameAt(it, lang) }.follow(state) { label = it }
     }
     Box(Modifier.fillMaxSize().background(MapInk)) {
         TileMap(state, layer, cache, Modifier.fillMaxSize())
         com.noor.app.ui.components.PageBars.DarkTop(layer == MapLayer.SATELLITE)
         Pin(Modifier.align(Alignment.Center), lifted = state.moving)
-        // Top: back and search. (0.25, second review: the app's own gold chevron and its pill search field, on one
-        // pane of glass that floats over the picture, as the panel at the bottom does; they were an arrow in a circle
-        // and a rounded box, the map's own controls.)
-        Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            GlassCard(Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(30.dp)), corner = 30.dp, padding = 4.dp, highlighted = true) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    com.noor.app.ui.components.BackButton(onBack)
-                    Box(Modifier.weight(1f)) {
-                        SearchField(query, stringResource(R.string.loc_map_search), raised = true, onChange = { query = it; searching = it.isNotBlank(); vm.setQuery(it, ar) })
-                    }
-                }
+        // Top: back and search, and what the search finds.
+        val found: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (!searching || query.isBlank()) null else ({
+            search.coordinates?.let { p -> item { PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_use_coords), subtitle = coords(p)) {
+                closeSearch(); scope.launch { state.animateTo(p, 17.0) } } } }
+            items(search.offline.take(25), key = { "o" + it.row }) { p -> PlaceItem(p, ar) {
+                closeSearch(); scope.launch { state.animateTo(p.point, if (p.neighbourhood) 15.5 else if (p.population > 200_000) 12.0 else 14.0) } } }
+            itemsIndexed(search.online, key = { i, _ -> "n$i" }) { _, f -> // (as in the search's own list)
+                PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { closeSearch(); scope.launch { state.animateTo(f.point, 16.5) } }
             }
-            if (searching && query.isNotBlank()) {
-                GlassCard(Modifier.fillMaxWidth().heightIn(max = 340.dp).padding(top = 6.dp), padding = 0.dp) {
-                    LazyColumn {
-                        search.coordinates?.let { p -> item { PlaceRow(icon = Icons.Rounded.Place, title = stringResource(R.string.loc_use_coords), subtitle = coords(p)) {
-                            closeSearch(); scope.launch { state.animateTo(p, 17.0) } } } }
-                        items(search.offline.take(25), key = { "o" + it.row }) { p -> PlaceItem(p, ar) {
-                            closeSearch(); scope.launch { state.animateTo(p.point, if (p.neighbourhood) 15.5 else if (p.population > 200_000) 12.0 else 14.0) } } }
-                        itemsIndexed(search.online, key = { i, _ -> "n$i" }) { _, f -> // (as in the search's own list)
-                            PlaceRow(flag = Flags.emoji(f.countryCode), title = f.title, subtitle = f.subtitle) { closeSearch(); scope.launch { state.animateTo(f.point, 16.5) } }
-                        }
-                        if (search.searchingOnline) item {
-                            Text(stringResource(R.string.loc_online_searching), style = MaterialTheme.typography.bodySmall, color = c.textMuted, modifier = Modifier.padding(16.dp))
-                        }
-                    }
-                }
-            }
-        }
+            if (search.searchingOnline) item { MapSearching() }
+        })
+        MapHead(query, { query = it; searching = it.isNotBlank(); vm.setQuery(it, ar) }, onBack, found)
         // Right: layers, zoom, my location.
         Column(Modifier.align(Alignment.CenterEnd).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             RoundButton(Icons.Rounded.Layers, stringResource(if (layer == MapLayer.SATELLITE) R.string.loc_map_streets else R.string.loc_map_satellite)) {
@@ -767,8 +746,40 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
     }
 }
 
+/**
+ * (Journeys, 25 December 2026) Under the glass of what floats over the map a ground as solid as the round buttons': in the dark
+ * theme the glass alone was clear, and nothing on it could be read.
+ */
+private fun Modifier.mapGround(c: com.noor.app.ui.theme.NoorColors, corner: androidx.compose.ui.unit.Dp = Noor.CardRadius) = background(c.surfaceRaised, RoundedCornerShape(corner))
+
 /** The dark ground under the map's pictures, before they are there. */
 private val MapInk = Color(0xFF0B1A2A)
+
+/**
+ * The map's head: back and search, and what the search has [found]. (0.25, second review: the app's own gold chevron and its
+ * pill search field, on one pane of glass that floats over the picture, as the panel at the bottom does; they were an arrow in
+ * a circle and a rounded box, the map's own controls.)
+ */
+@Composable
+internal fun MapHead(query: String, onQuery: (String) -> Unit, onBack: () -> Unit, found: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)?) {
+    val c = NoorTheme.colors
+    Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        // (The light theme's bar is white enough by itself, over any map.)
+        val ground = if (c.isDark) Modifier.mapGround(c, 30.dp) else Modifier
+        GlassCard(Modifier.fillMaxWidth().shadow(10.dp, RoundedCornerShape(30.dp)).then(ground), corner = 30.dp, padding = 4.dp, highlighted = true) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                com.noor.app.ui.components.BackButton(onBack)
+                Box(Modifier.weight(1f)) { SearchField(query, stringResource(R.string.loc_map_search), raised = true, onChange = onQuery) }
+            }
+        }
+        if (found != null) GlassCard(Modifier.fillMaxWidth().heightIn(max = 340.dp).padding(top = 6.dp).mapGround(c), padding = 0.dp) { LazyColumn(content = found) }
+    }
+}
+
+/** The last line of the results while the online search is under way. */
+@Composable
+internal fun MapSearching() =
+    Text(stringResource(R.string.loc_online_searching), style = MaterialTheme.typography.bodySmall, color = NoorTheme.colors.textMuted, modifier = Modifier.padding(16.dp))
 
 /** The map's foot: a word where there is no connection, the place under the pin with its button, and the map's [sources]. */
 @Composable
@@ -776,9 +787,7 @@ internal fun MapFoot(place: String?, point: @Composable () -> String, sources: S
     val c = NoorTheme.colors
     Column(modifier.fillMaxWidth().navigationBarsPadding().padding(12.dp)) {
         // (0.25, second review: a card of the panel's own glass, where it was a black banner of another app.)
-        // (Journeys, 25 December 2026) Under the glass a ground as solid as the round buttons': over the map, in the dark
-        // theme, the glass alone was clear and nothing on it could be read.
-        val solid = Modifier.shadow(12.dp, RoundedCornerShape(Noor.CardRadius)).background(c.surfaceRaised, RoundedCornerShape(Noor.CardRadius))
+        val solid = Modifier.shadow(12.dp, RoundedCornerShape(Noor.CardRadius)).mapGround(c)
         if (offline) GlassCard(Modifier.fillMaxWidth().padding(bottom = 8.dp).then(solid), padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.CloudOff, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
@@ -973,7 +982,7 @@ private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = t
 }
 
 @Composable
-private fun PlaceRow(flag: String? = null, icon: ImageVector? = null, title: String, subtitle: String?, chevron: Boolean = false, busy: Boolean = false, onClick: () -> Unit) {
+internal fun PlaceRow(flag: String? = null, icon: ImageVector? = null, title: String, subtitle: String?, chevron: Boolean = false, busy: Boolean = false, onClick: () -> Unit) {
     val c = NoorTheme.colors
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(Noor.RowRadius)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
