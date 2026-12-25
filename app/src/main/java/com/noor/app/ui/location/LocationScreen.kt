@@ -1,6 +1,5 @@
 package com.noor.app.ui.location
 
-import com.noor.app.ui.components.findActivity
 import com.noor.app.ui.components.uiWords
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -287,14 +286,11 @@ private fun HomePane(
     val search = vm.search.collectAsStateWithLifecycle().value
     // (0.18: precise and approximate together, so Android 12+ offers "precise"; once refused for good, Android's page for the app.)
     val context = androidx.compose.ui.platform.LocalContext.current
+    // (25 December 2026: at the next touch, not over the second "Don't allow" just given in Android's own dialog.)
+    val refusal = com.noor.app.ui.components.rememberRefusal(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val permission = com.noor.app.ui.components.rememberSingleLauncher(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.useAutomatic(onAutomatic)
-        else context.findActivity()?.let { a ->
-            val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
-            if (!androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm))
-                runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            com.noor.app.ui.components.markRefused(context, perm)
-        }
+        else if (refusal.forGood()) runCatching { context.startActivity(com.noor.app.ui.components.appDetailsSettings(context).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
     // (0.33: kept for the settings in force. It was worked out again at every recomposition, twice for each letter typed
     // in the search; with the automatic location that is the nearest of the built-in cities each time.)
@@ -329,7 +325,8 @@ private fun HomePane(
                 // place has come from it, yet the row stood ticked as if chosen.
                 OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), null,
                     selected = s?.locationMode == LocationMode.AUTO && current != null) {
-                    if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic) else permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                    if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic)
+                    else { refusal.asking(); permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
                 }
                 // (0.25: the dividers of every grouped list: from under the text to the card's edge.)
                 com.noor.app.ui.settings.SettingsDivider()
