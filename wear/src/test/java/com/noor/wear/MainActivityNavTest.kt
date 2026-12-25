@@ -3,7 +3,6 @@ package com.noor.wear
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -11,6 +10,8 @@ import androidx.compose.ui.test.performScrollToNode
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
+import com.noor.testing.steadyComposeRule
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.ui.Dest
 import com.noor.wear.ui.MainActivity
 import kotlinx.coroutines.runBlocking
@@ -30,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class MainActivityNavTest {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule val rule = steadyComposeRule<MainActivity>()
 
     private fun waitFor(text: String, substring: Boolean = false) =
         rule.waitUntil(15_000) { rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
@@ -76,7 +77,7 @@ class MainActivityNavTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class ShortcutLaunchTest {
-    @get:Rule val rule = androidx.compose.ui.test.junit4.createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun qiblaShortcut() {
         val app = RuntimeEnvironment.getApplication() as NoorWearApp

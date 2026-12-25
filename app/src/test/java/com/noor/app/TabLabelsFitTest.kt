@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -32,6 +31,7 @@ import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.text.Lang
 import com.noor.prayer.text.Langs
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -54,7 +54,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h740dp-xxhdpi")
 class TabLabelsFitTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyTabNameIsWholeOnANarrowPhone() {
         var lang by mutableStateOf<Lang>(Langs.EN)

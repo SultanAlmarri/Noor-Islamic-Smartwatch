@@ -8,7 +8,6 @@ import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -23,6 +22,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.WatchConfig
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.complication.NextPrayerComplicationService
 import com.noor.wear.data.PlayServices
 import com.noor.wear.tile.PrayerTileService
@@ -57,7 +57,7 @@ import java.util.TimeZone
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class DamagedSettingsTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private val app get() = RuntimeEnvironment.getApplication() as NoorWearApp
     private val am get() = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager

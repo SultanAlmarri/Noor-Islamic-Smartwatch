@@ -41,6 +41,8 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     androidResources { generateLocaleConfig = true }
+    // The tests' own Compose rule, one for the phone and the watch (its SteadyRuleTest runs in both).
+    sourceSets["test"].java.srcDir("../shared/src/testSteady/java")
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/watchface/assets"))
     sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/watchface/res"))
     testOptions {

@@ -1,7 +1,6 @@
 package com.noor.app.design
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Scenery
@@ -13,6 +12,7 @@ import com.noor.app.ui.today.TodayUi
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Schedule
 import com.noor.prayer.astro.SunPath
+import com.noor.testing.steadyComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,7 +37,7 @@ import java.time.ZoneId
 abstract class TodaySunsetDesignTest(part: Int) {
     /** (Round 11) Its 132 renders in [PARTS] processes side by side ([com.noor.app.Part]). */
     private val cases = com.noor.app.Part(part, PARTS)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun harness(): RenderHarness {
         val h = RenderHarness(rule)

@@ -12,7 +12,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -23,6 +22,7 @@ import com.noor.app.data.LocationMode
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.geo.Gazetteer
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,7 +49,7 @@ class LocationFlowTest {
     // why). By default it went on in a background thread, and now and then a step was taken there and not drawn: Dubai was
     // touched and its districts did not come (4 of 1,058 times on GitHub's machines, never in as many with this).
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
 
     @Test fun chooseByCoordinatesSearchAndBrowsing() {
         TileCache.networkAllowed = false

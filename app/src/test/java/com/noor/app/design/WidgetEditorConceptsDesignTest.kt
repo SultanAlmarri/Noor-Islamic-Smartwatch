@@ -22,7 +22,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.noor.app.ui.components.Page
 import com.noor.app.widget.WidgetControl
@@ -46,6 +45,7 @@ import com.noor.app.widget.editor.ShapesRow
 import com.noor.app.widget.editor.ShowTab
 import com.noor.app.widget.editor.WidgetEditor
 import com.noor.app.widget.editor.rememberEditorModel
+import com.noor.testing.steadyComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,7 +69,7 @@ import java.time.Instant
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w800dp-h800dp-xhdpi")
 class WidgetEditorConceptsDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val out = "build/design/wedit/concepts"
 
     @Test fun threeConcepts() {

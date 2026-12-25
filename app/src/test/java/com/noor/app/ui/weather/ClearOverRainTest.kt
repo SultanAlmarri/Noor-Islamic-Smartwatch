@@ -17,13 +17,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.app.util.Formatter
 import com.noor.app.weather.WxFixture
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +46,7 @@ class ClearOverRainTest {
     // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then,
     // and a step taken there is not drawn, or the view refuses it. LocationFlowTest had the same.)
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val rainy = WxFixture().apply { set(rainChance, today(22), 2, 70f); set(rainChance, tomorrow(14), 2, 70f) }   // (From 9 PM, and from 1 PM: a value is of the hour before it.)
     private val cloudy = WxFixture().apply { set(rainChance, today(22), 2, 70f); set(cloud, today(0), 48, 95f); set(code, today(0), 48, 3); set(cloudHigh, today(0), 48, 100f) }
     private val dry = WxFixture()

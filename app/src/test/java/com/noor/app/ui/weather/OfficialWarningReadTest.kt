@@ -16,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
@@ -32,6 +31,7 @@ import com.noor.app.weather.WarningSeverity
 import com.noor.app.weather.WarningsReport
 import com.noor.app.weather.WeatherAlertNotifier
 import com.noor.app.weather.WxFixture
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,7 +74,7 @@ private object Issued {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h900dp-xhdpi")
 class OfficialWarningReadTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyPartIsReadFromItsLanguagesSide() {
         val x = WxFixture(); val now = x.today(20)

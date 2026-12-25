@@ -4,7 +4,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.dp
@@ -12,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.qibla.CompassAssessor
 import com.noor.shared.compass.CompassReading
+import com.noor.testing.steadyComposeRule
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34])
 class QiblaAccuracyTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun reading(fieldUt: Double, expected: Double = 45.0): CompassReading {
         val a = CompassAssessor.assess(4.0, CompassAssessor.STATUS_HIGH, fieldUt, expected, 3.0)
