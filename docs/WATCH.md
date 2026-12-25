@@ -248,6 +248,11 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
 - **Sync with phone.** The watch sends `/noor/sync-request` (MessageClient) to reachable nodes with the
   `noor_phone_app` capability; the phone's `WatchRequestService` republishes `WatchConfig`. The watch waits up to
   8 s for it and says "Up to date" or "Phone not reachable" (the watch keeps working either way).
+- **What cannot be saved** (25 December 2026; the watch's storage full). Every choice is written with a catch
+  (`WearViewModel.change`): what was there before stays, on the screen and in the alarms, and one line says "Could not be
+  saved." Until 0.37 the exception ended the app, and an Adhan sounding in it. The tasbih is the exception: a bead touched is
+  a bead counted, saved or not; "Could not be saved." stands where the day's total does until a write is taken, and that one
+  holds the whole count. Closed before that, the last count saved stands. `WriteErrorTest`.
 - **Get the phone app.** With no phone settings and no phone app reachable, Settings offers "Noor for your phone",
   which opens the download page on the paired phone (RemoteActivityHelper).
 - Status publishing to the phone is bounded by a timeout so alarms and set-up never wait on the connection.

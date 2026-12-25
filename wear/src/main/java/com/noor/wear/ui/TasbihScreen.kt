@@ -83,6 +83,8 @@ data class TasbihControls(
     val today: () -> LocalDate = { LocalDate.now() },
     val onChange: (TasbihState) -> Unit = {},
     val onOpenPresets: () -> Unit = {},
+    /** The count shown could not be saved yet ([WearViewModel.tasbihUnsaved]). */
+    val unsaved: Boolean = false,
 )
 
 /**
@@ -125,7 +127,8 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
     val countLabel = stringResource(R.string.tasbih_count_action)
-    val spoken = phraseLabel(s.step, t) + ". " + if (s.target > 0) stringResource(R.string.tasbih_of, t.digits(s.count.toString()), t.digits(s.target.toString())) else t.digits(s.count.toString())
+    val spoken = phraseLabel(s.step, t) + ". " + (if (s.target > 0) stringResource(R.string.tasbih_of, t.digits(s.count.toString()), t.digits(s.target.toString())) else t.digits(s.count.toString())) +
+        if (controls.unsaved) ". " + stringResource(R.string.not_saved) else ""
 
     ScreenScaffold { _ ->
         Box(
@@ -157,7 +160,8 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
             // the "h" of "Alhamdulillah" and the last figure of "Today 1,254" lay under it. Where the meaning would then come
             // down onto the buttons, the words are laid out as a long phrase's are.
             val hint = stringResource(R.string.tasbih_start)
-            val total = stringResource(R.string.tasbih_today, t.count(s.todayOn(controls.today()).toLong()))
+            // (25 December 2026: while the count could not be saved, that; it stands until a count is.)
+            val total = if (controls.unsaved) stringResource(R.string.not_saved) else stringResource(R.string.tasbih_today, t.count(s.todayOn(controls.today()).toLong()))
             val room = if (usual == null) roomForCount(s.step, t, listOf(hint, total), own) else null
             val above = usual ?: if (room == null) rememberAbove(s.step, t, always = true) else null
             above?.lines?.forEach { Put(it.text, it.style, it.px, if (it.quiet) Quiet else Ink, it.baseline, line = it.line) }
@@ -181,7 +185,7 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
                     if (s.rounds > 0) Text("×" + t.digits(s.rounds.toString()), style = Type.detail, color = Quiet, maxLines = 1)
                 }
                 // At nought (in Arabic-Indic digits a lone dot) the line says what to do; after that, today's total.
-                if (s.count == 0) {
+                if (s.count == 0 && !controls.unsaved) {
                     WholeText(hint, Type.note, Quiet, width = Screen.width() * 0.54f, height = 20.dp, lines = 1, least = 9.dp)
                 } else {
                     // (0.37: whole, and inside the ring: French "Aujourd’hui 1 254" ran into it at the largest text.)

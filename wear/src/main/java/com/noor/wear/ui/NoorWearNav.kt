@@ -45,6 +45,7 @@ private const val SEARCH_KEY = "noor_city_query"
 fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
     val tasbih by vm.tasbih.collectAsStateWithLifecycle()
+    val unsaved by vm.tasbihUnsaved.collectAsStateWithLifecycle()
     val vibrate by vm.tasbihVibrate.collectAsStateWithLifecycle()
     val phone by vm.phone.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
@@ -105,7 +106,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     // and the tile kept the count from before).
                     LifecycleStartEffect(Unit) { onStopOrDispose { vm.tasbihLeft() } }
                     tasbih?.let { initial ->
-                        TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, today = { LocalDate.now(placeZone) }, onChange = vm::saveTasbih,
+                        TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, unsaved = unsaved, today = { LocalDate.now(placeZone) }, onChange = vm::saveTasbih,
                             onOpenPresets = { nav.navigate(Dest.TASBIH_OPTIONS) }))
                     }
                 }
@@ -114,8 +115,8 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     // had ended the app, a phrase chosen at once was written over the day's count, from an empty counter.
                     tasbih?.let { s ->
                         TasbihOptionsScreen(s, t, vibrate, today,
-                            onChoose = { p -> vm.saveTasbih(s.choose(p)); nav.popBackStack() },
-                            onReset = { vm.saveTasbih(s.reset()); nav.popBackStack() },
+                            onChoose = { p -> vm.chooseTasbih(s.choose(p)); nav.popBackStack() },
+                            onReset = { vm.chooseTasbih(s.reset()); nav.popBackStack() },
                             onVibrate = vm::setTasbihVibrate)
                     }
                 }

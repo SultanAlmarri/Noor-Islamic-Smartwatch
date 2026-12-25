@@ -35,6 +35,7 @@
     <string name="face_permission_settings">Berechtigung abgelehnt. Um Minhad als Zifferblatt zu verwenden, drücken Sie lange auf das aktuelle Zifferblatt und wählen Sie Minhad, oder lassen Sie es unter Einstellungen › Apps › Minhad zu.</string>
     <!-- long -->
     <string name="try_again">Erneut versuchen</string>
+    <string name="not_saved">Nicht gespeichert.</string>
     <string name="face_setup_title">Minhad-Zifferblatt</string>
     <string name="alerts_title">Gebets&#173;erinne&#173;rungen</string>
     <string name="alerts_need_notifications">Lassen Sie Benachrichtigungen zu, damit Gebetserinnerungen auf dieser Uhr ertönen können.</string>
