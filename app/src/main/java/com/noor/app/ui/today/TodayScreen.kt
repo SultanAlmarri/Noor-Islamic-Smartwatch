@@ -219,6 +219,24 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
 private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
 
 /**
+ * (0.36) Gives the sky the real weather of [today] out of [forecast] (none: the switch is off, or no forecast yet).
+ * (25 December 2026) Before the sky is drawn, not in an effect after it: at midnight the new day's first picture had no
+ * real weather yet, and an overcast or rainy sky was a clear one of the app's own for a frame. SkyFollowsTheWeatherTest.
+ */
+@Composable
+internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, today: LocalDate, zone: java.time.ZoneId) {
+    remember(forecast, today, zone) {
+        val sky = com.noor.app.sky.Observed.today
+        sky.value = forecast?.let {
+            val start = today.atStartOfDay(zone).toInstant(); val end = today.plusDays(1).atStartOfDay(zone).toInstant()
+            val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
+            com.noor.app.sky.Observed.of(it, start, end)?.keeping(sky.value, nowH + 1.5f)
+        }
+        today
+    }
+}
+
+/**
  * (0.34) The locate button's touch: with the location permission, the search ([TodayViewModel.relocate]); without it,
  * Android's own dialog (precise and approximate together, as the location page asks). Refused: the answer says the
  * place on show stays; refused for good (Android no longer shows its dialog): Minhad's location page, where a city can
@@ -475,13 +493,7 @@ fun TodayContent(
     } else null
     // (0.36) The sky follows the real weather of today (see com.noor.app.sky.Observed); a newer forecast changes only
     // the hours still to come, so the clouds on show are not swapped when it arrives.
-    LaunchedEffect(wxOn, forecast, today, u.place.zone) {
-        val sky = com.noor.app.sky.Observed.today
-        if (!wxOn || forecast == null) { sky.value = null; return@LaunchedEffect }
-        val start = today.atStartOfDay(u.place.zone).toInstant(); val end = today.plusDays(1).atStartOfDay(u.place.zone).toInstant()
-        val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
-        sky.value = com.noor.app.sky.Observed.of(forecast, start, end)?.keeping(sky.value, nowH + 1.5f)
-    }
+    SkyFollowsTheWeather(forecast.takeIf { wxOn }, today, u.place.zone)
     var wxOpenTarget by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wxOn) { if (!wxOn) wxOpenTarget = false }
     val wxPending = com.noor.app.ui.weather.WeatherNav.pending.value
@@ -807,8 +819,10 @@ fun TodayContent(
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
         Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
             val shown = DateWindow.dateOf(pager.currentPage)
-            androidx.compose.runtime.SideEffect { viewingToday = shown == today }
             val todayPage = DateWindow.pageOf(today)
+            // (25 December 2026) At 00:00 the list follows a frame after the new day has come (just below): still on the day
+            // it took for today, it is not on another day, and the header's line read "Today, now" for that moment.
+            androidx.compose.runtime.SideEffect { viewingToday = shown == today || (todayPage != lastTodayPage && pager.currentPage == lastTodayPage) }
 
             // Follow the calendar over midnight when the user was looking at "today".
             LaunchedEffect(todayPage) {
@@ -1178,6 +1192,10 @@ private fun SkyHeader(
     val elevation = scene.sunElevation.roundToInt()
     val desc = stringResource(if (elevation >= 0) R.string.sky_desc_up else R.string.sky_desc_down, f.number(abs(elevation))) + " " + stringResource(R.string.sky_scrub_hint)
     val totalPx = with(density) { height.toPx() }
+    // (25 December 2026) The moment shown is a share of its day, and is told the new day's a frame after the new day's path
+    // has come: at 00:00 the end of the day was drawn on the new path, and the Moon hopped to the next night's place and
+    // back. What `shown` still has from before is not drawn on another day's path.
+    val before = remember(today) { androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { shown.value } }
 
     Box(
         Modifier.fillMaxWidth().height(height).onSizeChanged { headerWidth = it.width }
@@ -1207,7 +1225,9 @@ private fun SkyHeader(
     ) {
         // (0.18) The moment is read inside its own scope: a drag or the opening's sweep recomposes the sky, not the
         // whole header with its text at every frame.
-        AtMoment(shown) { display ->
+        AtMoment(shown) { at ->
+            val display = if (at.toFloat() == before && !scrubbing && !intro && !held && !shown.isRunning)
+                androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { nowShown() }.toDouble() else at
             androidx.compose.runtime.SideEffect { OpeningSky.shownForTests = display }
             LivingSky(
                 scene, layout, display = display, scrubbing = scrubbing || intro, page = page ?: c.background, description = desc,
@@ -2053,7 +2073,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                 listOfNotNull(
                     when {
                         isCurrent -> stringResource(R.string.now)
-                        isNext && st != null -> stringResource(R.string.today_in, durationText(Duration.between(clock(), st.next.at), f))
+                        isNext && st != null -> stringResource(R.string.today_in, durationText(timeLeft(clock(), st.next.at), f))
                         else -> null
                     },
                     if (ramadan && p == Prayer.FAJR) suhoor else if (ramadan && p == Prayer.MAGHRIB) iftar else null,
@@ -2117,6 +2137,10 @@ private fun durationText(d: Duration, f: Formatter): String {
         else -> stringResource(R.string.hours_minutes, f.number(h.toInt()), f.number(m.toInt()))
     }
 }
+
+/** (25 December 2026) The time left to the next prayer as the countdown has it, a second at least: in the last second its row said "in 0 min". */
+internal fun timeLeft(now: java.time.Instant, at: java.time.Instant): Duration =
+    com.noor.prayer.Countdowns.timeLeft(now, at).coerceAtLeast(Duration.ofSeconds(1))
 
 @Composable
 private fun TimelineRow(
