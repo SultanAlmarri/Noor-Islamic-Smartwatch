@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.app.ui.weather.Detail
@@ -52,8 +54,8 @@ class RainTileTomorrowTest {
             }
         }
         rule.waitForIdle()
-        fun count(s: String) = rule.onAllNodesWithText(s, substring = true).fetchSemanticsNodes().size
-        val all = count("Likely from 1:00 PM"); val withDay = count("Likely from 1:00 PM tomorrow")
+        fun count(s: String) = rule.onAllNodes(SemanticsMatcher("\"$s\"") { n -> n.config.getOrNull(SemanticsProperties.Text).orEmpty().any { s in it.text.replace('\u00A0', ' ') } }).fetchSemanticsNodes().size
+        val all = count("Likely 1:00 PM"); val withDay = count("Likely 1:00 PM tomorrow – 4:00 PM")
         assertTrue("the tile and the page's line at least (the note too, where it counts the hour the same way): $all", all >= 2)
         assertEquals("each says tomorrow", all, withDay)
         assertEquals("the lowest visibility's day", 1, count("Lowest 3.0 km at 6:00 AM tomorrow"))
