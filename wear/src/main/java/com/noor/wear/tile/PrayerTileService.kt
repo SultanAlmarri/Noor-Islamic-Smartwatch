@@ -182,25 +182,48 @@ class PrayerTileService : TileService() {
             // the two prayers after it show.
             val tall = tallLines(t.lang.tag, config.arabicDigits)
             val liveCount = !config.arabicDigits && watchWritesWesternDigits()
+            // 0.37: every line whole ([TileFit]): each at its own size where all fit, else all a little smaller, so that the
+            // next two prayers are never pushed under the button (the largest text) or cut (a long French pair of names).
+            val fit = TileFit(context, device)
+            val bold = LayoutElementBuilders.FONT_WEIGHT_BOLD
+            val name = t.name(iv.next); val nameSp = if (small) (if (tall) 16f else 18f) else (if (tall) 19f else 25f)
+            val time = if (tall && impliedBy(iv.next.prayer, iv.end.atZone(zone).hour)) t.timeShort(iv.end, zone) else t.time(iv.end, zone)
+            val timeSp = if (tall) (if (small) 23f else 28f) else (if (small) 29f else 40f)
+            val afterSp = if (small) 12f else 13f
+            val after = following.map { t.shortName(it.next) + " " + t.timeShort(it.end, zone) }
+            fun nameDp(q: Float) = fit.line(name, nameSp, fit.middle, 12f, bold, q)
+            fun timeDp(q: Float) = fit.line(time, timeSp, fit.middle, 16f, bold, q)
+            // (Its own wide gaps if they fit, narrow ones if not.)
+            fun afterLine(q: Float): Pair<String, Float> = after.joinToString("  ·  ").let { s ->
+                if (fit.width(s, fit.line(s, afterSp, 10_000f, 11f, q = q)) <= fit.middle) s to fit.line(s, afterSp, 10_000f, 11f, q = q)
+                else after.joinToString(" · ").let { n -> n to fit.line(n, afterSp, fit.middle, 10f, q = q) }
+            }
+            val gap = if (tall) 0f else if (small) 1f else 4f
+            val countLine = if (small) 18f else 20f
+            val place = t.placeWithFlag(config)
+            val q = fit.share(fit.room(place, fit.dp(13f), LayoutElementBuilders.FONT_WEIGHT_MEDIUM)) { q ->
+                fit.height(name, nameDp(q), bold) + fit.height(time, timeDp(q), bold) + gap + afterLine(q).let { (s, dp) -> fit.height(s, dp) } +
+                    (if (tall && !liveCount) 0f else if (q == 1f) fit.dp(countLine) else countLine)
+            }
             return scope(context, device) {
                 primaryLayout(
-                    titleSlot = { label(t.placeWithFlag(config), 13f, QUIET) },
+                    titleSlot = { label(place, 13f, QUIET) },
                     mainSlot = {
                         column(*listOfNotNull(
-                            label(t.name(iv.next), if (small) (if (tall) 16f else 18f) else (if (tall) 19f else 25f), GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD),
-                            if (tall) timeLabel(if (impliedBy(iv.next.prayer, iv.end.atZone(zone).hour)) t.timeShort(iv.end, zone) else t.time(iv.end, zone),
-                                t.timeShort(iv.end, zone), if (small) 23f else 28f, INK)
-                            else label(t.time(iv.end, zone), if (small) 29f else 40f, INK, LayoutElementBuilders.FONT_WEIGHT_BOLD),
+                            label(name, fit.size(nameSp, nameDp(q)), GOLD, bold),
+                            if (tall) timeLabel(time, t.timeShort(iv.end, zone), fit.size(timeSp, timeDp(q)), INK)
+                            else label(time, fit.size(timeSp, timeDp(q)), INK, bold),
                             if (tall && !liveCount) null
-                            else text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary),
+                            else text(countdown(context, t, config, iv), typography = if (small) Typography.TITLE_SMALL else Typography.TITLE_MEDIUM, color = colorScheme.primary, scalable = q == 1f),
                             // (Polish hunt, 16 December 2026) No gap in tall lines: the tails of ق, ع and ہ in the line below
                             // were cut by the foot of the tile's middle (Arabic and Urdu, 454 px round emulator).
-                            spacer(height = dp(if (tall) 0f else if (small) 1f else 4f)),
-                            label(following.joinToString("  ·  ") { t.shortName(it.next) + " " + t.timeShort(it.end, zone) }, if (small) 12f else 13f, QUIET, maxLines = 2),
+                            spacer(height = dp(gap)),
+                            afterLine(q).let { (s, dp) -> label(s, fit.size(afterSp, dp), QUIET, maxLines = 2) },
                         ).toTypedArray())
                     },
                     bottomSlot = {
-                        textEdgeButton(onClick = openApp(context)) { label(context.getString(R.string.tile_all_times), 15f, ON_GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD) }
+                        val all = context.getString(R.string.tile_all_times)
+                        textEdgeButton(onClick = openApp(context)) { fit.button(all, 15f).let { (sp, lines) -> label(all, sp, ON_GOLD, bold, lines) } }
                     },
                 )
             }

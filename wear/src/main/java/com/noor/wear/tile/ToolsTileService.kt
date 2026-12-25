@@ -121,9 +121,6 @@ class ToolsTileService : TileService() {
         /** A tool's round button's height: 50 dp, 40 on the smallest watches, less in Arabic script (see [layout]). */
         internal fun toolHeight(small: Boolean, tallScript: Boolean): Float = (if (small) 40f else 50f) - (if (tallScript) 6f else 0f)
 
-        private fun hijriLine(text: String, small: Boolean): LayoutElement =
-            PrayerTileService.label(text, hijriSize(text, small), PrayerTileService.INK, LayoutElementBuilders.FONT_WEIGHT_BOLD)
-
         fun layout(base: Context, device: DeviceParameters, config: WatchConfig?, date: LocalDate, tasbihToday: Int, next: Interval? = null): LayoutElement {
             val context = base.localizedFor(config)
             val t = WearText(config)
@@ -155,29 +152,43 @@ class ToolsTileService : TileService() {
                     Tool(IC_TASBIH, Dest.TASBIH, tasbih, 0xFF34C96B.toInt(), 0xFF05230F.toInt()),
                     Tool(IC_CALENDAR, Dest.CALENDAR, context.getString(R.string.calendar_short), 0xFF6E6BF2.toInt(), 0xFFFFFFFF.toInt()),
                 )
+                // 0.37: every text whole ([TileFit]). The next prayer's name and time: smaller where they do not fit, and
+                // without AM or PM where that would make them small and the prayer says it anyway, as on the prayer tile.
+                val fit = TileFit(context, device)
+                val bold = LayoutElementBuilders.FONT_WEIGHT_BOLD
+                fun nextLine(time: String) = context.getString(R.string.tile_next, t.name(next!!.next), time)
+                val title = if (config == null || next == null) context.getString(R.string.app_name) else nextLine(t.time(next.end, config.zone)).let { whole ->
+                    if (fit.line(whole, 14f, fit.title, 0f, bold) >= 12.5f || !PrayerTileService.impliedBy(next.next.prayer, next.end.atZone(config.zone).hour)) whole
+                    else nextLine(t.timeShort(next.end, config.zone))
+                }
+                val titleDp = fit.line(title, 14f, fit.title, 11f, bold)
+                val hijri = t.digits(h.day.toString()) + " " + t.hijriMonth(h.month)
+                val names = tools.joinToString("  ·  ") { it.name }
+                val hijriSp = hijriSize(hijri, small); val namesSp = if (small) 11f else 12f
+                val above = if (small) 5f else if (tall) 4f else 8f; val below = if (tall) 2f else 4f
+                fun hijriDp(q: Float) = fit.line(hijri, hijriSp, fit.middle, 13f, bold, q)
+                fun namesDp(q: Float) = fit.line(names, namesSp, fit.middle, 10f, q = q)
+                val q = fit.share(fit.room(title, titleDp, bold)) { q -> fit.height(hijri, hijriDp(q), bold) + above + toolHeight(small, tall) + below + fit.height(names, namesDp(q)) }
                 primaryLayout(
                     // The top line is the next prayer and its time (the app's name before anything is set up).
-                    titleSlot = {
-                        PrayerTileService.label(
-                            if (config != null && next != null) context.getString(R.string.tile_next, t.name(next.next), t.time(next.end, config.zone)) else context.getString(R.string.app_name),
-                            14f, PrayerTileService.GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD)
-                    },
+                    titleSlot = { PrayerTileService.label(title, fit.size(14f, titleDp), PrayerTileService.GOLD, bold) },
                     mainSlot = {
                         column(
-                            hijriLine(t.digits(h.day.toString()) + " " + t.hijriMonth(h.month), small),
-                            spacer(height = dp(if (small) 5f else if (tall) 4f else 8f)),
+                            PrayerTileService.label(hijri, fit.size(hijriSp, hijriDp(q)), PrayerTileService.INK, bold),
+                            spacer(height = dp(above)),
                             buttonGroup {
                                 // Read in the language's direction: Qibla first, on the right in Arabic.
                                 for (x in if (t.lang.rtl) tools.reversed() else tools) buttonGroupItem { tool(x) }
                             },
-                            spacer(height = dp(if (tall) 2f else 4f)),
+                            spacer(height = dp(below)),
                             // (Written in reading order: in Arabic the line itself runs from the right, like the buttons.)
-                            PrayerTileService.label(tools.joinToString("  ·  ") { it.name }, if (small) 11f else 12f, PrayerTileService.QUIET),
+                            PrayerTileService.label(names, fit.size(namesSp, namesDp(q)), PrayerTileService.QUIET),
                         )
                     },
                     bottomSlot = {
                         textEdgeButton(onClick = open(context, Dest.HOME)) {
-                            PrayerTileService.label(context.getString(R.string.tile_all_times), 15f, PrayerTileService.ON_GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD)
+                            val all = context.getString(R.string.tile_all_times)
+                            fit.button(all, 15f).let { (sp, lines) -> PrayerTileService.label(all, sp, PrayerTileService.ON_GOLD, bold, lines) }
                         }
                     },
                 )
