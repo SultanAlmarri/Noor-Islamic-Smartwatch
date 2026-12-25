@@ -221,10 +221,59 @@ private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, 
             else BasicText(t.hijri(hijri), style = Type.detail.copy(fontSize = size, color = Ink, textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
                 modifier = Modifier.padding(horizontal = Screen.dp(20f, 30f)))
-            Text(t.placeWithFlag(c), style = Type.note.copy(fontWeight = FontWeight.Medium), color = Mist, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 46.dp))
+            PlaceLine(t.placeWithFlag(c), t.place(c), foot = h * 0.07f, lines = if (note == null) 2 else 1)
         }
     }
+}
+
+/**
+ * 0.38: the place's name whole, inside the ring at the height it stands: [text] (its flag before it) on one line, a little
+ * smaller, or on two short ones; then the [name] without the flag; then the part before its first comma or stroke. Until
+ * 0.37 a long one was cut ("Dubai Internati…"). [foot]: how far its last line ends over the screen's lower edge.
+ */
+@Composable
+private fun PlaceLine(text: String, name: String, foot: Dp, lines: Int) {
+    val own = Type.note.copy(fontWeight = FontWeight.Medium, color = Mist, textAlign = TextAlign.Center)
+    val measurer = rememberTextMeasurer(); val density = LocalDensity.current; val wide = Screen.width()
+    val put = remember(text, name, own, density, wide, lines) { placeLines(measurer, density, text, name, own, wide, foot, lines) }
+    // (Its own line ends only. With "…" for an overflow and no wrapping Compose writes one line, whatever the text has.)
+    if (put.whole) Text(put.text, style = put.style, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.padding(bottom = put.lift))
+    else Text(put.text, style = put.style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 46.dp))
+}
+
+/** [PlaceLine]'s words with their line ends, their style, how much higher they stand than one line does, and whether they are inside the ring so. */
+internal class PlaceWords(val text: String, val style: TextStyle, val lift: Dp, val whole: Boolean)
+
+internal fun placeLines(measurer: androidx.compose.ui.text.TextMeasurer, density: androidx.compose.ui.unit.Density, text: String, name: String, own: TextStyle, wide: Dp, foot: Dp, lines: Int): PlaceWords = with(density) {
+    // (The ring's inner edge with 2 dp of air: 4 dp from the screen's edge, 5 dp thick.)
+    val inner = wide.toPx() / 2 - 11.dp.toPx(); val lowest = wide.toPx() / 2 - foot.toPx()
+    val first = own.fontSize.toPx(); val least = minOf(first, 9.dp.toPx())
+    val sizes = generateSequence(first) { it - 0.5f.dp.toPx() }.takeWhile { it >= least - 0.01f }.toList()
+    fun style(px: Float) = own.copy(fontSize = px.toSp(), lineHeight = (px * 1.15f).toSp())
+    /** Whether each line of [rows] is inside the ring at its own height. */
+    fun fits(rows: List<String>, px: Float, lift: Dp): Boolean {
+        val line = px * 1.15f
+        return rows.withIndex().all { (i, s) ->
+            val drawn = measurer.measure(s, style(px), softWrap = false, maxLines = 1)
+            // (Down to the letters' feet: where the line is written on.)
+            val feet = lowest - lift.toPx() - (rows.size - i) * line + drawn.firstBaseline
+            val half = inner * inner - feet * feet
+            half > 0f && drawn.size.width / 2f <= kotlin.math.sqrt(half)
+        }
+    }
+    fun one(s: String, from: Float, lift: Dp = 0.dp) = sizes.firstOrNull { it >= from && fits(listOf(s), it, lift) }?.let { PlaceWords(s, style(it), lift, true) }
+    /** On two lines, parted at a space or after a hyphen, as large as it can be (they push the date up) and as even; the flag stays with the word after it. */
+    fun two(s: String, lift: Dp) = s.indices.filter { s[it] in " -–" && it < s.length - 1 && s[it + 1] != ' ' && s.take(it).any(Char::isLetter) }.map { listOf(s.take(it + 1).trimEnd(), s.drop(it + 1)) }.let { ways ->
+        sizes.filter { it <= 10.5f.dp.toPx() }.firstNotNullOfOrNull { px -> ways.filter { fits(it, px, lift) }.minByOrNull { r -> r.maxOf { it.length } }?.let { PlaceWords(it.joinToString("\n"), style(px), lift, true) } }
+    }
+    val short = name.split('،', ',', '/', '(').first().trim()
+    if (lines == 1) return@with listOf(text, name, short).firstNotNullOfOrNull { one(it, 0f) } ?: PlaceWords(text, style(least), 0.dp, false)
+    // On one line as long as it reads well, then on two, then those a little higher, where the ring is wider.
+    val ways = listOf<(String) -> PlaceWords?>({ one(it, first * 0.85f) }, { two(it, 0.dp) }, { two(it, 4.dp) }, { one(it, 0f, 4.dp) })
+    for (s in listOf(text, name, short).distinct()) ways.firstNotNullOfOrNull { it(s) }?.let { return@with it }
+    // (No room for all of it at the least size: as many of its words as there is room for, never a part of one.)
+    for (at in short.indices.reversed()) if (short[at] in " -–") { val s = short.take(at).trimEnd(' ', '-', '–') + "…"; (two(s, 4.dp) ?: one(s, 0f, 4.dp))?.let { return@with it } }
+    PlaceWords(text, style(least), 0.dp, false)
 }
 
 /** The next prayer, the countdown very large, and the time it is at (read every second). */
