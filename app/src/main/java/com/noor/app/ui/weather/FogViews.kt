@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.repeatOnLifecycle
 import com.noor.app.R
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.util.hourString
 import com.noor.app.weather.FogOutlook
 import com.noor.app.weather.FogRepository
 import com.noor.app.weather.Metar
@@ -136,8 +137,8 @@ private fun whenText(fog: FogOutlook.DawnFog, r: WeatherReading, units: WxUnits)
         else -> 0
     }
     val chance = fog.chance
-    return if (chance != null) stringResource(listOf(R.string.wx_fog_chance_at, R.string.wx_fog_chance_tonight, R.string.wx_fog_chance_tomorrow)[which], units.f.percent(chance), time)
-    else stringResource(listOf(R.string.wx_fog_model_at, R.string.wx_fog_model_tonight, R.string.wx_fog_model_tomorrow)[which], time)
+    return if (chance != null) hourString(listOf(R.string.wx_fog_chance_at, R.string.wx_fog_chance_tonight, R.string.wx_fog_chance_tomorrow)[which], units.f.percent(chance), time)
+    else hourString(listOf(R.string.wx_fog_model_at, R.string.wx_fog_model_tonight, R.string.wx_fog_model_tomorrow)[which], time)
 }
 
 /** Fog chance as bars standing in faint tracks (the weather page's rain bars), each hour at its true height. */
@@ -188,7 +189,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
             CardLabel(stringResource(R.string.wx_fog_title), Glyph.EYE)
             val peakK = chances.indices.filter { !chances[it].isNaN() }.maxBy { chances[it] }
             val peak = chances[peakK]
-            Text(if (peak >= 10f) stringResource(R.string.wx_fog_peak, f.percent(peak.roundToInt()), units.time(Instant.ofEpochSecond(start + peakK * 3600L), zone))
+            Text(if (peak >= 10f) hourString(R.string.wx_fog_peak, f.percent(peak.roundToInt()), units.time(Instant.ofEpochSecond(start + peakK * 3600L), zone))
                 else stringResource(R.string.wx_fog_none, f.percent(10)),
                 style = TextStyle(fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, modifier = Modifier.padding(top = 6.dp))
         }
@@ -201,7 +202,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
         Column(Modifier.padding(start = CardInset, end = CardInset, top = 10.dp, bottom = DetailInsetV)) {
             val pairs = mutableListOf<Pair<String, String>>()
             FogOutlook.lowestVisibility(m, a, b)?.let { (t, v) ->
-                pairs += stringResource(R.string.wx_fog_lowest) to stringResource(R.string.wx_fog_around, visText(units, v), units.time(t, zone))
+                pairs += stringResource(R.string.wx_fog_lowest) to hourString(R.string.wx_fog_around, visText(units, v), units.time(t, zone))
             }
             FogOutlook.peakOf(m, m.lowVisibility, a, b).takeIf { !it.isNaN() }?.let {
                 pairs += stringResource(R.string.wx_fog_under, visText(units, FogOutlook.FOG_METRES)) to f.percent(it.roundToInt())

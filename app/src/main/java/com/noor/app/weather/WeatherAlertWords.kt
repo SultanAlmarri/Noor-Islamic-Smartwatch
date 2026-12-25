@@ -3,6 +3,7 @@ package com.noor.app.weather
 import android.content.Context
 import com.noor.app.R
 import com.noor.app.ui.weather.WxUnits
+import com.noor.app.util.hourString
 import java.time.Instant
 import java.time.ZoneId
 
@@ -35,30 +36,30 @@ object WeatherAlertWords {
         // today and ends on a third says both.)
         val start = if (day(a.from) == day(a.until)) units.time(a.from, zone) else at(a.from)
         return when (a.kind) {
-            AlertKind.RAIN -> if (a.ongoing) c.getString(R.string.wxa_now_until, until)
-                else c.getString(R.string.wx_ins_rain_v, f.percent(a.value.toInt()), at(a.from))
+            AlertKind.RAIN -> if (a.ongoing) c.hourString(R.string.wxa_now_until, until)
+                else c.hourString(R.string.wx_ins_rain_v, f.percent(a.value.toInt()), at(a.from))
             AlertKind.THUNDER -> when {
-                a.ongoing -> c.getString(R.string.wxa_now_until, until)
-                a.value >= 0f -> c.getString(R.string.wxa_thunder_v, at(a.from), f.percent(a.value.toInt()))
-                else -> c.getString(R.string.wxa_from, at(a.from))
+                a.ongoing -> c.hourString(R.string.wxa_now_until, until)
+                a.value >= 0f -> c.hourString(R.string.wxa_thunder_v, at(a.from), f.percent(a.value.toInt()))
+                else -> c.hourString(R.string.wxa_from, at(a.from))
             }
             AlertKind.DUST -> listOfNotNull(
-                if (a.ongoing) c.getString(R.string.wx_ins_dust_now, until) else c.getString(R.string.wx_ins_dust_v, start, until),
+                if (a.ongoing) c.hourString(R.string.wx_ins_dust_now, until) else c.getString(R.string.wx_ins_dust_v, start, until),
                 vis(a.visibility)?.takeIf { a.visibility < WeatherAlerts.DUST_VISIBILITY_M },
             ).joinToString(" · ")
             AlertKind.FOG -> listOfNotNull(
                 when {
-                    a.ongoing -> c.getString(R.string.wxa_now_until, until)
+                    a.ongoing -> c.hourString(R.string.wxa_now_until, until)
                     a.nearFajr -> c.getString(R.string.wxa_fog_fajr, start, until)
                     else -> c.getString(R.string.wxa_from_until, start, until)
                 },
                 vis(a.value),
             ).joinToString(" · ")
-            AlertKind.HEAT -> if (a.ongoing) c.getString(R.string.wxa_heat_now, units.temp(a.value), until)
+            AlertKind.HEAT -> if (a.ongoing) c.hourString(R.string.wxa_heat_now, units.temp(a.value), until)
                 else c.getString(R.string.wxa_heat_v, units.temp(a.value), start, until)
             AlertKind.WIND -> {
                 val gust = units.speed(a.value) + " " + c.getString(if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh)
-                if (a.ongoing) c.getString(R.string.wxa_wind_now, gust, until) else c.getString(R.string.wxa_wind_v, gust, at(a.from))
+                if (a.ongoing) c.hourString(R.string.wxa_wind_now, gust, until) else c.hourString(R.string.wxa_wind_v, gust, at(a.from))
             }
         }
     }

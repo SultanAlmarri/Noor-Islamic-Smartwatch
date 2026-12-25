@@ -1149,6 +1149,7 @@
     <string name="wx_line_dust">Polvo %1$s.</string>
     <string name="wx_after">después del %1$s</string>
     <string name="wx_before_fajr">antes del Fajr</string>
+    <string name="wx_from_hour">desde las %1$s</string>
     <string name="wx_now">Ahora</string>
     <string name="wx_today">Hoy</string>
     <string name="wx_yesterday">Ayer</string>
