@@ -65,7 +65,7 @@ prayers' and the alarms' own); a reminder is claimed as it is delivered (`AlertS
 - **Never silently failing (0.9).** Every alert ends in one recorded outcome (`AlertLog`, shown as Alert history). If
   the chosen sound cannot be played, Noor's default short Adhan plays instead and the notification says so. If Android
   refuses to let Noor start its player at all (Android 12+ forbids starting it from the background without the
-  "Alarms & reminders" permission), the **backup channel** `noor_adhan_backup_2` is used (0.32: `noor_adhan_backup` until
+  "Alarms & reminders" permission, with exceptions: "Without exact alarms: what is promised" below), the **backup channel** `noor_adhan_backup_2` is used (0.32: `noor_adhan_backup` until
   0.31, deleted; it named its sound by the resource's number, which later builds gave to other files): its own sound is the short
   Makkah Adhan (`alerts/res/raw/noor_backup_adhan.ogg`, byte-identical to the credited library file, checked by
   `BackupSoundTest`), which Android's notification system plays itself on the alarm stream, so no permission is needed.
@@ -134,6 +134,43 @@ every scheduled Adhan as "played 0 s" while tests played. Since 0.9.7:
 `AdhanPlaybackTest` covers the alarm type and the focus and call rules; `tools/devicetest/alert_e2e.sh` has `scheduled`
 and `scheduled-hardened` scenarios that let the real prayer alarm fire (device clock moved to 45 s before it), the latter
 with Android 17's hardening at its strictest (`cmd audio set-enable-hardening enable`).
+
+### Without exact alarms: what is promised (25 December 2026)
+
+With "Alarms & reminders" off (Android 12 and later):
+
+- **Promised: the backup.** Android itself plays the short Adhan with a notification (`noor_adhan_backup_2`), whatever
+  sound was chosen. It needs what every alert needs: notifications allowed, and the alarm volume up.
+- **Not promised: the minute.** Android may deliver the alarm minutes late ("Scheduling" above); an alarm more than 10
+  minutes late becomes the quiet "the time began at …" note, without an Adhan.
+- **Not promised: the full, chosen Adhan.** It often plays all the same, and that rests on the prayer notification's
+  countdown. Where Minhad draws that countdown itself (a Live Update, from Android 16; or digits that are not the
+  phone's), its foreground service `StatusCountdownService` runs, Android counts Minhad as in the foreground, and lets
+  the Adhan's player start; its log says `Allowed … code:PROC_STATE_FGS`. Where Android's own Chronometer counts, no
+  service runs and Android refuses (`Disallowed … code:DENIED`). The service is no ground for a promise: the
+  notification can be turned off, Android can end the service and then allows it back only at certain moments, and
+  Android's list of exceptions
+  (developer.android.com/develop/background-work/services/fgs/restrictions-bg-start) does not name a running
+  foreground service. That list does name an app on screen and battery optimisation turned off for it; Minhad's Adhan
+  was not tested for those two.
+
+Seen with exact alarms off, the test alarm, the app closed (`alert_e2e.sh`, `no-exact` and `no-exact-closed`):
+
+| Android | The countdown's service | Android on the start | What sounded |
+|---|---|---|---|
+| 14, 15 | not needed (the phone's digits) | `DENIED` | the backup |
+| 14, Arabic digits | running | `PROC_STATE_FGS` | the chosen Adhan, 31.9 s |
+| 14, Arabic digits | ended | `DENIED` | the backup |
+| 17 | running | `PROC_STATE_FGS` | the chosen Adhan, 31.9 s |
+| 17 | ended | `DENIED` | the backup |
+
+The alarms came 0.6 to 68 s late, set 45 or 90 s ahead; a real prayer's is set hours ahead. With exact alarms on, the
+alarm itself gives the right to start, and none of this matters.
+
+For the day Minhad targets Android 17 (API 37; now 35): Android's page on background audio
+(developer.android.com/about/versions/17/changes/bg-audio) asks more of an app that targets it, and waives that for the
+alarm stream only with the exact-alarm permission. The full Adhan without exact alarms may then start and be silent.
+Not tested; `no-exact` must be looked at again with that change.
 
 ### A quick start, and "played" means heard (11 December 2026)
 
@@ -635,7 +672,7 @@ Now (`alerts/.../AlarmVolume.kt`, used by every `AlertPlayer`: the Adhan, the al
 | Permission | Why | If refused |
 | --- | --- | --- |
 | `POST_NOTIFICATIONS` | Show alerts and the Stop button | No alert can appear or sound; the Adhan tab shows "Allow". |
-| `SCHEDULE_EXACT_ALARM` | Alert at the exact minute; start the Adhan from the alarm | Alerts use inexact alarms and may be minutes late; on Android 12+ the Adhan may be unable to start from the background, and the notification says so. |
+| `SCHEDULE_EXACT_ALARM` | Alert at the exact minute; start the Adhan from the alarm | Alerts use inexact alarms and may be minutes late; on Android 12+ the full Adhan may be unable to start from the background: then Android plays the short backup Adhan, and the notification says so. Only the backup is promised ("Without exact alarms: what is promised"). |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Keep the Adhan playing with the screen off | — (granted at install) |
 | `RECEIVE_BOOT_COMPLETED` | Re-arm after a restart | — |
 | `VIBRATE`, `WAKE_LOCK` | Vibration; keep playing with the screen off | — |
@@ -770,7 +807,7 @@ its form; older entries read as before.
 | Screens | Software-rendered screenshots (phone 26–35, watch w05–w06) | Rendered |
 | Fallback chain, backup channel, history, vibrate no longer silencing the Adhan | `alerts` `AlertReliabilityTest`, `AlertSchedulerTest` (Robolectric) | Pass |
 | The service returns from `onStartCommand` before setting the sound up; a decoder failing before any sound goes to the fallback, then the backup, and is not recorded as played (11 December 2026) | `alerts` `AdhanServiceStartTest` (Robolectric) | See the commit's test run |
-| Alarm → Adhan on a real Android system, with Noor's process killed, the screen off and the device in Doze: normal, on vibrate, and without exact alarms (backup channel) | `tools/devicetest/alert_e2e.sh` on Android 14 and 15 emulators (`.github/workflows/device-alerts.yml`); passes only if Android itself reports Noor playing on the alarm stream for at least 25 s | See the workflow's latest run |
+| Alarm → Adhan on a real Android system, the app closed and the screen off: normal and on vibrate in Doze, the real scheduled prayer alarm, and without exact alarms (the backup required with the countdown's service off, `no-exact-closed`; `no-exact` says what the phone does as it is). On Android 17 the countdown's service keeps the process alive in most of them; the log says so | `tools/devicetest/alert_e2e.sh` on Android 14, 15 and 17 emulators (`.github/workflows/device-alerts.yml`; since 25 December 2026 a failure on 17 fails the run too); passes only if Android itself reports Noor playing on the alarm stream for at least 25 s, or, without exact alarms, posts the backup | See the workflow's latest run |
 | An alarm's notice 30 minutes before (0.37, 11 December 2026): exact time, repeating and one-day alarms, Skip today, Undo, Keep, edit, turn off, delete, restart, clock, time zone, DST, less than 30 minutes to go, Arabic/English/Turkish text, none on the watch | `core/prayer` `AlarmHeadsUpTest` (3), `alerts` `UpcomingAlarmsTest` (16), and `AlarmYearWalkTest` now checks that every ring of a year had its notice exactly 30 minutes before (Robolectric) | Pass |
 | The same on an Android 14 emulator (debug build, `ALARM` hook, clock moved with `date`): the notice came from its own alarm at 04:51:00 for a 05:21 ring; Skip today replaced it with "Skipped" and Undo; the skipped 05:21 did not ring (only `ALARM_SKIPPED` in the history); the next day's notice came at 04:51 and its ring played at 05:21:00 on the alarm stream; Arabic text; un-skipping in the list brought the notice back and logged `ALARM_SKIP_UNDONE`. After a manual clock jump to just before the ring, the "Skipped" notice stays until its own timer (real time) ends; at normal time it goes at the ring | Emulator, screenshots kept outside the repository | Pass |
 | Snooze as Samsung's Clock (15 December 2026): Interval and Repeat per alarm, the count to the last ring (which has no Snooze), Forever, each interval, a call's put-off not counted, the count kept through a restart and an app update, an alarm left ringing snoozing by itself while its repeats last, the snoozed notification (title, "Snoozed until", Dismiss, countdown only in the app's digits, swipeable), old alarms read as 3 repeats | `core/prayer` `SnoozeRepeatTest` (5), `PrayerAlarmTest`; `alerts` `SnoozeSamsungTest` (8), `CancelSnoozeTest` (Robolectric) | Pass |
