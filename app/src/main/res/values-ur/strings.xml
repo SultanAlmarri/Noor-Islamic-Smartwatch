@@ -1267,6 +1267,8 @@
     <string name="wx_uv_until">%1$s تک تیز</string>
     <string name="wx_feels_actual">اصل درجۂ حرارت %1$s</string>
     <string name="wx_rain_from">%1$s سے امکان</string>
+    <string name="wx_rain_between">%1$s – %2$s امکان</string>
+    <string name="wx_rain_until">%1$s تک امکان</string>
     <string name="wx_rain_none">آج کوئی امکان نہیں</string>
     <string name="wx_rain_sub">پچھلے %2$s گھنٹوں میں: %1$s</string>
     <string name="wx_sunshine">دھوپ</string>
