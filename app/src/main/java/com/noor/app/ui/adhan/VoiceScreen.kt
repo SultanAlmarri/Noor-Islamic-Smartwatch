@@ -145,7 +145,7 @@ fun VoiceScreen(contentPadding: PaddingValues, target: Prayer?, onBack: () -> Un
     if (target == null) EveryPrayerUndo(vm, snackbar)
     StopPreviewOnLeave(vm)
 
-    val current: Plays? = if (target != null) playsOf(target, alerts.alert(target), lib, custom) else sharedPlays(alerts, lib, custom)
+    val current: Plays? = if (target != null) playsOf(target, alerts.alert(target), lib, custom) else heardPlays(alerts, lib, custom)
     val title = if (target == null) stringResource(R.string.a026_sound_for_all) else stringResource(R.string.a026_sound_for, f.prayerName(target))
     // (Heard at the prayer's own volume; for every prayer, Dhuhr's.)
     val volume = alerts.alert(target ?: Prayer.DHUHR).volumePercent
