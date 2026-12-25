@@ -37,7 +37,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi")
 class LocationPlaceKeptTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (25 December 2026) What the page works out comes back to the main thread, as on a phone (WidgetEditorDesignTest says
+    // why). By default it went on in a background thread, and now and then a step was taken there and not drawn: Dubai was
+    // touched and its districts did not come (4 of 1,058 times on GitHub's machines, never in as many with this).
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
 
     private fun settle() {
         for (i in 0 until 30) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(10) }

@@ -45,7 +45,11 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class LocationFlowTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (25 December 2026) What the page works out comes back to the main thread, as on a phone (WidgetEditorDesignTest says
+    // why). By default it went on in a background thread, and now and then a step was taken there and not drawn: Dubai was
+    // touched and its districts did not come (4 of 1,058 times on GitHub's machines, never in as many with this).
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
 
     @Test fun chooseByCoordinatesSearchAndBrowsing() {
         TileCache.networkAllowed = false
