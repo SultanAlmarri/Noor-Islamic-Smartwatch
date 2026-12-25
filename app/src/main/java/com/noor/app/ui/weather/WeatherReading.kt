@@ -177,25 +177,33 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     fun spell(a: Instant, b: Instant): Spell? {
         // (By the hour's own start: from the minute looked at, the same rain was "after Dhuhr" at 10:05 and "after Asr" at 10:50.)
         fun dustIn(t: Long) = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(h.hourOf(t)) < 50f
-        var t = startOf(a.epochSecond) + 3600
-        while (t < b.epochSecond) {
-            val wet = likely(t)
+        val first = startOf(a.epochSecond) + 3600; val hours = ((b.epochSecond - first + 3599) / 3600).toInt().coerceAtLeast(0)
+        val rain = firstLikely(first, hours)
+        for (t in (0 until hours).map { first + it * 3600L }) {
+            val wet = t == rain
             val dusty = dustIn(t)
             if (wet || dusty) {
                 val at = Instant.ofEpochSecond(t); val after = prayerBefore(at)
                 val over = after != null && prayers.last { it.first == after && it.second <= at }.second <= now
                 // (Not where it is here already: the hour that comes next is not its beginning.)
-                val here = t == startOf(a.epochSecond) + 3600 && (if (wet) likely(t - 3600) else dustIn(t - 3600))
+                val here = t == startOf(a.epochSecond) + 3600 && (if (wet) firstLikely(t - 3600, 1) != null else dustIn(t - 3600))
                 return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, after, at.takeIf { over && !here })
             }
-            t += 3600
         }
         return null
     }
     /** The start of the forecast's hour holding [s] (epoch seconds), which in a half-hour zone is no whole hour of UTC. */
     private fun startOf(s: Long): Long = (if (h.size > 0) h.time[0] else 0L).let { it + Math.floorDiv(s - it, 3600L) * 3600L }
-    /** Whether rain is likely in the hour holding [t]: a chance of 40% or more, or 0.2 mm. */
-    private fun likely(t: Long) = h.during(h.rainChance, t) >= 40f || h.during(h.rain, t) >= 0.2f
+    /**
+     * (26 December 2026) The first of the [hours] hours from the one starting at [from] in which rain is likely, or null: one rule for the note, the
+     * Rain tile and page, the alert and the day's sentence. Likely is a chance of 40% or more. The tile and the sentence took
+     * 0.2 mm for it as well, and said "Likely from 1:00 PM" where the service's own chance was 3% (94 of 738 moments in eight
+     * cities, 48 of them with another hour than the note's). Only where the service gives no chance do the millimetres decide.
+     */
+    private fun firstLikely(from: Long, hours: Int): Long? {
+        val all = (0 until hours).map { from + it * 3600L }
+        return all.firstOrNull { h.during(h.rainChance, it) >= 40f } ?: all.firstOrNull { h.during(h.rainChance, it).isNaN() && h.during(h.rain, it) >= 0.2f }
+    }
     fun prayerBefore(t: Instant): Prayer? = prayers.lastOrNull { it.first.isPrayer && it.second <= t && it.second.atZone(zone).toLocalDate() == t.atZone(zone).toLocalDate() }?.first
 
     // ---- the hours ----
@@ -242,10 +250,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         val out = mutableListOf<Insight>()
         // rain in the next 24 hours, from the hour holding now
         run {
-            var t = hourStart
-            repeat(24) { val c = h.during(h.rainChance, t)
-                if (c >= 40f) { out += Insight.Rain(Instant.ofEpochSecond(maxOf(t, now.epochSecond)), (c / 10f).roundToInt() * 10); return@run }
-                t += 3600 }
+            val t = firstLikely(hourStart, 24) ?: return@run; val c = h.during(h.rainChance, t)
+            if (!c.isNaN()) out += Insight.Rain(Instant.ofEpochSecond(maxOf(t, now.epochSecond)), (c / 10f).roundToInt() * 10)
         }
         // dust in the next 14 hours
         // (Polish hunt, 15 December 2026) Followed to its end, as far as the forecast goes: dust first seen at the last
@@ -349,11 +355,18 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         for (i in 0 until h.size) if (h.time[i] > a && h.time[i] <= b) h.rain[i].let { if (!it.isNaN()) sum += it }
         return sum
     }
-    /** The next hour, within a day, when rain is likely (a chance of 40% or more, or 0.2 mm), or null. */
-    val nextRain: Instant? get() {
-        var t = hourStart
-        repeat(24) { if (likely(t)) return Instant.ofEpochSecond(maxOf(t, now.epochSecond)); t += 3600 }
-        return null
+    /** The next hour, within a day, when rain is likely ([firstLikely]), or null. */
+    val nextRain: Instant? get() = firstLikely(hourStart, 24)?.let { Instant.ofEpochSecond(maxOf(it, now.epochSecond)) }
+    /**
+     * (26 December 2026) No rain likely within a day, yet the forecast writes 0.2 mm or more into an hour: the first such hour and its chance
+     * (percent). Null also under 10%, a dry day with a few tenths in one model, unless they come to a millimetre and more: that
+     * figure stands on the tile and asks for its word.
+     */
+    val slightRain: Pair<Instant, Int>? get() {
+        if (nextRain != null) return null
+        val t = (0 until 24).map { hourStart + it * 3600L }.firstOrNull { h.during(h.rain, it) >= 0.2f } ?: return null
+        val c = h.during(h.rainChance, t)
+        return (Instant.ofEpochSecond(maxOf(t, now.epochSecond)) to c.roundToInt()).takeIf { c >= 10f || rainNext24 >= 1f }
     }
     /**
      * (Night hunt, 25 December 2026) When the rain that begins at [from] ends, by the alerts' rule (WeatherAlerts.find): the
