@@ -82,8 +82,8 @@ abstract class WidgetContrastTest(part: Int) {
         val repo = app.container.settings
         repo.setOnboardingDone(); repo.setLocationMode(LocationMode.MANUAL); repo.setManualCity("dxb")
         val dxb = com.noor.prayer.Places.byId("dxb")!!
-        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Madinat Al Mataar", dxb.countryCode, dxb.region, 0L,
-            "مدينة المطار", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
+        repo.setManualPlace(com.noor.app.data.KnownLocation(dxb.point, dxb.zoneId, "Umm Suqeim Second", dxb.countryCode, dxb.region, 0L,
+            "أم سقيم الثانية", "Dubai, United Arab Emirates", "دبي، الإمارات العربية المتحدة", precise = true))
         val dubai = ZoneId.of("Asia/Dubai")
         // Wednesday 4 November 2026 in Dubai (sunrise 06:27, noon 12:05, sunset 17:36): before sunrise, the Sun just up
         // (beside sunrise's time on the sky's arc), at noon (over the header), by day, at the golden hour (beside

@@ -365,8 +365,8 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
     // The very capsule the prayers show, in the very same place (the sky line's middle, TodayScreen's PlaceSpot), so
     // opening the weather leaves it where it is. Scrolled, as Samsung's name does, it keeps its place and its size and
     // only its glass turns dark, so it reads over the cards: nothing else changes, and nothing is laid behind it.
-    // (10 December 2026, the owner, with Samsung's recording measured frame by frame: "Look at the text saying Madinat Al
-    // Mataar, I want Minhad to act in the exact same way".) At rest: the name alone over the scene, bold, white, 21 sp
+    // (10 December 2026, the owner, with Samsung's recording measured frame by frame: "Look at the text saying [the
+    // place's name], I want Minhad to act in the exact same way".) At rest: the name alone over the scene, bold, white, 21 sp
     // (Samsung's capitals 44 px tall at density 3), its pin at the line's start side; no capsule. Once the page is
     // scrolled ([pinned], run by the caller as Samsung's runs, 0..1 in 0.2 s): a dark capsule (#3F3D3B, 48 dp tall)
     // fades in under it in the first half, and the words settle to 17 sp (36 px capitals), the pin staying where it was.

@@ -141,7 +141,7 @@ class NowBarTest {
             CountdownFit.samsung = { true }
             val base = AppSettings(onboardingDone = true, locationMode = LocationMode.MANUAL, manualCityId = "dxb")
             val config = WearSync.configFor(base, 0L, app.container.timetables)!!
-                .copy(placeEn = "Madinat Al Mataar, Dubai", placeAr = "مدينة المطار، دبي")
+                .copy(placeEn = "Umm Suqeim Second, Dubai", placeAr = "أم سقيم الثانية، دبي")
             val zone = config.zone
             // Each prayer at a moment before it: Fajr as in the owner's photo (6:45:33 before it, 7 December 2026, a Monday:
             // Fajr 5:24 AM in Dubai), Jumu'ah on Friday 11 December, Shuruq
