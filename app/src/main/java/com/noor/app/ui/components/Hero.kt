@@ -99,7 +99,7 @@ fun HeroCard(
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 1.0.sp, fontWeight = FontWeight.SemiBold))
                 Text(title.breakable(), Modifier.saying(title), color = c.textPrimary, style = head.scaled(titleScale))
                 if (subtitle != null) OneOf(listOf(subtitle) + subtitleShorter, MaterialTheme.typography.bodyMedium, subtitleColor ?: c.textSecondary,
-                    Modifier.padding(top = 2.dp).then(if (subtitleHeld) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier))
+                    Modifier.padding(top = 2.dp).then(if (subtitleHeld) Modifier.alpha(0f) else Modifier))
             }
             if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing() }
         }

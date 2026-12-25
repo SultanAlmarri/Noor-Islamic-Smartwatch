@@ -623,7 +623,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
                 NameAndTime(timeUnder) {
                     WholeWords(name, nameStyle, ink, asOneLine = true)
                     // (The time as the home screen writes it: light figures, the AM or PM small beside them.)
-                    if (time != null) Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }) { ClockText(time, timeStyle, ink, markerStyle = markStyle) }
+                    if (time != null) Box(if (timeKnown) Modifier else Modifier.clearAndSetSemantics { }) { ClockText(time, timeStyle, ink, markerStyle = markStyle) }
                 }
                 FactsLine(facts, FootnoteStyle, if (on) c.textSecondary else c.textMuted)
             }
