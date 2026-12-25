@@ -108,8 +108,9 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
     /** [t] seconds of its own clock, [amp] 0 (the still sky) .. 1, [aspect] the page's height over its width. */
     fun paint(b: Backdrop, light: PageLight, t: Float, amp: Float, aspect: Float) {
         val (hi, lo) = ends(b, light); val dark = lum(b.middle) < 0.5f; val low = lowSun(b)
-        // (Round sunrise and sunset the light theme's two ends lie furthest apart: weaker there, or one picture would step.)
-        val depth = if (dark) DEPTH_DARK else DEPTH_LIGHT - 0.14f * low
+        // (By night the light theme's page is as deep as its words allow: there the masses are lighter, and a little stronger.
+        // Round sunrise and sunset its two ends lie furthest apart: weaker there, or one picture would step.)
+        val dim = dimness(light); val depth = if (dark) DEPTH_DARK else DEPTH_LIGHT + 0.06f * dim - 0.06f * low * (1f - dim)
         // (The paths are written for a Sun on the left and mirrored for one on the right, so that the lighter side is always its own.)
         val side = ((0.5f - light.sunX) / 0.35f).coerceIn(-1f, 1f)
         for ((i, m) in MASSES.withIndex()) {
@@ -201,9 +202,13 @@ internal class BackdropField(val w: Int = 27, val h: Int = 60) {
             val far = maxOf(kotlin.math.abs(darkest.red - horizon.red), kotlin.math.abs(darkest.green - horizon.green), kotlin.math.abs(darkest.blue - horizon.blue))
             val deep = if (under > 0f) toward(darkest, horizon, minOf(down / under, 40f / 255f / far)) else darkest
             // (With the Sun low it is the warm foot of the page itself, a little deeper: mixed from the blue overhead it was a dull pink.)
-            val pale = toward(lightest, Color.White, 0.5f); val dim = smooth((-light.sunUpDeg - 4f) / 8f)
-            return tinted(pale, horizon, 0.35f * dim) to tinted(toward(deep, toward(b.bottom, horizon, 0.15f), lowSun(b)), horizon, 0.5f * dim)
+            val dim = dimness(light); val pale = toward(lightest, Color.White, 0.5f + 0.3f * maxOf(lowSun(b), dim))
+            // (No deeper than the words on the bare page allow.)
+            return tinted(pale, horizon, 0.35f * dim) to
+                Backdrop.lightEnough(tinted(toward(deep, toward(b.bottom, horizon, 0.15f), lowSun(b)), horizon, 0.5f * dim), b.glow, 0.82f)
         }
+        /** 0 by day and at sunset .. 1 with the Sun 12 degrees down. */
+        private fun dimness(light: PageLight) = smooth((-light.sunUpDeg - 4f) / 8f)
         /**
          * [a] with some of the hue of [of], as light as before (so what is read on it reads as well): in the light theme the
          * page of the night and of Fajr is grey, and what moves over it is the hour's own blue.
