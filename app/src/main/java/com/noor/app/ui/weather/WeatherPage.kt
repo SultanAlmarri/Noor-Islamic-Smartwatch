@@ -1259,7 +1259,7 @@ private fun RainBars(r: WeatherReading, units: WxUnits, startLabel: String, endL
                 androidx.compose.foundation.text.BasicText(
                     if (next >= 0) stringResource(R.string.wx_rain_next_day, dl.date[next].dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale), units.f.percent(dl.rainChance[next].roundToInt()))
                     else stringResource(R.string.wx_rain_dry_days, units.f.number(maxOf(0, dl.size - 1 - maxOf(j0, 0)))),
-                    style = androidx.compose.material3.LocalTextStyle.current.merge(TextStyle(fontSize = 12.5.sp, lineHeight = (16f / 12.5f).em, fontWeight = FontWeight.Medium, color = Value).merge(Tabular)),
+                    style = TextStyle(fontSize = 12.5.sp, lineHeight = (16f / 12.5f).em, fontWeight = FontWeight.Medium, color = Value).merge(Tabular),
                     maxLines = if (large) 3 else 2, overflow = TextOverflow.Ellipsis,
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.5.sp, maxFontSize = 12.5.sp, stepSize = 0.5.sp))
             }
