@@ -1084,6 +1084,7 @@
     <string name="wx_line_dust">غبار %1$s.</string>
     <string name="wx_after">بعد %1$s</string>
     <string name="wx_before_fajr">قبل الفجر</string>
+    <string name="wx_from_hour">ابتداءً من %1$s</string>
     <string name="wx_now">الآن</string>
     <string name="wx_today">اليوم</string>
     <string name="wx_yesterday">أمس</string>

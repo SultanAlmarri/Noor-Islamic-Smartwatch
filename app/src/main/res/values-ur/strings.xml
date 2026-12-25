@@ -1076,6 +1076,7 @@
     <string name="wx_line_dust">گرد %1$s۔</string>
     <string name="wx_after">%1$s کے بعد</string>
     <string name="wx_before_fajr">فجر سے پہلے</string>
+    <string name="wx_from_hour">%1$s سے</string>
     <string name="wx_now">ابھی</string>
     <string name="wx_today">آج</string>
     <string name="wx_yesterday">گزشتہ کل</string>

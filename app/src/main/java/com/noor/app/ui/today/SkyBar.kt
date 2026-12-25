@@ -1,5 +1,7 @@
 package com.noor.app.ui.today
 
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,8 +107,15 @@ internal fun WeatherSwitch(
     onDegreesWidth: (Int) -> Unit = {},
     /** (10 December 2026) 0..1: dark, as the weather's place beside it, once the weather's page is scrolled. */
     dark: () -> Float = { 0f },
+    /** (25 December 2026) What a screen reader hears while [degrees] is empty (no forecast on hand): the sign stands alone then. */
+    waiting: String = "",
 ) {
-    val toWeather = stringResource(R.string.wx_degrees_desc, degrees)
+    val known = degrees.isNotEmpty()
+    val toWeather = if (known) stringResource(R.string.wx_degrees_desc, degrees) else waiting
+    // The degrees come: they stand at once where they will stay, and the capsule opens over them from the sign's width.
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val wide by androidx.compose.animation.core.animateFloatAsState(if (known) 1f else 0f,
+        if (known && com.noor.app.ui.components.animationsOn(ctx)) tween(240) else snap(), label = "degrees")
     val toPrayers = stringResource(R.string.wx_back_prayers)
     Box(
         modifier.height(SkyBar.TOUCH).testTag("wx_switch")
@@ -120,8 +130,8 @@ internal fun WeatherSwitch(
             Row(Modifier.graphicsLayer { val o = open(); alpha = (1f - o * 1.6f).coerceIn(0f, 1f); translationY = -8.dp.toPx() * o }
                 .padding(horizontal = SkyBar.INSET), verticalAlignment = Alignment.CenterVertically) {
                 sign(SkyBar.ICON)
-                Spacer(Modifier.width(SkyBar.GAP))
-                Text(degrees, style = SkyBar.Words.copy(fontFamily = Plex).merge(Tabular), color = Sky.OnSky, maxLines = 1)
+                if (known) Spacer(Modifier.width(SkyBar.GAP))
+                if (known) Text(degrees, style = SkyBar.Words.copy(fontFamily = Plex).merge(Tabular), color = Sky.OnSky, maxLines = 1)
             }
             // The way back: the Today tab's sign and the next prayer.
             Row(Modifier.graphicsLayer { val o = open(); alpha = ((o - 0.35f) / 0.65f).coerceIn(0f, 1f); translationY = 8.dp.toPx() * (1f - o) }
@@ -136,7 +146,9 @@ internal fun WeatherSwitch(
             onPrayerWidth(b.width); onDegreesWidth(a.width)
             // The capsule's width goes from the one's to the other's with the opening (read at layout, not composition).
             val o = open().coerceIn(0f, 1f)
-            val w = (a.width + (b.width - a.width) * o).roundToInt().coerceIn(c.minWidth, c.maxWidth)
+            val alone = minOf(a.width, (SkyBar.INSET * 2 + SkyBar.ICON).roundToPx())
+            val first = alone + (a.width - alone) * wide
+            val w = (first + (b.width - first) * o).roundToInt().coerceIn(c.minWidth, c.maxWidth)
             val h = maxOf(a.height, b.height, c.minHeight)
             layout(w, h) {
                 a.place(0, (h - a.height) / 2)
