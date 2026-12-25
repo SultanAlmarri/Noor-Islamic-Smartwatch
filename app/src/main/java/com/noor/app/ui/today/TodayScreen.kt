@@ -2001,7 +2001,7 @@ private fun DateBar(
         DayArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, stringResource(R.string.previous_day), canPrev, onPrev, tag = "day_prev")
         // The date itself opens the calendar.
         Column(
-            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = calendarLabel, onClick = onCalendar).padding(vertical = 3.dp),
+            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = calendarLabel, role = androidx.compose.ui.semantics.Role.Button, onClick = onCalendar).padding(vertical = 3.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -2082,7 +2082,7 @@ private fun DateBar(
 @Composable
 private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, tag: String = "") {
     val c = NoorTheme.colors
-    Box(Modifier.size(48.dp).testTag(tag).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(48.dp).testTag(tag).clip(CircleShape).clickable(enabled = enabled, onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.size(36.dp).clip(CircleShape).background(if (enabled) c.surface else Color.Transparent).then(if (enabled && c.isDark) Modifier.border(0.5.dp, c.separator, CircleShape) else Modifier),
             contentAlignment = Alignment.Center) {
             Icon(icon, label, tint = if (enabled) c.textSecondary else c.textMuted.copy(alpha = 0.3f), modifier = Modifier.size(22.dp))
