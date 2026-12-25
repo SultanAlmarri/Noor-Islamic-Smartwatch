@@ -706,10 +706,12 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         }
         // Elsewhere: the next one, two or three, side by side (in reading order).
         val count = when { compact -> 1; slot == Slot.UPPER || slot == Slot.LOWER -> 2; else -> 3 }
-        val start = lines.indexOfFirst { it.isNext }.let { if (it < 0) 0 else it }
+        // (0.37: the coming times, over midnight. Until 0.36 the day's own list, begun again after its last time: after
+        // Isha the strip showed that day's Fajr, already past, where the next prayer beside it was tomorrow's.)
+        val coming = data.coming
         val colW = w / count
         for (i in 0 until count) {
-            val l = lines[(start + i) % lines.size]
+            val l = coming.getOrNull(i) ?: break
             val col = if (rtl) count - 1 - i else i
             val lx = x - w / 2f + colW * (col + 0.5f)
             textPaint(fonts.body(design.theme.font), if (i == 0) design.theme.accent else color)
