@@ -1803,16 +1803,20 @@ internal object LandFoot {
  * (25 December 2026) The land's foot over a light page, on the medium and low skies: over its last [LandFoot.FADE_DP] all of
  * it melts into the page. Laid over the land, not painted into it, so that it can go as the weather opens ([share]): there
  * the light page shone through between the land and the weather's colours as a pale strip across the screen.
+ *
+ * It goes by drawing together towards the foot, whole there to the last: what stands under the land is the page with the
+ * weather's ground over it, and only land that is wholly the page at its foot meets that without an edge. Thinned out
+ * evenly, it left the land half covered on the way, a straight edge across the screen (WeatherOpensWithoutAnEdgeTest).
  */
 @Composable
 private fun PageMelt(page: Color, share: () -> Float, lift: () -> Float, wholly: Boolean) {
     val own = if (wholly) 1f else LandFoot.lightPage(page)
     Box(Modifier.fillMaxSize().graphicsLayer { translationY = lift() }.drawBehind {
-        val a = own * share().coerceIn(0f, 1f)
-        if (a <= 0f) return@drawBehind
-        val fade = LandFoot.FADE_DP * density
-        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = a)), startY = size.height - fade, endY = size.height),
-            topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade))
+        val fade = LandFoot.FADE_DP * density * share().coerceIn(0f, 1f)
+        if (own <= 0f || fade < 0.5f) return@drawBehind
+        drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page.copy(alpha = own)), startY = size.height - fade, endY = size.height),
+            // (Two pixels past the foot: on the way it stands between two rows, and the last one showed the land as a hairline.)
+            topLeft = Offset(0f, size.height - fade), size = Size(size.width, fade + 2f))
     })
 }
 

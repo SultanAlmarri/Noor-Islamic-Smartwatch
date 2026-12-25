@@ -294,7 +294,8 @@ internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyI
         if (drawn && page != null) {
             val fade = 28.dp.toPx()
             drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = size.height - fade, endY = size.height),
-                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade), size = androidx.compose.ui.geometry.Size(size.width, fade))
+                // (Two pixels past the foot, as [PageMelt].)
+                topLeft = androidx.compose.ui.geometry.Offset(0f, size.height - fade), size = androidx.compose.ui.geometry.Size(size.width, fade + 2f))
         }
     })
 }
