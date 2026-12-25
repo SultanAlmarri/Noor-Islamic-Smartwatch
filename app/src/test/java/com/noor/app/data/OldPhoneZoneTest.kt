@@ -2,6 +2,7 @@ package com.noor.app.data
 
 import android.app.Application
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.KnownZones
 import com.noor.shared.geo.GazetteerStore
 import java.time.Instant
 import java.time.ZoneId
