@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -182,6 +183,23 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     /** Where the light goes and the dusk opens from: the Sun of the home screen's sky, told by the home screen (px). */
     var focus: Offset? by mutableStateOf(null)
     private var skyRun = -1
+    /**
+     * (25 December 2026) The launch screen still covers the app: from the activity's start ([cover]) until its first real
+     * frame is let onto the screen ([uncover]). Without an activity's launch screen (tests, previews): never.
+     */
+    private var covered by mutableStateOf(false)
+    private var launched = false
+    fun cover() { launched = true; covered = true }
+    fun uncover() { covered = false }
+    /** (25 December 2026) How many pages on show have nothing real to show yet ([LaunchScreenStays]); read as each frame is about to be drawn. */
+    internal var pending = 0
+    private var waitsSince = 0L
+    /** Whether the launch screen stays for such a page at [now]: for [STAYS_AT_MOST_MS] at most, so that one that cannot come does not keep the whole app behind it. */
+    fun waitsForPage(now: Long): Boolean {
+        if (pending == 0) return false
+        if (waitsSince == 0L) waitsSince = now
+        return now - waitsSince < STAYS_AT_MOST_MS
+    }
 
     val totalMs: Int get() = when (mode) {
         OpeningMode.FULL -> Opening.FULL_MS; OpeningMode.BRIEF -> Opening.BRIEF_MS; OpeningMode.FADE -> Opening.FADE_MS; OpeningMode.NONE -> 0
@@ -235,11 +253,27 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
     /** The sky's sweep belongs to an opening once (the home screen may be left and come back while it runs). */
     fun claimSky(): Boolean { if (mode != OpeningMode.FULL || skyRun == run) return false; skyRun = run; return true }
 
+    private suspend fun handedOver() {
+        snapshotFlow { covered }.first { !it }
+        withTimeoutOrNull(450) { snapshotFlow { started }.first { it } }
+    }
+
+    /**
+     * (25 December 2026) Returns when what is out of sight may be made: after the launch screen's hand-over, which nothing
+     * may hold up ([LaunchScreenStays]), and after the opening. At once where there is neither.
+     */
+    suspend fun atRest() {
+        if (launched && !started) handedOver()
+        snapshotFlow { active }.first { !it }
+    }
+
     /** Runs the clock to the end of this opening. */
     suspend fun drive() {
         if (mode == OpeningMode.NONE) return
         // The system hands the launch screen over a moment after the first frame; if it never says so, go anyway.
-        if (!started) withTimeoutOrNull(450) { snapshotFlow { started }.first { it } }
+        // (25 December 2026) The first frame on the screen, that is: the wait began with the first composition, and where the
+        // home screen took longer than this to be made, the star was born under the launch screen.
+        if (!started) handedOver()
         started = true
         var last = withFrameNanos { it }
         var held = 0f
@@ -270,6 +304,22 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
 }
 
 val LocalOpening = staticCompositionLocalOf { OpeningState.None }
+
+/** Counted from the settings' being read: the slowest of a hundred starts under full load needed 3.3 seconds. After it, the waiting circle, as until 0.37. */
+internal const val STAYS_AT_MOST_MS = 5_000L
+
+/**
+ * (25 December 2026) Composed by a page that has nothing real to show yet: until it has, the launch screen stays.
+ * Android gives the app 2 seconds from its first frame to take the launch screen over; after that it plays its own launch
+ * animation, which moves the app's window down by 20 dp and back up, and never makes its last step (Android 12 to 16):
+ * on a slow start the app stayed as much as 20 dp too low, a black band over it, until it was closed. So nothing that takes
+ * long may come between the first frame and the hand-over, and the longest thing of all is making the home screen.
+ */
+@Composable
+fun LaunchScreenStays() {
+    val opening = LocalOpening.current
+    DisposableEffect(opening) { opening.pending++; onDispose { opening.pending-- } }
+}
 
 /** The colour of the launch screen and of the veil: the sky that holds the scene's place until its first picture. */
 val Dusk: Color get() = RealSky.WAITING_SKY
