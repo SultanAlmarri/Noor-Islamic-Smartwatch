@@ -464,7 +464,9 @@ fun TodayContent(
         return
     }
 
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+    // (26 December 2026) When a prayer enters, its light passes once down the page and the lit pane glides on ([HourTurn]).
+    val hours = remember { HourTurns() }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().hurriesTheHour(hours)) {
     val home = HomeLayout.of(maxHeight, top, contentPadding.calculateBottomPadding(), LocalDensity.current.fontScale, maxWidth)
     val pageHeight = maxHeight
     // The real sky (0.10): the whole screen is the window. The scene is drawn behind everything by its own renderer;
@@ -852,7 +854,7 @@ fun TodayContent(
         }) {
         // The page is the land: its nearest ridge is the page colour, so the day's times sit on the ground under the sky.
         // (0.25: on a very wide screen the times keep a readable width, in the middle.)
-        Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.widthIn(max = 840.dp).fillMaxWidth().hourLight(hours, NoorTheme.colors.isDark).padding(horizontal = 16.dp)) {
             val shown = DateWindow.dateOf(pager.currentPage)
             val todayPage = DateWindow.pageOf(today)
             // (25 December 2026) At 00:00 the list follows a frame after the new day has come (just below): still on the day
@@ -900,7 +902,7 @@ fun TodayContent(
             HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
                 val date = DateWindow.dateOf(page)
                 val day = remember(date, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(date) }
-                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock, onAskNotifications, onUsePhone)
+                if (day != null) Timeline(day.day, date, isToday = date == today, u, f, home, onOpenPrayer, onToggleAlert, clock, onAskNotifications, onUsePhone, hours)
             }
             // Where the times come from and the method now live in Settings (0.9.2); the home screen is the day itself.
             Spacer(Modifier.height(contentPadding.calculateBottomPadding() + 10.dp))
@@ -2124,11 +2126,17 @@ private fun DayArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, labe
  */
 @Composable
 private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: TodayUi, f: Formatter, home: HomeLayout, onOpenPrayer: (Prayer) -> Unit = {},
-                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }, onAskNotifications: () -> Unit = {}, onUsePhone: () -> Unit = {}) {
+                     onToggleAlert: (Prayer, Boolean) -> Unit = { _, _ -> }, clock: () -> java.time.Instant = { u.now }, onAskNotifications: () -> Unit = {}, onUsePhone: () -> Unit = {}, hours: HourTurns) {
     val c = NoorTheme.colors
     val st = u.state
     val current = if (isToday) st?.current?.takeIf { it.date == date }?.prayer else null
     val next = if (isToday) st?.next?.takeIf { it.date == date }?.prayer else null
+    // (The clock's own moment, not [u]'s, which is the minute's: a prayer that began half a minute ago was not seen to begin.)
+    val turn = if (isToday) hours.see(current, date to u.place, st?.current?.at, androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation { clock() },
+        com.noor.app.ui.components.LocalAmbientMotion.current) else null
+    LaunchedEffect(turn) { turn?.run() }
+    val turning = turn != null && !turn.over
+    val places = remember { RowPlaces() }
     fun progressAt(now: java.time.Instant): Float = if (isToday && st != null && st.current != null) {
         val total = Duration.between(st.current!!.at, st.next.at).seconds.toFloat().coerceAtLeast(1f)
         (Duration.between(st.current!!.at, now).seconds / total).coerceIn(0f, 1f)
@@ -2203,7 +2211,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                     if (ramadan && p == Prayer.FAJR) suhoor else if (ramadan && p == Prayer.MAGHRIB) iftar else null,
                 ).joinToString(" · ").ifEmpty { null }
             },
-            isCurrent = isCurrent, isNext = isNext, passed = passed,
+            isCurrent = isCurrent, isNext = isNext, passed = passed, paned = isCurrent && !turning,
             first = first, last = last,
             lineAboveDone = passed || isCurrent, lineBelowDone = passed, fillAbove = fillAbove, fillBelow = fillBelow, f = f,
             // Shuruq marks the end of Fajr's time; it is not a prayer, so its row is quieter and slimmer.
@@ -2229,11 +2237,11 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                 val b = after.bell(p)
                 BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))
             } },
-            modifier = Modifier.arrives(i + 1, Opening.PANEL_AT),
+            modifier = Modifier.arrives(i + 1, Opening.PANEL_AT).onPlaced { places.rows[i] = it },
             stacked = stacked,
         )
     }
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().onPlaced { places.list = it }.hourPane(turn, places, c.isDark)) {
     // The room for a row's words: the column, less the row's padding, its disc and gap, and its bell (or end space).
     val column = if (home.columns == 2) (maxWidth - 40.dp) / 2 else maxWidth
     val words = column - 16.dp - 44.dp - 12.dp - (if (bells) 48.dp else 8.dp) - 4.dp
@@ -2293,7 +2301,7 @@ internal object LitRow {
 @Composable
 private fun TimelineRow(
     p: Prayer, name: String, time: Pair<String, String?>?, status: @Composable () -> String?,
-    isCurrent: Boolean, isNext: Boolean, passed: Boolean, first: Boolean, last: Boolean,
+    isCurrent: Boolean, isNext: Boolean, passed: Boolean, paned: Boolean, first: Boolean, last: Boolean,
     lineAboveDone: Boolean, lineBelowDone: Boolean, fillAbove: () -> Float, fillBelow: () -> Float, f: Formatter,
     height: Dp = 54.dp, minor: Boolean = false,
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
@@ -2317,7 +2325,7 @@ private fun TimelineRow(
     Row(
         modifier.fillMaxWidth().heightIn(min = height).height(androidx.compose.foundation.layout.IntrinsicSize.Min).clip(RoundedCornerShape(20.dp))
             .then(if (onClick != null) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = stringResource(R.string.today_row_open), onClick = onClick) else Modifier)
-            .then(if (isCurrent) Modifier.background(litBg).border(0.75.dp, Brush.horizontalGradient(
+            .then(if (paned) Modifier.background(litBg).border(0.75.dp, Brush.horizontalGradient(
                 if (rtl) listOf(sky.bottom.copy(alpha = 0.14f), sky.bottom.copy(alpha = 0.35f)) else listOf(sky.bottom.copy(alpha = 0.35f), sky.bottom.copy(alpha = 0.14f))), RoundedCornerShape(20.dp)) else Modifier)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
