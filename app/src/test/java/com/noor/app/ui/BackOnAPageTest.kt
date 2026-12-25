@@ -57,10 +57,10 @@ class BackOnAPageTest {
 
     private fun at(day: Int, h: Int, m: Int): Instant = ZonedDateTime.of(2026, 12, day, h, m, 20, 0, dubai).toInstant()
     private fun set(t: Instant) = HomeClock.at(t.toEpochMilli(), 0.0)
-    private fun <T> await(what: String, get: () -> T?): T {
+    private fun <T> await(what: () -> String, get: () -> T?): T {
         val end = System.nanoTime() + 30_000_000_000L
         while (System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); get()?.let { return it }; Thread.sleep(10) }
-        throw AssertionError("never: $what")
+        throw AssertionError("never: ${what()}")
     }
     private fun goOn(ms: Long) { val end = System.nanoTime() + ms * 1_000_000; while (System.nanoTime() < end) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20)); Thread.sleep(10) } }
 
@@ -74,7 +74,7 @@ class BackOnAPageTest {
     private fun <T : Any> back(flow: StateFlow<T?>, ready: (T) -> Boolean, meanwhile: () -> Unit): Back<T> {
         out()
         val look = main.launch { flow.collect { } }
-        await("a first state") { flow.value?.takeIf(ready) }
+        await({ "a first state, but ${flow.value}" }) { flow.value?.takeIf(ready) }
         goOn(200)
         look.cancel()
         out()
