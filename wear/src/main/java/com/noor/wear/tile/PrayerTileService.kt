@@ -51,6 +51,7 @@ class PrayerTileService : TileService() {
         SuspendToFutureAdapter.launchFuture {
             val repo = (application as NoorWearApp).config
             runCatching { repo.refreshLocal() }
+            repo.alarmsRight()
             val config = repo.currentOrPull()
             val device = requestParams.deviceConfiguration
             val timeline = TimelineBuilders.Timeline.Builder()
