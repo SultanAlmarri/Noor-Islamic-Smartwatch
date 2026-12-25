@@ -1702,4 +1702,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Dilewati oleh Anda: kali ini tidak berbunyi. Alarm berbunyi lagi pada hari berikutnya.</string>
     <string name="history_o_alarm_skip_undone">Dilewati, lalu diurungkan sebelum waktunya: berbunyi sesuai pengaturan.</string>
+    <string name="not_saved">Tidak dapat disimpan.</string>
 </resources>

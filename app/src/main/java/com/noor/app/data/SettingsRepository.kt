@@ -2,6 +2,7 @@ package com.noor.app.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.doublePreferencesKey
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 
 // (0.32 bug hunt) A settings file that cannot be read (damaged on the disk) is replaced; without a handler DataStore's
 // CorruptionException escaped the app's scope and Minhad closed at every start until its data was cleared.
@@ -183,14 +185,43 @@ class SettingsRepository(
         Unit
     }
 
+    /**
+     * (25 December 2026) Every write of a choice goes through here ([choose]), and those of other files too. Storage that
+     * does not take it (full): until 0.37 the exception ended the app, and an Adhan sounding in it, or was only logged. Now
+     * one line says so (not with [tell] false: what the app writes by itself) and the writer ends there ([NotSaved]).
+     */
+    suspend fun <T> saving(tell: Boolean = true, write: suspend () -> T): T = try { write() } catch (e: java.io.IOException) {
+        android.util.Log.w("NoorSettings", "not saved", e)
+        if (tell) sayNotSaved()
+        throw NotSaved(e)
+    }
+    /** A choice of the person's. */
+    private suspend fun choose(change: suspend (MutablePreferences) -> Unit) = saving { context.dataStore.edit(change) }
+    /** Written by the app itself. */
+    private suspend fun keep(change: suspend (MutablePreferences) -> Unit) = saving(tell = false) { context.dataStore.edit(change) }
+
+    /** "This could not be saved.", in Minhad's language: one line, the newest in the place of the one before. */
+    suspend fun sayNotSaved() {
+        NotSaved.said.update { it + 1 }
+        val tag = runCatching { current().language.tag }.getOrDefault("")
+        val words = if (tag.isEmpty()) context else context.createConfigurationContext(
+            android.content.res.Configuration(context.resources.configuration).also { it.setLocale(java.util.Locale.forLanguageTag(tag)) })
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            line?.cancel()
+            line = android.widget.Toast.makeText(context, words.getString(com.noor.app.R.string.not_saved), android.widget.Toast.LENGTH_LONG).also { it.show() }
+        }
+    }
+    /** (The main thread's alone.) */
+    private var line: android.widget.Toast? = null
+
     // (0.25: someone who has just been welcomed is not then told what is new.)
-    suspend fun setOnboardingDone() = context.dataStore.edit { it[K.onboarding] = true; it[K.newsSeen] = com.noor.app.ui.components.WhatsNew.EDITION }
-    suspend fun setNewsSeen(edition: Int) = context.dataStore.edit { it[K.newsSeen] = edition }
-    suspend fun setLocationMode(mode: LocationMode) = context.dataStore.edit { it[K.locationMode] = mode.name }
-    suspend fun setManualCity(id: String) = context.dataStore.edit {
+    suspend fun setOnboardingDone() = choose { it[K.onboarding] = true; it[K.newsSeen] = com.noor.app.ui.components.WhatsNew.EDITION }
+    suspend fun setNewsSeen(edition: Int) = keep { it[K.newsSeen] = edition }
+    suspend fun setLocationMode(mode: LocationMode) = choose { it[K.locationMode] = mode.name }
+    suspend fun setManualCity(id: String) = choose {
         it[K.manualCity] = id; it.remove(K.manualPlace); it[K.locationMode] = LocationMode.MANUAL.name
     }
-    suspend fun setManualPlace(place: KnownLocation) = context.dataStore.edit {
+    suspend fun setManualPlace(place: KnownLocation) = choose {
         it[K.manualPlace] = place.encode(); it[K.locationMode] = LocationMode.MANUAL.name
     }
     /**
@@ -198,58 +229,62 @@ class SettingsRepository(
      * place chosen, and the mode is left as it is. (25 December 2026: compared as it reads, not as it is written. A place
      * saved by 0.34 or before has a field fewer, never equalled its own new encoding, and kept its English name.)
      */
-    suspend fun renameManualPlace(old: KnownLocation, new: KnownLocation) = context.dataStore.edit {
+    suspend fun renameManualPlace(old: KnownLocation, new: KnownLocation) = keep {
         if (it[K.manualPlace]?.let(KnownLocation::decode) == old) it[K.manualPlace] = new.encode()
     }
     /** (0.35) The last position, named again: written only if no other position was saved meanwhile. */
-    suspend fun renameLocation(old: KnownLocation, new: KnownLocation) = context.dataStore.edit {
+    suspend fun renameLocation(old: KnownLocation, new: KnownLocation) = keep {
         if (it[K.lastFull]?.let(KnownLocation::decode) == old) {
             if (new.placeName != null) it[K.place] = new.placeName
             it[K.lastFull] = new.encode()
         }
     }
-    suspend fun setBackgroundUpdates(on: Boolean) = context.dataStore.edit { it[K.background] = on }
-    suspend fun setProfile(id: String?) = context.dataStore.edit { if (id == null) it.remove(K.profile) else it[K.profile] = id }
-    suspend fun setAsrSchool(s: AsrSchool?) = context.dataStore.edit { if (s == null) it.remove(K.asr) else it[K.asr] = s.name }
-    suspend fun setHighLatitudeRule(r: HighLatitudeRule) = context.dataStore.edit { it[K.highLat] = r.name }
-    suspend fun setOffset(p: Prayer, minutes: Int) = context.dataStore.edit { it[K.offset(p)] = minutes.coerceIn(-15, 15) }
+    suspend fun setBackgroundUpdates(on: Boolean) = choose { it[K.background] = on }
+    suspend fun setProfile(id: String?) = choose { if (id == null) it.remove(K.profile) else it[K.profile] = id }
+    suspend fun setAsrSchool(s: AsrSchool?) = choose { if (s == null) it.remove(K.asr) else it[K.asr] = s.name }
+    suspend fun setHighLatitudeRule(r: HighLatitudeRule) = choose { it[K.highLat] = r.name }
+    suspend fun setOffset(p: Prayer, minutes: Int) = choose { it[K.offset(p)] = minutes.coerceIn(-15, 15) }
     /**
      * (0.35 bug hunt) One step of a stepper, worked out from the value stored, in the same write: the screen's copy of
      * the settings lags a moment behind, and two quick taps both wrote "shown + 1" (one step lost).
      */
-    suspend fun stepOffset(p: Prayer, delta: Int) = context.dataStore.edit { it[K.offset(p)] = stepped(it[K.offset(p)] ?: 0, delta, OFFSET_RANGE) }
-    suspend fun resetOffsets() = context.dataStore.edit { e -> Prayer.entries.forEach { e.remove(K.offset(it)) } }
-    suspend fun setLanguage(l: Language) = context.dataStore.edit { it[K.language] = l.name }
-    suspend fun setNumerals(n: Numerals) = context.dataStore.edit { it[K.numerals] = n.name }
-    suspend fun setTimeFormat(f: TimeFormat) = context.dataStore.edit { it[K.timeFormat] = f.name }
-    suspend fun setTheme(t: ThemeMode) = context.dataStore.edit { it[K.theme] = t.name }
-    suspend fun setStatusNotification(on: Boolean) = context.dataStore.edit { it[K.status] = on }
-    suspend fun setStatusBarChip(on: Boolean) = context.dataStore.edit { it[K.statusChip] = on }
+    suspend fun stepOffset(p: Prayer, delta: Int) = choose { it[K.offset(p)] = stepped(it[K.offset(p)] ?: 0, delta, OFFSET_RANGE) }
+    suspend fun resetOffsets() = choose { e -> Prayer.entries.forEach { e.remove(K.offset(it)) } }
+    /** [chosen]: by the person, here (false: followed from Android's own page, by itself). */
+    suspend fun setLanguage(l: Language, chosen: Boolean = true) = saving(tell = chosen) { context.dataStore.edit { it[K.language] = l.name } }
+    suspend fun setNumerals(n: Numerals) = choose { it[K.numerals] = n.name }
+    suspend fun setTimeFormat(f: TimeFormat) = choose { it[K.timeFormat] = f.name }
+    suspend fun setTheme(t: ThemeMode) = choose { it[K.theme] = t.name }
+    suspend fun setStatusNotification(on: Boolean) = choose { it[K.status] = on }
+    suspend fun setStatusBarChip(on: Boolean) = choose { it[K.statusChip] = on }
     /** [done] false only from the device-test hook, to show the hint again. */
-    suspend fun setScrubHintDone(done: Boolean = true) = context.dataStore.edit { it[K.scrubHint] = done }
-    suspend fun setScenery(v: Scenery) = context.dataStore.edit { it[K.scenery] = v.name }
-    suspend fun setSkyGraphics(v: SkyGraphics) = context.dataStore.edit { it[K.skyLevel] = v.name }
-    suspend fun setSeasons(on: Boolean) = context.dataStore.edit { it[K.seasons] = on }
-    suspend fun setTrueStars(on: Boolean) = context.dataStore.edit { it[K.trueStars] = on }
-    suspend fun setRealWeather(on: Boolean) = context.dataStore.edit { it[K.realWeather] = on }
-    suspend fun setFahrenheit(on: Boolean) = context.dataStore.edit { it[K.fahrenheit] = on }
-    suspend fun setDawudFromIsha(on: Boolean) = context.dataStore.edit { it[K.dawudFromIsha] = on }
-    suspend fun setSunPathShown(on: Boolean) = context.dataStore.edit { it[K.sunPathShown] = on }
-    suspend fun setVibration(on: Boolean) = context.dataStore.edit { it[K.vibration] = on }
-    suspend fun setHijriAdjust(d: Int) = context.dataStore.edit { it[K.hijri] = d.coerceIn(-2, 2) }
+    suspend fun setScrubHintDone(done: Boolean = true) = keep { it[K.scrubHint] = done }
+    suspend fun setScenery(v: Scenery) = choose { it[K.scenery] = v.name }
+    suspend fun setSkyGraphics(v: SkyGraphics) = choose { it[K.skyLevel] = v.name }
+    suspend fun setSeasons(on: Boolean) = choose { it[K.seasons] = on }
+    suspend fun setTrueStars(on: Boolean) = choose { it[K.trueStars] = on }
+    suspend fun setRealWeather(on: Boolean) = choose { it[K.realWeather] = on }
+    suspend fun setFahrenheit(on: Boolean) = choose { it[K.fahrenheit] = on }
+    suspend fun setDawudFromIsha(on: Boolean) = choose { it[K.dawudFromIsha] = on }
+    suspend fun setSunPathShown(on: Boolean) = choose { it[K.sunPathShown] = on }
+    suspend fun setVibration(on: Boolean) = choose { it[K.vibration] = on }
+    suspend fun setHijriAdjust(d: Int) = choose { it[K.hijri] = d.coerceIn(-2, 2) }
     /** (0.35 bug hunt) As [stepOffset], for the Hijri date's adjustment. */
-    suspend fun stepHijriAdjust(delta: Int) = context.dataStore.edit { it[K.hijri] = stepped(it[K.hijri] ?: 0, delta, HIJRI_RANGE) }
+    suspend fun stepHijriAdjust(delta: Int) = choose { it[K.hijri] = stepped(it[K.hijri] ?: 0, delta, HIJRI_RANGE) }
 
     /** Read-modify-write in one transaction, so quick successive changes never overwrite each other. */
-    suspend fun updateAlerts(change: (AlertSettings) -> AlertSettings) = context.dataStore.edit {
-        it[K.alerts] = change(phoneAlerts(AlertSettings.decode(it[K.alerts]), known)).encode()
+    suspend fun updateAlerts(change: (AlertSettings) -> AlertSettings) = updateAlerts(tell = true, change)
+
+    /** [tell] false: a change the app makes by itself, or one whose asker says itself that it was not saved (an alarm's notice). */
+    suspend fun updateAlerts(tell: Boolean, change: (AlertSettings) -> AlertSettings) = saving(tell) {
+        context.dataStore.edit { it[K.alerts] = change(phoneAlerts(AlertSettings.decode(it[K.alerts]), known)).encode() }
     }
 
     /**
      * [automatic] (0.34, the home screen's locate button): the location made automatic in the same write, so that nothing
      * following the settings ever sees the automatic mode with the position from before.
      */
-    suspend fun saveLocation(l: KnownLocation, automatic: Boolean = false) = context.dataStore.edit {
+    suspend fun saveLocation(l: KnownLocation, automatic: Boolean = false) = saving(tell = automatic) { context.dataStore.edit {
         if (automatic) it[K.locationMode] = LocationMode.AUTO.name
         it[K.lat] = l.point.latitude
         it[K.lon] = l.point.longitude
@@ -260,6 +295,21 @@ class SettingsRepository(
         if (l.countryCode != null) it[K.country] = l.countryCode else it.remove(K.country)
         if (l.regionCode != null) it[K.region] = l.regionCode else it.remove(K.region)
         it[K.lastFull] = l.encode()
+    } }
+}
+
+/**
+ * (25 December 2026) What was to be written is not (the phone's storage is full); what was there before stands. As a
+ * cancellation it ends the coroutine that wrote, and nothing else: what follows a choice is not done as if it held, and the
+ * app goes on, whatever scope it was written in, with the Adhan that may be sounding in it.
+ */
+class NotSaved(cause: java.io.IOException) : kotlinx.coroutines.CancellationException("not saved: ${cause.message}") {
+    init { initCause(cause) }
+
+    companion object {
+        internal val said = kotlinx.coroutines.flow.MutableStateFlow(0)
+        /** Counts the choices not saved: a control that shows its own value while it is moved goes back to the one that stands. */
+        val times: kotlinx.coroutines.flow.StateFlow<Int> = said
     }
 }
 

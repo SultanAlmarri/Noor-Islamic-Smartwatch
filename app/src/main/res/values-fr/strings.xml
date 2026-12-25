@@ -1777,4 +1777,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Passée par vous&#160;: elle ne sonne pas cette fois. Elle sonne de nouveau à son prochain jour.</string>
     <string name="history_o_alarm_skip_undone">Passée, puis annulée avant son heure&#160;: elle sonne comme prévu.</string>
+    <string name="not_saved">Impossible d’enregistrer.</string>
 </resources>

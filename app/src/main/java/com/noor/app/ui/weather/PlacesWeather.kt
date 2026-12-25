@@ -551,6 +551,12 @@ private fun PrayerTag() {
     }
 }
 
+/** The list of places changed: not taken by the phone's storage, that is said, and the change ends ([com.noor.app.data.NotSaved]). */
+private suspend fun <T> saving(context: android.content.Context, write: suspend () -> T): T {
+    val app = context.applicationContext as? com.noor.app.NoorApplication ?: return write()
+    return app.container.settings.saving(write = write)
+}
+
 /**
  * The places: the prayer place first (tagged, never removed), then the added ones, each moved up or down or removed;
  * a search of the offline list of places (the Location page's, on the phone: nothing is sent while typing) adds one.
@@ -620,7 +626,7 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                                 val picked = runCatching { world.picked(p) }.getOrNull() ?: return@launch
                                 val sp = SavedPlace(SavedPlace.idOf(p.point.latitude, p.point.longitude), p.point.latitude, p.point.longitude, picked.zoneId,
                                     picked.nameEn, picked.nameAr, picked.countryCode, picked.regionCode, picked.contextEn, picked.contextAr)
-                                when (w.store.places.add(sp)) {
+                                when (saving(context) { w.store.places.add(sp) }) {
                                     SavedPlacesRules.Added.ADDED -> { query = ""; note = null }
                                     SavedPlacesRules.Added.ALREADY -> note = R.string.wx_pl_already
                                     SavedPlacesRules.Added.FULL -> note = null
@@ -638,9 +644,9 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                         val i = extras.indexOfFirst { it.id == p.id }
                         val name = p.shownName(units.f)
                         PlaceLine(Flags.emoji(p.countryCode), name, stringResource(R.string.wx_pl_local_time, units.time(now, p.zone())), onClick = { show(page) }) {
-                            if (i > 0) RoundButton(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.wx_pl_up, name), small = true) { scope.launch { w.store.places.move(p.id, -1) } }
-                            if (i in 0 until extras.size - 1) RoundButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.wx_pl_down, name), small = true) { scope.launch { w.store.places.move(p.id, +1) } }
-                            RoundButton(Icons.Rounded.Close, stringResource(R.string.wx_pl_remove, name), small = true) { scope.launch { w.store.remove(p) } }
+                            if (i > 0) RoundButton(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.wx_pl_up, name), small = true) { scope.launch { saving(context) { w.store.places.move(p.id, -1) } } }
+                            if (i in 0 until extras.size - 1) RoundButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.wx_pl_down, name), small = true) { scope.launch { saving(context) { w.store.places.move(p.id, +1) } } }
+                            RoundButton(Icons.Rounded.Close, stringResource(R.string.wx_pl_remove, name), small = true) { scope.launch { saving(context) { w.store.remove(p) } } }
                         }
                     }
                 }

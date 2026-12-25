@@ -1739,4 +1739,5 @@
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Пропущен вами: в этот раз не звонит. Снова зазвонит в свой следующий день.</string>
     <string name="history_o_alarm_skip_undone">Пропуск отменён до его времени: звонит как задано.</string>
+    <string name="not_saved">Не удалось сохранить.</string>
 </resources>
