@@ -255,7 +255,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         Log.i(TAG, "ALARM done ok=$ok exact=${AlertScheduler.canScheduleExact(app)}")
                     }
                     "com.noor.smartwatch.debug.DUMP" -> AlertLog.all(app).forEach { r ->
-                        Log.i(TAG, "RECORD prayer=${r.prayer} alarm=${r.alarm} due=${r.dueAtMs} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} " +
+                        Log.i(TAG, "RECORD prayer=${r.prayer} alarm=${r.alarm} due=${r.dueAtMs} test=${r.test} outcome=${r.outcome} playedMs=${r.playedMs} closedMs=${r.closedMs} " +
                             "delayMs=${r.delayMs} exact=${r.exactAlarms} vol=${r.alarmVolumePercent} ringer=${r.ringerMode} detail=${r.detail}")
                     }.also { Log.i(TAG, "DUMP done") }
                 }

@@ -1055,7 +1055,7 @@
     <string name="feedback_topic_other">Diğer</string>
     <string name="feedback_hint">Mesajınızı yazın…</string>
     <string name="feedback_details">Uygulama ayrıntılarını ekle</string>
-    <string name="feedback_details_note">Sorunu bulmamıza yardımcı olur. Konumunuz asla eklenmez.</string>
+    <string name="feedback_details_note">Sorunu bulmamıza yardımcı olur. Yerinizin adı eklenir, tam konumunuz asla.</string>
     <string name="feedback_send">E-postada devam et</string>
     <string name="feedback_how">E-posta uygulamanız mesaj %1$s adresine hazır olarak açılır: oradan Gönder’e dokunun. Minhad kendisi hiçbir şey göndermez.</string>
     <string name="feedback_no_mail">Bu telefonda e-posta uygulaması yok. Bize %1$s adresine yazın</string>

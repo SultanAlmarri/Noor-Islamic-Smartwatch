@@ -36,8 +36,8 @@ data class PrayerDay(
 
     /**
      * [minutes] as the clock on the wall shows them, for the screens (25 December 2026). The two differ on one night a
-     * year, where the clocks change and Fajr (or the Isha of the evening before) comes before the change: far north in
-     * March (Tromso, 28 March 2027: 02:58 counted on noon's clock, a time that clock skips; the moment is 01:58).
+     * year, where the clocks change and Fajr (or the Isha of the evening before) comes before the change: in March, from
+     * about 61 N up (Tromso, 28 March 2027: 02:58 counted on noon's clock, a time that clock skips; the moment is 01:58).
      */
     val clock: Map<Prayer, Int?> by lazy {
         val noon = zone.rules.getOffset(date.atTime(12, 0)).totalSeconds

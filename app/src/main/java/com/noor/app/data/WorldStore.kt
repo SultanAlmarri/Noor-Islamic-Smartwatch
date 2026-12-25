@@ -10,6 +10,7 @@ import com.noor.prayer.authority.Authorities
 import com.noor.prayer.geo.AddressParts
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.Gazetteer
+import com.noor.prayer.geo.KnownZones
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.prayer.geo.PlaceScript
 import com.noor.prayer.text.Lang
@@ -234,6 +235,9 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
         val c = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 6_000; readTimeout = 8_000; setRequestProperty("User-Agent", USER_AGENT)
         }
+        // (Read before the stream: a refusal's own message is the whole address, with the words searched for, and it is logged.)
+        val code = c.responseCode
+        if (code !in 200..299) error("HTTP $code")
         val body = c.inputStream.bufferedReader().use { it.readText() }
         val features = JSONObject(body).getJSONArray("features")
         (0 until features.length()).mapNotNull { i ->

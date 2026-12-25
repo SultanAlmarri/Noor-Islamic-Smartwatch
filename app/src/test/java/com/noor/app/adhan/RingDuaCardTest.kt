@@ -104,7 +104,8 @@ class RingDuaCardTest {
         assertEquals("what shows is the source, letter for letter", DuaEvidence.adhanDuaLatin, held.replace(RingDuaText.WORD_JOINER.toString(), ""))
         rule.onNodeWithTag("ring_dua_meaning", useUnmergedTree = true).assert(hasText("[" + DuaEvidence.adhanDuaMeaning + "],"))
         rule.onNodeWithTag("ring_dua_tail", useUnmergedTree = true).assert(hasText("then my intercession for him will be allowed on the Day of Resurrection\"."))
-        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("Sahih al-Bukhari 614"))
+        // (The owner, 25 December 2026: the compiler's name and the number, not the book's title; it was "Sahih al-Bukhari 614".)
+        rule.onNodeWithTag("ring_dua_reference", useUnmergedTree = true).assert(hasText("Al-Bukhari 614"))
         assertTrue("no narrator", rule.onAllNodesWithText("Narrated", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         assertTrue("no translator", rule.onAllNodesWithText("Muhsin Khan", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         // One hadith, nothing to open.

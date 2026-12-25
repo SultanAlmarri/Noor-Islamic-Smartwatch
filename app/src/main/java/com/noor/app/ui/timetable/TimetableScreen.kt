@@ -196,7 +196,11 @@ fun TimetableContent(
     }
     fun turn(to: Int) { scope.launch { pager.animateScrollToPage(to.coerceIn(0, pages.count - 1)) } }
 
-    val placeName = place.name(com.noor.app.ui.components.uiLang())
+    val lang = com.noor.app.ui.components.uiLang()
+    val placeName = place.name(lang)
+    // (25 December 2026) What is shared never holds a position: a place without a name, which the page calls by its
+    // coordinates, is named by its country there.
+    val sharedName = place.nameToShare(lang) ?: place.countryCode?.let { com.noor.app.data.WorldStore.countryName(it, lang) }
     // What the times follow, by name: the method chosen, or the authority of the place (as Settings names it).
     val method = settings.profileId?.let { Profiles.byId(it) }?.let { authorityName(it.nameEn, it.nameAr) }
         ?: authority?.let { authorityName(it.nameEn, it.nameAr) } ?: authorityName(profile.nameEn, profile.nameAr)
@@ -224,7 +228,7 @@ fun TimetableContent(
                     Modifier.align(Alignment.CenterEnd).padding(end = 4.dp), iconSize = 21.dp, boxSize = 48.dp, shape = CircleShape) {
                     scope.launch {
                         val table = source.loadOrNull(month) ?: return@launch
-                        onShare("${words.title} · $title", TimetableText.of(table, placeName, method, adjust, f, words))
+                        onShare("${words.title} · $title", TimetableText.of(table, sharedName, method, adjust, f, words))
                     }
                 }
             }

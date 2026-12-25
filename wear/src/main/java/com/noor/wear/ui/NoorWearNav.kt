@@ -50,6 +50,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
     val phone by vm.phone.collectAsStateWithLifecycle()
     val sync by vm.sync.collectAsStateWithLifecycle()
     val locate by vm.locate.collectAsStateWithLifecycle()
+    val follow by vm.follow.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
     val searching by vm.searching.collectAsStateWithLifecycle()
     val config = state?.config
@@ -69,7 +70,9 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
         else if (dest in Dest.external && (config != null || dest == Dest.FACE || dest == Dest.FACES)) nav.navigate(dest) { launchSingleTop = true }
         onPendingHandled()
     }
-    LifecycleResumeEffect(Unit) { vm.refreshPhone(); onPauseOrDispose { } }
+    // (25 December 2026: and the watch's own place, at each opening and when the clock moves to another zone meanwhile.)
+    val placeLeft = state?.placeLeft == true
+    LifecycleResumeEffect(placeLeft) { vm.refreshPhone(); vm.followPlace(); onPauseOrDispose { } }
 
     val askForLocation = rememberLocationRequest { granted ->
         if (granted) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) } else vm.locationDenied()
@@ -96,7 +99,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     when {
                         s == null -> Unit // reading storage: a few milliseconds
                         s.config == null -> WelcomeScreen(WelcomeActions(locateNow, { nav.navigate(Dest.LOCATION) }, locate, phone == com.noor.wear.data.PhoneLink.Phone.CONNECTED))
-                        else -> HomeScreen(s.config, t, Instant::now, HomeExtras(tasbih?.todayOn(today) ?: 0) { nav.navigate(it) { launchSingleTop = true } })
+                        else -> HomeScreen(s.config, t, Instant::now, HomeExtras(tasbih?.todayOn(today) ?: 0, follow.takeIf { s.placeLeft || it == LocateStatus.NotSaved }) { nav.navigate(it) { launchSingleTop = true } })
                     }
                 }
                 composable(Dest.QIBLA) { config?.let { QiblaScreen(it, t) } }
