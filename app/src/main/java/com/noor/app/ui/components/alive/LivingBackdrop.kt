@@ -35,7 +35,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.noor.alerts.AdhanService
+import com.noor.app.ui.adhan.soundingPrayer
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.PageBars
 import com.noor.app.ui.opening.LocalOpening
@@ -233,6 +236,8 @@ internal class BackdropLife {
     var seconds = 11f; private set
     var amp = 0f; private set
     private var rise = 0f
+    /** How fast its clock goes: 1, and 0 while it rests. */
+    private var speed = 1f
     @Volatile private var scrolledAt = 0L
 
     /** A list or a page moves under a finger: the masses wait. */
@@ -244,9 +249,10 @@ internal class BackdropLife {
      * A few pictures a second while a page other than Home is in front (no place of it changes by a whole step of 255 from
      * one to the next: more would cost and show nothing); none under a scrolling finger or behind a sheet. With Battery
      * Saver on or Android's animations off it is one finished picture that stands. On [home] the page is the still sky
-     * again before it is seen (the land there ends in its colour).
+     * again before it is seen (the land there ends in its colour). While it [rests] (an Adhan sounds: the light round the Adhan
+     * page's bell is then what moves) the masses slow down to a stand where they are, and go on from there afterwards.
      */
-    suspend fun run(home: () -> Boolean, saver: () -> Boolean, inFront: () -> Boolean, moves: () -> Boolean) {
+    suspend fun run(home: () -> Boolean, saver: () -> Boolean, inFront: () -> Boolean, moves: () -> Boolean, rests: () -> Boolean = { false }) {
         var last = 0L; var saving = saver(); var asked = 0
         while (true) {
             if (home() && rise <= 0f) { last = 0L; snapshotFlow { home() }.first { !it }; saving = saver(); continue }
@@ -259,6 +265,10 @@ internal class BackdropLife {
             }
             // (No picture is asked for while nothing may move.)
             if (!home() && (!inFront() || System.nanoTime() - scrolledAt < 150_000_000L)) { last = 0L; delay(150); continue }
+            if (!home() && rests() && speed <= 0f && rise >= 1f) {
+                last = 0L; withTimeoutOrNull(2_000) { snapshotFlow { rests() && !home() }.first { !it } }
+                saving = saver(); continue
+            }
             var gliding = false
             withFrameNanos { now ->
                 val dt = if (last == 0L) 0f else ((now - last) / 1e9f).coerceAtMost(0.5f); last = now
@@ -266,7 +276,8 @@ internal class BackdropLife {
                 val was = rise
                 rise = if (home()) (rise - dt / FALLS).coerceAtLeast(0f) else if (still) rise else (rise + dt / COMES).coerceAtMost(1f)
                 gliding = home() && rise > 0f
-                if (!still) seconds += dt
+                speed = (if (false) speed - dt / RESTS else speed + dt / RESTS).coerceIn(0f, 1f)
+                if (!still) seconds += dt * BackdropField.smooth(speed)
                 if (!still || rise != was) { amp = BackdropField.smooth(rise); frame.intValue++ }
             }
             if (++asked % 32 == 0) saving = saver()
@@ -274,7 +285,7 @@ internal class BackdropLife {
         }
     }
 
-    private companion object { const val COMES = 3f; const val FALLS = 0.22f; }
+    private companion object { const val COMES = 3f; const val FALLS = 0.22f; const val RESTS = 0.5f }
 }
 
 /** The pages' sky, alive ([BackdropField], [PageLight]). Drawn in one pass: a picture of 27 by 60 points drawn out over the page, and the stars. */
@@ -287,9 +298,11 @@ internal fun LivingBackdrop(light: PageLight, life: BackdropLife, modifier: Modi
     // (A sheet is a window of its own: while it is open the page behind it has not the focus, and its sky stands. So it does behind a map or a picture that covers the page.)
     val window = LocalWindowInfo.current
     val moves = rememberUpdatedState(LocalAmbientMotion.current)
+    // (Read in the sky's own clock only: a page is not composed again for it.)
+    val playing = AdhanService.nowPlaying.collectAsStateWithLifecycle()
     LaunchedEffect(life, owner) {
         val power = ctx.getSystemService(PowerManager::class.java)
-        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { life.run({ opening.onHome }, { power?.isPowerSaveMode == true }, { window.isWindowFocused && PageBars.darkGround == null }, { moves.value }) }
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { life.run({ opening.onHome }, { power?.isPowerSaveMode == true }, { window.isWindowFocused && PageBars.darkGround == null }, { moves.value }, { soundingPrayer(playing.value) != null }) }
     }
     val now = rememberUpdatedState(backdrop to light)
     val pictures = remember { BackdropPictures() }
