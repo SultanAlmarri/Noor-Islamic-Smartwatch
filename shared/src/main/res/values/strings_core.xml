@@ -235,8 +235,6 @@
     <string name="core_app_name">Minhad</string>
     <!-- On the watch face when the watch has no place yet. -->
     <string name="core_open_app">Open Minhad</string>
-    <!-- 0.38: over the times of the next day, on a watch face. -->
-    <string name="core_tomorrow">Tomorrow</string>
     <!-- Units on the watch face: heart rate (beats per minute) and steps. -->
     <string name="core_heart_unit">bpm</string>
     <string name="core_steps_unit">steps</string>
