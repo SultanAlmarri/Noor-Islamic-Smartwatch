@@ -35,6 +35,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlarmManager
@@ -50,9 +51,20 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1600dp-xhdpi")
 class WidgetsPageWordsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (25 December 2026) The widgets' pictures are made beside the main thread and come back to it, as on a phone
+    // (WidgetEditorDesignTest and WelcomeDesignTest do the same). By default the page's own work could carry on on that
+    // background thread, and so change the page just while the main thread measured it: once in six runs on GitHub's
+    // machines "performMeasureAndLayout called during measure layout" (51758471276). [settle] runs it on the main thread.
+    private val effects = kotlinx.coroutines.test.StandardTestDispatcher()
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
 
     @After fun restore() { ShadowAlarmManager.setCanScheduleExactAlarms(true) }
+
+    private fun settle() {
+        for (i in 0 until 8) { shadowOf(android.os.Looper.getMainLooper()).idle(); effects.scheduler.runCurrent(); rule.waitForIdle(); Thread.sleep(4) }
+        rule.mainClock.advanceTimeBy(1200); rule.waitForIdle()
+    }
 
     @Test fun noWordOfThePageIsBrokenOrCut() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
@@ -72,7 +84,7 @@ class WidgetsPageWordsTest {
         val wrong = ArrayList<String>()
         for (l in Langs.shipped) for (w in listOf(360, 320)) for (scale in listOf(1f, 1.3f)) {
             look = Triple(l.tag, w, scale)
-            rule.waitForIdle(); rule.mainClock.advanceTimeBy(1200); rule.waitForIdle()
+            settle()
             val name = "${l.tag} $w ${(scale * 100).toInt()}"
             wrong += TextFindings.of(rule, name, w * 2f).filter { "cut short" in it || "broken inside a word" in it || "past the screen" in it }
             val words = app.createConfigurationContext(config(l.tag, scale))

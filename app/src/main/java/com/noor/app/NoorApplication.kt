@@ -171,6 +171,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
+        // (Before any window: AppCompat's own first step would write over the language Android holds for Minhad.)
+        com.noor.app.util.keepLanguageAtFirstStart(this)
         // 0.34: the words of the languages other than English and Arabic (resources; works before the first unlock too).
         com.noor.shared.CoreWords.install(this)
         // (0.35) An alarm volume left changed by a process that ended while an Adhan sounded is put back.
