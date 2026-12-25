@@ -53,6 +53,11 @@ data class FaceData(
     val healthSample: Boolean = false,
     /** 0.35: the Moon, when the design shows it (worked out only then). */
     val moon: Lunar? = null,
+    /**
+     * 0.37: the next three times from now on, over midnight ([prayers] is today's day alone): tomorrow's own times after
+     * the day's last, and Dhuhr named for the day it is on. Empty when the design shows no times.
+     */
+    val coming: List<Line> = emptyList(),
 ) {
     /**
      * 0.35: the Moon as it is seen from the place now: [lit] the lit fraction of its disc (0 new .. 1 full), [limbDeg] the
@@ -136,6 +141,10 @@ data class FaceData(
                     }
                 }
             }.orEmpty()
+            // (Worked out only for a design that shows the times, as the Moon below.)
+            val coming = if (config == null || st == null || design.slots.values.none { it.element == Element.PRAYER_TIMES }) emptyList()
+            else config.events(st.next.at, 1).filter { !it.at.isBefore(st.next.at) }.take(COMING)
+                .map { e -> Line(e.prayer, t.name(e.prayer, e.date), t.clock(e.at.atZone(pz)), isNext = e == st.next, isCurrent = false) }
             val sun = st?.let { s ->
                 val dayStart = placeToday.atStartOfDay(pz).toInstant()
                 fun frac(i: Instant) = (Duration.between(dayStart, i).seconds / 86_400f).coerceIn(0f, 1f)
@@ -180,8 +189,12 @@ data class FaceData(
                 stepsUnit = health?.steps?.takeIf { it >= 0 }?.let { w.stepsUnit(it) } ?: w.stepsUnit,
                 healthSample = health?.sample == true,
                 moon = moon,
+                coming = coming,
             )
         }
+
+        /** The most times the strip shows (two at the face's top and bottom edges, one in a small round place). */
+        private const val COMING = 3
 
         /** Where the Moon is seen from before the watch has a place (its phase is the same everywhere to within a few hours). */
         private val MAKKAH = com.noor.prayer.GeoPoint(21.4225, 39.8262, 277.0)
