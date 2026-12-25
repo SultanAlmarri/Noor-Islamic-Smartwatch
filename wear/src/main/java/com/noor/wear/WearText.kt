@@ -117,7 +117,8 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
     /** "Thu 8 Feb", "الإثنين ٨ فبراير" (the year only when it is not this year). */
     fun date(d: java.time.LocalDate, today: java.time.LocalDate): String {
         other?.let { w ->
-            val core = w.date(digits(d.dayOfMonth.toString()), w.month(d.month, inDate = true, short = true), if (d.year != today.year) digits(d.year.toString()) else null)
+            // (0.37: as on the phone, in the short order: Spanish "lun., 8 feb.", not "lun., 8 de feb.")
+            val core = w.shortDate(digits(d.dayOfMonth.toString()), w.month(d.month, inDate = true, short = true), if (d.year != today.year) digits(d.year.toString()) else null)
             return w.weekdayDate(w.weekday(d.dayOfWeek, short = true), core)
         }
         val loc = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
@@ -151,7 +152,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
             val year = if (b.year != today.year) digits(b.year.toString()) else null
             val ma = w.month(a.month, inDate = true, short = true)
             return if (a.month == b.month && a.year == b.year) w.dayRange(digits(a.dayOfMonth.toString()), digits(b.dayOfMonth.toString()), ma, year)
-            else w.dateRange(w.date(digits(a.dayOfMonth.toString()), ma, null), w.date(digits(b.dayOfMonth.toString()), w.month(b.month, inDate = true, short = true), null), year)
+            else w.dateRange(w.shortDate(digits(a.dayOfMonth.toString()), ma, null), w.shortDate(digits(b.dayOfMonth.toString()), w.month(b.month, inDate = true, short = true), null), year)
         }
         val loc = if (arabic) Locale.forLanguageTag("ar") else Locale.ENGLISH
         val ma = a.month.getDisplayName(java.time.format.TextStyle.SHORT, loc)
