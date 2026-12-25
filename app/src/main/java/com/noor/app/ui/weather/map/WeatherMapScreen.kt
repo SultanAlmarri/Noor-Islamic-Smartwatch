@@ -772,6 +772,7 @@ fun WeatherMapScreen(
             else -> forecastLabel
         }
         val value = if (forecastTime == null) null else valueAtHome(layer, own, home?.takeIf { !layer.air || it.has(WeatherGrid.Field.DUST) } ?: anyGrid, point, forecastTime)?.let { formatValue(layer, it, units) }
+        MapSpoken(mapView, layer, title, f.listComma)
         val moment = MapMoment(title, subtitle, near != null, value, if (step.seen) seenWord else null)
         val dayMarks = remember(timeline, zone, f.locale) {
             val start = timeline.steps.first().time; val end = timeline.steps.last().time
@@ -811,6 +812,16 @@ fun WeatherMapScreen(
             }
         }
     }
+}
+
+/**
+ * (Night hunt, 25 December 2026) The map as TalkBack reads it: "Weather map, Temperature, Now", in the app's language. MapLibre
+ * gives its [view] an English sentence of its own.
+ */
+@Composable
+internal fun MapSpoken(view: android.view.View, layer: MapLayer, time: String, comma: String) {
+    val said = listOf(stringResource(R.string.wx_map_title), stringResource(layer.label), time).joinToString(comma)
+    androidx.compose.runtime.SideEffect { if (view.contentDescription?.toString() != said) view.contentDescription = said }
 }
 
 /**
