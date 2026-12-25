@@ -135,7 +135,9 @@ data class PreviewKey(val id: String, val short: Boolean)
  * playing it"): what is loaded ([key]), where it is and how long it is (milliseconds; 0 until known), and whether it is
  * playing or held.
  */
-data class PlayerState(val key: PreviewKey, val positionMs: Int, val durationMs: Int, val playing: Boolean)
+data class PlayerState(val key: PreviewKey, val positionMs: Int, val durationMs: Int, val playing: Boolean,
+                       /** (25 December 2026) How loud it is from start to end ([SoundShape]); null: not known (yet), a plain line. */
+                       val shape: FloatArray? = null)
 
 class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private val container = (app as NoorApplication).container
@@ -349,6 +351,9 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private val _player = MutableStateFlow<PlayerState?>(null)
     val playerState: StateFlow<PlayerState?> = _player.asStateFlow()
     private var ticker: kotlinx.coroutines.Job? = null
+    /** The loaded sound's shape, once it has been read, and the reading of it. */
+    private var shape: FloatArray? = null
+    private var shaping: kotlinx.coroutines.Job? = null
 
     /** One-off messages (import results, "test in 10 seconds"). */
     private val _message = MutableStateFlow<String?>(null)
@@ -467,22 +472,25 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Plays [source] from its start as [key], and follows where it is until it ends or is stopped. */
-    private fun start(key: PreviewKey, source: SoundSource, volumePercent: Int, maxSeconds: Int = 0) {
-        ticker?.cancel()
+    private fun start(key: PreviewKey, source: SoundSource, volumePercent: Int, maxSeconds: Int = 0, shaped: Boolean = false) {
+        ticker?.cancel(); shaping?.cancel()
         _preview.value = key
-        _player.value = PlayerState(key, 0, 0, true)
+        shape = if (shaped) SoundShape.ready(getApplication(), source) else null
+        // (Read beside the playing, never before it: the sound begins as soon as it did. It stops with the sound.)
+        if (shaped && shape == null) shaping = viewModelScope.launch { SoundShape.of(getApplication(), source)?.let { if (_preview.value == key) { shape = it; _player.value = _player.value?.copy(shape = it) } } }
+        _player.value = PlayerState(key, 0, 0, true, shape)
         player.play(source, volumePercent, gradualSeconds = 0, maxSeconds = maxSeconds) {
-            if (_preview.value == key) { _preview.value = null; _player.value = null; ticker?.cancel() }
+            if (_preview.value == key) { _preview.value = null; _player.value = null; ticker?.cancel(); shaping?.cancel() }
         }
         ticker = viewModelScope.launch {
             while (_preview.value == key) {
-                if (player.isPlaying) _player.value = PlayerState(key, player.positionMs, player.durationMs, !player.isPaused)
+                if (player.isPlaying) _player.value = PlayerState(key, player.positionMs, player.durationMs, !player.isPaused, shape)
                 kotlinx.coroutines.delay(PLAYER_TICK_MS)
             }
         }
     }
 
-    fun stopPreview() { ticker?.cancel(); player.stop(); _preview.value = null; _player.value = null }
+    fun stopPreview() { ticker?.cancel(); shaping?.cancel(); player.stop(); _preview.value = null; _player.value = null }
 
     /**
      * 0.27: a picker's row or its round button: [plays] loaded and playing from its start; touched again while it is
@@ -493,17 +501,17 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         val (key, source) = hear(plays, fajrApplies) ?: run { stopPreview(); return }
         if (_preview.value == key && player.isPlaying) {
             if (player.isPaused) player.resume() else player.pause()
-            _player.value = PlayerState(key, player.positionMs, player.durationMs, !player.isPaused)
+            _player.value = PlayerState(key, player.positionMs, player.durationMs, !player.isPaused, shape)
             return
         }
-        start(key, source, volumePercent)
+        start(key, source, volumePercent, shaped = true)
     }
 
     /** 0.27: the loaded sound moved to [ms] from its start (its progress bar dragged). */
     fun seekPreview(ms: Int) {
         val k = _preview.value ?: return
         player.seekTo(ms)
-        _player.value = PlayerState(k, ms.coerceIn(0, player.durationMs.coerceAtLeast(ms)), player.durationMs, player.isPlaying && !player.isPaused)
+        _player.value = PlayerState(k, ms.coerceIn(0, player.durationMs.coerceAtLeast(ms)), player.durationMs, player.isPlaying && !player.isPaused, shape)
     }
 
     /**
