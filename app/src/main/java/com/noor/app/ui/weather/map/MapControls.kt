@@ -691,6 +691,24 @@ internal fun Legend(layer: MapLayer, units: WxUnits) {
 /** [s] kept left to right inside Arabic: in the key, "-10" read "10-" and "°C" read "C°" (seen on the emulator, 10 December). */
 internal fun leftToRight(s: String) = "\u2066$s\u2069"
 
+/**
+ * What the card says of the user's own place on [layer] at [t]; null while there is nothing to say. (Night hunt, 25 December
+ * 2026) The place's own forecast ([own]), as the weather page gives it: the map's coarser [grid] said 24° at 2 PM where the page
+ * says 23°. The grid where the forecast has nothing, and for the clouds: the map draws their whole cover, the page what is seen.
+ */
+internal fun valueAtHome(layer: MapLayer, own: com.noor.app.ui.weather.WeatherReading?, grid: WeatherGrid?, point: com.noor.prayer.GeoPoint, t: Long): Float? {
+    val h = own?.fc?.hourly; val air = own?.fc?.air?.takeIf { a -> a.time.isNotEmpty() && t >= a.time[0] && t < a.time[a.time.size - 1] + 3600 }
+    val said = if (h == null) Float.NaN else when (layer) {
+        MapLayer.TEMP -> h.at(h.temperature, t)
+        MapLayer.WIND -> h.at(h.wind, t)
+        MapLayer.RAIN -> h.during(h.rain, t)
+        MapLayer.DUST -> air?.let { it.at(it.dust, t) } ?: Float.NaN
+        MapLayer.AIR -> air?.let { it.at(it.usAqi, t) } ?: Float.NaN
+        MapLayer.CLOUDS -> Float.NaN
+    }
+    return if (!said.isNaN()) said else grid?.let { layer.value(it, point.latitude, point.longitude, it.hourIndex(t)) }
+}
+
 /** A layer's value as words: its unit, the user's units and digits; a dash where there is none. */
 @Composable
 internal fun formatValue(layer: MapLayer, v: Float, units: WxUnits): String {

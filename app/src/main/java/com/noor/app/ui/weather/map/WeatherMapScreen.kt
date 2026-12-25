@@ -115,7 +115,7 @@ internal data class View(val south: Double, val west: Double, val north: Double,
  */
 @Composable
 fun WeatherMapScreen(
-    point: GeoPoint, zone: ZoneId, units: WxUnits, prayers: List<Pair<Prayer, Instant>>, onClose: () -> Unit,
+    point: GeoPoint, zone: ZoneId, units: WxUnits, prayers: List<Pair<Prayer, Instant>>, own: com.noor.app.ui.weather.WeatherReading? = null, onClose: () -> Unit,
 ) {
     val context = LocalContext.current
     val f = units.f
@@ -763,9 +763,7 @@ fun WeatherMapScreen(
             step.seen -> seenLabel + elsewhere
             else -> forecastLabel
         }
-        val value = if (forecastTime == null) null else (home?.takeIf { !layer.air || it.has(WeatherGrid.Field.DUST) } ?: anyGrid)?.let { hg ->
-            formatValue(layer, layer.value(hg, point.latitude, point.longitude, hg.hourIndex(forecastTime)), units)
-        }
+        val value = if (forecastTime == null) null else valueAtHome(layer, own, home?.takeIf { !layer.air || it.has(WeatherGrid.Field.DUST) } ?: anyGrid, point, forecastTime)?.let { formatValue(layer, it, units) }
         val moment = MapMoment(title, subtitle, near != null, value, if (step.seen) seenWord else null)
         val dayMarks = remember(timeline, zone, f.locale) {
             val start = timeline.steps.first().time; val end = timeline.steps.last().time

@@ -986,7 +986,7 @@ fun TodayContent(
     // (Bug hunt, 9 Dec 2026) The map closes if its data goes (a new place, until its forecast comes): it vanished but
     // stayed "open", the tab bar hidden and Back swallowed, then came back by itself.
     LaunchedEffect(wxMapOpen, reading == null) { if (wxMapOpen && reading == null) wxMapOpen = false }
-    if (wxMapOpen && reading != null) com.noor.app.ui.weather.map.WeatherMapScreen(u.place.point, u.place.zone, units, reading.prayers) { wxMapOpen = false }
+    if (wxMapOpen && reading != null) com.noor.app.ui.weather.map.WeatherMapScreen(u.place.point, u.place.zone, units, reading.prayers, own = reading) { wxMapOpen = false }
     }
 }
 
