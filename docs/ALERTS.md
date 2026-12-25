@@ -714,6 +714,16 @@ original alert sounds. Credits, licences, provenance and the exact edits: [SOUND
 are in all eleven languages (`strings_library.xml`, `SoundTitles`); `library.json` has them in English and Arabic only, and the
 page was English in the other nine. The credit (the recordist's name, the licence, the addresses) stays as the licence gives it.
 
+## Stop on the folded notification (25 December 2026)
+
+Folded, as on the lock screen, Android shows no action of a notification, so the Stop of a sounding Adhan was two touches away.
+From Android 12, on a phone, the folded view is Minhad's own (`notification_ringing.xml`): the same name and line, and a Stop
+button at their end. Opened, and as it comes down over an app, it stays Android's own with its actions. What the folded line
+gave up: Android's "now", and the button's width. The words stand on a plate in the card's gold, not seen on Android's gold card;
+where a phone does not paint the card gold, the dark letters stay readable on it. In large text the button and the second line
+stop growing at 18 and 20 dp, and a long name grows smaller before it would be cut; `FoldedStopTest` holds every prayer's line in
+all eleven languages at text 1.0, 1.3 and 2.0 (sunrise's sentence may lose its end, less of it than on Android's own line).
+
 ## Verified so far
 
 | What | How | Result |
