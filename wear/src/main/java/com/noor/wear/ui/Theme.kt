@@ -91,6 +91,12 @@ internal object Type {
     )
     val title = base.copy(fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 23.sp)
     val row = base.copy(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp)
+    /**
+     * The label of a row or a button. 0.37: a word longer than the line breaks at its hyphen, or at the place its own
+     * language marks in it (a soft hyphen in the strings), never in the middle of a syllable: until 0.36 German's
+     * "Hidschri-Kalender" fell apart as "Hidschri-Kale" and "nder" on a small watch or at large text.
+     */
+    val label = row.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto)
     val body = base.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 19.sp)
     val detail = base.copy(fontWeight = FontWeight.Medium, fontSize = 12.5.sp, lineHeight = 17.sp)
     val note = base.copy(fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp)

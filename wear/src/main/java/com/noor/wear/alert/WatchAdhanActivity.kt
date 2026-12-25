@@ -25,14 +25,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ButtonDefaults
@@ -55,6 +61,7 @@ import com.noor.wear.ui.Type
 import com.noor.wear.ui.pressable
 import java.time.Instant
 import java.time.ZoneId
+import kotlin.math.sqrt
 
 /**
  * (Wear alerts audit, 16 December 2026) The watch's Adhan screen. Until then the watch had none: the Adhan sounded and the
@@ -163,25 +170,23 @@ internal fun WatchAdhanScreen(ring: WatchRing, onStop: () -> Unit, onHide: () ->
     // (How far an EdgeButton reaches up from the screen's foot: Small 56 dp, Medium 70 dp, and 3 dp under it.)
     val stopHeight = if (small) 59.dp else 73.dp
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Column(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = h * 0.08f), horizontalAlignment = Alignment.CenterHorizontally,
+        val t = com.noor.wear.ui.LocalWearText.current
+        val top = h * 0.08f
+        val fit = rememberRingFit(ring, stringResource(R.string.alert_screen_hide), top, h - stopHeight - 8.dp, t.arabic, Screen.sp(23f, 29f), Screen.sp(17f, 21f))
+        Column(Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(top = top + fit.lower), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top) {
-            val nameSize = Screen.sp(23f, 29f)
-            val t = com.noor.wear.ui.LocalWearText.current
-            BasicText(ring.name, style = (if (t.arabic) Type.kufi(nameSize) else Type.title.copy(fontSize = nameSize, lineHeight = nameSize * 1.25f))
-                .copy(color = Gold, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = nameSize, stepSize = 0.5.sp),
-                modifier = Modifier.widthIn(max = Screen.width() * 0.66f).testTag("ring_name"))
-            val timeSize = Screen.sp(17f, 21f)
-            Text(ring.time, Type.row.copy(fontSize = timeSize, lineHeight = timeSize * 1.3f, fontFeatureSettings = "tnum", color = Ink), Modifier.testTag("ring_time"))
-            ring.place?.let { Text(it, Type.note.copy(fontWeight = FontWeight.Medium, color = Mist), Modifier.widthIn(max = Screen.width() * 0.72f).testTag("ring_place")) }
+            BasicText(ring.name, style = fit.name, maxLines = 1, softWrap = false, modifier = Modifier.testTag("ring_name"))
+            Text(ring.time, fit.time, Modifier.testTag("ring_time"))
+            ring.place?.let { Text(it, fit.place, Modifier.widthIn(max = Screen.width() * 0.72f).testTag("ring_place")) }
         }
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = stopHeight + 8.dp).widthIn(max = Screen.width() * 0.8f)
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = stopHeight + 8.dp).widthIn(max = Screen.width() * 0.92f)
             .pressable(RoundedCornerShape(50), PlatterHigh) { if (armed()) onHide() }
             .padding(horizontal = 14.dp, vertical = 5.dp).testTag("ring_hide"), contentAlignment = Alignment.Center) {
-            // (One line: a long language's words step down in size rather than take a second line.)
+            // (One line: a long language's words step down in size rather than take a second line. 0.37: to 9.5 dp whatever the
+            // text size, and in a wider pill: German's were cut on the smallest watch, Spanish's at the largest text.)
             BasicText(stringResource(R.string.alert_screen_hide), style = Type.note.copy(fontWeight = FontWeight.Medium, color = Ink, textAlign = TextAlign.Center),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 9.5.sp, maxFontSize = Type.note.fontSize, stepSize = 0.5.sp))
+                autoSize = TextAutoSize.StepBased(minFontSize = with(LocalDensity.current) { 9.5.dp.toSp() }, maxFontSize = Type.note.fontSize, stepSize = 0.5.sp))
         }
         EdgeButton(onClick = { if (armed()) onStop() }, modifier = Modifier.align(Alignment.BottomCenter).testTag("ring_stop"),
             buttonSize = if (small) EdgeButtonSize.Small else EdgeButtonSize.Medium,
@@ -189,6 +194,48 @@ internal fun WatchAdhanScreen(ring: WatchRing, onStop: () -> Unit, onHide: () ->
             BasicText(stringResource(com.noor.alerts.R.string.noor_alert_stop), style = Type.title.copy(color = OnGold, textAlign = TextAlign.Center), maxLines = 1,
                 autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = Type.title.fontSize, stepSize = 0.5.sp))
         }
+    }
+}
+
+/** How the three lines over the Adhan's buttons are written, and how much lower than usual they start. */
+private class RingFit(val name: TextStyle, val time: TextStyle, val place: TextStyle, val lower: Dp)
+
+/**
+ * 0.37: the name whole and inside the round screen, which is narrow so near its top, and the place clear of Hide. Until
+ * 0.36 a long name ran past the edge at both ends ("Freitagsgebet", "Salida del sol") or was cut ("Sonnenaufgang"), and at
+ * the largest text the place was under Hide on the smallest watch. Lines that fit stay as they were. Else: where the three
+ * are too tall for the room between [top] and Hide (over [foot]), all step down together; a long name starts lower, where
+ * the screen is wider, as far as that room allows, and only then steps down by itself.
+ */
+@Composable
+private fun rememberRingFit(ring: WatchRing, hide: String, top: Dp, foot: Dp, arabic: Boolean, nameSize: TextUnit, timeSize: TextUnit): RingFit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val r = Screen.width().value / 2
+    return remember(ring, hide, top, foot, arabic, nameSize, timeSize, density, r) {
+        fun measured(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1)
+        fun tall(text: String, style: TextStyle) = measured(text, style).size.height / density.density
+        fun name(k: Float) = (nameSize * k).let { if (arabic) Type.kufi(it) else Type.title.copy(fontSize = it, lineHeight = it * 1.25f) }
+            .copy(color = Gold, textAlign = TextAlign.Center)
+        fun time(k: Float) = Type.row.copy(fontSize = timeSize * k, lineHeight = timeSize * k * 1.3f, fontFeatureSettings = "tnum", color = Ink)
+        fun place(k: Float) = Type.note.copy(fontSize = Type.note.fontSize * k, lineHeight = Type.note.lineHeight * k, fontWeight = FontWeight.Medium, color = Mist)
+        // (Hide: its words, 5 dp over and under them, and 2 dp clear of the place.)
+        val room = foot.value - tall(hide, Type.note.copy(fontWeight = FontWeight.Medium)) - 10f - 2f - top.value
+        fun free(nameK: Float, k: Float) = room - tall(ring.name, name(nameK)) - tall(ring.time, time(k)) - (ring.place?.let { tall(it, place(k)) } ?: 0f)
+        /** The name's letters within the round edge, a dp and a half clear of it: their tops are three quarters of the size over their line. */
+        fun inside(nameK: Float, lower: Float): Boolean {
+            val style = name(nameK); val m = measured(ring.name, style)
+            val y = top.value + lower + (m.firstBaseline - with(density) { style.fontSize.toPx() } * 0.75f) / density.density
+            return m.size.width / density.density / 2 <= sqrt((r * r - (r - y) * (r - y)).coerceAtLeast(0f)) - 1.5f
+        }
+        var k = 1f
+        while (k > 0.7f && free(k, k) < 0f) k -= 0.02f
+        var nameK = k
+        while (nameK > 0.45f && !inside(nameK, free(nameK, k).coerceAtLeast(0f))) nameK -= 0.02f
+        val most = free(nameK, k).coerceAtLeast(0f)
+        var lower = 0f
+        while (lower < most && !inside(nameK, lower)) lower = (lower + 1f).coerceAtMost(most)
+        RingFit(name(nameK), time(k), place(k), lower.dp)
     }
 }
 

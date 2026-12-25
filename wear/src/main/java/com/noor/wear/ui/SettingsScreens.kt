@@ -235,7 +235,9 @@ fun AlertSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                     item {
                         NoorChip(stringResource(R.string.alert_prayers), R.drawable.ic_prayer_dhuhr, a.onPrayers,
                             secondary = Prayer.entries.filter { it in setup.alertPrayers }.joinToString(t.comma) { t.name(it) }
-                                .ifEmpty { stringResource(R.string.alert_prayers_none) })
+                                .ifEmpty { stringResource(R.string.alert_prayers_none) },
+                            // (0.37: every prayer that alerts, by its whole name; two lines ended in dots after three or four.)
+                            secondaryLines = 5)
                     }
                     s.config?.let { c -> item { AlertSection(c, t) } }
                 }

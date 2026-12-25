@@ -33,7 +33,7 @@
     <string name="try_again">Повторить</string>
     <string name="face_setup_title">Циферблат Minhad</string>
     <!-- long -->
-    <string name="alerts_title">Оповещения о намазе</string>
+    <string name="alerts_title">Опове&#173;щения о намазе</string>
     <string name="alerts_need_notifications">Разрешите уведомления, чтобы оповещения звучали на этих часах.</string>
     <string name="alerts_need_exact">Разрешите точные будильники, чтобы оповещения приходили минута в минуту.</string>
     <!-- long -->
@@ -111,7 +111,7 @@
     <string name="sync_failed">Нет связи с телефоном</string>
     <string name="sync_failed_body">Откройте Minhad на телефоне</string>
     <!-- long -->
-    <string name="location">Местоположение</string>
+    <string name="location">Место&#173;положение</string>
     <string name="location_change">Ваше место или город</string>
     <string name="asr">Аср</string>
     <string name="asr_standard">Стандартный</string>
@@ -125,7 +125,7 @@
     <string name="alert_style_notification">Уведомление</string>
     <string name="alert_prayers">Намазы</string>
     <string name="alert_prayers_none">Нет</string>
-    <string name="get_phone_app">Приложение для телефона</string>
+    <string name="get_phone_app">Прило&#173;жение для телефона</string>
     <string name="get_phone_app_body">Откроется на телефоне</string>
 
     <string name="welcome_title">Minhad</string>

@@ -12,12 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -34,12 +34,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
@@ -98,6 +102,8 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
     val now = remember(c, minuteKey) { clockState.value }
     val st = remember(c, minuteKey) { c.state(now) }
     val listState = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    val day = remember(c, st.today.date) { Prayer.entries.map { p -> t.name(p, st.today.date) to (st.today.instant(p)?.let { t.time(it, c.zone) } ?: "—") } }
+    val fit = rememberRowFit(day, Screen.width() - 24.dp)
 
     // The sky of the moment: the phone's own sky colours for the Sun's height here and now.
     val sky = remember(c, minuteKey) {
@@ -132,12 +138,12 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
             ) {
                 item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, clockState, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust)) }
                 item { Caption(stringResource(R.string.today), t, Modifier.padding(bottom = 2.dp)) }
-                Prayer.entries.forEach { p ->
+                Prayer.entries.forEachIndexed { i, p ->
                     item {
                         val at = st.today.instant(p)
                         val isCurrent = st.current?.prayer == p && st.current?.date == st.today.date
                         val isNext = st.next.prayer == p && st.next.date == st.today.date
-                        PrayerRow(p, t.name(p, st.today.date), if (at != null) t.time(at, c.zone) else "—",
+                        PrayerRow(p, day[i].first, day[i].second, fit,
                             isCurrent = isCurrent, isNext = isNext, isPast = !isCurrent && !isNext && at != null && at.isBefore(now))
                     }
                 }
@@ -222,7 +228,12 @@ private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next:
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(ComplicationBuilder.iconRes(next)), null, Modifier.size(Screen.dp(20f, 22f)), tint = GoldSoft)
             Spacer(Modifier.width(6.dp))
-            Text(name, style = if (t.arabic) Type.kufi(Screen.sp(21f, 24f)) else Type.title.copy(fontSize = Screen.sp(18f, 21f)), color = Ink, maxLines = 1)
+            // (0.37: a long name, "Sonnenaufgang", steps down in size to stay whole and inside the ring, as on the Adhan's
+            // screen; one that fits keeps its size.)
+            val size = if (t.arabic) Screen.sp(21f, 24f) else Screen.sp(18f, 21f)
+            BasicText(name, style = (if (t.arabic) Type.kufi(size) else Type.title.copy(fontSize = size)).copy(color = Ink), maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = size, stepSize = 0.5.sp),
+                modifier = Modifier.widthIn(max = Screen.width() * 0.74f - Screen.dp(20f, 22f) - 6.dp))
         }
         // The owner's format: no leading zero on the hours, "1:07:35", "7:35"; the shorter it is, the larger.
         val size = when {
@@ -236,41 +247,132 @@ private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next:
 }
 
 /**
+ * How the day's six rows are written, all alike, so that every prayer's name stands whole (0.37: until 0.36 the name
+ * gave way, down to its first letters beside "Now", in English at normal text). What gives way, in this order and only as
+ * far as this language, screen and text size need it:
+ * 1. the gaps ([RowRoom.TIGHT]);
+ * 2. "Now", which goes under the name in a row that has no room for both ([below]);
+ * 3. the letters, together, but not under [EASY] dp; then the prayers' signs ([RowRoom.BARE]); then the letters to [LEAST].
+ * Someone who asked for larger letters keeps them: then the time goes under the name ([twoLines]).
+ */
+internal class RowFit(val room: RowRoom, val twoLines: Boolean, val scale: Float, val below: List<Boolean>, val nowScale: Float) {
+    /** "Now" on a line of its own under the time: beside it it would be too small to read (French "Maintenant"). */
+    val nowAlone = twoLines && nowScale < 0.8f
+}
+
+/** A row's gaps, dp: each side, the prayer's sign (0: none), between the parts, before "Now". */
+internal enum class RowRoom(val side: Float, val sign: Float, val gap: Float, val now: Float) {
+    LOOSE(12f, 20f, 9f, 6f), TIGHT(6f, 18f, 6f, 4f), BARE(8f, 0f, 6f, 4f);
+    /** What a row [width] wide leaves for its words, a dp to spare. */
+    fun words(width: Float) = width - side * 2 - (if (sign > 0f) sign + gap else 0f) - 1f
+}
+
+/** The letters' sizes in a row, dp: read with ease, and the least. */
+private const val EASY = 14f
+private const val LEAST = 12f
+/** How much of the size asked for a larger text keeps in one line: less than one step of the watch's own text setting. */
+private const val KEPT = 0.95f
+
+/** [RowFit] of the day's [rows] (name and time) in a list [width] wide, measured in the app's own letters. */
+@Composable
+internal fun rememberRowFit(rows: List<Pair<String, String>>, width: Dp): RowFit {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val now = stringResource(R.string.now)
+    return remember(rows, width, density, now) {
+        fun wide(text: AnnotatedString, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width / density.density
+        /** Every row's name and time at [scale], dp. (Measured at each size: letters round to whole pixels, so widths are not in proportion.) */
+        fun widths(scale: Float) = rowStyle(scale).copy(fontWeight = FontWeight.SemiBold).let { bold ->
+            rows.map { wide(AnnotatedString(it.first), bold) to wide(rowTime(it.second, scale), bold.copy(fontFeatureSettings = "tnum")) }
+        }
+        val whole = widths(1f)
+        fun nowWide(scale: Float) = wide(AnnotatedString(now), Type.note.copy(fontWeight = FontWeight.SemiBold, fontSize = Type.note.fontSize * scale))
+        val asked = with(density) { ROW_SIZE.toPx() } / density.density
+        val larger = density.fontScale > 1.01f
+        /** The largest scale at which [taken] of every row fits in [words] dp; with "Now" where it fits after [beside]. */
+        fun fit(room: RowRoom, twoLines: Boolean, words: Float, taken: (Pair<Float, Float>) -> Float, beside: (Pair<Float, Float>) -> Float): RowFit {
+            var scale = 1f; var now = whole
+            while (now.maxOf(taken) > words && scale > 0.5f) { scale = minOf(scale - 0.01f, scale * words / now.maxOf(taken) + 0.02f); now = widths(scale) }
+            val below = now.map { beside(it) + nowWide(1f) + room.now > words }
+            var small = 1f
+            if (below.any { it }) { val left = words - now.maxOf { it.second } - room.now; while (small > 0.6f && nowWide(small) > left) small -= 0.02f }
+            return RowFit(room, twoLines, scale, below, small)
+        }
+        fun one(room: RowRoom) = fit(room, false, room.words(width.value) - room.gap, { it.first + it.second }, { it.first + it.second })
+        fun two(room: RowRoom) = fit(room, true, room.words(width.value), { maxOf(it.first, it.second) }, { it.first })
+        val loose = one(RowRoom.LOOSE); val tight = one(RowRoom.TIGHT)
+        val least = if (larger) asked * KEPT else EASY
+        when {
+            loose.scale == 1f && loose.below.none { it } -> loose
+            tight.scale * asked >= least -> tight
+            !larger -> one(RowRoom.BARE).let { if (it.scale * asked >= LEAST) it else two(RowRoom.TIGHT) }
+            else -> two(RowRoom.TIGHT).let { if (it.scale >= KEPT) it else two(RowRoom.BARE) }
+        }
+    }
+}
+
+private val ROW_SIZE = 16.sp
+private fun rowStyle(scale: Float) = Type.row.copy(fontSize = ROW_SIZE * scale)
+
+/** "3:14" at the row's size, "PM" small and light beside it. */
+private fun rowTime(time: String, scale: Float): AnnotatedString {
+    val cut = time.indexOf(' ')
+    return if (cut > 0) buildAnnotatedString {
+        append(time.substring(0, cut))
+        withStyle(SpanStyle(fontSize = 11.sp * scale, fontWeight = FontWeight.Normal)) { append(time.substring(cut)) }
+    } else AnnotatedString(time)
+}
+
+/**
  * One of the day's six times. One highlight only: the next prayer's row is tinted gold with gold text. The prayer we
  * are in has no fill: full white, with a small gold "Now" after its name. Those gone by are grey.
  */
 @Composable
-private fun PrayerRow(p: Prayer, name: String, time: String, isCurrent: Boolean, isNext: Boolean, isPast: Boolean) {
+internal fun PrayerRow(p: Prayer, name: String, time: String, fit: RowFit, isCurrent: Boolean, isNext: Boolean, isPast: Boolean) {
     val text = when {
         isNext -> Gold
         isCurrent -> Ink
         isPast -> Quiet
         else -> Ink.copy(alpha = if (p.isPrayer) 1f else 0.85f)
     }
-    val style = Type.row.copy(fontSize = 16.sp, fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Medium)
+    val style = rowStyle(fit.scale).copy(fontWeight = if (isNext) FontWeight.SemiBold else FontWeight.Medium)
+    val room = fit.room
+    val under = isCurrent && fit.below[p.ordinal]
+    val nameText = @Composable { Text(name, style = style, color = text, maxLines = 1, softWrap = false) }
+    val timeText = @Composable {
+        Text(rowTime(time, fit.scale), style = style.copy(fontFeatureSettings = "tnum"), color = text, maxLines = 1, softWrap = false)
+    }
+    val now = @Composable {
+        Text(stringResource(R.string.now), style = Type.note.copy(fontWeight = FontWeight.SemiBold, fontSize = Type.note.fontSize * (if (under && !fit.nowAlone) fit.nowScale else 1f)),
+            color = Gold, maxLines = 1, softWrap = false)
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        modifier = Modifier.fillMaxWidth().height(44.dp)
+        horizontalArrangement = Arrangement.spacedBy(room.gap.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
             .background(if (isNext) Gold.copy(alpha = 0.20f) else Color.Transparent, RoundedCornerShape(15.dp))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = room.side.dp, vertical = if (under || fit.twoLines) 4.dp else 0.dp),
     ) {
-        Icon(painterResource(ComplicationBuilder.iconRes(p)), null, Modifier.size(20.dp),
+        if (room.sign > 0f) Icon(painterResource(ComplicationBuilder.iconRes(p)), null, Modifier.size(room.sign.dp),
             tint = when { isNext -> Gold; isCurrent -> Ink; isPast -> Quiet.copy(alpha = 0.8f); else -> Mist })
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(name, style = style, color = text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (isCurrent) Text(stringResource(R.string.now), style = Type.note.copy(fontWeight = FontWeight.SemiBold), color = Gold, maxLines = 1)
+        if (fit.twoLines) Column(Modifier.weight(1f)) {
+            WordsAndNow(nameText, if (isCurrent && !under) now else null, room.now.dp)
+            WordsAndNow(timeText, if (under && !fit.nowAlone) now else null, room.now.dp)
+            if (under && fit.nowAlone) now()
+        } else {
+            Column(Modifier.weight(1f)) {
+                WordsAndNow(nameText, if (isCurrent && !under) now else null, room.now.dp)
+                if (under) now()
+            }
+            timeText()
         }
-        // "3:14" at the row's size, "PM" small and light beside it.
-        val cut = time.indexOf(' ')
-        Text(
-            if (cut > 0) buildAnnotatedString {
-                append(time.substring(0, cut))
-                withStyle(SpanStyle(fontSize = 11.sp, fontWeight = FontWeight.Normal)) { append(time.substring(cut)) }
-            } else buildAnnotatedString { append(time) },
-            style = style.copy(fontFeatureSettings = "tnum"), color = text, maxLines = 1,
-        )
     }
+}
+
+/** [words], and "Now" after them where the prayer is the current one and has it there. */
+@Composable
+private fun WordsAndNow(words: @Composable () -> Unit, now: (@Composable () -> Unit)?, gap: Dp) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(gap)) { words(); now?.invoke() }
 }
 
 /** One of the two tools side by side: its sign, what it says now (the bearing, today's count), its name. */
