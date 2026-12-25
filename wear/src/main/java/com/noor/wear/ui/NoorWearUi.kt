@@ -215,8 +215,8 @@ private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, 
                 LocateStatus.NoPermission -> stringResource(R.string.location_denied_title)
                 LocateStatus.Unavailable -> stringResource(R.string.location_unavailable_title)
             }
-            // (In one line, or two small ones where it is long.)
-            if (note != null) WholeText(note, Type.detail.copy(fontSize = size, lineHeight = size * 1.15f), Ink, width = Screen.width() - Screen.dp(27f, 34f) * 2, height = 25.dp, lines = 2, least = 9.dp)
+            // (In one line, or two small ones where it is long; as wide as is clear of the ring at this height.)
+            if (note != null) WholeText(note, Type.detail.copy(fontSize = size, lineHeight = size * 1.15f), Ink, width = Screen.width() - Screen.dp(39f, 50f) * 2, height = 25.dp, lines = 2, least = 9.dp)
             else BasicText(t.hijri(hijri), style = Type.detail.copy(fontSize = size, color = Ink, textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
                 modifier = Modifier.padding(horizontal = Screen.dp(20f, 30f)))
