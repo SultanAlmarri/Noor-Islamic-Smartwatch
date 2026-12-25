@@ -634,6 +634,7 @@ fun WeatherMapScreen(
     // (Night hunt, 25 December 2026) Without a connection MapLibre asks for nothing, so nothing fails: the wind and the rain
     // were an empty dark map called "Now, forecast". Its own word on the connection is asked instead.
     val online = rememberMapOnline(context)
+    AskAgainOnline(online, { gridFailure == MapTileLooks.Failure.OFFLINE }) { gridRetry++ }
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {
         !online -> MapTileLooks.Failure.OFFLINE
@@ -968,6 +969,18 @@ internal fun rememberMapOnline(context: android.content.Context): Boolean {
         onDispose { receiver.removeListener(l) }
     }
     return online
+}
+
+/**
+ * (Night hunt, 25 December 2026) What could not be had without a connection ([lacking]) is asked for [again] once it is back: a
+ * second after, and once more if the names or the way out were not there yet. Only the tiles came by themselves; the dust,
+ * the air and the clouds went on saying "No connection" until the map was moved.
+ */
+@Composable
+internal fun AskAgainOnline(online: Boolean, lacking: () -> Boolean, again: () -> Unit) {
+    LaunchedEffect(online) {
+        if (online) for (wait in longArrayOf(1_000L, 15_000L)) { delay(wait); if (!lacking()) break; again() }
+    }
 }
 /** How old the last picture seen may be to stay when newer ones cannot be had, in seconds. */
 private const val SEEN_RECENT_S = 3600L

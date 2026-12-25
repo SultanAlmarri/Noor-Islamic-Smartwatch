@@ -154,7 +154,10 @@ object MonthWords {
                 }
             }
             is TableMonth.Hijri -> {
-                fun dayMonth(d: LocalDate) = "${f.number(d.dayOfMonth)} ${f.monthName(d.month)}"
+                // (Bug hunt, 25 December 2026: in the language's own form for a date, as the day at the other end: it was
+                // "8 Februar – 8. März 2027", "8 Февраль – 8 марта 2027 г.".)
+                fun dayMonth(d: LocalDate) = f.other?.let { w -> w.date(f.number(d.dayOfMonth), w.month(d.month, inDate = true), null) }
+                    ?: "${f.number(d.dayOfMonth)} ${f.monthName(d.month)}"
                 if (a.year == b.year) dayMonth(a) + DASH + f.gregorianDate(b) else f.gregorianDate(a) + DASH + f.gregorianDate(b)
             }
         }
@@ -177,6 +180,7 @@ object TimetableText {
 
     private const val FIGURE_SPACE = '\u2007'
     private const val RLM = "\u200F"
+    private const val LRM = "\u200E"
 
     /** A time as the table writes it: "5:13", "17:38" (the column says which prayer; 12-hour times carry no AM or PM). */
     fun time(minutes: Int?, f: Formatter): String = minutes?.let { f.time(it).first } ?: "—"
@@ -184,14 +188,21 @@ object TimetableText {
     /**
      * One day's line: its number in the month on show, then the six times in the order of the day; "Jumu’ah" closes a
      * Friday's. Numbers are padded with figure spaces so the columns line up wherever digits share a width.
+     *
+     * (Bug hunt, 25 December 2026) Every line runs the way its language is read, as the line of names over the days does,
+     * whatever the digits and wherever the text is read. A line of numbers alone has no direction of its own: an Urdu
+     * page's days ran from the left but its Fridays, which end in a word, from the right; and Arabic-Indic digits in an
+     * English page ran from the right, so that Isha stood under "Fajr".
      */
     fun row(table: Table, index: Int, f: Formatter, widths: List<Int> = widths(table, f)): String {
         val d = table.days[index]
         val number = if (table.month.hijri) d.hijri.day else d.date.dayOfMonth
         val cells = Prayer.entries.mapIndexed { i, p -> time(d.minutes[p], f).padStart(widths[i], FIGURE_SPACE) }
-        val line = f.number(number).padStart(2, FIGURE_SPACE) + "  " + cells.joinToString("  ") + if (d.friday) "  " + f.prayerName(Prayer.DHUHR, d.date) else ""
-        // In Arabic every line reads from the right, as the table does: the day first, then Fajr, on to Isha.
-        return if (f.arabic) RLM + line else line
+        // From the right (Arabic, Urdu) a mark at the line's start is enough, as the table does: the day first, then Fajr, on
+        // to Isha. From the left each time has its own (between Arabic-Indic numbers a space runs from the right).
+        val rtl = f.lang.rtl
+        val line = f.number(number).padStart(2, FIGURE_SPACE) + cells.joinToString("") { (if (rtl) "  " else "  $LRM") + it } + if (d.friday) "  " + f.prayerName(Prayer.DHUHR, d.date) else ""
+        return if (rtl) RLM + line else line
     }
 
     private fun widths(table: Table, f: Formatter): List<Int> = Prayer.entries.map { p -> table.days.maxOfOrNull { time(it.minutes[p], f).length } ?: 0 }
