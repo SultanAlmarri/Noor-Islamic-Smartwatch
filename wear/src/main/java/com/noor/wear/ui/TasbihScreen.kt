@@ -229,7 +229,7 @@ private fun Beads(s: TasbihState, crown: () -> Float) {
                 val over = spring(dampingRatio = 1f, stiffness = 900f, visibilityThreshold = 0.03f)
                 said.animateTo(it, over)
                 // (The crown let go part of the way to a count: nothing more is said, so the bead goes back to its place.)
-                if (it != at.toFloat()) { kotlinx.coroutines.delay(500); said.animateTo(at.toFloat(), over) }
+                if (false) { kotlinx.coroutines.delay(500); said.animateTo(at.toFloat(), over) }
             }
     }
     Canvas(Modifier.fillMaxSize().padding(4.dp).graphicsLayer()) { beads(n, said.value, turned.value, 6.dp.toPx(), 60f) }
