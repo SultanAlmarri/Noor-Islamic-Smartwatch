@@ -79,6 +79,9 @@ interface Words {
     /** "4 November 2026", or "4 November" when [year] is null. */
     fun date(day: String, month: String, year: String?): String
 
+    /** The same with a short month: "8 Feb 2027", "8 Feb" (Spanish "8 feb.", without the "de" of a date in full). */
+    fun shortDate(day: String, month: String, year: String?): String = date(day, month, year)
+
     /** "Thursday 4 November 2026" from the weekday and a [date]. */
     fun weekdayDate(weekday: String, date: String): String
 

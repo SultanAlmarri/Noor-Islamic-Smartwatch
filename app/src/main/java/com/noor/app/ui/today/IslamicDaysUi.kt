@@ -440,7 +440,7 @@ private fun ComingRow(u: UpcomingEvent, f: Formatter, onClick: () -> Unit) {
             Text(EventLook.name(u.event, f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = c.textPrimary)
             // The two dates on lines of their own (one line cut "1 Ramadan" in two); the era never alone on a line.
             val small = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp)
-            Text(f.weekdayShort(u.date.dayOfWeek) + " " + f.number(u.date.dayOfMonth) + " " + f.monthShort(u.date.month) + "\u00A0" + f.digits(u.date.year.toString()),
+            Text(f.shortDate(u.date, weekday = true, year = true).let { d -> f.digits(u.date.year.toString()).let { y -> d.replace(" $y", "\u00A0$y") } },
                 style = small, color = c.textSecondary)
             Text(com.noor.shared.CoreWords.eraKept(f.hijri(u.hijri)), style = small, color = c.textMuted)
             if (under) Box(Modifier.padding(top = 2.dp)) { soon() }
