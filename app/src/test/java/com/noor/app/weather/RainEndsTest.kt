@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -46,7 +47,10 @@ import java.util.Locale
 
 /** The weather page and its Rain page, for a reading and a language of one's own, and what they say of the rain's time. */
 abstract class RainOnThePage {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then,
+    // and a step taken there is not drawn, or the view refuses it. LocationFlowTest had the same.)
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     protected var reading by mutableStateOf<WeatherReading?>(null)
     protected var lang by mutableStateOf("en")
     /** The units and words on show. */
@@ -69,7 +73,7 @@ abstract class RainOnThePage {
     }
     /** The texts for which [of] holds (a space that does not break read as a space), and whether each is shown whole, none of [times] over two lines. */
     protected fun texts(vararg times: String, of: (String) -> Boolean): List<Pair<String, Boolean>> {
-        rule.waitForIdle(); rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
+        Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(100); rule.waitForIdle(); rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         return rule.onAllNodes(SemanticsMatcher("text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
             val t = n.config[SemanticsProperties.Text].joinToString("") { it.text }.replace('\u00A0', ' ')
             if (!of(t)) return@mapNotNull null
@@ -143,7 +147,7 @@ class RainEndFitsTest : RainOnThePage() {
         // (This evening; over midnight; tomorrow and over midnight, so that both times have their day.)
         for ((from, hours) in listOf(19 to 2, 23 to 3, 45 to 6)) for (l in listOf("en", "ar", "bn", "de", "es", "fr", "in", "ms", "ru", "tr", "ur")) {
             val x = WxFixture(); val start = x.today(0).plusSeconds(from * 3600L); x.set(x.rainChance, start.plusSeconds(3600), hours, 70f)
-            lang = l; reading = x.reading(if (from > 24) x.today(23, 30) else x.today(16, 10)); rule.waitForIdle()
+            lang = l; reading = x.reading(if (from > 24) x.today(23, 30) else x.today(16, 10)); Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(100); rule.waitForIdle()
             val (a, b) = listOf(start, start.plusSeconds(hours * 3600L)).map { shown.time(it, x.zone).replace('\u00A0', ' ') }
             // (The whole sentence: both times in it. The hours' chart and the days have one at the most.)
             val said = texts(a, b) { a in it && b in it }
