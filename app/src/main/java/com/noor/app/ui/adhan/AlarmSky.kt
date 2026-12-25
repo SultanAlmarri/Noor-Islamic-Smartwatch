@@ -627,19 +627,20 @@ private class SkyStrip(val picture: ImageBitmap, val stars: List<FloatArray>) {
  * (26 December 2026) The sky of an alarm's own time at the head of its card in the list, quieter than the editor's: the light
  * of the hour, a few stars, the land's line; no Sun or Moon, which would pass behind the time and the switch. [dark]: how much
  * of its night has fallen, 0..1: an alarm that is off lies in it. Each sky is worked out aside and kept as one picture; until it
- * is there the card has the night, and then its hour comes up. At rest nothing is drawn.
+ * is there, and while no one knows yet when it rings ([at] null), the card has the night, and then its hour comes up. At rest
+ * nothing is drawn.
  */
 @Composable
-internal fun AlarmSkyStrip(place: RingPlace, at: Instant, sun: SunTimes?, dark: () -> Float, modifier: Modifier = Modifier) {
+internal fun AlarmSkyStrip(place: RingPlace, at: Instant?, sun: SunTimes?, dark: () -> Float, modifier: Modifier = Modifier) {
     val motion = LocalAmbientMotion.current
     val res = LocalContext.current.resources
     val density = LocalDensity.current.density
     BoxWithConstraints(modifier.clearAndSetSemantics { testTag = "alarm_sky" }) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
         if (w <= 0 || h <= 0) return@BoxWithConstraints
-        val key = listOf(place, at, sun?.of(at.atZone(place.zone).toLocalDate()), w, h, density)
-        val sky by produceState(remember { SkyStrip.ready(key) }, key) {
-            value = SkyStrip.ready(key) ?: withContext(Dispatchers.Default) { SkyStrip.of(key, place, at, sun, w, h, density, res) }
+        val key = at?.let { listOf(place, it, sun?.of(it.atZone(place.zone).toLocalDate()), w, h, density) }
+        val sky by produceState(remember { key?.let { SkyStrip.ready(it) } }, key) {
+            if (key != null && at != null) value = SkyStrip.ready(key) ?: withContext(Dispatchers.Default) { SkyStrip.of(key, place, at, sun, w, h, density, res) }
         }
         val shown = remember { Animatable(if (sky != null) 1f else 0f) }
         LaunchedEffect(sky != null, motion) { if (sky != null) { if (motion) shown.animateTo(1f, tween(AlarmSkies.CHANGE_MS)) else shown.snapTo(1f) } }
@@ -672,14 +673,25 @@ private fun nearestDune(w: Float, h: Float, u: Float) = Path().apply {
 
 /**
  * The head of an alarm's card: its [words] (given their inks: the time's, the line's, a warning's, and the shade under them)
- * under the sky of the moment it rings; on the card's own glass, as until 0.37, where no place or no moment is known.
+ * under the sky of the moment it rings; on the card's own glass, as until 0.37, where no place is known or it does not ring.
+ * While its first ring is still being worked out ([waiting]) the plain night stands there, the same for every alarm: a sky
+ * would tell a time no one knows yet. Then the ring's own comes up over it.
  */
 @Composable
-internal fun AlarmSkyHead(place: RingPlace?, at: Instant?, sun: SunTimes? = null, words: @Composable androidx.compose.foundation.layout.ColumnScope.(Color, Color, Color, Shadow?) -> Unit) {
+internal fun AlarmSkyHead(place: RingPlace?, at: Instant?, sun: SunTimes? = null, waiting: Boolean = false, words: @Composable androidx.compose.foundation.layout.ColumnScope.(Color, Color, Color, Shadow?) -> Unit) {
     val c = com.noor.app.ui.theme.NoorTheme.colors
-    val sky = place != null && at != null
+    val sky = place != null && (at != null || waiting)
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
-        if (place != null && at != null) AlarmSkyWindow(place, at, Modifier.matchParentSize(), sun)
+        if (place != null && sky) {
+            val motion = LocalAmbientMotion.current
+            val up = remember { Animatable(if (at != null) 1f else 0f) }
+            LaunchedEffect(at != null, motion) { if (at != null) { if (motion) up.animateTo(1f, tween(AlarmSkies.CHANGE_MS, easing = AlarmSkies.CHANGE)) else up.snapTo(1f) } }
+            Spacer(Modifier.matchParentSize().drawWithCache {
+                val land = nearestDune(size.width, size.height, this.density)
+                onDrawBehind { if (up.value < 1f) clipPath(land, ClipOp.Difference) { drawRect(NIGHT) } }
+            })
+            if (at != null) AlarmSkyWindow(place, at, Modifier.matchParentSize().graphicsLayer { alpha = up.value }, sun)
+        }
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxWidth().then(if (sky) Modifier.padding(top = AlarmSky.TOP.dp, bottom = AlarmSky.BELOW.dp) else Modifier.padding(top = 22.dp, bottom = 12.dp)).padding(horizontal = 12.dp),
             horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,

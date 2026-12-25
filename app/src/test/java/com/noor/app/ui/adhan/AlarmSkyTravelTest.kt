@@ -32,22 +32,25 @@ class AlarmSkyTravelTest {
     /** One frame: each sky's moment (seconds since 1970) and how much of it shows, the lowest first. */
     private class Frame(val skies: List<Pair<Double, Float>>) { val top get() = skies.last().first }
 
-    /** The frames (16.7 ms each) while the goal goes through [stops], [gap] frames apart. */
-    private fun frames(from: String, stops: List<String>, gap: Int, motion: Boolean = true, frames: Int = gap * stops.size + 90): List<Frame> = runBlocking {
+    /** The frames (16.7 ms each) while the goal goes through [stops], [gap] frames apart; a new sky is drawn from frame [ready] on. */
+    private fun frames(from: String, stops: List<String>, gap: Int, motion: Boolean = true, frames: Int = gap * stops.size + 90, ready: Int = 0): List<Frame> = runBlocking {
         val skies = AlarmSkies(place, null, at(from)); val clock = BroadcastFrameClock(); val out = ArrayList<Frame>()
         val changes = CoroutineScope(coroutineContext + Job(coroutineContext[Job]) + clock)
         var going: Job? = null
         // (What draws the skies says when each is there; here at once.)
-        fun look() { skies.panes.forEach { it.drawn = true }; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); out += Frame(skies.panes.map { it.travel.seconds to it.shown.value }) }
+        var now = 0
+        fun drawn() { if (now >= ready) skies.panes.forEach { it.drawn = true } }
+        fun look() { drawn(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); out += Frame(skies.panes.map { it.travel.seconds to it.shown.value }) }
         // Until what is under way waits for the next frame, or is done: another day's scene is worked out on another thread,
         // however busy the computer is. (All of it on this one thread, given up by yield: never a sleep that holds it.)
         suspend fun settle() = withTimeout(30_000) {
             fun changing() = skies.panes.size > 1
-            while ((going?.isCompleted == false || changing()) && !clock.hasAwaiters) { skies.panes.forEach { it.drawn = true }; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); yield() }
+            while ((going?.isCompleted == false || changing()) && !clock.hasAwaiters && now >= ready) { drawn(); androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); yield() }
             repeat(4) { yield() }
         }
         look()
         for (f in 0 until frames) {
+            now = f
             if (f % gap == 0 && f / gap < stops.size) {
                 val goal = at(stops[f / gap])
                 going?.cancelAndJoin(); going = launch(clock) { skies.go(goal, motion, changes) }; settle()
@@ -76,6 +79,18 @@ class AlarmSkyTravelTest {
         val up = f.filter { it.skies.size == 2 }.map { it.skies.last().second }
         assertTrue("softly, over some 350 ms: ${up.size} frames", up.size in 18..26)
         (listOf(0f) + up + 1f).zipWithNext { p, q -> assertTrue("it comes up evenly: $p to $q", q >= p && q - p < 0.12f) }
+    }
+
+    @Test fun aSkyThatIsLateCatchesUp() {
+        // The time over it has changed at once: the sky is another's for no longer than 350 ms, and where it took so long to be
+        // worked out that this cannot be, it comes up in 150.
+        for ((ready, there) in listOf(6 to 23, 12 to 23, 30 to 41)) {
+            val f = frames("2026-12-26T07:10:00", listOf("2026-12-26T12:34:00"), 1, ready = ready)
+            val end = f.indexOfFirst { it.skies.size == 1 && it.top == at("2026-12-26T12:34:00").epochSecond.toDouble() }
+            assertTrue("ready at frame $ready, the new sky alone at frame $end", end in ready + 8..there + 1)
+            val up = f.filter { it.skies.size == 2 }.map { it.skies.last().second }
+            (listOf(0f) + up + 1f).zipWithNext { p, q -> assertTrue("evenly: $p to $q", q >= p && q - p < 0.25f) }
+        }
     }
 
     @Test fun moreThanThreeHoursChangeOneSkyForTheOther() {
