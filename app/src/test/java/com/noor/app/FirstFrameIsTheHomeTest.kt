@@ -87,7 +87,8 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
     val looper = shadowOf(Looper.getMainLooper())
     fun frames(ms: Long) { for (i in 0 until ms / 16) { rule.mainClock.advanceTimeByFrame(); looper.idleFor(Duration.ofMillis(16)) } }
     // (Read from the views themselves: the rule would wait for a frame, and here the test gives the frames.)
-    fun days() = shown().count { it == "Maghrib" }
+    // (The next prayer's name stands over the countdown too, so the name that is there least often counts the lists.)
+    fun days() = shown().let { all -> listOf("Fajr", "Asr", "Maghrib", "Isha").minOf { name -> all.count { it == name } } }
     ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { s ->
         val end = System.nanoTime() + 60_000_000_000L
         while (drawn.isEmpty() && System.nanoTime() < end) { frames(16); Thread.sleep(5) }
