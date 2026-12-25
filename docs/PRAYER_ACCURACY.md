@@ -67,6 +67,12 @@ Cairo, New York, Jakarta and Karachi (`PrayerEngineTest`, also runnable without 
 The app uses the Umm al-Qura calendar built into Java, with a ±2-day user adjustment. It can differ from the UAE
 calendar by a day: on 4 November 2026 Umm al-Qura gives 24 Jumada al-Ula 1448, IACAD's feed gives 23.
 
+Checked on 25 December 2026: the first day of every month of 1451 to 1453 (May 2029 to April 2032) is the one KACST's own
+yearly table gives (the service of `AUTHORITIES.md`, "which evenings have Isha 120 minutes"). From 1440 to Rabi al-Awwal 1451 the
+months also begin where the known rule puts them (at Makkah, the new Moon before sunset and the Moon setting after the
+Sun). From Rabi al-Thani 1451 that rule, and the table inside Windows, begin about a month in five a day earlier than
+KACST's table: do not "correct" the app's calendar by them. Android 14's own table is the same as Java's for all of 1440 to 1465.
+
 ## UAE — Awqaf (outside Dubai)
 
 Replaced on 16 November 2026 from evidence (`accuracy/tools/awqaf_fit.py`):
