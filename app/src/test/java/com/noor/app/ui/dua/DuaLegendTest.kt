@@ -3,6 +3,9 @@ package com.noor.app.ui.dua
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.key
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
@@ -57,7 +60,15 @@ class DuaLegendTest {
                 rule.runOnUiThread { nodes.single().config[SemanticsActions.GetTextLayoutResult].action!!(lines) }
                 if (lines.first().isLineEllipsized(lines.first().lineCount - 1)) cut += "$tag at $scale: $name"
             }
+            // And every other text of the page as it stands by night, with a time under way: "Verbleibende Zeit" (German) and
+            // "Оставшееся время" (Russian) lost their second word over the countdown, at the largest text size.
+            for (n in rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()) {
+                val lines = mutableListOf<TextLayoutResult>()
+                rule.runOnUiThread { n.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(lines) }
+                val l = lines.firstOrNull() ?: continue
+                if (l.multiParagraph.didExceedMaxLines || l.isLineEllipsized(l.lineCount - 1)) cut += "$tag at $scale: \"${l.layoutInput.text.text}\""
+            }
         }
-        assertEquals("names cut short", emptyList<String>(), cut)
+        assertEquals("cut short:\n" + cut.joinToString("\n"), 0, cut.size)
     }
 }

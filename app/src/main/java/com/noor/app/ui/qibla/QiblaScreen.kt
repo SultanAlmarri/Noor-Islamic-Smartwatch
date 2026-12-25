@@ -261,16 +261,8 @@ internal fun QiblaContent(
             // (until 0.25 the accuracy had a card of its own at the foot, under the fold of most phones). Tapping the
             // accuracy opens the calibration guide.
             GlassCard(Modifier.fillMaxWidth(), padding = 0.dp) {
-                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-                    Readout(stringResource(R.string.qibla_cell_qibla), f.wholeDegrees(q.bearingDeg), c.goldText, Modifier.weight(1f))
-                    // (0.25, second review: a phone without a compass has no heading and no accuracy.)
-                    if (!noSensor) {
-                        VerticalHairline()
-                        Readout(stringResource(R.string.qibla_cell_phone), reading?.let { f.wholeDegrees(it.headingWhole.toDouble()) } ?: "—", if (aligned) c.success else c.textPrimary, Modifier.weight(1f))
-                        VerticalHairline()
-                        AccuracyReadout(reading?.assessment, Modifier.weight(1f)) { showCalibration = true }
-                    }
-                }
+                // (0.25, second review: a phone without a compass has no heading and no accuracy.)
+                Readings(f.wholeDegrees(q.bearingDeg), if (noSensor) null else reading?.let { f.wholeDegrees(it.headingWhole.toDouble()) } ?: "—", aligned, reading?.assessment) { showCalibration = true }
             }
         }
     }
@@ -328,6 +320,21 @@ internal fun Formatter.tenthDegrees(d: Double): String {
     val whole = number((tenths / 10).toInt()); val frac = number((tenths % 10).toInt())
     // (The decimal mark of the digits in use: "٫" between Arabic-Indic digits.)
     return LRM + whole + (if (whole.any { it in '٠'..'٩' }) "٫" else ".") + frac + bidiJoin + "°" + LRM
+}
+
+/** The card's readings side by side: the Qibla, the way the phone points ([phone]; null without a compass) and the accuracy. */
+@Composable
+internal fun Readings(qibla: String, phone: String?, aligned: Boolean, assessment: CompassAssessment?, onCalibrate: () -> Unit) {
+    val c = NoorTheme.colors
+    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        Readout(stringResource(R.string.qibla_cell_qibla), qibla, c.goldText, Modifier.weight(1f))
+        if (phone != null) {
+            VerticalHairline()
+            Readout(stringResource(R.string.qibla_cell_phone), phone, if (aligned) c.success else c.textPrimary, Modifier.weight(1f))
+            VerticalHairline()
+            AccuracyReadout(assessment, Modifier.weight(1f), onCalibrate)
+        }
+    }
 }
 
 @Composable
