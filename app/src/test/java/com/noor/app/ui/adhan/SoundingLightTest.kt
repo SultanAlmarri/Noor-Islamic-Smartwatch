@@ -40,7 +40,7 @@ class SoundingLightTest {
 
     @After fun silent() { playing.value = null }
 
-    private fun settle(ms: Long = 800) { repeat(20) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(5) }; rule.mainClock.advanceTimeBy(ms) }
+    private fun settle(ms: Long = 800) { repeat(20) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame(); rule.waitForIdle(); Thread.sleep(5) }; rule.mainClock.advanceTimeBy(ms) }
     private fun rings() = List(SoundingLight.RINGS) { light.bright(it) }
 
     @Test fun lightOnlyWhileAnAdhanSounds() {
