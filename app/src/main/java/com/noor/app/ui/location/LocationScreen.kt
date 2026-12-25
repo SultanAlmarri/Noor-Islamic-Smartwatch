@@ -220,6 +220,16 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
     val tiles = rememberTileCache()
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { tiles.release() } }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // (25 December 2026) A list keeps its place while a step opened from it is on show (as Settings' pages do): the
+    // countries scrolled down to Belarus came back at their top, as the regions, cities and districts did. Only the steps
+    // on the way back keep theirs: one opened again starts at its top. (The map keeps its own, as before.)
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val kept = remember { HashSet<String>() }
+    LaunchedEffect(stack.toList()) {
+        val way = stack.map(LocSteps::encode).toSet()
+        for (k in kept - way) places.removeState(k)
+        kept.clear(); kept += way
+    }
     AnimatedContent(top, transitionSpec = {
         val forward = stack.indexOf(targetState) >= stack.indexOf(initialState) && targetState != initialState
         val dir = (if (forward) 1 else -1) * (if (rtl) -1 else 1)
@@ -228,7 +238,7 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
         // Lists and cards keep a readable width on wide screens (a foldable's inner screen, tablets: [Pane]); the map
         // fills it.
         if (step is LocStep.MapPick) MapPane(vm, step.start, step.zoom, onBack = { pop() }, onPinned = { p -> vm.pin(p); push(LocStep.Confirm) })
-        else when (step) {
+        else places.SaveableStateProvider(LocSteps.encode(step)) { when (step) {
             LocStep.Home -> HomePane(contentPadding, vm, onBack = { pop() }, onCountries = { push(LocStep.Countries) },
                 onMap = { push(LocStep.MapPick(it, if (it == null) 2.5 else 12.0)) }, onCoords = { coordsDialog = true },
                 onPicked = { push(LocStep.Confirm) }, onAutomatic = onDone)
@@ -248,7 +258,7 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
             is LocStep.MapPick -> {}
             LocStep.Confirm -> ConfirmPane(contentPadding, vm, onBack = { pop() },
                 onAdjust = { p -> push(LocStep.MapPick(p, 16.0)) }, onSaved = onDone)
-        }
+        } }
     }
     if (coordsDialog) CoordinatesDialog(onDismiss = { coordsDialog = false }, onPoint = { p -> coordsDialog = false; vm.pin(p); push(LocStep.Confirm) })
 }
@@ -411,6 +421,17 @@ internal fun regionsWord(cc: String): Int = when (cc) {
     else -> R.string.loc_regions_regions
 }
 
+/**
+ * (25 December 2026) True from the first time [now] is: a list whose rows are worked out in the background is drawn once it
+ * has them. Drawn empty for a moment, it could not come back to the place it was left at.
+ */
+@Composable
+private fun onceReady(now: Boolean): Boolean {
+    val was = remember { booleanArrayOf(false) }
+    if (now) was[0] = true
+    return was[0]
+}
+
 /** One place in a list, opening its areas (or choosing it at once when it has none). */
 @Composable
 private fun OpenablePlace(p: WorldPlaces.Place, ar: Boolean, world: WorldPlaces?, opening: Int?, setOpening: (Int?) -> Unit,
@@ -440,7 +461,8 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
     var opening by remember { mutableStateOf<Int?>(null) }
     val country = WorldStore.countryName(countryCode, lang)
     val regions by produceState<List<WorldPlaces.Region>?>(null, world, countryCode, ar) { value = world?.let { w -> withContext(Dispatchers.Default) { w.regions(countryCode, ar) } } }
-    val largest by produceState<List<WorldPlaces.Place>>(emptyList(), world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } }.orEmpty() }
+    val largestOrNone by produceState<List<WorldPlaces.Place>?>(null, world, countryCode) { value = world?.let { w -> withContext(Dispatchers.Default) { w.largest(countryCode, 6) } } }
+    val largest = largestOrNone.orEmpty()
     val found by produceState<List<WorldPlaces.Place>?>(null, world, filter) {
         val f = filter.trim()
         value = if (f.length < 2) null else world?.let { w -> withContext(Dispatchers.Default) { PlaceText.search(w, f, 200, countryCode) } }
@@ -450,7 +472,7 @@ private fun RegionsPane(contentPadding: PaddingValues, vm: LocationViewModel, co
     Pane(contentPadding, (Flags.emoji(countryCode)?.let { "$it  " } ?: "") + country, onBack) {
         SearchField(filter, stringResource(R.string.loc_find_in, country), onChange = { filter = it })
         if (regions == null) Loading()
-        LazyColumn(Modifier.fillMaxSize()) {
+        if (onceReady(if (filter.trim().length < 2) regions != null && largestOrNone != null else found != null)) LazyColumn(Modifier.fillMaxSize()) {
             val f = found
             if (f != null) {
                 items(f, key = { "f" + it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = true, onCity = onCity) }
@@ -518,7 +540,7 @@ private fun CitiesPane(contentPadding: PaddingValues, vm: LocationViewModel, cou
         val searched = filtered != null
         val towns = remember(all, searched) { all.orEmpty().filter { searched || it.population > 0 } }
         val villages = remember(all, searched) { if (searched) emptyList() else all.orEmpty().filter { it.population <= 0 }.sortedBy { WorldPlaces.sortKey(it.name) } }
-        LazyColumn(Modifier.fillMaxSize()) {
+        if (onceReady(if (filter.trim().length < 2) cities != null else filtered != null)) LazyColumn(Modifier.fillMaxSize()) {
             items(towns, key = { it.row }, contentType = { "place" }) { p -> OpenablePlace(p, ar, world, opening, { opening = it }, showRegion = region == null, onCity = onCity) }
             if (villages.isNotEmpty()) {
                 item(key = "villages") {
