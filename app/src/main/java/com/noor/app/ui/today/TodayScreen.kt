@@ -1320,13 +1320,8 @@ private fun SkyHeader(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     val o = if (real == null) wxOpen() else 0f
                     val up = -wxSkyLift.toPx() * wxOpen() + scroll.value * o
-<<<<<<< rel/1226b
                     // (25 December 2026) By whole pixels: between two rows of the screen the land's last row showed as a thin
                     // dark line across the light page, with the weather open at night (Low, and Medium's painted lands).
-=======
-                    // (25 December 2026) By whole pixels: between two rows the low sky's land showed past its own melt, a
-                    // hairline across the screen while the weather opened (Android 16, 100 of 255 levels at night).
->>>>>>> 6d591650
                     translationY = if (real == null) kotlin.math.round(up) else up
                     val r = 24.dp.toPx() * wxBlur() * o
                     renderEffect = if (r > 0.5f && android.os.Build.VERSION.SDK_INT >= 31) androidx.compose.ui.graphics.BlurEffect(r, r, androidx.compose.ui.graphics.TileMode.Clamp) else null
