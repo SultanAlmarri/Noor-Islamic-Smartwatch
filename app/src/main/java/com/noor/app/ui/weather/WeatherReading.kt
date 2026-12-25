@@ -155,7 +155,10 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     fun line(): Line {
         val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
         val fajr = prayers.firstOrNull { it.first == Prayer.FAJR && it.second > now }?.second
-        val nightNow = sunset == null || now >= sunset || (fajr != null && fajr.atZone(zone).toLocalDate() == today)
+        // (Night hunt, 25 December 2026) And from the sky's own sunset, a few minutes before Maghrib: until the prayer the sentence
+        // said "Sunny, 22° around Maghrib" while the figure above it said clear and the hours below it had their Moon.
+        val sunDown = isNight(now) && prayers.lastOrNull { it.second <= now }?.first == Prayer.ASR
+        val nightNow = sunset == null || now >= sunset || sunDown || (fajr != null && fajr.atZone(zone).toLocalDate() == today)
         val until = if (nightNow) (fajr ?: now.plusSeconds(10 * 3600)) else sunset!!
         val spell = spell(now, if (nightNow) until else now.plusSeconds(14 * 3600))
         if (nightNow) return Line.Night(ruling(now, until), h.at(h.temperature, until.epochSecond), spell)
@@ -343,6 +346,18 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         var t = hourStart
         repeat(24) { if (likely(t)) return Instant.ofEpochSecond(maxOf(t, now.epochSecond)); t += 3600 }
         return null
+    }
+    /**
+     * (Night hunt, 25 December 2026) When the rain that begins at [from] ends, by the alerts' rule (WeatherAlerts.find): the
+     * first hour after it with a chance under 40%. Null, no end said, where the hours' chances run out first, where the rain
+     * goes on after a pause of one hour, and for rain named only by its amount (its chance is under 40% from the start).
+     */
+    fun rainUntil(from: Instant): Instant? {
+        fun chance(t: Long) = h.during(h.rainChance, t)
+        var t = startOf(from.epochSecond)
+        if (!(chance(t) >= 40f)) return null
+        while (chance(t) >= 40f) t += 3600
+        return if (chance(t).isNaN() || chance(t + 3600) >= 40f) null else Instant.ofEpochSecond(t)
     }
     /** Today's hours of bright sun and of daylight (seconds), NaN when not given. */
     val sunshineToday: Float get() = fc.daily.sunshine.getOrElse(todayIndex) { Float.NaN }
