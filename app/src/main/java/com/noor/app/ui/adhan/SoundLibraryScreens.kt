@@ -238,8 +238,7 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
     StopPreviewOnLeave(vm)
     NoorPage(stringResource(R.string.adhan_my_sounds), contentPadding, onBack = onBack,
         floating = { SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(contentPadding)) }) {
-        val read by vm.customRead.collectAsStateWithLifecycle()
-        if (custom.isEmpty() && read) {
+        if (custom.isEmpty()) {
             // Empty state: what this is for, and the one thing to do (second review: in the card the alarms' page has
             // when it has none; it was a grey disc on the bare page, a second style for the same moment).
             EmptyCard(Icons.Rounded.GraphicEq, stringResource(R.string.adhan_custom_empty_title), stringResource(R.string.adhan_custom_empty),

@@ -132,13 +132,12 @@ class SavedPlacesStore(private val file: File) {
     suspend fun move(id: String, by: Int) = lock.withLock { loadLocked(); save(SavedPlacesRules.move(_places.value, id, by)) }
 
     private suspend fun save(list: List<SavedPlace>) {
-        // (25 December 2026: written first. Not taken by the disk, the list on the screen is the one that stands.)
+        _places.value = list
         withContext(Dispatchers.IO) {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(SavedPlacesRules.encode(list))
             tmp.renameTo(file) || run { file.delete(); tmp.renameTo(file) }
         }
-        _places.value = list
     }
 }
