@@ -342,7 +342,7 @@ fun LaunchScreenStays() {
 @Composable
 fun Modifier.afterHandOver(): Modifier {
     val opening = LocalOpening.current
-    return drawWithContent { if (opening.drawsBehind) drawContent() }
+    return drawWithContent { opening.drawsBehind; drawContent() }
 }
 
 /** The colour of the launch screen and of the veil: the sky that holds the scene's place until its first picture. */
