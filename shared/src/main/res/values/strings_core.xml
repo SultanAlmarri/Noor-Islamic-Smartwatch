@@ -189,6 +189,9 @@
     <string name="core_date">%1$s %2$s %3$s</string>
     <!-- "4 November". -->
     <string name="core_date_no_year">%1$s %2$s</string>
+    <!-- The same with a short month ("8 Feb 2027", "8 Feb"). -->
+    <string name="core_date_short">%1$s %2$s %3$s</string>
+    <string name="core_date_short_no_year">%1$s %2$s</string>
     <!-- %1$s weekday, %2$s a whole date from core_date: "Thursday 4 November 2026". -->
     <string name="core_weekday_date">%1$s %2$s</string>
     <!-- %1$s month (core_months), %2$s year: "November 2026". -->

@@ -333,8 +333,11 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
                     Box(Modifier.weight(1f).aspectRatio(0.92f), contentAlignment = Alignment.Center) {
                         dates.getOrNull(i)?.let { date ->
                             // The Gregorian day beneath; on the 1st of a Gregorian month (or the first cell), its month too.
-                            val g = if (date.dayOfMonth == 1 || i == 0) "${f.number(date.dayOfMonth)} ${f.monthShort(date.month).let { if (f.other != null) it else it.take(if (f.arabic) 6 else 3) }}"
-                                else f.number(date.dayOfMonth)
+                            val g = when {
+                                date.dayOfMonth != 1 && i != 0 -> f.number(date.dayOfMonth)
+                                f.other != null -> f.shortDate(date)
+                                else -> "${f.number(date.dayOfMonth)} ${f.monthShort(date.month).take(if (f.arabic) 6 else 3)}"
+                            }
                             DayCell(date, date == selected, date == today, date in DateWindow, HijriDate.of(date, adjust), f,
                                 primary = f.number(i + 1), secondary = g, secondaryAccent = date.dayOfMonth == 1) { onPick(date) }
                         }

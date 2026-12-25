@@ -134,6 +134,8 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     private val tPercent = res.getString(R.string.core_percent)
     private val tDate = res.getString(R.string.core_date)
     private val tDateNoYear = res.getString(R.string.core_date_no_year)
+    private val tDateShort = res.getString(R.string.core_date_short)
+    private val tDateShortNoYear = res.getString(R.string.core_date_short_no_year)
     private val tWeekdayDate = res.getString(R.string.core_weekday_date)
     private val tMonthYear = res.getString(R.string.core_month_year)
     private val tDayRange = res.getString(R.string.core_day_range)
@@ -195,6 +197,8 @@ class ResWords(private val res: Resources, override val lang: Lang) : Words {
     override fun percent(value: String): String = fill(tPercent, value)
     override fun date(day: String, month: String, year: String?): String =
         if (year == null) fill(tDateNoYear, day, month) else fill(tDate, day, month, year)
+    override fun shortDate(day: String, month: String, year: String?): String =
+        if (year == null) fill(tDateShortNoYear, day, month) else fill(tDateShort, day, month, year)
     override fun weekdayDate(weekday: String, date: String): String = fill(tWeekdayDate, weekday, date)
     override fun monthYear(month: String, year: String): String = fill(tMonthYear, month, year)
     override fun dayRange(from: String, to: String, month: String, year: String?): String =

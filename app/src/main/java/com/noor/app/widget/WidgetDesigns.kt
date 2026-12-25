@@ -680,7 +680,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val h = HijriDate.of(today, r.s.hijriAdjust)
         val month = if (arabic) h.monthNameAr else fmt.other?.let { fmt.digits(it.hijriMonth(h.month, short)) } ?: if (short) HIJRI_SHORT[h.month - 1] else h.monthNameEn
         return listOfNotNull(if (o.hijri) "${fmt.number(h.day)} $month" else null,
-            if (o.gregorian) "${fmt.number(today.dayOfMonth)} ${fmt.monthShort(today.month)}" else null)
+            if (o.gregorian) fmt.shortDate(today) else null)
     }
 
     /**
@@ -1305,8 +1305,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
          * as one date, a Gregorian day and month in a Hijri year; now in the English order, the two apart, with the Arabic
          * comma (a middle dot beside Arabic-Indic digits reads as their zero, "٠").
          */
-        val sub = if (f.arabic) "$year، ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
-        val gregorian = "${f.number(today.dayOfMonth)} ${f.monthShort(today.month)}"
+        val sub = if (f.arabic) "$year، ${f.number(today.dayOfMonth)} ${f.monthName(today.month)}" else "$year · ${f.shortDate(today)}"
+        val gregorian = f.shortDate(today)
         val next = WidgetRender.nextOccasion(today, r.s.hijriAdjust)
         val occasion = next?.let { e -> f.event(e.event) }
         val days = next?.let { e -> if (e.daysUntil == 0L) r.ctx.getString(R.string.widget_occasion_today)
