@@ -69,9 +69,11 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
         if (_sync.value == Progress.WORKING) return
         viewModelScope.launch {
             _sync.value = Progress.WORKING
-            val before = noor.config.receivedAt.first()
-            val sent = noor.phone.requestSync()
-            _sync.value = answer(sent) { delay(500); noor.config.pullFromDataLayer(); noor.config.receivedAt.first() != before }
+            _sync.value = try {
+                val before = noor.config.receivedAt.first()
+                val sent = noor.phone.requestSync()
+                answer(sent) { delay(500); noor.config.pullFromDataLayer(); noor.config.receivedAt.first() != before }
+            } catch (e: java.io.IOException) { Progress.FAILED }   // (the watch's settings could not be read)
             delay(4000)
             if (_sync.value != Progress.WORKING) _sync.value = Progress.IDLE
         }

@@ -14,7 +14,6 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.input.RemoteInputIntentHelper
-import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.R
 import java.time.Instant
 import java.time.LocalDate
@@ -111,11 +110,14 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     }
                 }
                 composable(Dest.TASBIH_OPTIONS) {
-                    val s = tasbih ?: TasbihState()
-                    TasbihOptionsScreen(s, t, vibrate, today,
-                        onChoose = { p -> vm.saveTasbih(s.choose(p)); nav.popBackStack() },
-                        onReset = { vm.saveTasbih(s.reset()); nav.popBackStack() },
-                        onVibrate = vm::setTasbihVibrate)
+                    // (25 December 2026) Not before the count is read, as the counter: opened again on this page after Android
+                    // had ended the app, a phrase chosen at once was written over the day's count, from an empty counter.
+                    tasbih?.let { s ->
+                        TasbihOptionsScreen(s, t, vibrate, today,
+                            onChoose = { p -> vm.saveTasbih(s.choose(p)); nav.popBackStack() },
+                            onReset = { vm.saveTasbih(s.reset()); nav.popBackStack() },
+                            onVibrate = vm::setTasbihVibrate)
+                    }
                 }
                 composable(Dest.CALENDAR) {
                     config?.let { c ->

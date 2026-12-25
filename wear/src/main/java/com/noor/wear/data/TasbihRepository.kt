@@ -10,8 +10,12 @@ import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.ToolsTileService
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import java.io.IOException
 
 private val Context.tasbihStore by com.noor.shared.settingsStore("noor_tasbih")
 
@@ -19,9 +23,18 @@ private val Context.tasbihStore by com.noor.shared.settingsStore("noor_tasbih")
 class TasbihRepository(private val context: Context) {
     private val key = stringPreferencesKey("state")
 
-    val state: Flow<TasbihState> = context.tasbihStore.data.map { TasbihState.decode(it[key]) }
+    /** The last count read. */
+    @Volatile private var known: TasbihState? = null
+    private val stored: Flow<TasbihState> = flow { emitAll(context.tasbihStore.data) }.map { TasbihState.decode(it[key]) }.onEach { known = it }
 
-    suspend fun current(): TasbihState = state.first()
+    /**
+     * For the counter. (25 December 2026) A count that cannot be read is asked for again ([readAgain]) and nothing stands in
+     * for it: the counter goes on from what it is given, and a tap on a 0 would be written over the day's count.
+     */
+    val state: Flow<TasbihState> = stored.readAgain()
+
+    /** For the tile and the complication, which only show it: when it cannot be read, the last count known, else none. */
+    suspend fun current(): TasbihState = try { stored.first() } catch (e: IOException) { known ?: TasbihState() }
 
     suspend fun save(s: TasbihState) {
         context.tasbihStore.edit { it[key] = s.encode() }
