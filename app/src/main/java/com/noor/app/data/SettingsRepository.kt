@@ -9,7 +9,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.noor.prayer.AsrSchool
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.HighLatitudeRule
@@ -25,7 +24,7 @@ import kotlinx.coroutines.flow.shareIn
 // (0.32 bug hunt) A settings file that cannot be read (damaged on the disk) is replaced by an empty one, the settings back
 // to their defaults; without a handler DataStore's CorruptionException escaped the app's scope and Minhad closed at every
 // start until its data was cleared.
-private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "noor_settings",
+private val Context.dataStore: DataStore<Preferences> by com.noor.shared.settingsStore(name = "noor_settings",
     corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
 
 /** All user settings, persisted on the device with DataStore. */

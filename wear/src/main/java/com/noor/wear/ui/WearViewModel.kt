@@ -3,7 +3,6 @@ package com.noor.wear.ui
 import android.app.Application
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noor.prayer.LocalSetup
@@ -25,7 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-private val android.content.Context.wearPrefs by preferencesDataStore("noor_watch_ui")
+private val android.content.Context.wearPrefs by com.noor.shared.settingsStore("noor_watch_ui")
 
 /** State and actions behind the watch app's screens. Survives screen changes; work runs in [viewModelScope]. */
 class WearViewModel(app: Application) : AndroidViewModel(app) {

@@ -83,7 +83,20 @@ object AlertScheduler {
      */
     private val rescheduling = kotlinx.coroutines.sync.Mutex()
 
-    suspend fun reschedule(context: Context): ScheduleStatus = rescheduling.withLock { rescheduleNow(context) }
+    suspend fun reschedule(context: Context): ScheduleStatus {
+        rescheduling.withLock { rescheduleNow(context) }?.let { return it }
+        // (The lock is free meanwhile, and the alarms stand as they stood.)
+        kotlinx.coroutines.delay(ASK_AGAIN_MS)
+        return rescheduling.withLock { rearm(context, configFor(context)) }
+    }
+
+    /**
+     * (25 December 2026) How long after settings that were not there, though Minhad was set up when the alarms were last
+     * armed (their copy is kept with them, [AlertStore.snapshot]), they are asked for again. Only when they are not there
+     * then either has somebody taken the place away, and the alarms go. Until then one look decided: made while the
+     * settings were being written it found none, and every alarm was gone until the app next started.
+     */
+    private const val ASK_AGAIN_MS = 300L
 
     /**
      * (0.37) [block] with no re-arming running meanwhile; [block] re-arms with [rescheduleNow] (the lock is not
@@ -93,10 +106,15 @@ object AlertScheduler {
      */
     internal suspend fun <T> exclusive(block: suspend () -> T): T = rescheduling.withLock { block() }
 
-    internal suspend fun rescheduleNow(context: Context): ScheduleStatus {
+    /** Null: the settings were not there, though they had been ([ASK_AGAIN_MS]); nothing is changed then. */
+    internal suspend fun rescheduleNow(context: Context): ScheduleStatus? {
+        val config = configFor(context)
+        return if (config == null && lockedConfig(context) != null) null else rearm(context, config)
+    }
+
+    private suspend fun rearm(context: Context, config: WatchConfig?): ScheduleStatus {
         val host = context.alertHost
         val unlocked = AlertStore.unlocked(context)
-        val config = configFor(context)
         // (Kept for Direct Boot: what the alarms need, outside the app's credential-protected files.)
         if (unlocked && host != null) runCatching { AlertStore.saveSnapshot(context, config) }
         val now = AlertClock.now()
