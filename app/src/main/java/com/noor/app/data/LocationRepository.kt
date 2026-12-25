@@ -304,7 +304,12 @@ class LocationRepository(
      */
     private suspend fun offline(point: GeoPoint, precise: Boolean): Offline? {
         val g = runCatching { gazetteer.get() }.getOrNull() ?: return null
-        val gaz = g.nearest(point, 30.0, specific = precise) ?: return null
+        // (25 December 2026) A place of the country the position is in, by the zone map, not one from over the border that
+        // happens to be nearer; unless the map does not have the nearest place itself in its own country (Hanoi's zone is
+        // Bangkok's there).
+        val closest = g.nearest(point, 30.0, specific = true) ?: return null
+        val country = offlineCountry(point).takeIf { offlineCountry(closest.point) == closest.countryCode }
+        val gaz = g.nearest(point, 30.0, specific = precise, country = country) ?: return null
         return Offline(PlaceNaming.label(gaz, false), PlaceNaming.label(gaz, true), emptyMap(), gaz.countryCode,
             gaz.countryCode.takeIf { Gazetteer.distanceKm(gaz.point, point) <= 5.0 }, gaz.region)
     }
