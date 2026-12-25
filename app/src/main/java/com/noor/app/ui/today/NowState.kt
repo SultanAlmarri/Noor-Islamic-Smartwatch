@@ -93,23 +93,29 @@ internal class Ground private constructor(
 }
 
 /**
- * (26 December 2026) How often the moment on show has leapt: the page was out of sight, or the clock was set, and the
- * second given is not the one after the last. What moves from one second to the next (the digits roll, the next prayer's
- * name comes in, the gold line glides) then stands at once: rolling in from the old time, it showed that time once more.
+ * (26 December 2026) How often the moment on show has leapt: the page was out of sight ([away]), or the clock was set. What
+ * moves from one second to the next (the digits roll, the next prayer's name comes in, the gold line glides) then stands at
+ * once: rolling in from the old time, it showed that time once more. A phone that stands still for a moment is no leap.
  */
 internal class Leaps {
     private var last: java.time.Instant? = null
+    private var away = false
     var count = 0
         private set
 
+    /** The page went out of sight. */
+    fun away() { away = true }
+
     fun at(now: java.time.Instant): Int {
         val was = last; last = now
+        if (was == null || was == now) return count
         val most = (LEAP_MS * maxOf(1.0, HomeClock.speed)).toLong()
-        if (was != null && kotlin.math.abs(java.time.Duration.between(was, now).toMillis()) > most) count++
+        if (away || kotlin.math.abs(java.time.Duration.between(was, now).toMillis()) > most) count++
+        away = false
         return count
     }
 
-    private companion object { const val LEAP_MS = 2_000L }
+    private companion object { const val LEAP_MS = 10_000L }
 }
 
 /** [Leaps.count] on the home screen; 0 elsewhere. */
