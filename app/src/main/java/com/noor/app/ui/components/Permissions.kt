@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -19,6 +20,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 
 /**
  * (0.33) Opens another app's screen for a result (Android's file picker), and says whether it could be opened. A few
@@ -93,6 +96,11 @@ fun rememberNotificationRequest(onResult: (Boolean) -> Unit = {}): () -> Unit {
     }
     return { if (Build.VERSION.SDK_INT >= 33) ask() else result(true) }
 }
+
+/** Whether Android lets this app show notifications now: with them off no alert can sound. */
+fun notificationsOn(context: Context): Boolean =
+    (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
 
 /** Android's notification settings page for this app. */
 fun notificationSettings(context: Context): Intent =
