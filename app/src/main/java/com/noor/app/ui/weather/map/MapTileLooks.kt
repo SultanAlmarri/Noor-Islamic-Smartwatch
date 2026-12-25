@@ -94,13 +94,16 @@ object MapTileLooks {
      * (Night hunt, 25 December 2026) Returns once it is known whether MapLibre needs the network for [family]: a tile of it is asked
      * for, was given (since [given] was [had]) or failed (since [failed] was [lost]), or the service refuses; or MapLibre has drawn
      * a frame with nothing missing ([whole]) and so has them itself. On a slow line it asked half a second after the map had looked:
-     * the empty map was called drawn, and said nothing for the fourteen seconds until its first tile.
+     * the empty map was called drawn, and said nothing for the fourteen seconds until its first tile. Not [online]: at once, for
+     * MapLibre then asks for nothing, and what it holds is all there is.
      */
-    suspend fun asked(family: Family, had: Int, lost: Int, whole: kotlinx.coroutines.flow.Flow<Boolean>) {
+    suspend fun asked(family: Family, had: Int, lost: Int, whole: kotlinx.coroutines.flow.Flow<Boolean>, online: Boolean = true) {
         kotlinx.coroutines.flow.combine(net, whole) { n, w ->
             w || n.busy(family) || family in n.refused || given.get() != had || failed.get() != lost
         }.first { it }
     }
+    /** (Night hunt, 25 December 2026) Without a connection no tile was given since [given] was [had]: to be looked for again when it is back. */
+    fun heldNothing(had: Int, online: Boolean) = false
     private const val AGAIN_MS = 30_000L
 
     private fun count(f: Family, d: Int, failure: Failure? = null, ok: Boolean = false) = synchronized(net) {
