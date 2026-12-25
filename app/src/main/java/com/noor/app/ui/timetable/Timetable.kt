@@ -154,7 +154,10 @@ object MonthWords {
                 }
             }
             is TableMonth.Hijri -> {
-                fun dayMonth(d: LocalDate) = "${f.number(d.dayOfMonth)} ${f.monthName(d.month)}"
+                // (Bug hunt, 25 December 2026: in the language's own form for a date, as the day at the other end: it was
+                // "8 Februar – 8. März 2027", "8 Февраль – 8 марта 2027 г.".)
+                fun dayMonth(d: LocalDate) = f.other?.let { w -> w.date(f.number(d.dayOfMonth), w.month(d.month, inDate = true), null) }
+                    ?: "${f.number(d.dayOfMonth)} ${f.monthName(d.month)}"
                 if (a.year == b.year) dayMonth(a) + DASH + f.gregorianDate(b) else f.gregorianDate(a) + DASH + f.gregorianDate(b)
             }
         }
