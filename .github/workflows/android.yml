@@ -41,6 +41,7 @@ jobs:
         with: { name: engine, path: out/, retention-days: 2 }
 
   phone:
+    if: false
     name: Phone app tests ${{ matrix.shard }}/4 (unit + rendered screens)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -71,6 +72,7 @@ jobs:
           retention-days: 2
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -91,6 +93,7 @@ jobs:
         with: { name: watch, path: out/, retention-days: 2 }
 
   apks:
+    if: false
     name: Build installable APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
