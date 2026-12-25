@@ -1039,6 +1039,15 @@ the look of every page at once, through the parts they share:
   the light theme's page is therefore as light as its smallest grey needs for 4.5:1 (the luminance of the grey 220, no
   lighter) and carries a hint of the night's own blue; "Now" and AM/PM on the lit row take the ink of the name beside
   them. `ThemeContrastTest.textOnTheBarePageIsAlwaysReadable`, `LivingBackdropTest`.
+- **The hour turns** (26 December 2026, `ui/today/HourTurn.kt`): a prayer enters while Home is open. Its name, its time,
+  "Now" and the count change at the prayer's own second, at once, as they always did; only light moves. The lit pane
+  glides from the old row to the new one in 1.1 s and takes on the new sky's colour on the way, and the light of that
+  sky's horizon passes once down the page, gone after 1.6 s. It is longer than the 500 ms a touch may cause, because
+  nobody touched; a finger on the page ends it at once. It runs only when the change is seen to happen: not when the app
+  is opened later, not for another place or day, not with "Remove animations". In two columns (a wide screen) the pane
+  goes out in the one and comes up in the other; before Fajr the new day has no lit row, and the pane comes up in place.
+  Drawn behind the words, on every phone alike; at rest nothing of it is drawn. `HourTurnTest`: the words at once, no
+  jump on the way, 4.5:1 under the light, the picture at rest the same to the last point.
 - **Glass.** Lists and cards are panes of glass over that sky (`NoorColors.glass`, `glassRaised`) with a lit upper
   edge (`Modifier.glassEdge`), larger corners (24 to 30 dp); buttons and the search field are capsules; sheets are
   the glass over the page's sky made solid. `ThemeContrastTest.textOnTheGlassOverThePagesSkyIsAlwaysReadable`
