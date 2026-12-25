@@ -214,7 +214,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
                     Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = (11.5f * grow).sp, lineHeight = (14 * grow).sp), color = Label, maxLines = 3, textAlign = TextAlign.Center)
                     // (Polish hunt, 16 December 2026) Two lines where one is not enough: with large text the dates and times
                     // of the four phases lost their second half ("17", "10:59").
-                    Text(f.number(t.atZone(zone).dayOfMonth) + " " + f.monthShort(t.atZone(zone).month), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.Center)
+                    Text(f.shortDate(t.atZone(zone).toLocalDate()), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.Center)
                     Text(units.time(t, zone), style = TextStyle(fontSize = 11.5.sp).merge(Tabular), color = Label, maxLines = 2, textAlign = TextAlign.Center)
                 }
             }
@@ -242,7 +242,7 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
     val phaseName = stringResource(PHASES[Moon.phaseIndex(s.elongation)])
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(when {
-                !onNow -> f.weekdayShort(shownDay.dayOfWeek) + " " + f.number(shownDay.dayOfMonth) + " " + f.monthShort(shownDay.month) + " · " + units.time(shownAt, zone)
+                !onNow -> f.shortDate(shownDay, weekday = true) + " · " + units.time(shownAt, zone)
                 isToday -> stringResource(R.string.wx_now)
                 else -> stringResource(R.string.wx_moon_highest_at, units.time(info.moment, zone))
             },
@@ -269,7 +269,7 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
                     val t = travel.timeline ?: return@MoonScrubber ""
                     val st0 = if (st.isNow) info.state else t.state(st)
                     val at0 = if (st.isNow) info.moment else t.moment(st)
-                    at0.atZone(zone).toLocalDate().let { d -> f.weekdayShort(d.dayOfWeek) + " " + f.number(d.dayOfMonth) + " " + f.monthShort(d.month) } + listComma(f) +
+                    at0.atZone(zone).toLocalDate().let { d -> f.shortDate(d, weekday = true) } + listComma(f) +
                         res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + listComma(f) + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
                 }, modifier = Modifier.padding(horizontal = 8.dp))
         }
@@ -289,7 +289,7 @@ private fun MoonFacts(travel: MoonTravel, info: MoonDay, units: WxUnits, day: Lo
         return when (n) { 0 -> stringResource(R.string.wx_today); 1 -> stringResource(R.string.wx_ins_tomorrow); else -> pluralStringResource(R.plurals.wx_moon_in_days, n, f.number(n)) }
     }
     // (The day and month large, the weekday and how far off beneath: "Thu 24 Dec" does not fit one line in Arabic.)
-    fun date(t: Instant) = t.atZone(zone).let { f.number(it.dayOfMonth) + " " + f.monthShort(it.month) }
+    fun date(t: Instant) = t.atZone(zone).let { f.shortDate(it.toLocalDate()) }
     fun weekday(t: Instant) = f.weekdayShort(t.atZone(zone).dayOfWeek)
     val full = next(Moon.FULL); val new = next(Moon.NEW)
     Card(padding = 0.dp) {
@@ -429,7 +429,7 @@ private fun MoonDistance(info: MoonDay, r: WeatherReading, units: WxUnits) {
     val far = abs(info.moment.epochSecond - info.nextApogee.unixSeconds) < 2 * 86400 || abs(info.moment.epochSecond - info.prevApogee.unixSeconds) < 2 * 86400
     // The orbit's own range over the years (Meeus 50: about 356 400 to 406 700 km between the centres).
     val lo = 356_400.0; val hi = 406_700.0
-    fun date(a: MoonOrbit.Apsis) = a.instant.atZone(zone).let { f.number(it.dayOfMonth) + " " + f.monthShort(it.month) }
+    fun date(a: MoonOrbit.Apsis) = a.instant.atZone(zone).let { f.shortDate(it.toLocalDate()) }
     DetailCard {
         CardLabel(stringResource(R.string.wx_moon_distance))
         Text(f.kilometres(d), style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))

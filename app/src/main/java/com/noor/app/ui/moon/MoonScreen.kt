@@ -292,7 +292,7 @@ private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
     val d = t.atZone(zone).toLocalDate()
     // (The time kept whole at large text: "10:59 PM" never broken before "PM".)
-    return "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}, ${f.timeAt(t, zone).replace(' ', '\u00A0')}"
+    return "${f.shortDate(d, weekday = true)}${f.listComma}${f.timeAt(t, zone).replace(' ', '\u00A0')}"
 }
 
 /** "Today, 6:05 PM", "Tomorrow, …", "Yesterday, …", else "Fri 18 Dec, 6:05 PM": the moment shown. */
@@ -302,7 +302,7 @@ private fun whenText(res: android.content.res.Resources, f: Formatter, t: Instan
         0L -> res.getString(R.string.moon_day_today)
         1L -> res.getString(R.string.moon_day_tomorrow)
         -1L -> res.getString(R.string.moon_day_yesterday)
-        else -> "${f.weekdayShort(d.dayOfWeek)} ${f.number(d.dayOfMonth)} ${f.monthShort(d.month)}"
+        else -> f.shortDate(d, weekday = true)
     }
     return res.getString(R.string.moon_when, day, f.timeAt(t, zone))
 }
