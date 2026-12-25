@@ -22,7 +22,10 @@ internal object PlaceText {
     private val WHITESPACE = Regex("\\s+")
 
     /** [name] as it is shown in English: in plain letters where it is a romanisation of Arabic script, else as it is. */
-    fun en(name: String, countryCode: String?): String = com.noor.prayer.geo.PlaceNaming.plain(name, countryCode)
+    fun en(name: String, countryCode: String?): String = latin(name, countryCode, Langs.EN)
+
+    /** The list's name as it is shown in [lang] where that language has none of its own: a French page keeps French accents. */
+    fun latin(name: String, countryCode: String?, lang: Lang): String = com.noor.prayer.geo.PlaceNaming.plain(name, countryCode, lang)
 
     /** A place's name as shown: its Arabic name on the Arabic page (its Latin one where it has none), else [en]. */
     fun of(p: WorldPlaces.Place, ar: Boolean): String = if (ar) p.nameAr ?: en(p.name, p.countryCode) else en(p.name, p.countryCode)
@@ -37,28 +40,28 @@ internal object PlaceText {
     fun of(p: WorldPlaces.Place, lang: Lang): String = when (lang) {
         Langs.EN -> en(p.name, p.countryCode)
         Langs.AR -> p.nameAr ?: en(p.name, p.countryCode)
-        else -> p.nameIn(lang) ?: en(p.name, p.countryCode)
+        else -> p.nameIn(lang) ?: latin(p.name, p.countryCode, lang)
     }
 
     /** (0.35) A region's name as shown in [lang]. */
     fun of(r: WorldPlaces.Region, lang: Lang): String = when (lang) {
         Langs.EN -> en(r.name, r.countryCode)
         Langs.AR -> r.nameAr ?: en(r.name, r.countryCode)
-        else -> r.nameIn(lang) ?: en(r.name, r.countryCode)
+        else -> r.nameIn(lang) ?: latin(r.name, r.countryCode, lang)
     }
 
     /** (0.35) The place the times are for, named in [lang]; an English name in plain letters. */
-    fun of(p: com.noor.app.data.ResolvedPlace, lang: Lang): String = p.name(lang).let { n -> if (n == p.nameEn) en(n, p.countryCode) else n }
+    fun of(p: com.noor.app.data.ResolvedPlace, lang: Lang): String = p.name(lang).let { n -> if (n == p.nameEn) latin(n, p.countryCode, lang) else n }
 
     /** (0.35) Where that place is, in [lang] (null when nothing is known). */
-    fun contextOf(p: com.noor.app.data.ResolvedPlace, lang: Lang): String? = p.context(lang)?.let { c -> if (c == p.contextEn) en(c, p.countryCode) else c }
+    fun contextOf(p: com.noor.app.data.ResolvedPlace, lang: Lang): String? = p.context(lang)?.let { c -> if (c == p.contextEn) latin(c, p.countryCode, lang) else c }
 
     /** (0.35) A place about to be chosen, named in [lang]. */
-    fun of(p: com.noor.app.data.PickedPlace, lang: Lang): String = shown(p, lang).primary.let { if (it == p.nameEn) en(it, p.countryCode) else it }
+    fun of(p: com.noor.app.data.PickedPlace, lang: Lang): String = shown(p, lang).primary.let { if (it == p.nameEn) latin(it, p.countryCode, lang) else it }
 
     /** (0.35) Where a place about to be chosen is, in [lang] (in the name's script only: the owner's rule). */
     fun contextOf(p: com.noor.app.data.PickedPlace, lang: Lang): String? =
-        shown(p, lang).context?.let { if (it == p.contextEn) en(it, p.countryCode) else it }
+        shown(p, lang).context?.let { if (it == p.contextEn) latin(it, p.countryCode, lang) else it }
 
     private fun shown(p: com.noor.app.data.PickedPlace, lang: Lang): com.noor.prayer.geo.PlaceLabel {
         val ar = lang == Langs.AR || (p.names[lang.tag] == null && com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang))

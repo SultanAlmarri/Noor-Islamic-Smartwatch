@@ -51,11 +51,14 @@ class PlaceOneSpellingTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
 
-    private class Case(val name: String, val context: String?, val cc: String, val plain: String, val plainContext: String?)
+    private class Case(val name: String, val context: String?, val cc: String, val plain: String, val plainContext: String?,
+                       /** In French, where that differs. */ val french: String = plain, val frenchContext: String? = plainContext)
     private val cases = listOf(
         Case("Al Buraymī", "Al Buraymī Governorate", "OM", "Al Buraymi", "Al Buraymi Governorate"),
         Case("Al Khaḑrā’ al Jadīdah", "Al Buraimi", "OM", "Al Khadra al Jadidah", "Al Buraimi"),
         Case("Ḩayy al Burayj", "Aqaba", "JO", "Hayy al Burayj", "Aqaba"),
+        // A French page keeps French accents; the other languages have plain letters.
+        Case("Azemmoûr", "Fès-Meknès", "MA", "Azemmour", "Fes-Meknes", "Azemmoûr", "Fès-Meknès"),
         // Names of other languages keep their letters, and a plain name stays as it is.
         Case("Köln", "Nordrhein-Westfalen", "DE", "Köln", "Nordrhein-Westfalen"),
         Case("Şanlıurfa", "Türkiye", "TR", "Şanlıurfa", "Türkiye"),
@@ -76,11 +79,14 @@ class PlaceOneSpellingTest {
             val sent = WatchConfig.decode(config.encode())!!
             check("$how, Settings and Location", c.plain, PlaceText.of(p, Langs.EN))
             for (l in Langs.shipped.filter { it != Langs.AR }) {
-                check("$how, the screens in ${l.tag}", c.plain, p.name(l))
-                check("$how, where it is, in ${l.tag}", c.plainContext, p.context(l))
-                check("$how, notification and widgets in ${l.tag}", c.plain, config.place(l))
-                check("$how, the watch in ${l.tag}", c.plain, sent.place(l))
-                check("$how, the watch with an older phone, in ${l.tag}", c.plain, sent.copy(placeNames = emptyMap()).place(l))
+                val name = if (l == Langs.FR) c.french else c.plain; val where = if (l == Langs.FR) c.frenchContext else c.plainContext
+                check("$how, the screens in ${l.tag}", name, p.name(l))
+                check("$how, where it is, in ${l.tag}", where, p.context(l))
+                check("$how, Settings and Location in ${l.tag}", name, PlaceText.of(p, l))
+                check("$how, where it is on Location, in ${l.tag}", where, PlaceText.contextOf(p, l))
+                check("$how, notification and widgets in ${l.tag}", name, config.place(l))
+                check("$how, the watch in ${l.tag}", name, sent.place(l))
+                check("$how, the watch with an older phone, in ${l.tag}", name, sent.copy(placeNames = emptyMap()).place(l))
             }
             check("$how, the widgets' line", c.plain + ", " + c.plainContext, StatusNotification.withCity(p.name(Langs.EN), p, false))
             check("$how, Send feedback", "${c.plain}, ${c.cc}", FeedbackMail.details(s, "en").first { it.first == "Times for" }.second)

@@ -57,8 +57,8 @@ data class ResolvedPlace(
         val own = if (ar) nameAr else names[lang.tag]?.name
         val ownContext = if (ar) contextAr else names[lang.tag]?.context
         // (25 December 2026) One spelling on every screen: the English name in plain letters ([PlaceNaming.plain]).
-        return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, com.noor.prayer.geo.PlaceNaming.plain(nameEn, countryCode),
-            contextEn?.let { com.noor.prayer.geo.PlaceNaming.plain(it, countryCode) })
+        return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, com.noor.prayer.geo.PlaceNaming.plain(nameEn, countryCode, lang),
+            contextEn?.let { com.noor.prayer.geo.PlaceNaming.plain(it, countryCode, lang) })
     }
 
     /** Every name known, by language tag (English and Arabic included), as the watch receives them. */

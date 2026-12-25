@@ -112,5 +112,9 @@ class WatchOtherLanguagesTextTest {
             assertEquals("Al Buraymi", c.place(if (tag == "de") com.noor.prayer.text.Langs.DE else com.noor.prayer.text.Langs.EN))
             assertEquals("Al Buraymi", WeatherWords(context, c, w).place)
         }
+        // A French watch keeps French accents, over both.
+        val c = config("fr").copy(placeEn = "Azemmoûr", placeAr = "أزمور", countryCode = "MA", placeNames = mapOf("en" to "Azemmour"))
+        assertEquals("Azemmoûr", c.place(com.noor.prayer.text.Langs.FR)); assertEquals("Azemmour", c.place(com.noor.prayer.text.Langs.DE))
+        assertEquals("Azemmoûr", WeatherWords(context, c, WatchWeather(true, fetchedAt = 1L, sentAt = 1L, placeEn = "Azemmoûr", placeAr = c.placeAr)).place)
     }
 }

@@ -44,7 +44,7 @@ data class WatchConfig(
 ) {
     /** (0.35) The place's name in [lang]: its own name in it, else (Arabic) [placeAr], else [placeEn]. */
     fun place(lang: com.noor.prayer.text.Lang): String =
-        placeNames[lang.tag]?.takeIf { it.isNotBlank() && lang != com.noor.prayer.text.Langs.EN } ?: (if (lang == com.noor.prayer.text.Langs.AR || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang)) placeAr?.takeIf { it.isNotBlank() } else null) ?: com.noor.prayer.geo.PlaceNaming.plain(placeEn, countryCode)
+        placeNames[lang.tag]?.takeIf { it.isNotBlank() && lang != com.noor.prayer.text.Langs.EN } ?: (if (lang == com.noor.prayer.text.Langs.AR || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang)) placeAr?.takeIf { it.isNotBlank() } else null) ?: com.noor.prayer.geo.PlaceNaming.plain(placeEn, countryCode, lang)
 
     val zone: ZoneId get() = ZoneId.of(zoneId)
     val profile: CalculationProfile get() = Profiles.byId(profileId) ?: Profiles.MWL

@@ -1000,7 +1000,7 @@ private fun PlaceItem(p: WorldPlaces.Place, ar: Boolean, showRegion: Boolean = t
                       showKind: Boolean = true, onClick: () -> Unit) {
     val lang = com.noor.app.ui.components.uiLang()
     val region = if (ar) p.regionNameAr else (if (lang != com.noor.prayer.text.Langs.EN) p.regionNameIn(lang) else null)
-        ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
+        ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.latin(it, p.countryCode, lang) }
     val sub = listOfNotNull(
         if (p.neighbourhood && showKind) stringResource(R.string.loc_neighbourhood) else null,
         region.takeIf { showRegion }, WorldStore.countryName(p.countryCode, lang).takeIf { showRegion && !inCountry },

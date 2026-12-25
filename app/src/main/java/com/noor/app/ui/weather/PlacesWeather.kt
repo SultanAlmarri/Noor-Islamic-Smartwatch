@@ -168,7 +168,7 @@ internal fun SavedPlace.shownName(f: com.noor.app.util.Formatter): String {
         else -> com.noor.prayer.Places.namesFor(nameEn, countryCode)[lang.tag]
             ?: nameAr?.takeIf { com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang) }
     }
-    return own?.takeIf { it.isNotBlank() } ?: PlaceText.en(nameEn, countryCode)
+    return own?.takeIf { it.isNotBlank() } ?: PlaceText.latin(nameEn, countryCode, lang)
 }
 
 private fun SavedPlace.resolved() = ResolvedPlace(point, zone(), nameEn, nameAr, false, countryCode, regionCode, null, contextEn, contextAr, precise = true)
@@ -611,7 +611,7 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                 note?.let { Text(stringResource(it), style = TextStyle(fontSize = 14.sp), color = Color(0xFFF1E1B8), modifier = Modifier.padding(start = 4.dp)) }
                 if (found.isNotEmpty()) Card(padding = 0.dp) {
                     found.forEach { p ->
-                        val region = (if (arabic) p.regionNameAr else null) ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
+                        val region = (if (arabic) p.regionNameAr else null) ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.latin(it, p.countryCode, lang) }
                         val sub = listOfNotNull(region, WorldStore.countryName(p.countryCode, lang)).joinToString(PlaceText.comma(lang))
                         PlaceLine(Flags.emoji(p.countryCode), PlaceText.of(p, lang), sub, onClick = add@{
                             if (world == null) return@add
