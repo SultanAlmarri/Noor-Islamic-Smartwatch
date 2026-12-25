@@ -263,6 +263,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         // (0.36, weather alerts) The weather's background refresh follows the Real weather switch; each new forecast is
         // handed on (alerts; the widgets and the watch hook in there): com.noor.app.weather.WeatherUpdates.
         runCatching { com.noor.app.weather.WeatherUpdates.start(this) }
+        // (25 December 2026) The settings' exact copy, for the day their file is damaged on the disk ([SettingsCopy]).
+        container.scope.launch { runCatching { container.settings.keepCopy() } }
         // Re-arm alerts whenever anything that changes the times or the choices changes (place, authority, offsets,
         // alert settings). Debounced so dragging a slider does not re-arm on every step.
         container.scope.launch {
