@@ -42,9 +42,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -218,9 +220,17 @@ private fun GregorianPicker(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             // (0.25, second review: "Dates from 2021 to 2035" said how the app is made; the arrows and the years simply stop there.)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { onPick(today) }) { Text(stringResource(R.string.go_to_today), color = c.goldText, style = MaterialTheme.typography.titleSmall) }
+            GoToToday(there = mode == PickerMode.DAYS && selected == today && month == YearMonth.from(today)) { onPick(today) }
         }
         if (onTimetable != null) com.noor.app.ui.timetable.TimetableEntry({ onTimetable(com.noor.app.ui.timetable.TableMonth.Gregorian(month)) }, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
+    }
+}
+
+/** "Go to today"; where today is chosen and its month on show ([there]) there is nowhere to go: its room is kept, so that nothing moves. */
+@Composable
+private fun GoToToday(there: Boolean, onClick: () -> Unit) {
+    TextButton(onClick, if (there) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier, enabled = !there) {
+        Text(stringResource(R.string.go_to_today), color = NoorTheme.colors.goldText, style = MaterialTheme.typography.titleSmall)
     }
 }
 
@@ -301,7 +311,7 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.calendar_hijri_note), style = MaterialTheme.typography.bodySmall, color = c.textMuted,
                 modifier = Modifier.weight(1f).padding(start = 12.dp))
-            TextButton(onClick = { onPick(today) }) { Text(stringResource(R.string.go_to_today), color = c.goldText, style = MaterialTheme.typography.titleSmall) }
+            GoToToday(there = mode == PickerMode.DAYS && selected == today && month == com.noor.prayer.HijriMonth.of(today, adjust)) { onPick(today) }
         }
         if (onTimetable != null) com.noor.app.ui.timetable.TimetableEntry({ onTimetable(com.noor.app.ui.timetable.TableMonth.Hijri(month)) }, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
     }
