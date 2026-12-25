@@ -202,7 +202,7 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
                 }
             }
         }) {
-        GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 30.dp, highlighted = true) {
+        GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 30.dp, highlighted = true, edge = if (com.noor.app.adhan.RingPrefs.of(s).scene != null) SkyEdge else c.glassEdge) {
             // When it rings, very large, where Samsung's card shows the time being set: the answer to every turn
             // of the wheels below, at once. (Worked out off the main thread, so the wheels turn smoothly; the
             // answer before stays until the new one, the time and its line together: the line is that ring's own, never
@@ -921,7 +921,7 @@ internal fun AlarmCard(
         .joinToString(com.noor.app.ui.weather.listComma(f))
     GlassCard(
         Modifier.fillMaxWidth().clip(shape).combinedClickable(role = Role.Button, onLongClickLabel = selectLabel, onLongClick = onLongPress, onClick = withTick(onOpen)),
-        padding = 0.dp, corner = 26.dp, highlighted = picked,
+        padding = 0.dp, corner = 26.dp, highlighted = picked, edge = if (sky) SkyEdge else c.glassEdge,
     ) {
         val big = MaterialTheme.typography.displaySmall.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light)
         val small = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp)
@@ -1022,6 +1022,9 @@ internal object AlarmCardDim {
     fun onSky(on: Boolean, skipping: Boolean) = if (!on) 0.62f else if (skipping) 0.84f else 1f
     fun night(on: Boolean, skipping: Boolean) = if (!on) 1f else if (skipping) 0.5f else 0f
 }
+
+/** The edge of a card whose head is a sky: the dark glass's in both themes (the light one's is white, a hard line round a night). */
+private val SkyEdge = com.noor.app.ui.theme.NightColors.glassEdge
 
 /** What stands over a card's sky, in its dark dress whatever the page's theme (as on the Moon's page). */
 @Composable
