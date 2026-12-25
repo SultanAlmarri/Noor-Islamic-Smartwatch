@@ -1,6 +1,7 @@
 package com.noor.wear.ui
 
 import android.app.Application
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -18,6 +19,7 @@ import com.noor.wear.data.WatchLocation
 import com.noor.wear.data.WatchState
 import com.noor.wear.data.readAgain
 import com.noor.wear.localizedFor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private val android.content.Context.wearPrefs by com.noor.shared.settingsStore("noor_watch_ui")
@@ -109,6 +112,44 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
                 WatchLocation.Result.NoPermission -> _locate.value = LocateStatus.NoPermission
                 WatchLocation.Result.Unavailable -> _locate.value = LocateStatus.Unavailable
             }
+        }
+    }
+
+    private val _follow = MutableStateFlow<LocateStatus>(LocateStatus.Idle)
+    /** How the watch's own look for its place stands ([followPlace]). */
+    val follow: StateFlow<LocateStatus> = _follow.asStateFlow()
+    private var following: Job? = null
+
+    /**
+     * (25 December 2026) The app is opened: a place the watch found itself is looked for again when its clock has moved to
+     * another zone or a day has gone by. Until then only "Use my location" did: flown from Dubai to London, the watch took
+     * London's clock and went on calculating for Dubai. Only a position of now counts; without one all stays as it is.
+     *
+     * One that is found and cannot be saved (the watch's storage is full) is kept and written again, after 2, 4, 8 and then
+     * every 16 seconds; until it is taken the old place's times and alarms stand, and the first screen says that the new one
+     * is not saved. After ten minutes the watch may be elsewhere: it is looked for anew when the app is next in front.
+     */
+    fun followPlace() {
+        if (following?.isActive == true || _locate.value == LocateStatus.Working) return
+        following = viewModelScope.launch {
+            val old = noor.config.placeDue() ?: return@launch
+            _follow.value = LocateStatus.Working
+            _follow.value = when (val r = withContext(Dispatchers.Default) { noor.location.locate(WatchLocation.FRESH_MS) }) {
+                is WatchLocation.Result.Found -> if (keepPlace(old, r.place)) LocateStatus.Idle else LocateStatus.NotSaved
+                WatchLocation.Result.NoPermission -> LocateStatus.NoPermission
+                WatchLocation.Result.Unavailable -> LocateStatus.Unavailable
+            }
+        }
+    }
+
+    private suspend fun keepPlace(old: SetupPlace, found: SetupPlace): Boolean {
+        val began = SystemClock.elapsedRealtime()
+        var wait = 2_000L
+        while (true) {
+            try { noor.config.placeFound(old, found); return true } catch (e: IOException) { Log.w("NoorStore", "the place found was not saved", e) }
+            _follow.value = LocateStatus.NotSaved
+            if (SystemClock.elapsedRealtime() - began > WatchLocation.FRESH_MS) return false
+            delay(wait); wait = (wait * 2).coerceAtMost(16_000L)
         }
     }
 
