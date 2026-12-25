@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -38,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -71,6 +73,7 @@ import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.R
 import com.noor.wear.WearText
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import kotlin.math.abs
@@ -144,8 +147,9 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
                 .semantics { contentDescription = spoken },
             contentAlignment = Alignment.Center,
         ) {
-            // The phrase's progress round the edge; it glides to each count.
-            Ring(s.stepProgress, Modifier.fillMaxSize().padding(4.dp), stroke = 6.dp)
+            // The phrase's progress round the edge: (0.38) a string of beads, one goes over the free thread at each count, and
+            // with the crown as far as it is turned. A phrase said more than a hundred times keeps the ring that glides.
+            if (s.target <= 100) Beads(s, { rotary / threshold }) else Ring(s.stepProgress, Modifier.fillMaxSize().padding(4.dp), stroke = 6.dp)
             // A phrase that needs more than its line stands by itself, clear of the clock, the ring and the two buttons; the rest under it.
             val usual = rememberAbove(s.step, t)
             // The count as large as its digits allow between the two buttons.
@@ -201,6 +205,28 @@ fun TasbihScreen(initial: TasbihState, t: WearText, controls: TasbihControls) {
             RoundDone(celebrate, t)
         }
     }
+}
+
+/** The string of beads for [s]: of the phrase's own number, or of 33 where one counts freely. [crown]: the part of a count the crown is turned, -1..1. */
+@Composable
+private fun Beads(s: TasbihState, crown: () -> Float) {
+    val alive = LocalAlive.current
+    val n = if (s.target > 0) s.target else 33
+    val here = if (s.target > 0) s.count else s.count % 33
+    val lap = Triple(s.stepIndex, s.rounds, if (s.target > 0) 0 else s.count / 33)
+    val said = remember { Animatable(here.toFloat()) }
+    val turned = remember { Animatable(0f) }
+    val kept = remember { arrayOf(lap) }
+    val at by androidx.compose.runtime.rememberUpdatedState(here)
+    val part by androidx.compose.runtime.rememberUpdatedState(crown)
+    LaunchedEffect(lap) {
+        val another = kept[0] != lap; kept[0] = lap
+        // (A phrase done: the beads stand all said, and the string goes back for the next.)
+        if (another) { said.snapTo(at.toFloat()); if (alive.on && at == 0) { turned.snapTo(1f); launch { turned.animateTo(0f, tween(420, easing = Settle)) } } else turned.snapTo(0f) }
+        androidx.compose.runtime.snapshotFlow { (at + part()).coerceIn(0f, n.toFloat()) }
+            .collectLatest { if (alive.on) said.animateTo(it, spring(dampingRatio = 1f, stiffness = 600f)) else said.snapTo(at.toFloat()) }
+    }
+    Canvas(Modifier.fillMaxSize().padding(4.dp).graphicsLayer()) { beads(n, said.value, turned.value, 6.dp.toPx(), 60f) }
 }
 
 @Composable

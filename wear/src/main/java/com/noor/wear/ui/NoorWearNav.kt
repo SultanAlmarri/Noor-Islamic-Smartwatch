@@ -91,8 +91,9 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
         runCatching { searchLauncher.launch(intent) }
     }
 
+    val alive = aliveApp()
     NoorWearTheme(config) { t ->
-        NoorScaffold {
+        androidx.compose.runtime.CompositionLocalProvider(LocalAlive provides alive) { NoorScaffold {
             SwipeDismissableNavHost(navController = nav, startDestination = Dest.HOME) {
                 composable(Dest.HOME) {
                     val s = state
@@ -164,6 +165,6 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                 }
                 composable(Dest.FACE) { FaceSetupScreen() }
             }
-        }
+        } }
     }
 }
