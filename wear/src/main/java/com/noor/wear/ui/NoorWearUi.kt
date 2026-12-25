@@ -71,6 +71,8 @@ import java.time.Instant
 /** What the home screen shows besides the times; all of it is optional so the screen also renders in tests. */
 data class HomeExtras(
     val tasbihToday: Int = 0,
+    /** The place is one the watch has left (its clock is in another zone since): how the look for the new one stands. Null: the place is right. */
+    val placeLeft: LocateStatus? = null,
     val onOpen: (String) -> Unit = {},
 )
 
@@ -136,7 +138,7 @@ internal fun HomeScreen(c: WatchConfig, t: WearText, clock: () -> Instant, extra
                 scalingParams = ScalingLazyColumnDefaults.scalingParams(edgeScale = 1f, edgeAlpha = 1f),
                 verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.Top),
             ) {
-                item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, clockState, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust)) }
+                item { Hero(Modifier.fillParentMaxSize(), c, t, st.next.prayer, st.next.at, clockState, t.name(st.next), HijriDate.of(st.today.date, c.hijriAdjust), extras.placeLeft) }
                 item { Caption(stringResource(R.string.today), t, Modifier.padding(bottom = 2.dp)) }
                 Prayer.entries.forEachIndexed { i, p ->
                     item {
@@ -196,7 +198,7 @@ private fun HomeRing(clock: State<Instant>, st: ScheduleState) {
 
 /** The first screenful: the next prayer over the sky, and the place and date on the dunes. */
 @Composable
-private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, hijri: HijriDate) {
+private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, at: Instant, clock: State<Instant>, name: String, hijri: HijriDate, placeLeft: LocateStatus?) {
     val h = Screen.height()
     Box(modifier) {
         HeroCountdown(Modifier.align(Alignment.Center).offset(y = -h * 0.06f), c, t, next, at, clock, name)
@@ -205,7 +207,17 @@ private fun Hero(modifier: Modifier, c: WatchConfig, t: WearText, next: Prayer, 
             // 0.34: kept inside the round screen's chord at this height, the size stepping down for a long date (the
             // Spanish "23 de Yumada al-Ula de 1448"); a date that fits keeps its size.
             val size = Screen.sp(11f, 12.5f)
-            BasicText(t.hijri(hijri), style = Type.detail.copy(fontSize = size, color = Ink, textAlign = TextAlign.Center), maxLines = 1,
+            // (25 December 2026) Above a place the watch has left, instead of the date: that the new one is being looked for,
+            // or could not be found.
+            val note = when (placeLeft) {
+                null -> null
+                LocateStatus.Idle, LocateStatus.Working -> stringResource(R.string.locating)
+                LocateStatus.NoPermission -> stringResource(R.string.location_denied_title)
+                LocateStatus.Unavailable -> stringResource(R.string.location_unavailable_title)
+            }
+            // (In one line, or two small ones where it is long.)
+            if (note != null) WholeText(note, Type.detail.copy(fontSize = size, lineHeight = size * 1.15f), Ink, width = Screen.width() - Screen.dp(20f, 30f) * 2, height = 25.dp, lines = 2, least = 9.dp)
+            else BasicText(t.hijri(hijri), style = Type.detail.copy(fontSize = size, color = Ink, textAlign = TextAlign.Center), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = size, stepSize = 0.5.sp),
                 modifier = Modifier.padding(horizontal = Screen.dp(20f, 30f)))
             Text(t.placeWithFlag(c), style = Type.note.copy(fontWeight = FontWeight.Medium), color = Mist, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
