@@ -218,7 +218,7 @@ private fun InForce(items: List<OfficialWarning>, source: WarningSource, r: Warn
 /** A warning's whole text, as issued, with its source and a link to it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUnits, zone: ZoneId, now: Long, checkedAt: Long, onClose: () -> Unit) {
+internal fun WarningSheet(w: OfficialWarning, source: WarningSource, units: WxUnits, zone: ZoneId, now: Long, checkedAt: Long, onClose: () -> Unit) {
     val context = LocalContext.current
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val col = severityColor(w.severity)

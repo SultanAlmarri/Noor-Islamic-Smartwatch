@@ -217,7 +217,7 @@ internal object HeroGap {
 }
 
 @Composable
-fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier) {
+fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier, room: Dp? = null) {
     val zone = r.zone
     val day = at.atZone(zone).toLocalDate()
     val i = r.fc.daily.indexOf(day)

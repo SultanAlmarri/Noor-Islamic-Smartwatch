@@ -84,7 +84,7 @@ object WeatherAlerts {
         // Dust: the page's note; it interrupts when heavy or when it lowers visibility under 2 km.
         insights.filterIsInstance<WeatherReading.Insight.Dust>().firstOrNull()?.let { ins ->
             var peak = 0f; var vis = Float.NaN
-            var t = ins.from.epochSecond / 3600 * 3600
+            var t = if (ins.now) r.hourStart else ins.from.epochSecond
             while (t < ins.until.epochSecond) {
                 val d = dustOf(t); peak = max(peak, d)
                 if (d >= WeatherReading.DUSTY) v(h.visibility, h.hourOf(t)).takeUnless { it.isNaN() }?.let { vis = if (vis.isNaN()) it else min(vis, it) }
