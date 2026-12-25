@@ -2,8 +2,8 @@ package com.noor.app.design
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.widget.TextColor
 import com.noor.app.widget.WidgetBackground
 import com.noor.app.widget.WidgetKind
@@ -34,7 +34,7 @@ class WidgetEditorDesignTest {
     // 420 times here), set its state and applied the widget's views there while the main thread laid the page out, and
     // now and then the two met ("performMeasureAndLayout called during measure layout": GitHub's run of 0.35).
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val out = "build/design/wedit"
 
     @Test fun everyTabAndState() {

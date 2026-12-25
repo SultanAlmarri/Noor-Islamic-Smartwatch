@@ -2,7 +2,6 @@ package com.noor.app.adhan
 
 import android.view.KeyEvent
 import android.view.animation.AnimationUtils
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -10,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import com.noor.alerts.AdhanService
 import com.noor.alerts.AdhanService.Playing
 import com.noor.app.R
+import com.noor.app.testing.steadyComposeRule
 import com.noor.prayer.Prayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
@@ -54,7 +54,7 @@ class RingLeavesAtOnceTest {
         }
         override fun after() = sounding(null)
     }
-    @get:Rule(order = 1) val rule = createAndroidComposeRule<AdhanAlertActivity>()
+    @get:Rule(order = 1) val rule = steadyComposeRule<AdhanAlertActivity>()
 
     @Test fun stopLeavesAtOnce() {
         val app = RuntimeEnvironment.getApplication()

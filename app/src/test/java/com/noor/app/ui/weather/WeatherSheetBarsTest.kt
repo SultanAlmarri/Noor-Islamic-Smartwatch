@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.view.WindowCompat
 import com.noor.app.data.AppSettings
 import com.noor.app.data.Numerals
@@ -13,6 +12,7 @@ import com.noor.app.data.ResolvedPlace
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
 import com.noor.app.design.RenderHarness
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.util.Formatter
 import com.noor.app.weather.OfficialWarning
 import com.noor.app.weather.OfficialWarnings
@@ -39,7 +39,7 @@ import org.robolectric.shadows.ShadowDialog
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-notnight-xhdpi")
 class WeatherSheetBarsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theWeathersSheetsLeaveTheStatusBarAsThePageHadIt() {
         PlaceForecasts.network = false

@@ -11,13 +11,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.settings.WidgetsScreen
 import com.noor.app.ui.theme.NoorTheme
@@ -51,7 +51,7 @@ class WidgetsExactAlarmsTest {
     // thread that changed the page at that moment is a guess, not proven.
     private val effects = kotlinx.coroutines.test.StandardTestDispatcher()
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(effects)
     private fun settle() {
         for (i in 0 until 8) { shadowOf(android.os.Looper.getMainLooper()).idle(); effects.scheduler.runCurrent(); rule.waitForIdle(); Thread.sleep(4) }
         rule.mainClock.advanceTimeBy(1200); rule.waitForIdle()

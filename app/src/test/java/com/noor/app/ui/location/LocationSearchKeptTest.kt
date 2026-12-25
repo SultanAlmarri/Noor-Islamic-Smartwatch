@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTextInput
 import com.noor.app.NoorApplication
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.theme.NoorTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -42,7 +42,7 @@ class SilentGeocoder {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", shadows = [SilentGeocoder::class])
 class LocationSearchKeptTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theWordAndItsResultsComeBack() {
         TileCache.networkAllowed = false

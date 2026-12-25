@@ -18,13 +18,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.noor.app.NoorApplication
 import com.noor.app.data.DailyConfig
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.Prayer
@@ -57,7 +57,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1400dp-hdpi")
 class NoTimeBeforeItIsKnownTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var fresh by mutableIntStateOf(0)
     private var arabic by mutableStateOf(false)

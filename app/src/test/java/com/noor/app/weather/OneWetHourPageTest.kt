@@ -11,10 +11,10 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.weather.Detail
 import com.noor.app.ui.weather.DetailPage
 import com.noor.app.ui.weather.Opened
@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class OneWetHourPageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyPageSaysTheSameHour() {
         val x = WxFixture()

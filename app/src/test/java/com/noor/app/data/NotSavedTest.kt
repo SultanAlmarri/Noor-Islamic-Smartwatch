@@ -10,7 +10,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.datastore.core.DataStore
 import androidx.lifecycle.Lifecycle
@@ -27,6 +26,7 @@ import com.noor.app.support.StoredSupportBook
 import com.noor.app.support.SupportMachine
 import com.noor.app.support.SupportSettling
 import com.noor.app.support.SupportUi
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.adhan.AdhanViewModel
 import com.noor.app.ui.adhan.VolumeLine
 import com.noor.app.ui.location.LocationViewModel
@@ -85,7 +85,7 @@ import java.util.concurrent.TimeUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xxhdpi", shadows = [AndroidsRecord::class])
 class NotSavedTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val app get() = RuntimeEnvironment.getApplication() as NoorApplication
     private val repo get() = app.container.settings

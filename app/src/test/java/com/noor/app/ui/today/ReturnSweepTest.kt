@@ -4,10 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.design.RenderHarness
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.opening.Opening
 import com.noor.app.ui.opening.OpeningMode
 import com.noor.app.ui.opening.OpeningState
@@ -36,7 +36,7 @@ import java.time.temporal.ChronoUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class ReturnSweepTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theSunRunsToThisMomentNotToTheOneTheAppLeftAt() {
         val tables = (RuntimeEnvironment.getApplication() as NoorApplication).container.timetables

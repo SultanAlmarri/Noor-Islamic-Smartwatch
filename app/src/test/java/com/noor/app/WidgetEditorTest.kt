@@ -10,7 +10,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -19,6 +18,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import com.noor.app.design.RenderHarness
 import com.noor.app.design.WidgetEditorRig
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.widget.CountStyle
 import com.noor.app.widget.IconStyle
 import com.noor.app.widget.MainNumber
@@ -71,7 +71,7 @@ abstract class WidgetEditorTest(private val part: Int) {
      * leaves; its share, -1 here, takes nothing). Each case opens its own page, so none needs another's state.
      */
     private val share = com.noor.app.Part(part - 1, EDITOR_PARTS - 1)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val rig by lazy { WidgetEditorRig(rule) }
     private var m: EditorModel? = null
     private var saved: WidgetOptions? = null

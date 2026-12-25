@@ -3,12 +3,12 @@ package com.noor.app.ui.watch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.noor.app.R
 import com.noor.app.design.SheetSizes
 import com.noor.app.design.textOf
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.watch.studio.LanguageSheet
 import com.noor.app.ui.watch.studio.StudioActions
 import com.noor.prayer.face.FaceDesign
@@ -25,7 +25,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-w360dp-h640dp-xhdpi")
 class FaceLanguageReachTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun doneIsWhole() {
         val s = SheetSizes(rule); val done = textOf(R.string.studio_done)
