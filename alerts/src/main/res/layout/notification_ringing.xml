@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (25 December 2026) The ringing notification folded, with its Stop: the name and the line it has always had, and the button at
+     their end. Android draws the rest (the icon, the gold, the arrow). The words stand on a ground of their own in the card's
+     gold (AlertNotifications.GOLD, set in code): not seen on Android's gold card, and where a phone does not paint the card
+     gold the dark letters stay readable. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:minHeight="44dp" android:layoutDirection="locale">
+    <ImageView android:id="@+id/ringing_ground" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:src="@drawable/notification_ringing_ground" android:scaleType="fitXY" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:minHeight="44dp" android:paddingStart="10dp" android:paddingEnd="4dp"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <!-- (Beside the button a long name grows smaller before it would be cut, down to 10 dp.) -->
+            <TextView android:id="@+id/ringing_title" style="@android:style/TextAppearance.Material.Notification.Title"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical|start"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10dp" android:autoSizeMaxTextSize="14sp" android:autoSizeStepGranularity="0.5dp"
+                android:ellipsize="end" android:maxLines="1" android:textAlignment="viewStart" android:textColor="#DE000000" />
+            <TextView android:id="@+id/ringing_body" style="@android:style/TextAppearance.Material.Notification"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:ellipsize="end" android:maxLines="1" android:textAlignment="viewStart" android:textColor="#DE000000" />
+        </LinearLayout>
+        <!-- (A real button, the whole height taking the touch; what is seen is 36 dp of it.) -->
+        <Button android:id="@+id/ringing_stop" style="@android:style/TextAppearance.Material.Notification.Title"
+            android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp"
+            android:background="@drawable/notification_ringing_stop" android:clickable="true" android:focusable="true"
+            android:gravity="center" android:maxLines="1" android:minWidth="60dp" android:minHeight="0dp"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:stateListAnimator="@null"
+            android:textAllCaps="false" android:textColor="#FFF6E7C8" />
+    </LinearLayout>
+</FrameLayout>
