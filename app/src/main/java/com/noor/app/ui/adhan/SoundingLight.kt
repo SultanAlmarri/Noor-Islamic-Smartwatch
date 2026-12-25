@@ -57,6 +57,9 @@ internal class SoundingLight {
     }
 }
 
+/** Whose Adhan (or alert with a sound) this is; null for none, and for an alarm of the user's, which is no Adhan. */
+internal fun soundingPrayer(playing: AdhanService.Playing?): Prayer? = playing?.takeIf { it.alarmId == 0 }?.prayer
+
 /** [SoundingLight] of what sounds now; [position]: where in its sound the service is (ms), null while it is not known. */
 @Composable
 internal fun rememberSoundingLight(position: () -> Int? = { AdhanService.progress?.positionMs }): SoundingLight {
@@ -66,8 +69,7 @@ internal fun rememberSoundingLight(position: () -> Int? = { AdhanService.progres
     val owner = LocalLifecycleOwner.current
     val playing by AdhanService.nowPlaying.collectAsStateWithLifecycle()
     LaunchedEffect(playing, moves) {
-        // (A prayer's alert with a sound; an alarm of the user's is no Adhan.)
-        val p = playing?.takeIf { it.alarmId == 0 && it.prayer != null }
+        val p = playing?.takeIf { soundingPrayer(it) != null }
         light.prayer = p?.prayer
         if (p == null) { light.dark(); return@LaunchedEffect }
         val voice = withContext(Dispatchers.IO) { if (p.loop) null else VoiceEnvelope.load(context, p.asset) }
