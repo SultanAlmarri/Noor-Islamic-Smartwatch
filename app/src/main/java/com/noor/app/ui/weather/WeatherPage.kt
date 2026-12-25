@@ -691,10 +691,14 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
                     }
                     val rc = r.rainChanceAt(c.at)
                     val wet = !rc.isNaN() && rc >= 20f
+                    // (Night hunt, 25 December 2026) TalkBack said "8 PM, 0%": the sky and the temperature are drawn, and nothing said what
+                    // the 0% was. An hour is one sentence: "8:00 PM, Clear, 20°, Rain chance 0%"; a prayer its name before its time.
+                    val said = listOfNotNull(label.takeIf { c.kind != WeatherReading.Column.Kind.HOUR }, units.time(c.at, zone).takeIf { c.kind != WeatherReading.Column.Kind.NOW },
+                        kindWord(r.kindAt(c.at), r.isNight(c.at)), tempTexts[i].takeUnless { temps[i].isNaN() }, rainSaid(f, rc)).joinToString(f.listComma)
                     Column(
-                        Modifier.width(colW)
+                        Modifier.width(colW).semantics { contentDescription = said }
                             .then(if (isPrayer || picked == i) Modifier.padding(horizontal = 3.dp).clip(RoundedCornerShape(16.dp)).background(if (picked == i) Color(0x38FFFFFF) else Color(0x1FFFFFFF)) else Modifier)
-                            .clickable { opened = if (picked == i) null else ofColumn(c) }.padding(vertical = 8.dp),
+                            .clickable(role = Role.Button) { opened = if (picked == i) null else ofColumn(c) }.padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(label, style = TextStyle(fontSize = 13.sp, fontWeight = if (isPrayer) FontWeight.SemiBold else FontWeight.Normal), color = if (isPrayer) Value else Label, maxLines = 1)
@@ -748,6 +752,10 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
         FooterLink(openHours) { onOpen(Detail.TEMP) }
     }
 }
+
+/** "Rain chance 20%", as TalkBack says it where the page has an umbrella; null where the forecast does not say. */
+@Composable
+private fun rainSaid(f: Formatter, v: Float): String? = if (v.isNaN()) null else stringResource(R.string.wx_rain_chance) + " " + share(f, v)
 
 /** (Samsung's "48-hour forecast ›", "15-day forecast ›") A card's way on, small at its foot, at the end side. */
 @Composable
@@ -906,7 +914,12 @@ private fun DaysCard(r: WeatherReading, units: WxUnits, onDay: (LocalDate) -> Un
                 Text(name, style = TextStyle(fontSize = 16.sp, fontWeight = if (d.today) FontWeight.SemiBold else FontWeight.Medium), color = Value.copy(alpha = dim), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, modifier = m)
             }
-            Column(Modifier.fillMaxWidth().clickable(enabled = !d.yesterday) { onDay(d.date) }.padding(horizontal = CardInset).then(if (ownLine) Modifier.padding(top = 8.dp) else Modifier)) {
+            // (Night hunt, 25 December 2026) As one sentence for TalkBack, which said "Today, 0%, 24°, 14°": "Today, Sunny, High 24°,
+            // low 14°, Rain chance 0%, Night: Clear". Yesterday opens nothing: no button.
+            val said = listOfNotNull(name, kindWord(d.dayKind, false), if (d.high.isNaN() || d.low.isNaN()) null else stringResource(R.string.wg_cd_hl, units.temp(d.high), units.temp(d.low)),
+                rainSaid(f, d.rainChance), stringResource(R.string.w_sky_night) + ": " + kindWord(d.nightKind, true)).joinToString(f.listComma)
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = said }
+                .then(if (d.yesterday) Modifier else Modifier.clickable(role = Role.Button) { onDay(d.date) }).padding(horizontal = CardInset).then(if (ownLine) Modifier.padding(top = 8.dp) else Modifier)) {
             if (ownLine) nameText(Modifier)
             Row(Modifier.fillMaxWidth().heightIn(min = if (ownLine) 40.dp else 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (ownLine) Spacer(Modifier.weight(1f)) else nameText(Modifier.weight(1f))

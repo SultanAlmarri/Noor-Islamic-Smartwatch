@@ -155,7 +155,10 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     fun line(): Line {
         val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
         val fajr = prayers.firstOrNull { it.first == Prayer.FAJR && it.second > now }?.second
-        val nightNow = sunset == null || now >= sunset || (fajr != null && fajr.atZone(zone).toLocalDate() == today)
+        // (Night hunt, 25 December 2026) And from the sky's own sunset, a few minutes before Maghrib: until the prayer the sentence
+        // said "Sunny, 22° around Maghrib" while the figure above it said clear and the hours below it had their Moon.
+        val sunDown = isNight(now) && prayers.lastOrNull { it.second <= now }?.first == Prayer.ASR
+        val nightNow = sunset == null || now >= sunset || sunDown || (fajr != null && fajr.atZone(zone).toLocalDate() == today)
         val until = if (nightNow) (fajr ?: now.plusSeconds(10 * 3600)) else sunset!!
         val spell = spell(now, if (nightNow) until else now.plusSeconds(14 * 3600))
         if (nightNow) return Line.Night(ruling(now, until), h.at(h.temperature, until.epochSecond), spell)
