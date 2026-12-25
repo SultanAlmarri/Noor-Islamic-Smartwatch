@@ -896,7 +896,7 @@ fun TodayContent(
                             go(picked)
                             scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false }
                         },
-                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
                         onOpenDay = { daySheet = it },
                         onComing = { scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false; comingOpen = true } },
