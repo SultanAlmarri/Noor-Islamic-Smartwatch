@@ -276,6 +276,7 @@ fun AdhanScreen(
                 // (25 December 2026: the bell says what the line says, struck through while nothing will sound.)
                 icon = rememberLivingBell(headBell(a, blocked, n?.prayer)),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
+                seal = Modifier.soundingRings(rememberSoundingLight(), NoorTheme.colors.gold),
                 subtitle = status, subtitleShorter = if (plain) emptyList() else listOfNotNull(shortNext, apart), subtitleColor = if (blocked) NoorTheme.colors.danger else null,
                 subtitleHeld = held && a.enabled && !blocked && a.device != AlertDevice.WATCH,
                 modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(a.enabled, role = Role.Switch, onValueChange = withTick(toggle)),
