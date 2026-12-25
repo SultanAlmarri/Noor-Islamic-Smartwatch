@@ -22,6 +22,8 @@ internal class VolumeKeys private constructor(context: Context, private val onKe
         override fun onAdjustVolume(direction: Int) { if (direction != 0) onKey() }
     }
     private val session = MediaSession(context, "MinhadRing").apply {
+        // (An empty one: without a callback Android gives the session the key, and the session tells nobody.)
+        setCallback(object : MediaSession.Callback() {}, android.os.Handler(android.os.Looper.getMainLooper()))
         setPlaybackToRemote(provider)
         setPlaybackState(PlaybackState.Builder().setState(PlaybackState.STATE_PLAYING, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build())
         isActive = true
