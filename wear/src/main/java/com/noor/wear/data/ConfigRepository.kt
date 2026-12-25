@@ -6,23 +6,30 @@ import android.text.format.DateFormat
 import android.util.Log
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import androidx.wear.tiles.TileService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
+import com.noor.alerts.AlertScheduler
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.WatchConfig
 import com.noor.shared.geo.OfficialTimetables
+import com.noor.shared.settingsStore
+import com.noor.wear.NoorWearApp
 import com.noor.wear.complication.HijriComplicationService
 import com.noor.wear.complication.NextPrayerComplicationService
 import com.noor.wear.complication.QiblaComplicationService
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.PrayerTileService
 import com.noor.wear.tile.ToolsTileService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -31,7 +38,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.time.ZoneId
 
-private val Context.store by preferencesDataStore("noor_watch")
+/**
+ * (25 December 2026) Damaged, it is replaced by the copy of the times and choices kept with the Adhan's alarms (none: the
+ * watch is as new), and the phone's settings are looked for again, as after a first install. An empty file alone would have
+ * taken the alarms away.
+ */
+private val Context.store by settingsStore("noor_watch") { app ->
+    Log.w("NoorConfig", "the settings' file was damaged; taken from the alarms' copy")
+    (app as? NoorWearApp)?.let { CoroutineScope(Dispatchers.Default).launch { it.config.pullFromDataLayer() } }
+    AlertScheduler.lockedConfig(app)?.let { preferencesOf(storedConfig to it.encode()) } ?: emptyPreferences()
+}
+private val storedConfig = stringPreferencesKey("config")
 
 /** Where the times on the watch come from. */
 enum class ConfigSource {
@@ -59,7 +76,7 @@ data class WatchState(
  * watch's own settings on the watch.
  */
 class ConfigRepository(private val context: Context, private val timetables: OfficialTimetables = OfficialTimetables(context)) {
-    private val keyConfig = stringPreferencesKey("config")
+    private val keyConfig = storedConfig
     private val keyReceived = longPreferencesKey("received_at")
     private val keySetup = stringPreferencesKey("setup")
     private val keyLocal = stringPreferencesKey("local_config")
