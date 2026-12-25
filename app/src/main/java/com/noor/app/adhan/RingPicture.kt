@@ -152,6 +152,13 @@ internal object RingPicture {
         listOf(place.point.latitude, place.point.longitude, place.zone.id, place.scenery.name, place.graphics.name, place.hijriAdjust, place.landSeed,
             place.seasons, place.trueStars, level, weather ?: 0, RingDebug.seedOffset).joinToString("|")
 
+    /** (25 December 2026) What two [look]s differ in, for the log: the parts' names, never what they hold (the place's position). */
+    fun apart(a: String, b: String): String {
+        val x = a.split('|'); val y = b.split('|')
+        return if (x.size != y.size) "another form" else x.indices.filter { x[it] != y[it] }.map { PARTS.getOrElse(it) { "?" } }.distinct().joinToString(", ").ifEmpty { "nothing" }
+    }
+    private val PARTS = listOf("place", "place", "time zone", "scenery", "graphics", "Hijri day", "land", "seasons", "stars", "level", "weather", "debug weather")
+
     /** Whether two [look]s are of the same scene; [weather] false: whatever the day's weather (not read yet). */
     fun sameScene(a: String, b: String, weather: Boolean = true): Boolean {
         val x = a.split('|'); val y = b.split('|')
