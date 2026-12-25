@@ -257,6 +257,11 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
 - **Sync with phone.** The watch sends `/noor/sync-request` (MessageClient) to reachable nodes with the
   `noor_phone_app` capability; the phone's `WatchRequestService` republishes `WatchConfig`. The watch waits up to
   8 s for it and says "Up to date" or "Phone not reachable" (the watch keeps working either way).
+  (25 December 2026) It also looks in the Data Layer for the Studio design and the weather as the phone last sent them
+  (`PhoneItems`; no new message): what came while the watch app was not there to receive it. Only what was sent later than
+  the watch's own is taken, so weather turned off on the phone stays off and a design replaced since does not come back
+  (`SyncFetchesMoreTest`). The watch face is not among them: one can be chosen on the watch too, and the watch does not keep
+  when, so an old choice on the phone could replace a newer one on the wrist.
 - **What cannot be saved** (25 December 2026; the watch's storage full). Every choice is written with a catch
   (`WearViewModel.change`): what was there before stays, on the screen and in the alarms, and one line says "Could not be
   saved." Until 0.37 the exception ended the app, and an Adhan sounding in it. The tasbih is the exception: a bead touched is
