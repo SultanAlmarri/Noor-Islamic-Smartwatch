@@ -691,6 +691,10 @@ internal fun Legend(layer: MapLayer, units: WxUnits) {
 /** [s] kept left to right inside Arabic: in the key, "-10" read "10-" and "°C" read "C°" (seen on the emulator, 10 December). */
 internal fun leftToRight(s: String) = "\u2066$s\u2069"
 
+/** What the card says of the user's own place on [layer] at [t], [own] the place's forecast; null while there is nothing to say. */
+internal fun valueAtHome(layer: MapLayer, own: com.noor.app.ui.weather.WeatherReading?, grid: WeatherGrid?, point: com.noor.prayer.GeoPoint, t: Long): Float? =
+    grid?.let { layer.value(it, point.latitude, point.longitude, it.hourIndex(t)) }
+
 /** A layer's value as words: its unit, the user's units and digits; a dash where there is none. */
 @Composable
 internal fun formatValue(layer: MapLayer, v: Float, units: WxUnits): String {
