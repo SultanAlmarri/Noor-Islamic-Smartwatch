@@ -350,8 +350,8 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
             var y = p
             g.place?.let { pl ->
                 val l = placeIn(pl, 13f * t, topW)
-                sheet.text(l, p, y + l.maxSize * 0.95f, topW, Align.START, "wx_place")
-                y += 13f * t * 1.3f
+                val drawn = sheet.text(l, p, y + l.maxSize * 0.95f, topW, Align.START, "wx_place")
+                y = maxOf(y + 13f * t * 1.3f, drawn.bottom + NAME_GAP)
             }
             val tl = fitTo(ln(g.temp, 52f * t, Weight.REGULAR, ink), topW, 20f)
             sheet.text(tl, p, y + capH(tl.maxSize), topW, Align.START, "wx_temp")
@@ -383,8 +383,8 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
             var y = p
             g.place?.let { pl ->
                 val l = placeIn(pl, 13f * t, half)
-                sheet.text(l, p, y + l.maxSize * 0.95f, half, Align.START, "wx_place")
-                y += 13f * t * 1.3f
+                val drawn = sheet.text(l, p, y + l.maxSize * 0.95f, half, Align.START, "wx_place")
+                y = maxOf(y + 13f * t * 1.3f, drawn.bottom + NAME_GAP)
             }
             val tl = fitTo(ln(g.temp, 46f * t, Weight.REGULAR, ink), half, 20f)
             sheet.text(tl, p, y + capH(tl.maxSize), half, Align.START, "wx_temp")
@@ -556,6 +556,9 @@ internal class WeatherDesigns(private val d: WidgetDesigns) {
     companion object {
         /** The smallest text at scale 1 (dp): the time fetched, high and low in the 2×1, the prayers' times in the columns. */
         const val SMALLEST = 11.5f
+
+        /** (25 December 2026) The air under what the place's name draws: the dots of "دبي" stood on the degree sign. */
+        const val NAME_GAP = 2.5f
     }
 }
 
