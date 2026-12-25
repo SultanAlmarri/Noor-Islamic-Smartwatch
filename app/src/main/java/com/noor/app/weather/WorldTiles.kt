@@ -44,11 +44,13 @@ object WorldTiles {
     }
 
     /** A set's hours (epoch seconds, oldest first) and the address of each hour's tiles (`{z}/{x}/{y}`). */
-    class Frames(val times: LongArray, val tiles: List<String>, val maxZoom: Float, val fetchedAt: Long) {
+    class Frames(val times: LongArray, val tiles: List<String>, val maxZoom: Float, val fetchedAt: Long,
+                 /** Each picture is of the hour that begins at its time (the rain's), not of the moment. */ private val hours: Boolean = false) {
         init { require(times.isNotEmpty() && times.size == tiles.size) }
 
-        /** The hour nearest [epochSec] (the first or the last beyond them). */
+        /** The hour nearest [epochSec], for the rain the hour holding it (the first or the last beyond them). */
         fun nearest(epochSec: Long): Int {
+            if (hours) return times.indexOfLast { it <= epochSec }.coerceAtLeast(0)
             var best = 0
             for (i in times.indices) if (kotlin.math.abs(times[i] - epochSec) < kotlin.math.abs(times[best] - epochSec)) best = i
             return best
@@ -58,6 +60,15 @@ object WorldTiles {
         fun url(i: Int, look: MapTileLooks.Look) = MapTileLooks.mark(tiles[i], look)
     }
 
+
+    /**
+     * A list as the map uses it: the rain's pictures at the hour they begin, as everywhere in the app
+     * ([Forecast.Hourly.over]). MET Norway writes the rain of 3 to 4 PM at 4 PM. It does not say so; measured on
+     * 25 December 2026: nine hourly tiles over the Southern Ocean against ECMWF's hourly rain (Open-Meteo, whose hour is
+     * the one before its time) at 36 points, n = 324: correlation 0.87 at the same time, 0.65 and 0.67 an hour to either side.
+     */
+    internal fun begun(s: Set, f: Frames): Frames =
+        if (s != Set.RAIN) f else Frames(LongArray(f.times.size) { f.times[it] - 3600 }, f.tiles, f.maxZoom, f.fetchedAt, hours = true)
 
     class Result(val frames: Frames?, val failure: MapTileLooks.Failure?)
 
@@ -86,7 +97,7 @@ object WorldTiles {
         val file = dir?.let { java.io.File(it, "yr-${s.dataset}.json") }
         withContext(Dispatchers.IO) { file?.takeIf { it.exists() }?.let { f -> runCatching { val o = JSONObject(f.readText()); parse(o.getString("list"), o.getLong("at")) }.getOrNull() } }
             ?.takeIf { now - it.fetchedAt < KEEP_SECONDS && it.times.last() > now }
-            ?.let { kept[s] = it; return@withLock Result(it, null) }
+            ?.let { val f = begun(s, it); kept[s] = f; return@withLock Result(f, null) }
         withContext(Dispatchers.IO) {
             val c = (URL("$BASE/${s.dataset}/available.json").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 10_000; readTimeout = 15_000
@@ -96,7 +107,7 @@ object WorldTiles {
                 val code = c.responseCode
                 if (code !in 200..299) { Log.i(TAG, "${s.dataset}: HTTP $code"); return@withContext Result(kept[s], MapTileLooks.Failure.REFUSED) }
                 val text = c.inputStream.bufferedReader().use { it.readText() }
-                val f = parse(text, now)
+                val f = parse(text, now)?.let { begun(s, it) }
                 if (f == null) Result(kept[s], MapTileLooks.Failure.REFUSED) else {
                     kept[s] = f
                     file?.let { out -> runCatching { out.parentFile?.mkdirs(); out.writeText(JSONObject().put("at", now).put("list", text).toString()) } }

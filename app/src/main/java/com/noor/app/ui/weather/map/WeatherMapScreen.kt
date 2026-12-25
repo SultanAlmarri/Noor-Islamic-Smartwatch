@@ -329,7 +329,8 @@ fun WeatherMapScreen(
 
     // ---- The time bar (MapTimeline): the pictures seen, Now, the forecast's hours.
     val anyGrid = fine ?: world ?: home
-    val forecastEnd = anyGrid?.time?.lastOrNull() ?: frames?.times?.last() ?: (openedAt / 3600 * 3600 + (WeatherGrids.HOURS - 1) * 3600L)
+    // (The grid's rain ends an hour sooner than its hours: the last one's is not known.)
+    val forecastEnd = anyGrid?.time?.lastOrNull()?.let { if (layer == MapLayer.RAIN) it - 3600 else it } ?: frames?.times?.last() ?: (openedAt / 3600 * 3600 + (WeatherGrids.HOURS - 1) * 3600L)
     val timeline = remember(seen, forecastEnd, openedAt) { MapTimeline(seen?.frames?.map { it.time }.orEmpty(), openedAt, forecastEnd) }
     val index = timeline.indexOf(chosen)
     val step = timeline.steps[index]
