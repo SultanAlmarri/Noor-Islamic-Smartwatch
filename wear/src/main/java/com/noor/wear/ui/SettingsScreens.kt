@@ -51,6 +51,8 @@ sealed interface LocateStatus {
     data object Working : LocateStatus
     data object NoPermission : LocateStatus
     data object Unavailable : LocateStatus
+    /** Found by the watch's own look, and not saved yet ([WearViewModel.followPlace]); tried again. */
+    data object NotSaved : LocateStatus
 }
 
 data class SettingsUi(
