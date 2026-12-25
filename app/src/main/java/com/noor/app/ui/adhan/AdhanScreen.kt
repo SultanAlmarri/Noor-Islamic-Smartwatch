@@ -224,9 +224,13 @@ fun AdhanScreen(
         // but specialised for prayer times").
         if (only == null) Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
         if (section == 1) {
-            if (alarmIssues.isNotEmpty()) FixCard(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f)
-            AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice,
-                onSettings = { page = 2 })
+            Column(Modifier.fillMaxWidth()) {
+                FixSlot(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f, PaddingValues(bottom = com.noor.app.ui.components.Page.GroupGap))
+                Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.noor.app.ui.components.Page.GroupGap)) {
+                    AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice,
+                        onSettings = { page = 2 })
+                }
+            }
         } else {
         // The one switch, always under the same name (0.25: switched on, the card read "NEXT ADHAN / Fajr 5:20 AM"
         // beside a switch with no name). Under it what happens next; or Off; or, in the danger colour, that it will not
@@ -267,6 +271,7 @@ fun AdhanScreen(
             // under the prayer's name, whole: as one piece it broke into "6:59 P" and "M".
             val apart = n?.takeIf { nextDay == null }?.let { f.prayerName(it.prayer, it.date).together() + " " + f.timeAt(it.at, it.zone).together() }
             val plain = !a.enabled || blocked || a.device == AlertDevice.WATCH
+            Column(Modifier.fillMaxWidth()) {
             HeroCard(
                 icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.NotificationsActive),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
@@ -276,9 +281,9 @@ fun AdhanScreen(
                 // (0.18: the switch alone; the button under it that did the same was one thing too many.)
                 trailing = { NoorSwitch(a.enabled, null) },
             )
+            FixSlot(adhanIssues, null, f, PaddingValues(top = com.noor.app.ui.components.Page.GroupGap))
+            }
         }
-
-        if (adhanIssues.isNotEmpty()) FixCard(adhanIssues, null, f)
 
         // 0.26: the six prayers first, each as the home screen draws it (the owner: "use the icons you used on the home
         // screen ... it looks nice"): a small window onto its own sky, its name, today's time, what it will do in a word
@@ -411,6 +416,27 @@ fun AdhanScreen(
         }
     }
     } }
+}
+
+/**
+ * (26 December 2026) Where [FixCard] stands, in one piece with what is over or under it ([gap] is between them: a part of its
+ * own on the page would leave a gap with nothing to fix too). What Android allows is read as the page opens, so the first time
+ * after a start the card may come a moment after the page: it opens there and the page gives way, where it pushed everything
+ * down at one stroke; and it closes so once the last thing is fixed. Known already, it stands there from the first frame.
+ */
+@Composable
+private fun FixSlot(issues: List<Issue>, headline: String?, f: Formatter, gap: PaddingValues) {
+    // (What it said, for as long as it is closing.)
+    val last = remember { arrayOf(issues to headline) }
+    if (issues.isNotEmpty()) last[0] = issues to headline
+    val (said, head) = last[0]
+    val moves = com.noor.app.ui.components.LocalAmbientMotion.current
+    fun <T> calm() = androidx.compose.animation.core.tween<T>(com.noor.app.ui.components.NoorMotion.Standard, easing = com.noor.app.ui.components.NoorMotion.Ease)
+    androidx.compose.animation.AnimatedVisibility(issues.isNotEmpty(),
+        enter = if (moves) androidx.compose.animation.expandVertically(calm(), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(calm()) else androidx.compose.animation.EnterTransition.None,
+        exit = if (moves) androidx.compose.animation.shrinkVertically(calm(), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(calm()) else androidx.compose.animation.ExitTransition.None) {
+        Box(Modifier.padding(gap)) { if (said.isNotEmpty()) FixCard(said, head, f) }
+    }
 }
 
 /**
