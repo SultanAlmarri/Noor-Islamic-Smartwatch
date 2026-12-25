@@ -81,7 +81,10 @@ class HadithCreditTest {
                 val t = laid.layoutInput.text.text
                 for (i in t.indices) if (t[i] == '©') {
                     val next = (i + 1 until t.length).first { t[it].isLetter() }
-                    if (laid.getLineForOffset(i) == laid.getLineForOffset(next) && laid.getBoundingBox(i).center.x > laid.getBoundingBox(next).center.x)
+                    // (Before a name in Latin letters it is on the left; before one in Arabic letters, on the right.)
+                    val leftOfIt = laid.getBoundingBox(i).center.x < laid.getBoundingBox(next).center.x
+                    val latin = Character.getDirectionality(t[next]) == Character.DIRECTIONALITY_LEFT_TO_RIGHT
+                    if (laid.getLineForOffset(i) == laid.getLineForOffset(next) && leftOfIt != latin)
                         wrong += "$l: © after its name: \"${t.substring(i, minOf(t.length, i + 34))}\""
                 }
             }
