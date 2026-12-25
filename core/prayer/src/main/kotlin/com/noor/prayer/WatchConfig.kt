@@ -3,6 +3,7 @@ package com.noor.prayer
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.authority.Timetable
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.ZoneLaw
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -46,7 +47,8 @@ data class WatchConfig(
     fun place(lang: com.noor.prayer.text.Lang): String =
         placeNames[lang.tag]?.takeIf { it.isNotBlank() && lang != com.noor.prayer.text.Langs.EN } ?: (if (lang == com.noor.prayer.text.Langs.AR || com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang)) placeAr?.takeIf { it.isNotBlank() } else null) ?: com.noor.prayer.geo.PlaceNaming.plain(placeEn, countryCode, lang)
 
-    val zone: ZoneId get() = ZoneId.of(zoneId)
+    /** (26 December 2026: by the newest law, also where this device's data is older: [ZoneLaw].) */
+    val zone: ZoneId get() = ZoneLaw.of(zoneId)
     val profile: CalculationProfile get() = Profiles.byId(profileId) ?: Profiles.MWL
 
     /**
@@ -123,6 +125,7 @@ data class WatchConfig(
         fun knownZone(id: String?, offset: String? = null, at: Long = 0L): String {
             val sent = offset?.let { o -> runCatching { java.time.ZoneOffset.of(o) }.getOrNull() }
             return id?.let(KnownZones::of)?.takeIf { it == id || sent == null || ZoneId.of(it).rules.getOffset(Instant.ofEpochMilli(at)) == sent }
+                ?: id?.takeIf(ZoneLaw::knows)
                 ?: sent?.id
                 ?: ZoneId.systemDefault().id
         }

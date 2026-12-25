@@ -11,7 +11,7 @@ import com.noor.prayer.PrayerDay
 import com.noor.prayer.PrayerEngine
 import com.noor.prayer.Profiles
 import com.noor.prayer.UserAdjustments
-import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.ZoneLaw
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -80,13 +80,13 @@ object PrayerProvider {
     fun place(s: AppSettings): ResolvedPlace? {
         if (s.locationMode == LocationMode.MANUAL) {
             s.manualPlace?.let { m ->
-                return ResolvedPlace(m.point, KnownZones.saved(m.zoneId, m.countryCode)?.let { ZoneId.of(it) } ?: ZoneId.systemDefault(),
+                return ResolvedPlace(m.point, ZoneLaw.saved(m.zoneId, m.countryCode) ?: ZoneId.systemDefault(),
                     m.placeName ?: "%.3f, %.3f".format(java.util.Locale.ROOT, m.point.latitude, m.point.longitude), m.placeNameAr, false,
                     m.countryCode, m.regionCode, null, m.placeContext, m.placeContextAr,
                     names = Places.namesFor(m.placeName, m.countryCode).mapValues { PlaceName(it.value) } + m.names)
             }
             val city = s.manualCityId?.let { Places.byId(it) } ?: return null
-            return ResolvedPlace(city.point, ZoneId.of(city.zoneId), city.nameEn, city.nameAr, false, city.countryCode, city.region, null,
+            return ResolvedPlace(city.point, ZoneLaw.of(city.zoneId), city.nameEn, city.nameAr, false, city.countryCode, city.region, null,
                 names = city.names.mapValues { PlaceName(it.value) })
         }
         val last = s.lastLocation ?: return null
