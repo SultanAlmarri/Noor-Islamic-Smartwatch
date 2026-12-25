@@ -258,37 +258,24 @@ fun AdhanScreen(
             // (With the day, "Fajr tomorrow 5:24 AM" may break at its spaces, between whole words: as one unbreakable piece
             // it broke inside "AM" at large text.)
             val shortNext = n?.let { f.prayerName(it.prayer, it.date).together() + (nextDay?.let { d -> " $d " } ?: NBSP) + f.timeAt(it.at, it.zone).together() }
-            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-            val subStyle = MaterialTheme.typography.bodyMedium
-            val density = androidx.compose.ui.platform.LocalDensity.current
             val toggle: (Boolean) -> Unit = { on ->
                 vm.setEnabled(on)
                 // The phone needs the permission only when it alerts itself (the watch asks on the watch).
                 if (on && ready.canRequestNotifications && a.device.includes(AlertDevice.PHONE)) notifPermission()
             }
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // (The room HeroCard leaves its subtitle: its padding, the seal and the gap after it, the gap before the
-            // switch, and the switch.)
-            val room = constraints.maxWidth - with(density) { (40 + 56 + 16 + 12 + 52).dp.roundToPx() }
             // (Journeys, 25 December 2026) Where even that is too wide, on a 320 dp screen at text 1.3, the time goes
             // under the prayer's name, whole: as one piece it broke into "6:59 P" and "M".
-            val apart = n?.let { f.prayerName(it.prayer, it.date).together() + " " + f.timeAt(it.at, it.zone).together() }
-            fun tooWide(s: String) = measurer.measure(s, subStyle, softWrap = false, maxLines = 1).size.width > room
-            val line = when {
-                shortNext == null || !tooWide(status) -> status
-                nextDay != null || !tooWide(shortNext) -> shortNext
-                else -> apart ?: shortNext
-            }
+            val apart = n?.takeIf { nextDay == null }?.let { f.prayerName(it.prayer, it.date).together() + " " + f.timeAt(it.at, it.zone).together() }
+            val plain = !a.enabled || blocked || a.device == AlertDevice.WATCH
             HeroCard(
                 icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.NotificationsActive),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
-                subtitle = line, subtitleColor = if (blocked) NoorTheme.colors.danger else null,
+                subtitle = status, subtitleShorter = if (plain) emptyList() else listOfNotNull(shortNext, apart), subtitleColor = if (blocked) NoorTheme.colors.danger else null,
                 subtitleHeld = held && a.enabled && !blocked && a.device != AlertDevice.WATCH,
                 modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(a.enabled, role = Role.Switch, onValueChange = withTick(toggle)),
                 // (0.18: the switch alone; the button under it that did the same was one thing too many.)
                 trailing = { NoorSwitch(a.enabled, null) },
             )
-            }
         }
 
         if (adhanIssues.isNotEmpty()) FixCard(adhanIssues, null, f)

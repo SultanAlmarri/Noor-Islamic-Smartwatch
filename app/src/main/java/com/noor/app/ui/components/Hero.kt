@@ -57,6 +57,8 @@ fun HeroCard(
     titleSize: androidx.compose.ui.unit.TextUnit = 24.sp,
     /** (25 December 2026) What the [subtitle] will say is not known yet: it holds the line's place, neither seen nor read out. */
     subtitleHeld: Boolean = false,
+    /** (25 December 2026) What the [subtitle] says in fewer words, for where it does not fit on one line ([OneOf]). */
+    subtitleShorter: List<String> = emptyList(),
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(30.dp)
@@ -94,12 +96,31 @@ fun HeroCard(
                 if (overline != null) Text(overline.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), color = c.goldText, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, letterSpacing = 1.0.sp, fontWeight = FontWeight.SemiBold))
                 Text(title.breakable(), Modifier.saying(title), color = c.textPrimary, style = head.scaled(titleScale))
-                if (subtitle != null) WholeWords(subtitle, MaterialTheme.typography.bodyMedium, subtitleColor ?: c.textSecondary, Modifier.padding(top = 2.dp).then(if (subtitleHeld) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier))
+                if (subtitle != null) OneOf(listOf(subtitle) + subtitleShorter, MaterialTheme.typography.bodyMedium, subtitleColor ?: c.textSecondary,
+                    Modifier.padding(top = 2.dp).then(if (subtitleHeld) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier))
             }
             if (trailing != null) { Spacer(Modifier.width(12.dp)); trailing() }
         }
         }
         below?.invoke(this)
+    }
+}
+
+/**
+ * (25 December 2026) The first of [says] that fits on one line of the room there truly is (worked out beside it from the sizes
+ * of the things around, it was two pixels too much); else the first of the shorter ones whose letters need be only a little
+ * smaller for that; else the last, over as many lines as it takes. No word is broken in any case ([WholeWords]).
+ */
+@Composable
+internal fun OneOf(says: List<String>, style: androidx.compose.ui.text.TextStyle, color: Color, modifier: Modifier = Modifier) {
+    if (says.size == 1) return WholeWords(says[0], style, color, modifier)
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val fits = androidx.compose.runtime.remember(says, style, constraints.maxWidth, androidx.compose.ui.platform.LocalDensity.current) {
+            val k = says.map { measurer.scaleForWords(it, style, constraints.maxWidth, asOneLine = true) }
+            k.indexOfFirst { it == 1f }.takeIf { it >= 0 } ?: (1 until says.size).firstOrNull { k[it] >= 0.9f }
+        }
+        WholeWords(says[fits ?: says.lastIndex], style, color, asOneLine = fits != null)
     }
 }
 
