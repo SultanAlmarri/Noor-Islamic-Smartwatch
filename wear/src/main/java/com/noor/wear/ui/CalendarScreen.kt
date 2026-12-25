@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -91,9 +90,9 @@ private fun EventRow(e: UpcomingEvent, t: WearText, today: LocalDate) {
             .semantics(mergeDescendants = true) { contentDescription = listOf(t.eventName(e.event), until, dates, hijri).joinToString(t.comma) },
     ) {
         Column(Modifier.weight(1f)) {
-            Text(t.eventName(e.event), style = Type.row, color = Ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            // The dates alone, on one line (the Hijri day and month are said to a screen reader).
-            Text(dates, style = Type.detail, color = Quiet, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            RowText(t.eventName(e.event), Type.label, Ink, 4)
+            // The dates alone, on one line where they fit (the Hijri day and month are said to a screen reader).
+            RowText(dates, Type.detail, Quiet, 2)
             if (!counted) Text(until, style = Type.detail.copy(fontWeight = FontWeight.SemiBold), color = Gold, maxLines = 1)
         }
         if (counted) {
