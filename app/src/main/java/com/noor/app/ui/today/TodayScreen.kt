@@ -216,7 +216,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
-private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
+internal class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
 
 /**
  * (0.36) Gives the sky the real weather of [today] out of [forecast] (none: the switch is off, or no forecast yet).
@@ -243,21 +243,16 @@ internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, toda
  * be chosen by hand. Allowed: the search at once.
  */
 @Composable
-private fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
+internal fun rememberLocate(vm: TodayViewModel, onOpenLocation: () -> Unit): LocateActions {
     val context = androidx.compose.ui.platform.LocalContext.current
     val open by androidx.compose.runtime.rememberUpdatedState(onOpenLocation)
+    val refusal = com.noor.app.ui.components.rememberRefusal(android.Manifest.permission.ACCESS_COARSE_LOCATION)
     val permission = com.noor.app.ui.components.rememberSingleLauncher(androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) vm.relocate()
-        else {
-            val perm = android.Manifest.permission.ACCESS_COARSE_LOCATION
-            val a = context.findActivity()
-            val forGood = a != null && !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(a, perm) && com.noor.app.ui.components.refusedBefore(context, perm)
-            com.noor.app.ui.components.markRefused(context, perm)
-            if (forGood) open() else vm.locateRefused(vm.ui.value?.place)
-        }
+        else if (refusal.forGood()) open() else vm.locateRefused(vm.ui.value?.place)
     }
-    return remember(vm, permission) {
-        val ask = { permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
+    return remember(vm, permission, refusal) {
+        val ask = { refusal.asking(); permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
         LocateActions(
             tap = { if (vm.locatePermitted()) vm.relocate() else ask() },
             ask = ask,
