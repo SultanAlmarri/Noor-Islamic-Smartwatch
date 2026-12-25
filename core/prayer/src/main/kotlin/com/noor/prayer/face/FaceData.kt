@@ -58,6 +58,12 @@ data class FaceData(
      * the day's last, and Dhuhr named for the day it is on. Empty when the design shows no times.
      */
     val coming: List<Line> = emptyList(),
+    /**
+     * 0.38: from the day's last time on ([prayers] are all past then) the next day's times, until midnight, and the word that
+     * says so ([tomorrowWord]); else empty and null. The day's whole list on a face shows these instead of [prayers].
+     */
+    val tomorrow: List<Line> = emptyList(),
+    val tomorrowWord: String? = null,
 ) {
     /**
      * 0.35: the Moon as it is seen from the place now: [lit] the lit fraction of its disc (0 new .. 1 full), [limbDeg] the
@@ -151,6 +157,11 @@ data class FaceData(
             val coming = if (config == null || st == null || design.slots.values.none { it.element == Element.PRAYER_TIMES }) emptyList()
             else config.events(st.next.at, 1).filter { !it.at.isBefore(st.next.at) }.take(COMING)
                 .map { e -> Line(e.prayer, t.name(e.prayer, e.date), t.clock(e.at.atZone(pz)), isNext = e == st.next, isCurrent = false).orShort(t.shortName(e.prayer, e.date)) }
+            // (The place's own next day, when the next time is on it.)
+            val nextDay = placeToday.plusDays(1)
+            val tomorrow = if (config == null || st == null || st.next.date != nextDay || design.slots.values.none { it.element == Element.PRAYER_TIMES }) emptyList()
+            else config.day(nextDay).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { at ->
+                Line(p, t.name(p, nextDay), t.clock(at.atZone(pz)), isNext = p == st.next.prayer, isCurrent = false).orShort(t.shortName(p, nextDay)) } } }
             val sun = st?.let { s ->
                 val dayStart = placeToday.atStartOfDay(pz).toInstant()
                 fun frac(i: Instant) = (Duration.between(dayStart, i).seconds / 86_400f).coerceIn(0f, 1f)
@@ -196,6 +207,7 @@ data class FaceData(
                 healthSample = health?.sample == true,
                 moon = moon,
                 coming = coming,
+                tomorrow = tomorrow, tomorrowWord = if (tomorrow.isEmpty()) null else w.tomorrow,
             )
         }
 

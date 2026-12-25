@@ -148,10 +148,21 @@ class FaceAfterIshaTest {
                         if (canvas.said.none { it.text == t.second }) wrong += "not drawn: $what: ${t.second}"
                     }
                 }
+                // The whole day's list (0.38): the next day's from the last time on, and "Tomorrow" with it; never else.
+                val today = m.at.toLocalDate(); val listDay = coming.first().second
+                val word = data.text.words.tomorrow
+                if (canvas.said.count { it.text == word } != (if (dn == "timetable" && listDay != today) 1 else 0)) wrong += "tomorrow said ${canvas.said.count { it.text == word }} times: $what"
+                if (dn == "timetable") {
+                    val day = Prayer.entries.mapNotNull { q -> c.day(listDay).instant(q)?.let { q to data.text.clock(it.atZone(c.zone)) } }
+                    val drawn = canvas.said.map { it.text }.filter { s -> s.any { it.isDigit() } }.drop(1)
+                    if (drawn != day.map { it.second }) wrong += "not the day's times: $what: $drawn, the engine: $day"
+                    val marked = (if (listDay == today) data.prayers else data.tomorrow).filter { it.isNext }.map { it.prayer }
+                    if (marked != listOf(coming.first().first)) wrong += "marked $marked: $what"
+                }
                 // Jumu'ah: a Friday's Dhuhr alone.
                 val jumuah = data.text.name(Prayer.DHUHR, LocalDate.of(2026, 12, 25)); val dhuhr = data.text.name(Prayer.DHUHR, LocalDate.of(2026, 12, 24))
                 check(jumuah != dhuhr) { "$lang: Jumu'ah has no name of its own" }
-                val shownDhuhr = if (dn == "timetable") m.at.toLocalDate() else coming.take(when (dn) { "edges" -> 2; "sides" -> 1; else -> 3 }).firstOrNull { it.first == Prayer.DHUHR }?.second
+                val shownDhuhr = if (dn == "timetable") listDay else coming.take(when (dn) { "edges" -> 2; "sides" -> 1; else -> 3 }).firstOrNull { it.first == Prayer.DHUHR }?.second
                 val nextDhuhr = coming.first().takeIf { it.first == Prayer.DHUHR && dn != "timetable" }?.second
                 val short = data.text.shortName(Prayer.DHUHR, LocalDate.of(2026, 12, 25))
                 val may = listOfNotNull(shownDhuhr, nextDhuhr).any { it.dayOfWeek == DayOfWeek.FRIDAY }

@@ -214,6 +214,9 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         return name
     }
 
+    /** [s] at [size], no wider than [maxW], centred on ([x], [y]). */
+    private fun centred(canvas: Canvas, s: String, size: Float, maxW: Float, x: Float, y: Float) { fit(s, size, maxW); centred(canvas, s, x, y) }
+
     /** Draws [s] centred on ([x], [y]), with the current paint. */
     private fun centred(canvas: Canvas, s: String, x: Float, y: Float) {
         text.getFontMetrics(fm)
@@ -685,10 +688,20 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             val e = FaceGeometry.extent(slot, design)
             val h = e.hh * 2f * r
             val y = cy + e.cy * r
+            // (0.38: from Isha on, tomorrow's times, and the word that says so under them: in the free place below, or as the
+            // list's own last row where that place is taken.)
+            val word = data.tomorrowWord
+            val lines = if (word != null) data.tomorrow else lines
+            val below = word != null && design.at(Slot.LOWER) == null && design.at(Slot.BOTTOM) == null
             // (25 December 2026: a usual day's six rows at least. In the far north a day has four times or two: shared among
             // those the rows grew until the names ran into the times, and two stood out of the screen.)
-            val rowH = h / lines.size.coerceAtLeast(ROWS)
-            val top = y - rowH * lines.size / 2f
+            val rows = if (word != null && !below) 1 else 0
+            val rowH = h / (lines.size.coerceAtLeast(ROWS) + rows)
+            val top = y - rowH * (lines.size + rows) / 2f
+            if (word != null) {
+                textPaint(fonts.strong(design.theme.font), design.theme.accent)
+                centred(canvas, word, rowH * 0.54f * k.coerceAtMost(1.1f), w * 0.5f, x, top + rowH * (lines.size + if (below) 0.40f else 0.5f))
+            }
             val nameX = if (rtl) x + w * 0.36f else x - w * 0.36f
             val timeX = if (rtl) x - w * 0.36f else x + w * 0.36f
             for (i in lines.indices) {
