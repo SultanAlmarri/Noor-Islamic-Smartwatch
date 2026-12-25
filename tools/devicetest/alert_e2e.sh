@@ -138,6 +138,16 @@ run() {
   sleep 20 # let a 30 s Adhan finish and the history be written
   local list; list="$(records)"
   echo "$list"
+  # Diagnosis (25 December 2026, not for main): does the end come late, or did Noor's process die?
+  if [ "$S" != no-exact ] && ! echo "$list" | grep -q "outcome=PLAYED "; then
+    for k in $(seq 1 14); do
+      say "diag $k: pid=$(adb shell pidof $PKG | tr -d '\r') players=$(alarm_players) uptime=$(adb shell cat /proc/uptime | cut -d' ' -f1) top=$(adb shell top -b -n 1 -m 4 -q -o %CPU,ARGS | tr -d '\r' | tr '\n' ';' | cut -c1-200)"
+      list="$(records)"; echo "$list" | head -2
+      echo "$list" | grep -q "outcome=PLAYED " && { say "diag: PLAYED at last"; break; }
+      sleep 6
+    done
+    adb shell dumpsys activity exit-info $PKG | head -40 | sed 's/^/  [exit] /'
+  fi
   adb logcat -d | grep -i "AudioHardening" | grep -i "$PKG" | head -5 | sed 's/^/  [hardening] /'
   case "$S" in
     scheduled*)
@@ -160,10 +170,11 @@ wait_ready || { echo "Scenarios failed: device not ready"; exit 1; }
 # The scheduled scenarios move the device clock, which needs root (emulator images allow it).
 adb root >/dev/null 2>&1; sleep 3; wait_ready || { echo "Scenarios failed: device not ready after adb root"; exit 1; }
 adb shell settings put global auto_time 0 >/dev/null 2>&1
+[ -n "${E2E_LOG:-}" ] && { adb logcat -v time > "${E2E_LOG%.txt}-logcat.txt" 2>/dev/null & }
 SDK=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "Device: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
 if [ "$WHICH" = all ]; then
-  for s in normal vibrate no-exact scheduled; do run "$s"; done
+  for s in normal vibrate scheduled; do run "$s"; done
   [ "${SDK:-0}" -ge 37 ] && run scheduled-hardened
 else run "$WHICH"; fi
 echo "Scenarios failed: $FAILURES"

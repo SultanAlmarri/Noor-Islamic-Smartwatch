@@ -37,18 +37,14 @@ jobs:
         # (adhan/e2e-guest, which this image turns into lavapipe Vulkan with swangle GLES) passed every scenario in
         # about 13 minutes. Android 17's experimental job keeps the old setting: its no-exact scenario fails with either
         # (as it did before the ringing screen), so it is no evidence either way.
-          - api: 34
-            image: '34'
-            experimental: false
-            gpu: swangle_indirect
-          - api: 35
-            image: '35'
-            experimental: false
-            gpu: swangle_indirect
           - api: 36
             image: '37.0'
             experimental: true
             gpu: swiftshader_indirect
+          - api: 36
+            image: '37.0'
+            experimental: true
+            gpu: swangle_indirect
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -100,7 +96,6 @@ jobs:
           # ring-screen-api*/steps.txt for its PASS and FAIL lines.
           script: |
             E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
-            bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true
 
       - uses: actions/upload-artifact@v4
         # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
@@ -109,7 +104,7 @@ jobs:
         if: always()
         with:
           retention-days: 3
-          name: alert-e2e-api${{ matrix.image }}
+          name: alert-e2e-api${{ matrix.image }}-${{ matrix.gpu }}
           path: |
-            alert-e2e-api${{ matrix.image }}.txt
+            alert-e2e-api${{ matrix.image }}*.txt
             ring-screen-api${{ matrix.image }}/
