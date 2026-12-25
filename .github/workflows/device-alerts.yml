@@ -14,7 +14,7 @@ on:
 jobs:
   alerts:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     # Every one of them must pass, Android 17 too (the owner's phone has it). Until 25 December 2026 its job was
     # `experimental`: red in every version, and the run green, so nobody looked. It was never the Adhan: see `gpu` below,
     # and the no-exact scenario in alert_e2e.sh.
@@ -97,9 +97,12 @@ jobs:
           # it has played to its end; (0.35) a tap on Stop must stop it, and so must Volume down (without changing the
           # volume); Done must close the ended screen. Not yet a gate (`|| true`): its first runs are also the test of the script; read
           # ring-screen-api*/steps.txt for its PASS and FAIL lines.
+          # (25 December 2026) Then a ring that Android cuts short, brought back once and never after the user's own stop
+          # (ring_net.sh). It is a gate.
           script: |
             E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
             bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true
+            bash tools/devicetest/ring_net.sh app/build/outputs/apk/debug/app-debug.apk ring-net-api${{ matrix.image }} cut stop-kill active alarm
 
       - uses: actions/upload-artifact@v4
         # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
@@ -112,3 +115,4 @@ jobs:
           path: |
             alert-e2e-api${{ matrix.image }}.txt
             ring-screen-api${{ matrix.image }}/
+            ring-net-api${{ matrix.image }}/

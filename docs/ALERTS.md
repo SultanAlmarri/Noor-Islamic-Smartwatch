@@ -154,6 +154,8 @@ With "Alarms & reminders" off (Android 12 and later):
   foreground service. That list does name an app on screen and battery optimisation turned off for it; Minhad's Adhan
   was not tested for those two.
 
+- **Not promised: that a ring which Android cuts short goes on.** The spare alarm under it must be exact ("The net under a ring").
+
 Seen with exact alarms off, the test alarm, the app closed (`alert_e2e.sh`, `no-exact` and `no-exact-closed`):
 
 | Android | The countdown's service | Android on the start | What sounded |
@@ -791,10 +793,22 @@ is gone, it does, Android starts Minhad for it, and the ring goes on:
 
 The silence between is 12 to 20 s and the time Minhad takes to start. Every way a ring ends takes the spare away, Stop and Snooze in
 the touch itself. It is a plain exact alarm: no alarm clock in the status bar, never Android's "next alarm". It stands in nothing
-Minhad stores. A restart or a force stop takes it away, and without the exact alarm permission there is none.
+Minhad stores.
 
-The alert history has one more field, `closed`, only on a ring that was cut short, and says so in the app. The shared report keeps
-its form; older entries read as before.
+**When it does not bring the ring back**, beside those above:
+
+- The user stopped the ring, by any way of Minhad's own, also just before its sound began.
+- The user ended Minhad: a force stop takes the alarm away. "Stop" in Android's list of active apps (Android 13 and later) does not,
+  so the spare asks Android why the process ended (`ApplicationExitInfo`): for `REASON_USER_REQUESTED` or `REASON_USER_STOPPED` only
+  the prayer's note is left. Android gives the first of the two also when it ends an app because it was swiped out of the recent apps.
+- The phone was restarted.
+- Another alert or alarm began in the silence: that one sounds alone, and the one cut short leaves its note.
+- Android refuses the player its foreground when it comes back: the note is left. (The backup would begin the Adhan anew.)
+- "Alarms & reminders" is off: there is no net at all ("Without exact alarms: what is promised").
+
+The alert history has one more field, `closed`, only on a ring that was cut short. For one that
+was brought back, whatever became of it after, the app says "the sound went on from where it would have been"; for one that was not,
+"and the sound stopped". The shared report keeps its form; older entries read as before. Tests: `RingNetTest`, `RingNetLeavesItTest`, `RingCutShortHistoryTest`; on emulators `tools/devicetest/ring_net.sh`.
 
 ## Verified so far
 
