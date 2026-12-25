@@ -153,6 +153,9 @@ internal fun StatusBarPicture(countdown: String, clock: String, modifier: Modifi
     val screen = if (c.isDark) Brush.verticalGradient(listOf(Color(0xFF1B2433), Color(0xFF0E141E)))
         else Brush.verticalGradient(listOf(Color(0xFFF4F6FA), Color(0xFFE4E9F1)))
     val label = stringResource(R.string.status027_picture_desc)
+    // (Journeys, 25 December 2026) A drawing of a bar of fixed height: with large text its digits lost their feet.
+    val grow = com.noor.app.ui.components.limitedGrowth(1f)
+    val digits = MaterialTheme.typography.labelLarge.merge(Tabular).copy(fontWeight = FontWeight.SemiBold)
     Box(
         modifier.fillMaxWidth().height(76.dp)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 16.dp, bottomEnd = 16.dp))
@@ -162,7 +165,7 @@ internal fun StatusBarPicture(countdown: String, clock: String, modifier: Modifi
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 20.dp, top = 6.dp).height(32.dp), verticalAlignment = Alignment.CenterVertically) {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(clock, color = ink, style = MaterialTheme.typography.labelLarge.merge(Tabular).copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold))
+                Text(clock, color = ink, style = digits.copy(fontSize = 14.sp * grow))
             }
             Spacer(Modifier.width(8.dp))
             // The chip: Minhad's sign and the countdown, in Minhad's gold.
@@ -173,7 +176,7 @@ internal fun StatusBarPicture(countdown: String, clock: String, modifier: Modifi
                 Icon(painterResource(R.drawable.ic_notification), null, tint = c.onGold, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    Text(countdown, color = c.onGold, maxLines = 1, style = MaterialTheme.typography.labelLarge.merge(Tabular).copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+                    Text(countdown, color = c.onGold, maxLines = 1, style = digits.copy(fontSize = 13.sp * grow))
                 }
             }
             Spacer(Modifier.weight(1f))
