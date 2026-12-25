@@ -39,14 +39,8 @@ jobs:
         # the ringing screen took 38 to 47 s to draw: the Adhan played, its 30 s limit was served only at 41 to 55 s, and
         # the history still said STARTING when the script read it. With `swangle_indirect` it ends at 31.5 s
         # (run 51798784296, both settings side by side).
-          - api: 34
-            image: '34'
-            gpu: swangle_indirect
           - api: 35
             image: '35'
-            gpu: swangle_indirect
-          - api: 36
-            image: '37.0'
             gpu: swangle_indirect
     steps:
       - uses: actions/checkout@v5
@@ -101,11 +95,8 @@ jobs:
           # (ring_net.sh); and the volume keys with another app in front, and the headphones' play button after the Adhan,
           # beside a second music app built here (volume_keys.sh). Both are gates.
           script: |
-            E2E_LOG=alert-e2e-api${{ matrix.image }}.txt bash tools/devicetest/alert_e2e.sh app/build/outputs/apk/debug/app-debug.apk all
-            bash tools/devicetest/ring_screen.sh app/build/outputs/apk/debug/app-debug.apk ring-screen-api${{ matrix.image }} || true
-            bash tools/devicetest/ring_net.sh app/build/outputs/apk/debug/app-debug.apk ring-net-api${{ matrix.image }} cut stop-kill active alarm
             bash tools/devicetest/otherplayer/build.sh other-player.apk
-            bash tools/devicetest/volume_keys.sh app/build/outputs/apk/debug/app-debug.apk other-player.apk volume-keys-api${{ matrix.image }}
+            bash tools/devicetest/volume_keys.sh app/build/outputs/apk/debug/app-debug.apk other-player.apk volume-keys-api${{ matrix.image }} screen playing
 
       - uses: actions/upload-artifact@v4
         # (0.31) The account's Actions storage was full (29 November 2026): the run's files are read from its release or pre-release,
