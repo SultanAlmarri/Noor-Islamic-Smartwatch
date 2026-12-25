@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -66,6 +67,8 @@ class WeatherRepository(
     private val http: (String) -> String = { fetch(it) },
     /** (Tests) How long the first answer waits for the rest before it is shown without it (ms). */
     private val togetherMs: Long = TOGETHER_MS,
+    /** The phone's connection (tests: their own). */
+    private val online: Online = Online.Phone(context),
     /** (Bug hunt) Whether the Real weather switch is on now: asked under the lock, before fetching and before keeping. */
     private val switchedOn: suspend () -> Boolean = { true },
 ) {
@@ -77,6 +80,11 @@ class WeatherRepository(
     /** (Bug hunt) The place and time zone of the last try: the wait after a failure holds only for them. */
     private var lastTryFor: String? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val _unreached = MutableStateFlow(false)
+    /** The last try brought nothing (no connection, a network without internet, an error), and nothing is on its way now. */
+    val unreached: StateFlow<Boolean> = _unreached
+    /** That try was made without a connection: the next is due as soon as there is one ([nextAsk]). */
+    @Volatile private var wasOffline = false
     /** The fetch under way and the place and zone it is for: whoever asks for the same meanwhile waits for it too. */
     private var underWay: Pair<String, Deferred<Unit>>? = null
     private val file get() = File(context.filesDir, "weather/$name.json")
@@ -147,6 +155,8 @@ class WeatherRepository(
      */
     private suspend fun fetch(u: Urls, lat: Double, lon: Double, zone: String, t: Long, begun: Kept?, once: Boolean) {
         val refused = AtomicBoolean(false)
+        val connected = online.now
+        wasOffline = false; if (connected) _unreached.value = false
         fun failed(e: Throwable, what: String) {
             Log.i(TAG, "$what: ${e.message}")
             // (Answers asked for together may all be refused: one refusal, not three in a row.)
@@ -159,7 +169,7 @@ class WeatherRepository(
                 gate.answered()
                 Kept(t, lat, lon, zone, f, null, null, Part.entries.toSet()).also { it.parse() }   // (throws on an answer that is no forecast)
             }
-            waitMinutes = GAP_MINUTES
+            waitMinutes = GAP_MINUTES; _unreached.value = false
             coroutineScope {
                 val came = Channel<Pair<Part, String?>?>(Channel.UNLIMITED)   // (null: the first answer has waited long enough)
                 val wanted = now.missing
@@ -193,6 +203,8 @@ class WeatherRepository(
             // An answer with an error waits longer than a network that failed (which cost Open-Meteo nothing).
             // A refusal is left to the gate (1, 2, 4 … minutes, or Open-Meteo's Retry-After).
             waitMinutes = when (e) { is TooManyRequests -> 0L; is HttpError -> GAP_MINUTES; else -> RETRY_MINUTES }
+            _unreached.value = false   // (that one is "busy")
+            wasOffline = e is java.io.IOException && e !is TooManyRequests && e !is HttpError && !(connected && online.now)
         }
     }
 
@@ -225,6 +237,20 @@ class WeatherRepository(
         return if (ends in 1 until usual) (ends + 2_000L).coerceAtMost(usual) else usual
     }
 
+    /**
+     * (26 December 2026) Waits until a screen asking every [usual] ms should ask again ([nextAskInMs]). After a try without a connection it
+     * waits for the connection instead, if that is sooner: the weather stood on "Fetching the weather…" for five minutes, the phone long
+     * online again. A try that failed with a connection waits its time, so nothing is asked over and over.
+     */
+    suspend fun nextAsk(usual: Long) {
+        val wait = nextAskInMs(usual)
+        if (wait >= 0) return delay(wait)
+        // (If the phone cannot tell, it waits as before.)
+        val back = withTimeoutOrNull(wait) { runCatching { online.again() }.onFailure { currentCoroutineContext().ensureActive(); delay(wait) } }
+        // (A connection that comes and goes: a try every [SOONEST_MS] at most, each only after the phone has said it is online.)
+        if (back != null) { delay((lastTry + SOONEST_MS - clock()).coerceIn(0L, SOONEST_MS)); wasOffline = false; waitMinutes = 0L }
+    }
+
     /** Whether Open-Meteo is refusing the forecast's requests now (the weather says "busy"). */
     fun busy(): Boolean = gate.busy()
     /** Until when Open-Meteo refuses (epoch ms; past or 0 when it does not), as it changes. */
@@ -250,6 +276,8 @@ class WeatherRepository(
         const val GAP_MINUTES = 15L
         /** How long Open-Meteo's own forecast waits for the blend, the air and the sea, to appear with them, before it is shown alone. */
         const val TOGETHER_MS = 2_000L
+        /** From one try without a connection to the next, once there is one ([nextAsk]). */
+        const val SOONEST_MS = 5_000L
         /** Open-Meteo asks apps to say who they are. */
         const val USER_AGENT = "Minhad/0.36 (minhad.app@gmail.com)"
         /** The position sent: rounded to 0.05° (about 5 km). */

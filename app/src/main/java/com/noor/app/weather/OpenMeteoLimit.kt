@@ -150,12 +150,12 @@ object ForecastGate {
 /**
  * (12 Dec 2026) What the weather says over the sky while it has nothing to show for now: Open-Meteo refusing ([busy]:
  * a calm "busy, trying again shortly", not an error, also on a first install with nothing kept), the first forecast on
- * its way (none kept), or the one kept too old and no newer one fetched.
+ * its way (none kept), or none to be reached ([unreached]), or the one kept too old and no newer one fetched.
  */
 object ForecastWaitWords {
-    fun of(hasForecast: Boolean, busy: Boolean): Int = when {
+    fun of(hasForecast: Boolean, busy: Boolean, unreached: Boolean = false): Int = when {
         busy -> com.noor.app.R.string.wx_busy
-        !hasForecast -> com.noor.app.R.string.wx_waiting
+        !hasForecast && !unreached -> com.noor.app.R.string.wx_waiting
         else -> com.noor.app.R.string.wx_offline
     }
 }
