@@ -1,11 +1,13 @@
 package com.noor.app
 
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
+import android.util.Log
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -691,8 +693,9 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
         if (r != routeNow.value) com.noor.app.ui.components.Haptics.systemTap(view, HapticFeedbackConstants.CLOCK_TICK)
         selectNow.value(r)
     } }
+    val look = remember(TabLight.look) { TabLight.shown() }
     val index = Routes.bar.indexOf(route).coerceAtLeast(0)
-    val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
+    val lens by animateFloatAsState(index.toFloat(), if (look == 0) spring(dampingRatio = 0.72f, stiffness = 380f) else spring(dampingRatio = 1f, stiffness = 900f), label = "tabLens")
     val shape = RoundedCornerShape(50)
     Box(
         Modifier.fillMaxWidth()
@@ -728,11 +731,11 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
                 // keeps a vector only weakly, and when the garbage collector had cleared it the next change of tab got
                 // a new painter for each, so the Today and Qibla tabs were composed again though nothing of theirs had
                 // changed (RecompositionLocksTest, now and then).
-                Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today), w) { go(Routes.PRAYERS) }
-                Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla), w) { go(Routes.QIBLA) }
-                Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan), w) { go(Routes.ADHAN) }
-                Tab(route == Routes.ALARMS, rememberVectorPainter(Icons.Rounded.Alarm), stringResource(R.string.alarms_title), w) { go(Routes.ALARMS) }
-                Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings), w) { go(Routes.SETTINGS) }
+                Tab(route == Routes.PRAYERS, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_tab_today)), stringResource(R.string.tab_today), w, look) { go(Routes.PRAYERS) }
+                Tab(route == Routes.QIBLA, rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_kaaba)), stringResource(R.string.tab_qibla), w, look) { go(Routes.QIBLA) }
+                Tab(route == Routes.ADHAN, rememberVectorPainter(Icons.Rounded.Mosque), stringResource(R.string.tab_adhan), w, look) { go(Routes.ADHAN) }
+                Tab(route == Routes.ALARMS, rememberVectorPainter(Icons.Rounded.Alarm), stringResource(R.string.alarms_title), w, look) { go(Routes.ALARMS) }
+                Tab(route == Routes.SETTINGS, rememberVectorPainter(Icons.Rounded.Settings), stringResource(R.string.tab_settings), w, look) { go(Routes.SETTINGS) }
             }
         }
     }
@@ -749,8 +752,16 @@ internal object TabLabel {
     val LINE = (16f / 10.5f).em
 }
 
+/** (A3) How long a tab's sign takes the light, and gives it back. */
+internal object TabLight {
+    const val RISE_MS = 260; const val SET_MS = 180
+    /** PROTOTYPE, to go before any release: 0 as released, 1 calm (no bounce, nothing new), 2 the light. Filmed side by side. */
+    var look by mutableStateOf(2)
+    fun shown() = when { Log.isLoggable("MinhadTabs0", Log.DEBUG) -> 0; Log.isLoggable("MinhadTabs1", Log.DEBUG) -> 1; else -> look }
+}
+
 @Composable
-private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
+private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width: androidx.compose.ui.unit.Dp, look: Int, onClick: () -> Unit) {
     val c = NoorTheme.colors
     // (Journeys, 25 December 2026) A name too long for its tab even at the smallest size goes as much closer to the tab's
     // edges as it needs ("Einstellungen" read "Einstellun…" at 320 dp, an ordinary phone at Android's largest display size);
@@ -767,9 +778,12 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
     // again (the tab left and the tab chosen, some twenty times in all at each change of tab, in the very frames in which
     // the new page is being made). The icon is drawn as Material's Icon draws it, with the tint of the moment, and the
     // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
+    // (A3) The tab's sign takes the light from below, as the land does at sunrise, and gives it back the same way; the next touch
+    // turns it round where it stands. At rest it is one colour, drawn as before.
     val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
+    val rise = animateFloatAsState(if (selected) 1f else 0f, tween(if (selected) TabLight.RISE_MS else TabLight.SET_MS, easing = NoorMotion.Ease), label = "tabRise")
     val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
-    val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
+    val lift by animateFloatAsState(if (selected) 1f else 0f, if (look == 0) spring(dampingRatio = 0.55f, stiffness = 420f) else spring(dampingRatio = 1f, stiffness = 900f), label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
         Modifier.weight(1f).fillMaxHeight().then(if (side < TabLabel.SIDE) Modifier else Modifier.clip(RoundedCornerShape(50))).pressScale(source, 0.92f)
@@ -779,7 +793,24 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
     ) {
         // (As Material's Icon draws its painter, in a box of the icon's own 24 dp: the painter over the whole box, tinted.)
         Box(Modifier.size(24.dp).graphicsLayer { val k = 1f + 0.08f * lift; scaleX = k; scaleY = k }
-            .drawBehind { with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) } })
+            .drawWithCache {
+                val quiet = androidx.compose.ui.graphics.ColorFilter.tint(c.textSecondary); val gold = androidx.compose.ui.graphics.ColorFilter.tint(c.gold)
+                val layer = androidx.compose.ui.graphics.Paint()
+                onDrawBehind {
+                    val up = rise.value
+                    if (look < 2) with(icon) { draw(size, colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(tint.value)) }
+                    else if (up <= 0f || up >= 1f) with(icon) { draw(size, colorFilter = if (up <= 0f) quiet else gold) }
+                    else drawContext.canvas.let { canvas ->
+                        // The light's edge, soft, from under the sign to over it.
+                        val edge = size.height * 0.45f; val y = size.height + edge - (size.height + 2 * edge) * up
+                        canvas.saveLayer(androidx.compose.ui.geometry.Rect(androidx.compose.ui.geometry.Offset.Zero, size), layer)
+                        with(icon) { draw(size, colorFilter = gold) }
+                        drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.textSecondary, c.gold), startY = y - edge, endY = y + edge),
+                            blendMode = androidx.compose.ui.graphics.BlendMode.SrcIn)
+                        canvas.restore()
+                    }
+                }
+            })
         Spacer(Modifier.height(2.dp))
         // (0.35 bug hunt) Whole in every language: "Einstellungen" was cut to "Einstellun…" on a 360 dp phone at 130 %
         // text, "Aujourd'hui" and "Настройки" at 200 %. The name grows with Android's text size up to half as large
