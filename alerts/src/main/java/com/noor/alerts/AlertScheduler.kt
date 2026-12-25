@@ -56,6 +56,9 @@ object AlertScheduler {
     @Volatile var lastStatus: ScheduleStatus? = null
         private set
 
+    /** (26 December 2026) When each prayer's alert is that Android is armed with, as it was noted down; nothing is worked out. */
+    fun armedPrayers(context: Context): Map<Prayer, java.time.Instant> = AlertStore.armed(context).mapValues { it.value.at }
+
     fun canScheduleExact(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < 31) return true
         return context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
