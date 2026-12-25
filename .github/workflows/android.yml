@@ -20,7 +20,7 @@ concurrency:
 # and run with the engine's, the watch's and the APK build on separate machines at once; "publish" waits for all of them
 # and publishes dev-latest only when every one passed, exactly as before. The owner's PC runs the same in tools/pc/ci.sh.
 # (26 December 2026) Four test classes at once instead of two: the machine has four cores, and one class waits a lot. The same
-# twelfth of the phone tests took 7:00 instead of 11:38 minutes, with the same 113 tests passing.
+# twelfth of the phone tests took 7:00 instead of 11:38 minutes, with the same 113 tests passing. And six shares instead of four.
 env:
   ROBO: -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/
 
@@ -34,30 +34,35 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:prayer:test --stacktrace
+      # (26 December 2026) The alerts module's tests go here: this machine was done after 4 minutes, share 0 of the phone, which had
+      # them, after 25.
+      - run: ./gradlew :core:prayer:test :alerts:testDebugUnitTest --continue --stacktrace $ROBO
       - name: Keep the report
         if: always()
-        run: mkdir -p out && (cd core/prayer/build && zip -qr ../../../out/engine-test-report.zip reports test-results) || true
+        run: |
+          mkdir -p out
+          (cd core/prayer/build && zip -qr ../../../out/engine-test-report.zip reports test-results) || true
+          (cd alerts/build && zip -qr ../../out/alerts-test-report.zip reports test-results) || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: engine, path: out/, retention-days: 2 }
 
   phone:
-    name: Phone app tests ${{ matrix.shard }}/4 (unit + rendered screens)
+    name: Phone app tests ${{ matrix.shard }}/6 (unit + rendered screens)
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
-      # tests use Google's public mirror of Maven Central for those jars. The alerts module's few tests go with share 0.
-      - run: ./gradlew ${{ matrix.shard == 0 && ':alerts:testDebugUnitTest' || '' }} :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/4 -PtestForks=4 --stacktrace $ROBO
+      # tests use Google's public mirror of Maven Central for those jars.
+      - run: ./gradlew :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/6 -PtestForks=4 --stacktrace $ROBO
       - name: Keep the report and the screens
         if: always()
         run: |
