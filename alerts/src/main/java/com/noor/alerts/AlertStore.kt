@@ -244,7 +244,10 @@ internal object AlertStore {
     private fun done(kept: String?, date: LocalDate, rule: String, at: Instant, place: String?): Boolean {
         val f = kept?.split('|') ?: return false
         if (f[0] != date.toString()) return false
-        if (!f.getOrNull(2).isNullOrEmpty() && f[2] != rule) return false
+        // (Kept by a version that wrote no rule: the person may have set the alarm anew since, so only that very ring, as
+        // that version had it. On the day of the update an alarm set to a later time was silent.)
+        if (f.getOrNull(2).isNullOrEmpty()) return f.getOrNull(1)?.toLongOrNull() == at.toEpochMilli()
+        if (f[2] != rule) return false
         return same(Dealt(f.getOrNull(1)?.toLongOrNull(), f.getOrNull(3)?.ifEmpty { null }), at, place)
     }
 

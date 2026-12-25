@@ -667,6 +667,8 @@ that is Android's rule.
   ("10 minutes before Fajr"), no longer by the exact moment, with the prayers' own rule for another place (more than 25
   km away and more than 30 minutes later is another ring). An alarm the person changes, or turns off and on, is a new one;
   one they set to a time already past is the next day's.
+  A ring kept by an earlier version does not say what the alarm was set to: it counts for that very moment only, so on the
+  day of the update an alarm may ring once more, and none is silent (`onTheDayOfTheUpdateNothingIsLost`; seen on the emulator).
 - **An armed alarm is never silently replaced.** The alarm armed for each prayer is remembered too. If the alarms are
   re-armed after a prayer's time but before Android delivered that prayer's alarm (an inexact alarm running late, the
   app starting or a setting saved at that moment, a restart at the prayer time), the alarm is armed again at its own
