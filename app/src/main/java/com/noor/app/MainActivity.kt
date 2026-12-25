@@ -188,7 +188,10 @@ class MainActivity : AppCompatActivity() {
 
         // The launch screen stays until the first real frame is there (no blank page in between), and then hands over
         // to the opening's veil, which draws the same dusk and the same mark where the launch screen had it.
-        splash.setKeepOnScreenCondition { first == null }
+        // (25 December 2026) A real frame of the home screen, too: it was let go for one with only the waiting circle under
+        // the veil, and the home screen was made after it, inside the 2 seconds Android gives (see [LaunchScreenStays]).
+        opening.covered = true
+        splash.setKeepOnScreenCondition { (first == null || opening.pending > 0).also { stays -> if (!stays) opening.covered = false } }
         splash.setOnExitAnimationListener { provider -> launchScreenGone(provider) }
         lifecycleScope.launch {
             val s = settingsFlow.first()
