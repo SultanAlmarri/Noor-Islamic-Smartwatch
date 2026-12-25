@@ -69,20 +69,25 @@ class LivingBackdropTest {
     /**
      * Too little is as wrong as too much (measured on the emulator, 25 December 2026: the first form changed half the page by
      * 0.5 of 255 in five seconds, and nobody saw it live): within five seconds a tenth of the page changes by 4 of 255 or more,
-     * and no place by a whole step from one picture to the next, so no step of it is ever seen.
+     * and no place by a whole step from one picture to the next, so no step of it is ever seen. In every five seconds of
+     * its round, not on the whole (26 December 2026: the finished piece was filmed in ten seconds in which it all but stood).
      */
     @Test fun itLivesAndNoStepOfItIsSeen() {
         val fields = List(6) { BackdropField() }; val said = StringBuilder(); val wrong = StringBuilder()
-        for (dark in listOf(true, false)) for ((name, e) in listOf("noon" to 42, "afternoon" to 20, "17:20" to 1, "dusk" to -6, "19:00" to -18, "night" to -60)) {
-            val b = Backdrop.of(e.toDouble(), true, dark); var step = 0f; val five = ArrayList<Float>()
-            for (s in 0 until 240) {
+        for (dark in listOf(true, false)) for ((name, e) in listOf("noon" to 42, "afternoon" to 20, "low Sun" to 4, "17:20" to 1, "dusk" to -6, "19:00" to -18, "night" to -60)) {
+            val b = Backdrop.of(e.toDouble(), true, dark); var step = 0f; var least = 99f; var most = 0f; var at = 0
+            for (s in 0 until 100) {
                 val now = fields[s % 6]; now.paint(b, light(e, true), s.toFloat(), 1f, aspect)
                 if (s >= 1) { val z = fields[(s - 1) % 6]; for (k in now.rgb.indices) step = maxOf(step, abs(now.rgb[k] - z.rgb[k]) * 255f) }
-                if (s >= 5 && s % 5 == 0) { val z = fields[(s - 5) % 6]; for (k in now.rgb.indices step 3) five += maxOf(abs(now.rgb[k] - z.rgb[k]), abs(now.rgb[k + 1] - z.rgb[k + 1]), abs(now.rgb[k + 2] - z.rgb[k + 2])) * 255f }
+                if (s >= 5) {
+                    val z = fields[(s - 5) % 6]; val five = ArrayList<Float>()
+                    for (k in now.rgb.indices step 3) five += maxOf(abs(now.rgb[k] - z.rgb[k]), abs(now.rgb[k + 1] - z.rgb[k + 1]), abs(now.rgb[k + 2] - z.rgb[k + 2])) * 255f
+                    five.sort(); val tenth = five[five.size * 9 / 10]; if (tenth < least) { least = tenth; at = s }; most = maxOf(most, tenth)
+                }
             }
-            five.sort(); val tenth = five[five.size * 9 / 10]; val picture = step / BackdropField.PACE
-            val line = "$name ${if (dark) "dark" else "light"}: in five seconds half the page more than ${five[five.size / 2]}, a tenth more than $tenth; from one picture to the next $picture at most, of 255\n"
-            said.append(line); if (tenth < 4f || picture >= 1f) wrong.append(line)
+            val picture = step / BackdropField.PACE
+            val line = "$name ${if (dark) "dark" else "light"}: in five seconds a tenth of the page moves by $least at the least (at $at s) and $most at the most; from one picture to the next $picture at most, of 255\n"
+            said.append(line); if (least < 4f || picture >= 1f) wrong.append(line)
         }
         println("LIVING\n$said")
         assertTrue("too little or too much:\n$wrong", wrong.isEmpty())
