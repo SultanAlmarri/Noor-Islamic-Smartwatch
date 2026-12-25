@@ -883,7 +883,7 @@ fun TodayContent(
             val opening = LocalOpening.current
             val neighbours by androidx.compose.runtime.produceState(0, opening) {
                 androidx.compose.runtime.withFrameNanos { }
-                opening.atRest()
+                if (!com.noor.app.ThrowStart.old) opening.atRest()
                 value = 1
             }
             HorizontalPager(state = pager, beyondViewportPageCount = neighbours, pageSpacing = 24.dp, verticalAlignment = Alignment.Top) { page ->
