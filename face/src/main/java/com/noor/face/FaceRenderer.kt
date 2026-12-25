@@ -99,6 +99,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     private var cx = 0f; private var cy = 0f; private var r = 1f
     private var ambient = false
     private var outline = false
+    /** The place being drawn is one of the two small ones beside the middle. */
+    private var side = false
     private lateinit var design: FaceDesign
     private lateinit var data: FaceData
 
@@ -185,6 +187,20 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val w = text.measureText(s)
         if (w > maxW && w > 0f) { text.textSize = size * maxW / w; return maxW }
         return w
+    }
+
+    /**
+     * As [fit], for words that stand alone in their place: beside the middle no wider than [FaceGeometry.SIDE_WORDS] allows,
+     * so that they keep clear of the time. A long word that would fall under [READABLE] there may fill its whole place.
+     */
+    private fun fitWords(s: String, size: Float, maxW: Float) {
+        val narrow = 2f * FaceGeometry.SIDE_WORDS * r
+        if (!side || narrow >= maxW) { fit(s, size, maxW); return }
+        fit(s, size, narrow)
+        // (The letters' widths are rounded to whole pixels, so they do not shrink in proportion: once more until they fit.)
+        var tries = 0
+        while (tries++ < 8) { val wide = text.measureText(s); if (wide <= narrow + 0.5f) break; text.textSize *= narrow / wide }
+        if (text.textSize < READABLE * r) { fit(s, size, maxW); text.textSize = min(text.textSize, READABLE * r) }
     }
 
     /** Draws [s] centred on ([x], [y]), with the current paint. */
@@ -487,6 +503,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
 
     private fun element(canvas: Canvas, slot: Slot, p: Placement, f: FaceFrame) {
         val b = FaceGeometry.box(slot, design)
+        side = slot.small
         val x = cx + b.cx * r; val y = cy + b.cy * r
         val w = b.hw * 2f * r; val h = b.hh * 2f * r
         // (Extra large is the stacked time's alone; elsewhere it is drawn large.)
@@ -526,7 +543,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
 
     private fun single(canvas: Canvas, s: String, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int, tf: Typeface = fonts.body(design.theme.font)) {
         textPaint(tf, color)
-        fit(s, h * 0.62f * k, w)
+        fitWords(s, h * 0.62f * k, w)
         centred(canvas, s, x, y)
     }
 
@@ -551,10 +568,10 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
 
     private fun twoLines(canvas: Canvas, a: String, ca: Int, b: String, cb: Int, x: Float, y: Float, w: Float, h: Float, k: Float) {
         textPaint(fonts.strong(design.theme.font), ca)
-        fit(a, h * 0.36f * k, w)
+        fitWords(a, h * 0.36f * k, w)
         centred(canvas, a, x, y - h * 0.2f)
         textPaint(fonts.body(design.theme.font), cb)
-        fit(b, h * 0.3f * k, w)
+        fitWords(b, h * 0.3f * k, w)
         centred(canvas, b, x, y + h * 0.22f)
     }
 
@@ -579,7 +596,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val wRight = if (sec != null) wSec else if (!amLeft) wAm else 0f
         val gap = size * 0.08f
         val total = wLeft + (if (wLeft > 0f) gap else 0f) + wMain + (if (wRight > 0f) gap else 0f) + wRight
-        val s = if (total > w) w / total else 1f
+        val room = if (side) min(w, 2f * FaceGeometry.SIDE_WORDS * r) else w
+        val s = if (total > room) room / total else 1f
         var at = x - total * s / 2f
         val leftX = at + wLeft * s / 2f
         if (wLeft > 0f) at += (wLeft + gap) * s
@@ -695,10 +713,10 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             val col = if (rtl) count - 1 - i else i
             val lx = x - w / 2f + colW * (col + 0.5f)
             textPaint(fonts.body(design.theme.font), if (i == 0) design.theme.accent else color)
-            fit(l.name, h0 * 0.34f * k, colW * 0.94f)
+            fitWords(l.name, h0 * 0.34f * k, colW * 0.94f)
             centred(canvas, l.name, lx, y - h0 * 0.2f)
             textPaint(fonts.strong(design.theme.font), if (i == 0) design.theme.text else design.theme.soft)
-            fit(l.time, h0 * 0.36f * k, colW * 0.94f)
+            fitWords(l.time, h0 * 0.36f * k, colW * 0.94f)
             centred(canvas, l.time, lx, y + h0 * 0.22f)
         }
     }
@@ -904,9 +922,9 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             fill.color = lit(color)
             canvas.save(); canvas.translate(x, y - h * 0.25f); canvas.scale(a, a); canvas.drawPath(icon, fill); canvas.restore()
             textPaint(fonts.strong(design.theme.font), vc)
-            fit(value, h * 0.3f * k, w * 0.94f); centred(canvas, value, x, y + h * 0.05f)
+            fitWords(value, h * 0.3f * k, w * 0.94f); centred(canvas, value, x, y + h * 0.05f)
             textPaint(fonts.body(design.theme.font), design.theme.soft)
-            fit(unit, h * 0.16f * k, w * 0.9f); centred(canvas, unit, x, y + h * 0.31f)
+            fitWords(unit, h * 0.16f * k, w * 0.9f); centred(canvas, unit, x, y + h * 0.31f)
             fill.style = Paint.Style.FILL
             return
         }
@@ -937,6 +955,8 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
 
     private companion object {
         val SLOTS = Slot.entries.toTypedArray()
+        /** The least size of words beside the middle, in the radius: 10 dp on the smallest round watch (192 dp). */
+        const val READABLE = 0.104f
         val AMBIENT_TIME = Placement(Element.TIME, color = ColorRole.TEXT)
     }
 }
