@@ -28,6 +28,9 @@ import kotlin.reflect.KProperty
  * up, to a widget, a tile, or the re-arming of the Adhan's alarms, which then took them all away; and a process that ended
  * in between had lost the settings. DataStore's other storage, Okio's, renames the new file over the old one in one step.
  *
+ * Counted side by side (three readers, 6,000 writes, 1.2 million reads each): androidx's gave 25 empty answers and one
+ * exception, this one none. On Android 14, ten changes of a setting: ten deletions of the file, and none.
+ *
  * A file that cannot be read (damaged on the disk) is replaced by what [whenDamaged] says, else by an empty one. Always:
  * without it DataStore's CorruptionException escapes, and the app closes at every start until its data is cleared (the phone
  * until 0.32, the watch until 0.37).
