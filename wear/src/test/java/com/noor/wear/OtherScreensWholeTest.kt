@@ -161,6 +161,8 @@ abstract class OtherScreensWhole(private val dp: Int) {
                         !page.scrolls && !inside(n, r) -> wrong += "over the round edge: $where: $shown"
                     }
                     if (!page.scrolls) boxes += letters(n, r).map { s to it }
+                    // (The counter's words are inside its progress ring, whose inner edge is 10 dp from the screen's.)
+                    if (!page.scrolls && page.name.startsWith("tasbih") && !inside(n, r, 20f)) wrong += "into the ring: $where: $shown"
                 }
                 // The counter's two round buttons are clear of the words too (their signs' own places, and the disc of 40 to 44 dp round each).
                 for (id in listOf(R.string.tasbih_undo, R.string.tasbih_options)) for (n in rule.onAllNodes(hasContentDescription(RuntimeEnvironment.getApplication().localizedFor(c).getString(id)), useUnmergedTree = true).fetchSemanticsNodes()) {

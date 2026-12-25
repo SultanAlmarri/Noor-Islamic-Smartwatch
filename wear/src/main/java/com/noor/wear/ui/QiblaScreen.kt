@@ -226,33 +226,44 @@ private fun Centre(q: QiblaResult, t: WearText, turn: Double?, aligned: Boolean,
         },
     ) {
         val ink = if (aligned) Ink else Quiet
+        // The room the letters leave in the middle, and beside the arrow at the words' height.
+        val clear = Screen.width() / 2 - 42.dp
+        val wide = clear * 1.86f - 20.dp
+        val small = with(LocalDensity.current) { 11.dp.toSp() }
         if (hint != null) {
-            val sign = if (reading != null) Head(null, 40.dp, 26.dp) else null
-            val m = rememberMiddle(t, sign, hint, Type.body, 11.dp, lines = 4, arrow = false, notes = emptyList(), notesStyle = Type.note)
+            val sign = if (reading != null) Head(null, 40.dp, 26.dp, box = 40.dp, below = 6.dp) else null
+            val style = rememberWhole(hint, Type.body, clear * 1.7f, 62.dp, 4) ?: Type.body.copy(fontSize = small)
+            val m = rememberMiddle(t, sign, hint, style, clear * 1.7f, lines = 4, least = 11.dp, arrow = false, notes = emptyList(), notesStyle = Type.note)
             if (sign != null) PutSign(m.headAt) {
-                Icon(painterResource(if (notLevel) R.drawable.ic_level else R.drawable.ic_figure8), null, Modifier.size(with(LocalDensity.current) { m.head.toDp() }), tint = Gold)
+                Icon(painterResource(if (notLevel) R.drawable.ic_level else R.drawable.ic_figure8), null, Modifier.testTag("qibla_sign").size(with(LocalDensity.current) { m.head.toDp() }), tint = Gold)
             }
-            Put(m.words, Type.body, m.wordsPx, Ink, m.wordsAt, line = m.wordsLine)
+            Put(m.words, style, m.wordsPx, Ink, m.wordsAt, line = m.wordsLine)
         } else if (aligned && main != null) {
-            val m = rememberMiddle(t, Head(null, 38.dp, 28.dp), main, Type.title, 12.5.dp, lines = 2, arrow = false, notes = listOf(bearing, distance), notesStyle = Type.note)
+            val style = rememberWhole(main, Type.title, clear * 1.7f, 48.dp, 2) ?: Type.title.copy(fontSize = small)
+            val m = rememberMiddle(t, Head(null, 38.dp, 28.dp, box = 38.dp, below = 4.dp), main, style, clear * 1.7f, lines = 2, least = 12.5.dp, arrow = false, notes = listOf(bearing, distance), notesStyle = Type.note)
             val disc = with(LocalDensity.current) { m.head.toDp() }
             PutSign(m.headAt) {
-                Box(Modifier.size(disc).scale(land).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.testTag("qibla_sign").size(disc).scale(land).background(Ink, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_check), null, Modifier.size(disc * 0.68f), tint = ArrivalCentre)
                 }
             }
-            Put(m.words, Type.title, m.wordsPx, Ink, m.wordsAt, line = m.wordsLine)
+            Put(m.words, style, m.wordsPx, Ink, m.wordsAt, line = m.wordsLine)
             m.notesAt.forEachIndexed { i, y -> Put(if (i == 0) bearing else distance, Type.note, m.notesPx, ink, y) }
         } else if (main != null && sub != null && turn != null) {
-            // Three figures ("120°") a size down. (Fitted for the widest figure, so that nothing moves as the degrees count down.)
+            // One line, a little smaller where it must be, and where that would be too small to read at a glance, two.
+            val oneLine = rememberWhole(sub, Type.row, wide, 40.dp, 1, least = 12.5.dp)
+            val twoLines = rememberWhole(sub, Type.row, wide, 34.dp, 2) ?: Type.row.copy(fontSize = small)
+            // Three figures ("120°") a size down, and so where the way to turn takes two lines below it.
+            // (Fitted for the widest figure, so that nothing moves as the degrees count down.)
             val three = abs(turn) >= 99.5
-            val own = with(LocalDensity.current) { (if (three) Screen.sp(38f, 50f) else Screen.sp(46f, 56f)).toDp() }
-            val m = rememberMiddle(t, Head(t.degrees(if (three) 288.0 else 88.0), own, 28.dp), sub, Type.row, 12.5.dp, lines = 2, arrow = true, notes = listOf(bearing, distance), notesStyle = Type.note)
+            val own = with(LocalDensity.current) { (if (three || oneLine == null) Screen.sp(38f, 50f) else Screen.sp(46f, 56f)).toDp() }
+            val m = rememberMiddle(t, Head(t.degrees(if (three) 288.0 else 88.0), own, 28.dp, box = own * 0.94f, below = 2.dp), sub, oneLine ?: twoLines, wide,
+                lines = if (oneLine != null) 1 else 2, least = 12.5.dp, arrow = true, notes = listOf(bearing, distance), notesStyle = Type.note)
             Put(main, Type.numeral(1.sp).copy(textDirection = TextDirection.Ltr), m.head, Ink, m.headAt, line = 1.12f)
             // The arrow is on the side it points to, whatever the language: right is right.
             val beside = with(LocalDensity.current) { (TurnArrow + TurnArrowGap).toPx() } / 2
             val away = with(LocalDensity.current) { TurnArrowGap.toPx() } / 2 + m.wordsHalf
-            Put(m.words, Type.row, m.wordsPx, Gold, m.wordsAt, x = if (turn > 0) -beside else beside, line = m.wordsLine)
+            Put(m.words, oneLine ?: twoLines, m.wordsPx, Gold, m.wordsAt, x = if (turn > 0) -beside else beside, line = m.wordsLine)
             PutSign(m.wordsMiddle, x = if (turn > 0) away else -away) {
                 Icon(painterResource(R.drawable.ic_arrow), null, Modifier.testTag("qibla_arrow").size(TurnArrow).graphicsLayer { scaleX = if (turn > 0) 1f else -1f }, tint = Gold)
             }
