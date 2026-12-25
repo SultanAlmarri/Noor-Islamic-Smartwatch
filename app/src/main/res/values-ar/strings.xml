@@ -627,14 +627,24 @@
     </plurals>
     <string name="alarm_snoozed">مؤجل</string>
     <string name="alarm_snooze_dismiss">إلغاء</string>
-    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <!-- (15 December 2026) The Alarms tab's ⋮: Samsung's "Upcoming alarm notification". -->
     <string name="alarms_more">خيارات إضافية</string>
-    <string name="alarms_settings">الإعدادات</string>
     <string name="alarm_notice_title">إشعار المنبه القادم</string>
     <string name="alarm_notice_footer">يصل إشعار قبل رنين كل منبه بهذه المدة، مع خيار إلغاء ذلك الرنين. لإيقاف هذه الإشعارات، أوقف «المنبهات القادمة» في إعدادات إشعارات منهاد.</string>
     <string name="alarm_notice_channel">إعدادات الإشعارات</string>
     <string name="alarm_save">حفظ</string>
     <string name="alarm_delete">حذف المنبه</string>
+    <string name="alarm_deleted">حُذف المنبه</string>
+    <plurals name="alarms_deleted">
+        <item quantity="zero">حُذف %1$s منبه</item>
+        <item quantity="one">حُذف %1$s منبه</item>
+        <item quantity="two">حُذف منبهان</item>
+        <item quantity="few">حُذفت %1$s منبهات</item>
+        <item quantity="many">حُذف %1$s منبهًا</item>
+        <item quantity="other">حُذف %1$s منبه</item>
+    </plurals>
+    <string name="alarm_leave_title">هل تريد حفظ التغييرات؟</string>
+    <string name="alarm_leave_drop">تجاهل</string>
     <string name="alarm_try_sent">يرن المنبه بعد %1$s ثوانٍ.</string>
     <plurals name="alarm_minutes">
         <item quantity="zero">%s دقيقة</item>

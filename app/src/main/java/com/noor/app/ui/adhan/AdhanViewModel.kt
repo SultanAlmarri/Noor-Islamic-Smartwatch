@@ -252,11 +252,35 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun saveAlarm(alarm: PrayerAlarm) = container.scope.launch {
         // (0.35: an alarm edited and saved rings as set from its next ring on: a skip ends, as Samsung's and Pixel's do.)
-        repo.updateAlerts { it.withAlarm(alarm.copy(skipDate = null)) }
-        if (alarm.id != 0) AlertScheduler.cancelSnooze(getApplication(), alarm.id)
+        var id = alarm.id
+        repo.updateAlerts { s -> if (alarm.id == 0) id = s.nextAlarmId() ?: 0; s.withAlarm(alarm.copy(skipDate = null)) }
+        // (A new alarm too: its number may be one a deleted alarm had, whose snooze is still kept for Undo.)
+        if (id != 0) AlertScheduler.cancelSnooze(getApplication(), id)
+        // (26 December 2026) Then the list says when it rings: "Alarm in 8 h 42 min" ([AlarmWord]).
+        nextRing(alarm)?.let { say(AlarmWord.Saved(it.at)) } ?: AlarmWords.now.value?.let { endWord(it) }
+    }
+
+    /** (26 December 2026) What the alarms' list says once at its foot: a saved alarm's next ring, or what was deleted, with Undo. */
+    internal val alarmWord: StateFlow<AlarmWord?> = AlarmWords.now
+
+    private fun say(w: AlarmWord) {
+        AlarmWords.say(w)?.let { forget(it) }
+        // (It is over when the list has said it. Should no list be on show, a little later.)
+        val shown = if (android.os.Build.VERSION.SDK_INT < 29) 0 else getApplication<Application>().getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+            ?.getRecommendedTimeoutMillis(10_000, android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS) ?: 0
+        container.scope.launch { kotlinx.coroutines.delay(maxOf(AlarmWords.LIFE_MS, shown + 5_000L)); endWord(w) }
+    }
+
+    /** [w] has been said, and what it offered is over. */
+    internal fun endWord(w: AlarmWord) { if (AlarmWords.take(w)) forget(w) }
+
+    /** (A deleted alarm's snooze is kept while Undo can bring the alarm back; it does not ring meanwhile, the alarm not being there.) */
+    private fun forget(w: AlarmWord) {
+        if (w is AlarmWord.Deleted) container.scope.launch(Dispatchers.IO) { for (a in w.gone) AlertScheduler.cancelSnooze(getApplication(), a.id) }
     }
 
     fun setAlarmOn(id: Int, on: Boolean) = viewModelScope.launch {
+        AlarmWords.now.value?.let { if (it is AlarmWord.Saved) endWord(it) }
         // (0.35: turned off or on, it rings as set again: a skip ends.)
         repo.updateAlerts { s -> s.alarms.firstOrNull { it.id == id }?.let { s.withAlarm(it.copy(enabled = on, skipDate = null)) } ?: s }
         if (!on) AlertScheduler.cancelSnooze(getApplication(), id)
@@ -269,6 +293,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      * In the app's scope: the list may be left at once.
      */
     fun skipNext(id: Int) = container.scope.launch {
+        AlarmWords.now.value?.let { if (it is AlarmWord.Saved) endWord(it) }
         val s = settings.value ?: repo.current()
         val c = withContext(Dispatchers.Default) { DailyConfig.get(s, container.timetables) } ?: return@launch
         val now = Instant.now()
@@ -291,9 +316,21 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         repo.updateAlerts { a -> a.withSkip(id, null, java.time.LocalDate.now(rings.value.zone)) }
     }
 
-    fun deleteAlarm(id: Int) = container.scope.launch {
-        repo.updateAlerts { it.withoutAlarm(id) }
-        AlertScheduler.cancelSnooze(getApplication(), id)
+    /** Deletes the alarms [ids], at once and together; the list says so, with Undo (26 December 2026: they were gone for good at one touch). */
+    fun deleteAlarms(ids: Set<Int>) = container.scope.launch {
+        var before = emptyList<PrayerAlarm>()
+        repo.updateAlerts { s -> before = s.alarms; s.withoutAlarms(ids) }
+        val gone = before.filter { it.id in ids }
+        if (gone.isNotEmpty()) say(AlarmWord.Deleted(gone, before.map { it.id }))
+    }
+
+    fun deleteAlarm(id: Int) = deleteAlarms(setOf(id))
+
+    /** Undo: every one of them as it was, its snooze too. */
+    internal fun undoDelete(w: AlarmWord.Deleted) {
+        if (AlarmWords.take(w)) container.scope.launch {
+            try { repo.updateAlerts { it.withAlarmsBack(w.gone, w.before) } } catch (e: com.noor.app.data.NotSaved) { say(w); throw e }
+        }
     }
 
     /** (0.35) The ring each alarm on has skipped, by id, while it is still to come (its time not yet passed). */

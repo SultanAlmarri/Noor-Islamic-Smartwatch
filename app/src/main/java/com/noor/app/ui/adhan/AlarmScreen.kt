@@ -135,6 +135,8 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     // (The draft as text, so it survives the screen being recreated; a new one carries the last id until it is saved.)
     // (10 December 2026) A suggestion from the empty Alarms tab opens the editor filled in (a negative [id], AlarmPresets).
     var draftText by rememberSaveable { mutableStateOf((saved ?: AlarmPresets.of(id) ?: PrayerAlarm(PrayerAlarm.MAX, Prayer.FAJR, 15, after = false)).encode()) }
+    /** (26 December 2026) As it was when the page was opened (held here: its Sound and Snooze pages stand in the place of the rest). */
+    val opened = rememberSaveable { draftText }
     val draft = PrayerAlarm.decode(draftText) ?: return
     fun set(change: (PrayerAlarm) -> PrayerAlarm) { draftText = change(draft).normalized().encode() }
     val snackbar = remember { SnackbarHostState() }
@@ -186,6 +188,12 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
     androidx.activity.compose.BackHandler(enabled = snoozeDialog) { snoozeDialog = false }
     if (snoozeDialog) { AlarmSnoozePage(contentPadding, draft, lastSnooze, f, onBack = { snoozeDialog = false },
         onChange = { x -> if (x.snoozeMinutes > 0) lastSnooze = x.snoozeMinutes; set { x } }); return }
+
+    // (26 December 2026) Back with something changed asks, once: until then it dropped the changes without a word. (Nothing changed: it goes
+    // back at once. Cancel says itself what it does.)
+    var askLeave by rememberSaveable { mutableStateOf(false) }
+    val changed = draftText != opened && draft.normalized() != PrayerAlarm.decode(opened)?.normalized() || total != draft.minutes
+    androidx.activity.compose.BackHandler(enabled = changed) { askLeave = true }
 
     // The foot of the page holds Cancel and Save (over the navigation bar, or over the tab bar where the page has one):
     // the page's own end is lifted clear of them, so its last row can always be scrolled out from under them.
@@ -266,6 +274,19 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
             if (!isNew) NoorButton(stringResource(R.string.alarm_delete), { vm.deleteAlarm(id); onBack() }, kind = ButtonKind.Plain, compact = true, danger = true)
         }
     }
+
+    if (askLeave) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { askLeave = false },
+        containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
+        title = { Text(stringResource(R.string.alarm_leave_title)) },
+        confirmButton = {
+            androidx.compose.material3.TextButton(onClick = com.noor.app.ui.components.withFeel(Feel.CONFIRM) { askLeave = false; save() }, enabled = total > 0) {
+                Text(stringResource(R.string.alarm_save), color = c.goldText.copy(alpha = if (total > 0) 1f else 0.38f)) }
+        },
+        dismissButton = {
+            androidx.compose.material3.TextButton(onClick = { askLeave = false; onBack() }) { Text(stringResource(R.string.alarm_leave_drop), color = c.textSecondary) }
+        },
+    )
 
     if (askExact) {
         val context = androidx.compose.ui.platform.LocalContext.current
@@ -365,8 +386,8 @@ private fun AlarmSnoozePage(contentPadding: PaddingValues, a: PrayerAlarm, last:
 @Composable
 internal fun AlarmSettingsPage(contentPadding: PaddingValues, minutes: Int, f: Formatter, onBack: () -> Unit, onMinutes: (Int) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    NoorPage(stringResource(R.string.alarms_settings), contentPadding, onBack = onBack, spacing = 14.dp) {
-        com.noor.app.ui.settings.SettingsSection(stringResource(R.string.alarm_notice_title)) {
+    NoorPage(stringResource(R.string.alarm_notice_title), contentPadding, onBack = onBack, spacing = 14.dp) {
+        com.noor.app.ui.settings.SettingsSection("") {
             com.noor.prayer.alerts.AlertSettings.ALARM_NOTICE_CHOICES.forEachIndexed { i, m ->
                 if (i > 0) OptionDivider()
                 SnoozeChoice(pluralStringResource(R.plurals.alarm_minutes_long, m, f.number(m)), null, minutes == m) { onMinutes(m) }
@@ -502,6 +523,8 @@ private fun NameField(label: String, onChange: (String) -> Unit) {
 private fun OptionRow(
     title: String, detail: String?, gold: Boolean = false, onOpen: (() -> Unit)? = null,
     checked: Boolean? = null, onCheck: ((Boolean) -> Unit)? = null,
+    /** (26 December 2026) At the row's end, before the chevron. */
+    end: (@Composable () -> Unit)? = null,
 ) {
     val c = NoorTheme.colors
     val whole = onOpen == null && checked != null && onCheck != null
@@ -510,15 +533,18 @@ private fun OptionRow(
             .then(if (whole) Modifier.toggleable(checked!!, role = Role.Switch, onValueChange = withTick(onCheck!!)) else Modifier),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
+        Row(
             Modifier.weight(1f).fillMaxHeight()
                 .then(if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = withTick(onOpen)) else Modifier)
                 .padding(start = 20.dp, end = 12.dp, top = 11.dp, bottom = 11.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = c.textPrimary)
-            if (detail != null) Text(detail, style = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp), color = if (gold) c.goldText else c.textSecondary,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp), color = c.textPrimary)
+                if (detail != null) Text(detail, style = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp), color = if (gold) c.goldText else c.textSecondary,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (end != null) { Spacer(Modifier.width(12.dp)); end() }
         }
         when {
             checked != null -> {
@@ -714,12 +740,7 @@ internal fun AlarmsList(
         // (10 December 2026: the new Alarms tab was one card and an empty page) The usual ones, a touch away: each opens
         // the editor filled in, to be saved there (nothing is set by the touch alone).
         Spacer(Modifier.height(8.dp))
-        SettingsSection(stringResource(R.string.alarms_suggest)) {
-            AlarmPresets.ALL.forEachIndexed { i, p ->
-                if (i > 0) OptionDivider()
-                OptionRow(alarmRelation(p, f), null, onOpen = { onOpen(AlarmPresets.idOf(i)) })
-            }
-        }
+        AlarmSuggestions(a, rings, f, vm, onOpen)
         return
     }
     // (0.21) In the order of the day: by prayer, then before it, then after it.
@@ -739,16 +760,7 @@ internal fun AlarmsList(
             next != null -> {
                 // (0.35 bug hunt: from a clock that ticks each minute; worked out from the moment the list was last
                 // worked out, it stood still for up to an hour while the page was open.)
-                val (h, m) = f.hoursMinutes(untilRing(now, next.at))
-                // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
-                // alarms themselves write an amount, "1 h 30 min after Asr".)
-                title = stringResource(R.string.alarm_header_in, when {
-                    // (0.35 bug hunt: minutes alone in full, "Alarm in 42 minutes": the form that follows "in" in every
-                    // language; in Arabic after بعد, "دقيقتين", where the short form's "دقيقتان" was wrong.)
-                    h == 0L -> pluralStringResource(R.plurals.alarm_minutes_long, m.toInt(), f.number(m.toInt()))
-                    m == 0L -> stringResource(R.string.alarm_amount_h, f.number(h.toInt()))
-                    else -> stringResource(R.string.alarm_amount_hm, f.number(h.toInt()), f.number(m.toInt()))
-                })
+                title = alarmIn(now, next.at, f)
                 under = listOf(ringWhen(next, rings.zone, f), next.alarm.label.ifBlank { alarmRelation(next.alarm, f) })
             }
             a.alarms.none { it.enabled } -> title = stringResource(R.string.alarms_all_off)
@@ -786,7 +798,10 @@ internal fun AlarmsList(
                             contentAlignment = Alignment.Center,
                         ) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.alarms_more), tint = c.goldText, modifier = Modifier.size(26.dp)) }
                         androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = c.surfaceRaised) {
-                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.alarms_settings), color = c.textPrimary) },
+                            // (26 December 2026) Choosing several was behind a long press alone; and "Settings" was the name of one thing.
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.alarms_select), color = c.textPrimary) },
+                                onClick = withTick { menu = false; choice.chosen = emptySet(); choice.selecting = true })
+                            androidx.compose.material3.DropdownMenuItem(text = { Text(stringResource(R.string.alarm_notice_title), color = c.textPrimary) },
                                 onClick = { menu = false; onSettings() })
                         }
                     }
@@ -828,6 +843,64 @@ internal fun AlarmsList(
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
+    // (26 December 2026) The suggestions not taken yet stay under a short list: they were gone with the first alarm.
+    if (!selecting && a.alarms.size <= 2 && AlarmPresets.left(a.alarms).isNotEmpty()) { Spacer(Modifier.height(12.dp)); AlarmSuggestions(a, rings, f, vm, onOpen) }
+}
+
+/** The usual alarms, those not set yet, each with the time it would ring next; a touch opens the editor filled in. */
+@Composable
+private fun AlarmSuggestions(a: com.noor.prayer.alerts.AlertSettings, rings: Rings, f: Formatter, vm: AdhanViewModel, onOpen: (Int) -> Unit) {
+    val c = NoorTheme.colors
+    SettingsSection(stringResource(R.string.alarms_suggest)) {
+        AlarmPresets.left(a.alarms).forEachIndexed { at, i ->
+            val p = AlarmPresets.ALL[i]
+            if (at > 0) OptionDivider()
+            // (The planner's own answer; until it is there the room of a likely one, neither seen nor heard.)
+            val ring by androidx.compose.runtime.produceState(remember(i) { vm.nextRingIfReady(p) }, i, rings) { value = vm.nextRing(p) }
+            val said = ring?.takeIf { rings.of != null }
+            OptionRow(alarmRelation(p, f), null, onOpen = { onOpen(AlarmPresets.idOf(i)) }, end = (said ?: likelyRing(p, rings))?.let { r -> {
+                Text(f.timeAt(r.at, rings.zone), style = MaterialTheme.typography.bodyLarge.merge(com.noor.app.ui.theme.Tabular), color = c.textSecondary, maxLines = 1, softWrap = false,
+                    modifier = if (said == null) Unsaid else Modifier)
+            } })
+        }
+    }
+}
+
+/**
+ * (26 December 2026) What has just been done, said once at the foot of the alarms' list: when a saved alarm rings, "Alarm in 8 h
+ * 42 min" (not while something keeps the alarms from ringing: [blocked]), or that alarms were deleted, with Undo.
+ */
+@Composable
+internal fun AlarmWordAtFoot(vm: AdhanViewModel, host: SnackbarHostState, f: Formatter, blocked: Boolean) {
+    val word by vm.alarmWord.collectAsStateWithLifecycle()
+    val text = when (val w = word) {
+        null -> null
+        is AlarmWord.Saved -> if (blocked) null else java.time.Instant.now().let { now -> if (w.at > now) alarmIn(now, w.at, f) else null }
+        is AlarmWord.Deleted -> if (w.gone.size == 1) stringResource(R.string.alarm_deleted) else pluralStringResource(R.plurals.alarms_deleted, w.gone.size, f.number(w.gone.size))
+    }
+    val undo = stringResource(R.string.r026_undo)
+    LaunchedEffect(word, blocked) {
+        when (val w = word) {
+            null -> Unit
+            is AlarmWord.Saved -> { if (text != null) host.showSnackbar(text); vm.endWord(w) }
+            is AlarmWord.Deleted -> if (host.showSnackbar(text!!, undo, duration = androidx.compose.material3.SnackbarDuration.Long) == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete(w) else vm.endWord(w)
+        }
+    }
+}
+
+/** "Alarm in 8 h 42 min", from [now] to the ring [at]. */
+@Composable
+private fun alarmIn(now: java.time.Instant, at: java.time.Instant, f: Formatter): String {
+    val (h, m) = f.hoursMinutes(untilRing(now, at))
+    // (0.27 review: "Alarm in 8 hours / 42 minutes" broke over two lines: "Alarm in 8 h 42 min", as the
+    // alarms themselves write an amount, "1 h 30 min after Asr".)
+    return stringResource(R.string.alarm_header_in, when {
+        // (0.35 bug hunt: minutes alone in full, "Alarm in 42 minutes": the form that follows "in" in every
+        // language; in Arabic after بعد, "دقيقتين", where the short form's "دقيقتان" was wrong.)
+        h == 0L -> pluralStringResource(R.plurals.alarm_minutes_long, m.toInt(), f.number(m.toInt()))
+        m == 0L -> stringResource(R.string.alarm_amount_h, f.number(h.toInt()))
+        else -> stringResource(R.string.alarm_amount_hm, f.number(h.toInt()), f.number(m.toInt()))
+    })
 }
 
 /** (0.26 review) The alarms being chosen to delete: held by the Adhan tab, whose foot shows Delete while choosing. */
@@ -852,7 +925,7 @@ internal fun AlarmsDeleteBar(choice: AlarmChoice, a: com.noor.prayer.alerts.Aler
     FootBar(bottom) {
         Row(
             Modifier.weight(1f).heightIn(min = 48.dp).padding(vertical = 4.dp).clip(RoundedCornerShape(50))
-                .clickable(enabled = enabled, role = Role.Button, onClick = withTick { picked.forEach { vm.deleteAlarm(it) }; choice.stop() }),
+                .clickable(enabled = enabled, role = Role.Button, onClick = withTick { vm.deleteAlarms(picked); choice.stop() }),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
         ) {
             val ink = c.danger.copy(alpha = if (enabled) 1f else 0.38f)
@@ -935,7 +1008,11 @@ internal fun AlarmCard(
                     next?.let { if (sky) ClockText(f.clockAt(it.at, zone), big.copy(shadow = AlarmSky.WordShade), Color.White, markerColor = Color.White, tight = (-0.5).sp) else ClockText(f.clockAt(it.at, zone), big, c.textPrimary, tight = (-0.5).sp) }
                         ?: Text(if (known) "–" else NBSP.toString(), style = big, color = c.textPrimary, maxLines = 1)
                 }
-                Box(Modifier.graphicsLayer { alpha = dim.value }) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
+                Box(Modifier.graphicsLayer { alpha = dim.value }) {
+                    // (26 December 2026) One that does not ring says so here: until then only its editor did.
+                    val silent = if (a.sound == AlarmSound.NOTIFICATION) stringResource(R.string.alarm_sound_notification) else ""
+                    FactsLine(listOf(alarmRelation(a, f), silent), small, c.textSecondary)
+                }
                 Box(Modifier.graphicsLayer { alpha = dim.value }) { DayLetters(a.days, f) }
                 Box { if (!selecting) OnSky(sky) { NamedSwitch(switchName, a.enabled, onToggle) } }
                 Box {
@@ -1199,6 +1276,8 @@ internal object AlarmPresets {
         PrayerAlarm(PrayerAlarm.MAX, Prayer.FAJR, 15, after = false),
         PrayerAlarm(PrayerAlarm.MAX, Prayer.DHUHR, 15, after = false),
     )
+    /** (26 December 2026) Those not among [alarms], by their place in [ALL]. */
+    fun left(alarms: List<PrayerAlarm>): List<Int> = ALL.indices.filter { i -> alarms.none { it.prayer == ALL[i].prayer && it.minutes == ALL[i].minutes && it.after == ALL[i].after } }
     fun idOf(index: Int) = -(index + 1)
     fun of(id: Int): PrayerAlarm? = if (id < 0) ALL.getOrNull(-id - 1) else null
 }
