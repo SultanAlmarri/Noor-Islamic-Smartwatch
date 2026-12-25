@@ -150,7 +150,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         data class Night(val kind: SkyKind, val byFajr: Float, val spell: Spell?) : Line
     }
     /** Rain or dust coming: [kind] RAIN or HAZE, [after] the prayer it follows (null: before Fajr). */
-    data class Spell(val kind: SkyKind, val after: Prayer?)
+    data class Spell(val kind: SkyKind, val after: Prayer?,
+                     /** When it begins, where [after] is already over and says nothing of when (at 9 AM, rain from noon came "after Fajr"). */ val from: Instant? = null)
 
     fun line(): Line {
         val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
@@ -175,11 +176,18 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     /** The first rain (a chance of 40% or more, or rain falling) or dust in the hours from [a] to [b], with the prayer it comes after. */
     fun spell(a: Instant, b: Instant): Spell? {
         // (By the hour's own start: from the minute looked at, the same rain was "after Dhuhr" at 10:05 and "after Asr" at 10:50.)
+        fun dustIn(t: Long) = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(h.hourOf(t)) < 50f
         var t = startOf(a.epochSecond) + 3600
         while (t < b.epochSecond) {
             val wet = likely(t)
-            val dusty = (fc.air?.at(fc.air.dust, t) ?: 0f) >= DUSTY && coverOfHour(h.hourOf(t)) < 50f
-            if (wet || dusty) return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, prayerBefore(Instant.ofEpochSecond(t)))
+            val dusty = dustIn(t)
+            if (wet || dusty) {
+                val at = Instant.ofEpochSecond(t); val after = prayerBefore(at)
+                val over = after != null && prayers.last { it.first == after && it.second <= at }.second <= now
+                // (Not where it is here already: the hour that comes next is not its beginning.)
+                val here = t == startOf(a.epochSecond) + 3600 && (if (wet) likely(t - 3600) else dustIn(t - 3600))
+                return Spell(if (wet) SkyKind.RAIN else SkyKind.HAZE, after, at.takeIf { over && !here })
+            }
             t += 3600
         }
         return null
