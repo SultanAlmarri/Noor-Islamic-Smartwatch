@@ -390,6 +390,24 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
     }
 }
 
+/**
+ * (26 December 2026) The [words] that stand while there are no degrees ("Fetching the weather…") where the degrees will come: from the same
+ * edge, their middle on the digits'. They stuck right under the way back to the prayers.
+ */
+@Composable
+internal fun HeroWait(words: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = {
+        Text("0", style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits).merge(Tabular).merge(Tight))
+        words()
+    }) { parts, c ->
+        // (The digit is only measured: Plex's stand 0.698 em over their line.)
+        val line = parts[0].measure(androidx.compose.ui.unit.Constraints())[androidx.compose.ui.layout.FirstBaseline]
+        val w = parts[1].measure(c.copy(minWidth = 0, minHeight = 0))
+        val top = (line - HeroGap.digits.toPx() * 0.349f - w.height / 2f).roundToInt().coerceAtLeast(0)
+        layout(w.width, top + w.height) { w.place(0, top) }
+    }
+}
+
 @Composable
 internal fun Card(modifier: Modifier = Modifier, padding: Dp = CardInset, onClick: (() -> Unit)? = null,
                   /** (10 December 2026) Drawn over the card's glass, under its content: a tile's colour and picture. */
