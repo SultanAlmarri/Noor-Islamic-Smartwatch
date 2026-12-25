@@ -67,7 +67,7 @@ class NoLineAtTheLandsFootTest {
         rule.waitForIdle()
         @Suppress("UNCHECKED_CAST")
         val kept = WeatherRepository::class.java.getDeclaredField("_forecast").apply { isAccessible = true }.get(app.container.weather) as MutableStateFlow<Forecast?>
-        kept.value = Forecast.parse(text("forecast.json"), text("air.json"), text("sea.json"), 1796785632L)
+        kept.value = Forecast.parse(text("forecast.json"), text("air.json"), text("sea.json"), night.epochSecond - 1_800)
         rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
         rule.onNode(hasContentDescription("Opens the weather", substring = true)).performClick()
         rule.mainClock.advanceTimeBy(2_000); rule.waitForIdle()
