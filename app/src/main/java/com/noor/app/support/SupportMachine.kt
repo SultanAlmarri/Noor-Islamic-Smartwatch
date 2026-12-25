@@ -157,6 +157,8 @@ class SupportMachine(
         // (And for a week the store is asked at each start: a sheet closed here can still be completed from the Play Store.)
         val until = today() + WATCH_DAYS
         book.update { it.copy(unsettled = true, watchUntilDay = until) }
+        // (25 December 2026) Not kept, the phone's storage full: no payment is begun that a later start would not know of.
+        if (!runCatching { book.read().unsettled }.getOrDefault(false)) { state.update { it.copy(buying = null, failed = true) }; return }
         when (val a = store.buy(activity, product)) {
             is StoreAnswer.Ok -> Unit
             is StoreAnswer.No -> onUpdate(StoreUpdate.Stopped(a.why))

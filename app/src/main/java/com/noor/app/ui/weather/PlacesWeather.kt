@@ -168,7 +168,7 @@ internal fun SavedPlace.shownName(f: com.noor.app.util.Formatter): String {
         else -> com.noor.prayer.Places.namesFor(nameEn, countryCode)[lang.tag]
             ?: nameAr?.takeIf { com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang) }
     }
-    return own?.takeIf { it.isNotBlank() } ?: PlaceText.en(nameEn, countryCode)
+    return own?.takeIf { it.isNotBlank() } ?: PlaceText.latin(nameEn, countryCode, lang)
 }
 
 private fun SavedPlace.resolved() = ResolvedPlace(point, zone(), nameEn, nameAr, false, countryCode, regionCode, null, contextEn, contextAr, precise = true)
@@ -289,7 +289,7 @@ fun PlacesHero(w: WxPlaces?, units: WxUnits, at: Instant, away: Boolean, onNow: 
                     val r = w.reading(k)
                     // (An added place has no Sun or Moon behind its words: its own colours lie over the home sky.)
                     if (r != null) androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.today.LocalSkyDiscs provides null) { WeatherHero(r, units, at, away, onNow) }
-                    else Text(stringResource(if (wxBusyNow()) R.string.wx_busy else if (w.waiting(k)) R.string.wx_waiting else R.string.wx_offline), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Sky.OnSky)
+                    else HeroWait { Text(stringResource(if (wxBusyNow()) R.string.wx_busy else if (w.waiting(k)) R.string.wx_waiting else R.string.wx_offline), style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = Sky.OnSky) }
                 }
             }
         }
@@ -551,6 +551,12 @@ private fun PrayerTag() {
     }
 }
 
+/** The list of places changed: not taken by the phone's storage, that is said, and the change ends ([com.noor.app.data.NotSaved]). */
+private suspend fun <T> saving(context: android.content.Context, write: suspend () -> T): T {
+    val app = context.applicationContext as? com.noor.app.NoorApplication ?: return write()
+    return app.container.settings.saving(write = write)
+}
+
 /**
  * The places: the prayer place first (tagged, never removed), then the added ones, each moved up or down or removed;
  * a search of the offline list of places (the Location page's, on the phone: nothing is sent while typing) adds one.
@@ -611,7 +617,7 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                 note?.let { Text(stringResource(it), style = TextStyle(fontSize = 14.sp), color = Color(0xFFF1E1B8), modifier = Modifier.padding(start = 4.dp)) }
                 if (found.isNotEmpty()) Card(padding = 0.dp) {
                     found.forEach { p ->
-                        val region = (if (arabic) p.regionNameAr else null) ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.en(it, p.countryCode) }
+                        val region = (if (arabic) p.regionNameAr else null) ?: p.regionName.takeIf { it.isNotBlank() && it != p.name }?.let { PlaceText.latin(it, p.countryCode, lang) }
                         val sub = listOfNotNull(region, WorldStore.countryName(p.countryCode, lang)).joinToString(PlaceText.comma(lang))
                         PlaceLine(Flags.emoji(p.countryCode), PlaceText.of(p, lang), sub, onClick = add@{
                             if (world == null) return@add
@@ -620,7 +626,7 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                                 val picked = runCatching { world.picked(p) }.getOrNull() ?: return@launch
                                 val sp = SavedPlace(SavedPlace.idOf(p.point.latitude, p.point.longitude), p.point.latitude, p.point.longitude, picked.zoneId,
                                     picked.nameEn, picked.nameAr, picked.countryCode, picked.regionCode, picked.contextEn, picked.contextAr)
-                                when (w.store.places.add(sp)) {
+                                when (saving(context) { w.store.places.add(sp) }) {
                                     SavedPlacesRules.Added.ADDED -> { query = ""; note = null }
                                     SavedPlacesRules.Added.ALREADY -> note = R.string.wx_pl_already
                                     SavedPlacesRules.Added.FULL -> note = null
@@ -638,9 +644,9 @@ private fun PlacesSheet(w: WxPlaces, units: WxUnits, now: Instant) {
                         val i = extras.indexOfFirst { it.id == p.id }
                         val name = p.shownName(units.f)
                         PlaceLine(Flags.emoji(p.countryCode), name, stringResource(R.string.wx_pl_local_time, units.time(now, p.zone())), onClick = { show(page) }) {
-                            if (i > 0) RoundButton(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.wx_pl_up, name), small = true) { scope.launch { w.store.places.move(p.id, -1) } }
-                            if (i in 0 until extras.size - 1) RoundButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.wx_pl_down, name), small = true) { scope.launch { w.store.places.move(p.id, +1) } }
-                            RoundButton(Icons.Rounded.Close, stringResource(R.string.wx_pl_remove, name), small = true) { scope.launch { w.store.remove(p) } }
+                            if (i > 0) RoundButton(Icons.Rounded.KeyboardArrowUp, stringResource(R.string.wx_pl_up, name), small = true) { scope.launch { saving(context) { w.store.places.move(p.id, -1) } } }
+                            if (i in 0 until extras.size - 1) RoundButton(Icons.Rounded.KeyboardArrowDown, stringResource(R.string.wx_pl_down, name), small = true) { scope.launch { saving(context) { w.store.places.move(p.id, +1) } } }
+                            RoundButton(Icons.Rounded.Close, stringResource(R.string.wx_pl_remove, name), small = true) { scope.launch { saving(context) { w.store.remove(p) } } }
                         }
                     }
                 }

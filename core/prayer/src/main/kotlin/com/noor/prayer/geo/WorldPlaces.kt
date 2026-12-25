@@ -202,7 +202,6 @@ class WorldPlaces private constructor(
         val buf = CharArray(256)
         /** The letters an apostrophe stood before: they begin a word. */
         val begins = BooleanArray(256)
-        val t = table
         val n0 = needle[0]
         val hits = ArrayList<Long>()
         fun hit(tier: Int, row: Int) = (tier.toLong() shl 60) or (kind[row].toLong() shl 56) or ((Int.MAX_VALUE - pop[row]).toLong() shl 24) or row.toLong()
@@ -219,7 +218,7 @@ class WorldPlaces private constructor(
                 else if (b0 < 0xE0) { cp = ((b0 and 0x1f) shl 6) or (bytes[p + 1].toInt() and 0x3f); p += 2 }
                 else if (b0 < 0xF0) { cp = ((b0 and 0x0f) shl 12) or ((bytes[p + 1].toInt() and 0x3f) shl 6) or (bytes[p + 2].toInt() and 0x3f); p += 3 }
                 else { cp = 0xFFFD; p += 4 }
-                val f = t[cp]
+                val f = folded(cp)
                 if (f == '\'') after = true
                 else if (f != DROP) { begins[len] = after; after = false; buf[len++] = if (f == '-') ' ' else f }
             }
@@ -307,9 +306,8 @@ class WorldPlaces private constructor(
          * Turkish dotless ı becomes i.
          */
         fun fold(s: String): String {
-            val t = table
             val b = StringBuilder(s.length)
-            for (ch in s) { val f = t[ch.code]; if (f != DROP) b.append(f) }
+            for (ch in s) { val f = folded(ch.code); if (f != DROP) b.append(f) }
             return b.toString()
         }
 
@@ -317,40 +315,49 @@ class WorldPlaces private constructor(
             it == Character.NON_SPACING_MARK.toInt() || it == Character.COMBINING_SPACING_MARK.toInt() || it == Character.ENCLOSING_MARK.toInt()
         }
 
-        private val table: CharArray by lazy {
-            val t = CharArray(65536)
-            for (c in 0 until 65536) {
-                val ch = c.toChar()
-                t[c] = when {
-                    c == 0 -> DROP
-                    c < 128 -> ch.lowercaseChar()
-                    ch == 'ـ' || isMark(ch) -> DROP
-                    ch == 'أ' || ch == 'إ' || ch == 'آ' || ch == 'ٱ' -> 'ا'
-                    ch == 'ة' -> 'ه'
-                    ch == 'ى' || ch == 'ئ' -> 'ي'
-                    ch == 'ؤ' -> 'و'
-                    // (25 December 2026) Persian's and Urdu's own forms of kaf, ya and ha: «مکہ» is «مكة».
-                    ch == 'ک' -> 'ك'
-                    ch == 'ی' || ch == 'ے' || ch == 'ۓ' -> 'ي'
-                    ch == 'ہ' || ch == 'ۂ' || ch == 'ۃ' || ch == 'ھ' || ch == 'ە' || ch == 'ۀ' -> 'ه'
-                    ch == '’' || ch == '‘' || ch == 'ʼ' || ch == 'ʻ' -> '\''
-                    // (0.35 bug hunt) Turkish dotless i has no accent to take off: "Diyarbakır" typed on a Turkish
-                    // keyboard never found "Diyarbakir". (Dotted capital İ folds to i through its accent, below.)
-                    ch == 'ı' -> 'i'
-                    // (Bug hunt, 11 December 2026) Letters whose stroke is not an accent Unicode takes off either: "Tromso",
-                    // "Wroclaw" and "Lodz" typed on a plain keyboard found nothing offline (Tromsø, Wrocław, Łódź).
-                    ch == 'ø' || ch == 'Ø' -> 'o'
-                    ch == 'ł' || ch == 'Ł' -> 'l'
-                    ch == 'đ' || ch == 'Đ' -> 'd'
-                    ch == 'ħ' || ch == 'Ħ' -> 'h'
-                    Character.isSurrogate(ch) -> ch
-                    else -> {
-                        val d = java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD)
-                        (if (d.length > 1 && d.drop(1).all { isMark(it) }) d[0] else ch).lowercaseChar()
-                    }
+        /**
+         * What each letter is folded to, 256 letters at a time, made when one of them is first met. (26 December 2026: all
+         * 65,536 were made for the first name folded in a process, 80 to 100 ms on an emulator, before the first page of
+         * whoever has a saved or found place. A name needs one page or two.)
+         */
+        private val pages = java.util.concurrent.atomic.AtomicReferenceArray<CharArray>(256)
+        internal fun folded(c: Int): Char {
+            val page = pages.get(c shr 8) ?: CharArray(256) { foldOne((c and 0xff00) or it) }.also { pages.set(c shr 8, it) }
+            return page[c and 0xff]
+        }
+        /** How many of the 256 pages are made (for the test). */
+        internal fun pagesMade(): Int = (0 until pages.length()).count { pages.get(it) != null }
+
+        private fun foldOne(c: Int): Char {
+            val ch = c.toChar()
+            return when {
+                c == 0 -> DROP
+                c < 128 -> ch.lowercaseChar()
+                ch == 'ـ' || isMark(ch) -> DROP
+                ch == 'أ' || ch == 'إ' || ch == 'آ' || ch == 'ٱ' -> 'ا'
+                ch == 'ة' -> 'ه'
+                ch == 'ى' || ch == 'ئ' -> 'ي'
+                ch == 'ؤ' -> 'و'
+                // (25 December 2026) Persian's and Urdu's own forms of kaf, ya and ha: «مکہ» is «مكة».
+                ch == 'ک' -> 'ك'
+                ch == 'ی' || ch == 'ے' || ch == 'ۓ' -> 'ي'
+                ch == 'ہ' || ch == 'ۂ' || ch == 'ۃ' || ch == 'ھ' || ch == 'ە' || ch == 'ۀ' -> 'ه'
+                ch == '’' || ch == '‘' || ch == 'ʼ' || ch == 'ʻ' -> '\''
+                // (0.35 bug hunt) Turkish dotless i has no accent to take off: "Diyarbakır" typed on a Turkish
+                // keyboard never found "Diyarbakir". (Dotted capital İ folds to i through its accent, below.)
+                ch == 'ı' -> 'i'
+                // (Bug hunt, 11 December 2026) Letters whose stroke is not an accent Unicode takes off either: "Tromso",
+                // "Wroclaw" and "Lodz" typed on a plain keyboard found nothing offline (Tromsø, Wrocław, Łódź).
+                ch == 'ø' || ch == 'Ø' -> 'o'
+                ch == 'ł' || ch == 'Ł' -> 'l'
+                ch == 'đ' || ch == 'Đ' -> 'd'
+                ch == 'ħ' || ch == 'Ħ' -> 'h'
+                Character.isSurrogate(ch) -> ch
+                else -> {
+                    val d = java.text.Normalizer.normalize(ch.toString(), java.text.Normalizer.Form.NFD)
+                    (if (d.length > 1 && d.drop(1).all { isMark(it) }) d[0] else ch).lowercaseChar()
                 }
             }
-            t
         }
 
         /**

@@ -81,7 +81,9 @@ import com.noor.app.R
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Sky
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
+import com.noor.app.util.hourString
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.Moon
@@ -200,10 +202,12 @@ private val Tight = TextStyle(
 
 /** (10 December 2026) The hero's spaces, set so that the gaps seen between the glyphs are Samsung's (measured on the emulator). */
 internal object HeroGap {
-    val digitsToWords = 0.dp
+    /** (25 December 2026, approved by the owner) Arabic and Urdu: the hamza, the tanwin and the dots over the letters all but
+     *  touched the digits (4 to 7 px between them, English 46). The 6 dp come off [wordsToRange] (20 until then): nothing else moves. */
+    val digitsToWords = 6.dp
     /** The room under the digits given back, in ems. */
     const val underDigits = 0.453f
-    val wordsToRange = 20.dp
+    val wordsToRange = 14.dp
     /** (10 December 2026, measured on the owner's own Samsung recording against this app on the same screen, 1080 x 2520 at
      *  3.0 px a dp: the density is Minhad's own 16 dp card margin, 48 px in their first recording.) Samsung's digits are
      *  152 px tall (82 sp here made 177 px), its sky's words, high and low and feel bold, the last two narrower than
@@ -344,7 +348,8 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         // those words to the high and low 40 dp; the high and low and the feel 17 sp, 27 dp apart. Until then the digits
         // were 100 sp and the words some 40 dp under them: "why is partly cloudy having such a big gap".) The lines
         // are trimmed to their glyphs ([Tight]) so that the spaces here are the spaces seen.
-        SkyLine(units.temp(r.temperatureAt(at)), style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, letterSpacing = (-1.5).sp, shadow = shadow).merge(Tabular).merge(Tight),
+        val degrees = units.temp(r.temperatureAt(at))
+        SkyLine(degrees, style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits, shadow = shadow).tight(degrees, (-1.5).sp).merge(Tabular).merge(Tight),
             // (Measured on the emulator: Plex's line keeps a third of an em of room under the digits even trimmed; it is
             // given back, so the words stand 11 dp under the digits, as Samsung's.)
             modifier = Modifier.layout { m, c -> val p = m.measure(c); layout(p.width, (p.height - (HeroGap.digits * HeroGap.underDigits).roundToPx()).coerceAtLeast(0)) { p.place(0, 0) } })
@@ -385,6 +390,24 @@ fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, o
         val tall = p.sumOf { it.height }; val whole = wordsToRange.roundToPx()
         val gap = if (room == null) whole else (room.roundToPx() - tall).coerceIn(0, whole)
         layout(p.maxOf { it.width }, tall + gap) { var y = 0; p.forEachIndexed { i, b -> if (i == 2) y += gap; b.placeRelative(0, y); y += b.height } }
+    }
+}
+
+/**
+ * (26 December 2026) The [words] that stand while there are no degrees ("Fetching the weather…") where the degrees will come: from the same
+ * edge, their middle on the digits'. They stuck right under the way back to the prayers.
+ */
+@Composable
+internal fun HeroWait(words: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content = {
+        Text("0", style = TextStyle(fontFamily = Plex, fontWeight = FontWeight.Light, fontSize = HeroGap.digits, lineHeight = HeroGap.digits).merge(Tabular).merge(Tight))
+        words()
+    }) { parts, c ->
+        // (The digit is only measured: Plex's stand 0.698 em over their line.)
+        val line = parts[0].measure(androidx.compose.ui.unit.Constraints())[androidx.compose.ui.layout.FirstBaseline]
+        val w = parts[1].measure(c.copy(minWidth = 0, minHeight = 0))
+        val top = (line - HeroGap.digits.toPx() * 0.349f - w.height / 2f).roundToInt().coerceAtLeast(0)
+        layout(w.width, top + w.height) { w.place(0, top) }
     }
 }
 
@@ -776,9 +799,14 @@ private fun lineText(r: WeatherReading, units: WxUnits): String {
     }
     val spell = when (line) { is WeatherReading.Line.Day -> line.spell; is WeatherReading.Line.Night -> line.spell }
     val said = remember(r) { r.insights().any { it.urgent() } }
-    val more = spell?.takeIf { !said }?.let { s ->
-        val whenText = s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
-        stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText)
+    // (Night hunt, 25 December 2026) The note under it says the rain; but a sentence that says "clear" or "sunny" may not leave it at that:
+    // "Clear tonight, 13° by Fajr." stood over 70% of rain at 9 PM.
+    val promises = when (line) { is WeatherReading.Line.Day -> line.kind; is WeatherReading.Line.Night -> line.kind } == SkyKind.CLEAR
+    val more = spell?.takeIf { !said || promises }?.let { s ->
+        val whenText = s.from?.let { hourString(R.string.wx_from_hour, units.time(it, r.zone)) }
+            ?: s.after?.let { stringResource(R.string.wx_after, f.prayerName(it)) } ?: stringResource(R.string.wx_before_fajr)
+        // (Spanish: "12:00 p. m." ends with the sentence's own full stop.)
+        stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText).replace("..", ".")
     }
     return if (more == null) main else "$main $more"
 }
@@ -829,12 +857,26 @@ internal fun timeWithDay(t: Instant, after: Instant, r: WeatherReading, units: W
  */
 @Composable
 internal fun rainWhen(from: Instant, r: WeatherReading, units: WxUnits): String {
-    // (A clock time stays on one line: the tile said "Likely 7:00 PM – 9:00", and "PM" under it.)
-    @Composable fun time(t: Instant, after: Instant) = units.time(t, r.zone).let { timeWithDay(t, after, r, units).replace(it, it.replace(' ', '\u00A0')) }
-    val until = r.rainUntil(from) ?: return stringResource(R.string.wx_rain_from, time(from, r.now))
-    return if (from <= r.now) stringResource(R.string.wx_rain_until, time(until, r.now))
+    @Composable fun time(t: Instant, after: Instant) = rainTime(t, after, r, units)
+    val until = r.rainUntil(from) ?: return hourString(R.string.wx_rain_from, time(from, r.now))
+    return if (from <= r.now) hourString(R.string.wx_rain_until, time(until, r.now))
         else stringResource(R.string.wx_rain_between, time(from, r.now), time(until, from))
 }
+
+/** (A clock time stays on one line: the tile said "Likely 7:00 PM – 9:00", and "PM" under it.) */
+@Composable
+private fun rainTime(t: Instant, after: Instant, r: WeatherReading, units: WxUnits): String =
+    units.time(t, r.zone).let { timeWithDay(t, after, r, units).replace(it, it.replace(' ', '\u00A0')) }
+
+/**
+ * (26 December 2026) The day ahead's rain on its tile and at the head of its page: when it is likely ([rainWhen]); where it is not, but some
+ * millimetres are forecast, their hour with its chance, "Next chance: 1:00 PM, 20%"; else none expected.
+ */
+@Composable
+internal fun rainAhead(r: WeatherReading, units: WxUnits): String = r.nextRain?.let { rainWhen(it, r, units) }
+    ?: r.slightRain?.let { (at, chance) ->
+        stringResource(R.string.wx_rain_next_day, if (at <= r.now) stringResource(R.string.wx_now) else rainTime(at, r.now, r, units), units.f.percent(chance)) }
+    ?: stringResource(R.string.wx_rain_none)
 
 /** How many hours, rounded up and at least one, the dust of [item] lasts from now (or from when it starts). */
 internal fun dustHours(now: Instant, item: WeatherReading.Insight.Dust): Int =
@@ -854,7 +896,7 @@ private fun Highlight(item: WeatherReading.Insight, r: WeatherReading, units: Wx
         is WeatherReading.Insight.Rain -> HL(Glyph.UMBRELLA, stringResource(R.string.wx_hl_rain), rainWhen(item.from, r, units), f.percent(item.chance),
             r.rainUntil(item.from)?.takeIf { item.from > r.now }?.let { stringResource(R.string.wx_fog_between, at(item.from, r.now), at(it, item.from)) })
         is WeatherReading.Insight.Dust -> HL(Glyph.AIR, stringResource(if (item.now) R.string.wx_hl_dust_now else R.string.wx_hl_dust),
-            if (item.now) stringResource(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
+            if (item.now) hourString(R.string.wx_ins_dust_now, at(item.until, r.now)) else stringResource(R.string.wx_ins_dust_v, at(item.from, r.now), at(item.until, item.from)),
             // (Self-review, 10 December 2026: the big figure repeated the time already in the line.) How long the dust
             // lasts, as the line says from when to when. (Polish hunt, 15 December 2026) In the language's own words for
             // hours, as the Moon's age: "ساعتان", "٣ ساعات" in Arabic (it was "١ س"), "2 h" in English.
@@ -1277,7 +1319,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (r.dustNow >= WeatherReading.DUSTY) stringResource(R.string.wx_vis_dust) else stringResource(listOf(R.string.wx_vis_0, R.string.wx_vis_1, R.string.wx_vis_2, R.string.wx_vis_3)[vb]),
                 units.dist(vis), stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), m, { onOpen(Detail.VISIBILITY) },
                 accent = if (r.dustNow >= WeatherReading.DUSTY) Color(0xFFD9B98A) else Color(0xFF8EC5F0),
-                note = visLow(r, vis)?.let { (km, at) -> stringResource(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
+                note = visLow(r, vis)?.let { (km, at) -> hourString(R.string.wx_note_vis_low, units.dist(km) + " " + stringResource(if (units.fahrenheit) R.string.wx_mi else R.string.wx_km), timeWithDay(Instant.ofEpochSecond(at), r.now, r, units)) }
                     ?: if (vis.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(24)), visual = { HazeHills(vis, r.dustNow >= WeatherReading.DUSTY, Modifier.heightIn(min = 52.dp, max = 120.dp).fillMaxHeight()) })
         }
         TileRow { m ->
@@ -1298,8 +1340,8 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val next = r.nextRain
             // (Where both times have their day, "Likely 9:00 PM tomorrow – Fri 3:00 AM", a third line: Spanish was cut in two.)
             fun day(t: Instant) = t.atZone(r.zone).toLocalDate()
-            val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) }
-            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, if (next != null) rainWhen(next, r, units) else stringResource(R.string.wx_rain_none),
+            val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) } || r.slightRain?.let { day(it.first) != r.today } == true
+            Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, rainAhead(r, units),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF),
                 verdictLines = if (days) 3 else 2) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 56.dp, max = 110.dp).fillMaxHeight()) { RainBars(r, units, stringResource(R.string.wx_now), t(hour0 + 24 * 3600L)) }
@@ -1325,7 +1367,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             val c = r.coverAt(now)
             Tile(stringResource(R.string.wx_clouds_title), Glyph.CLOUD, stringResource(cloudWord(c)), pct(f, c), f.percentSign, m, { onOpen(Detail.CLOUDS) },
                 accent = Color(0xFFDCE4F0),
-                note = cloudTurn(r, c)?.let { (clearer, at) -> stringResource(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
+                note = cloudTurn(r, c)?.let { (clearer, at) -> hourString(if (clearer) R.string.wx_note_clearer else R.string.wx_note_cloudier, t(at)) }
                     ?: if (c.isNaN()) null else stringResource(R.string.wx_note_steady, f.number(12)),
                 visual = if (c.isNaN()) null else ({
                     // The next twelve hours of sky, two hours a step, from now at the start.
@@ -1348,7 +1390,7 @@ private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String
     for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (uvBand(h.uv[i]) >= 1) { if (first < 0) first = i; last = i } }
     return when {
         first < 0 -> stringResource(R.string.wx_uv_rest)
-        first == i0 -> stringResource(R.string.wx_uv_until, t(h.time[last] + 3600))
+        first == i0 -> hourString(R.string.wx_uv_until, t(h.time[last] + 3600))
         else -> stringResource(R.string.wx_uv_from_to, t(h.time[first]), t(h.time[last] + 3600))
     }
 }

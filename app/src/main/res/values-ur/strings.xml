@@ -66,6 +66,8 @@
     <string name="credits_times_body">سرکاری نظام الاوقات: ⁦IACAD Dubai (iacad.gov.ae)⁩ اور ⁦MUIS Singapore (data.gov.sg, Singapore Open Data Licence)⁩۔ سورج کا مقام ⁦I. Reda⁩ اور ⁦A. Andreas (NREL)⁩ کے ⁦Solar Position Algorithm⁩ کے مطابق ہے۔</string>
     <string name="credits_sky">آسمان اور زمین</string>
     <string name="credits_sky_body">چٹان، زمین اور پودوں کے اسکین: ⁦Poly Haven⁩ اور ⁦ambientCG (CC0)⁩۔ بلندی: ⁦USGS 3DEP⁩۔ ستاروں اور چاند کے نقشے: ⁦NASA/Goddard Space Flight Center Scientific Visualization Studio⁩۔ اس میں ⁦Kartverket⁩ (ناروے کا نقشہ سازی کا ادارہ) کا ڈیٹا شامل ہے، ⁦Nasjonal høydemodell, CC BY 4.0⁩۔ اس میں ⁦Copernicus DEM⁩ کا ترمیم شدہ ڈیٹا شامل ہے: ⁦© DLR e.V. 2010-2014⁩ اور ⁦© Airbus Defence and Space GmbH 2014-2018⁩، جو یورپی یونین اور ⁦ESA⁩ نے ⁦COPERNICUS⁩ کے تحت فراہم کیا؛ جملہ حقوق محفوظ ہیں۔ بادل ⁦CGHEVEN⁩ کے بادلوں کے حجمی ماڈلز سے بنائے گئے۔</string>
+    <string name="credits_hadith">احادیث</string>
+    <string name="credits_hadith_body">⁦HadeethEnc.com⁩ سے لیے گئے تراجم: اذان کے کلمات، اور سات زبانوں میں اذان کے بعد کی دعا۔\nاحادیث کا انگریزی ترجمہ: محسن خان، عبد الحمید صدیقی، ⁦Ahmad Hasan⁩ اور دار السلام۔</string>
     <string name="credits_sounds">ریکارڈنگز</string>
     <string name="credits_sounds_body">ہر ریکارڈنگ کا مصنف، ماخذ اور لائسنس اذان کی لائبریری میں، اسی ریکارڈنگ کے صفحے پر درج ہے۔</string>
     <string name="credits_software">سافٹ ویئر</string>
@@ -1026,7 +1028,7 @@
     <string name="feedback_topic_other">دیگر</string>
     <string name="feedback_hint">اپنا پیغام لکھیں…</string>
     <string name="feedback_details">ایپ کی تفصیلات شامل کریں</string>
-    <string name="feedback_details_note">یہ مسئلہ ڈھونڈنے میں مدد دیتی ہیں۔ آپ کا مقام کبھی نہیں۔</string>
+    <string name="feedback_details_note">یہ مسئلہ ڈھونڈنے میں مدد دیتی ہیں۔ آپ کی جگہ کا نام شامل ہوتا ہے، درست مقام کبھی نہیں۔</string>
     <string name="feedback_send">ای میل میں جاری رکھیں</string>
     <string name="feedback_how">آپ کی ای میل ایپ پیغام کے ساتھ %1$s کے لیے تیار کھلے گی: وہاں بھیجیں دبائیں۔ منہاد خود کچھ نہیں بھیجتا۔</string>
     <string name="feedback_no_mail">اس فون پر کوئی ای میل ایپ نہیں۔ ہمیں %1$s پر لکھیں</string>
@@ -1076,6 +1078,7 @@
     <string name="wx_line_dust">گرد %1$s۔</string>
     <string name="wx_after">%1$s کے بعد</string>
     <string name="wx_before_fajr">فجر سے پہلے</string>
+    <string name="wx_from_hour">%1$s سے</string>
     <string name="wx_now">ابھی</string>
     <string name="wx_today">آج</string>
     <string name="wx_yesterday">گزشتہ کل</string>
@@ -1642,9 +1645,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">اذان کے بعد کی دعا</string>
-    <string name="ring_dua_hadiths">سنت سے</string>
     <string name="ring_dua_transliteration">رومن حروف میں</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">آپ نے چھوڑ دیا: اس بار نہیں بجے گا۔ اگلے دن پھر بجے گا۔</string>
     <string name="history_o_alarm_skip_undone">چھوڑا گیا، پھر وقت سے پہلے واپس لیا گیا: ترتیب کے مطابق بجے گا۔</string>
+    <string name="not_saved">محفوظ نہیں ہو سکا۔</string>
 </resources>

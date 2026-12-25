@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Tabular
+import com.noor.app.util.hourString
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -85,7 +86,7 @@ internal fun cloudStory(day: LocalDate, r: WeatherReading, units: WxUnits, res: 
     val lower: (String) -> String = { if (units.f.arabic) it else it.lowercase(units.f.locale) }
     val out = mutableListOf<String>()
     out += if (runs.size == 1) res.getString(if (today && start > dayStart) R.string.wx_cl_sum_rest else R.string.wx_cl_sum_one, words[runs[0].first])
-        else res.getString(R.string.wx_cl_sum_two, words[runs[0].first], units.time(Instant.ofEpochSecond(runs[1].second), zone), lower(words[runs[1].first]))
+        else res.hourString(R.string.wx_cl_sum_two, words[runs[0].first], units.time(Instant.ofEpochSecond(runs[1].second), zone), lower(words[runs[1].first]))
     fun avg(v: FloatArray) = hours.map { r.layerAt(v, it) }.filter { !it.isNaN() }.let { if (it.isEmpty()) Float.NaN else it.average().toFloat() }
     val lo = avg(h.cloudLow); val mi = avg(h.cloudMid); val hi = avg(h.cloudHigh)
     if (!hi.isNaN() && hi >= 30f && (lo.isNaN() || lo < 20f) && (mi.isNaN() || mi < 20f)) out += res.getString(R.string.wx_cl_high_thin)

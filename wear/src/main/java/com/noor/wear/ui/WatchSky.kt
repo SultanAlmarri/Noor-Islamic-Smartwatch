@@ -9,6 +9,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.noor.prayer.sky.SkyPalette
 
@@ -65,10 +66,12 @@ internal object WatchSky {
  * in the black the rest of the page is on.
  */
 @Composable
-internal fun SkyBackdrop(stops: WatchSky.Stops, modifier: Modifier = Modifier) {
+internal fun SkyBackdrop(stops: WatchSky.Stops, modifier: Modifier = Modifier, away: () -> Float = { 0f }) {
     val back = remember { Path() }
     val front = remember { Path() }
-    Canvas(modifier) {
+    // (0.38) Three depths, each a layer of its own: while the page is turned away with the crown ([away], px) the near dune
+    // goes with it, the far one a little behind, the sky and its stars least. In place nothing differs from one picture.
+    Canvas(modifier.graphicsLayer { translationY = away() * 0.42f }) {
         val w = size.width; val h = size.height
         val top = Color(stops.top); val mid = Color(stops.mid); val low = Color(stops.low)
         drawRect(Brush.verticalGradient(0f to top, 0.46f to mid, 0.80f to low, 1f to low, startY = 0f, endY = h))
@@ -79,13 +82,19 @@ internal fun SkyBackdrop(stops: WatchSky.Stops, modifier: Modifier = Modifier) {
             val unit = h / 225f
             for (s in WatchSky.stars) drawCircle(Color.White.copy(alpha = (stops.night * s[3]).coerceIn(0f, 1f)), s[2] * unit, Offset(s[0] * w, s[1] * h))
         }
-        // The far dune, in the sky's own colour gone dark; the near one almost black.
+    }
+    // The far dune, in the sky's own colour gone dark; the near one almost black.
+    Canvas(modifier.graphicsLayer { translationY = away() * 0.18f }) {
+        val w = size.width; val h = size.height
         back.rewind()
         back.moveTo(0f, h * 0.800f)
         back.cubicTo(w * 0.18f, h * 0.735f, w * 0.34f, h * 0.715f, w * 0.52f, h * 0.770f)
         back.cubicTo(w * 0.68f, h * 0.815f, w * 0.84f, h * 0.800f, w, h * 0.760f)
         back.lineTo(w, h); back.lineTo(0f, h); back.close()
         drawPath(back, Color(SkyPalette.mix(stops.low, 0xFF000000.toInt(), 0.62f)))
+    }
+    Canvas(modifier) {
+        val w = size.width; val h = size.height
         front.rewind()
         front.moveTo(0f, h * 0.850f)
         front.cubicTo(w * 0.22f, h * 0.870f, w * 0.44f, h * 0.800f, w * 0.68f, h * 0.775f)

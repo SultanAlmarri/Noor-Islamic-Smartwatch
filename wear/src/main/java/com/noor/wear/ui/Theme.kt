@@ -30,6 +30,7 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.text.Tight
 import com.noor.wear.R
 import com.noor.wear.WearText
 import com.noor.wear.localizedFor
@@ -102,9 +103,12 @@ internal object Type {
     val note = base.copy(fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp)
     /** Small tracked capitals for labels (Arabic has no capitals: the same style without the tracking). */
     val caption = base.copy(fontWeight = FontWeight.SemiBold, fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.9.sp)
-    /** Large numerals: SemiBold, every digit the same width so a running count does not jitter. */
-    fun numeral(size: TextUnit, weight: FontWeight = FontWeight.SemiBold) = base.copy(
-        fontWeight = weight, fontSize = size, lineHeight = size * 1.12f, fontFeatureSettings = "tnum", letterSpacing = (-0.02).em,
+    /**
+     * Large numerals: SemiBold, every digit the same width so a running count does not jitter, and a little closer
+     * together, but never Arabic-Indic digits: [text] is asked first, or it could lose its last one ([Tight]).
+     */
+    fun numeral(text: CharSequence, size: TextUnit, weight: FontWeight = FontWeight.SemiBold) = base.copy(
+        fontWeight = weight, fontSize = size, lineHeight = size * 1.12f, fontFeatureSettings = "tnum", letterSpacing = Tight.of(text, -0.02f).em,
     )
     /** Arabic display names (the prayer, the month) are in Reem Kufi. */
     // (Android 16 split a Kufi word over two lines with the paragraph line break: the phone's KufiBreak, 10 Dec 2026.)

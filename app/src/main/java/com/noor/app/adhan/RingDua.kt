@@ -54,7 +54,6 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.theme.Plex
 import com.noor.app.util.Formatter
-import com.noor.prayer.dua.Book
 import com.noor.prayer.dua.DuaEvidence
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.Evidence
@@ -68,13 +67,14 @@ import com.noor.prayer.text.Langs
  * owner's own design (the approved preview, dua-card-en-v5): in English, the published translation's own words (Muhsin
  * Khan's, as sunnah.com carries it) in four parts, each centred on lines of its own: what the Prophet ﷺ said before the
  * du'a; the du'a in its Latin spelling, larger, bold and in gold, no word of it ever broken at its hyphens; its meaning in
- * the translation's brackets; the rest of the hadith; then only "Sahih al-Bukhari 614" (no translator, no narrator). In
+ * the translation's brackets; the rest of the hadith; then only "Al-Bukhari 614" (no translator, no narrator; since 25
+ * December 2026, the owner, on every screen the compiler's name and the number, never the book's title). In
  * Arabic, the same, in the hadith's own Arabic (its matn as sunnah.com has it, letter for letter) with the du'a in gold,
- * then «صحيح البخاري ٦١٤». In the nine other languages: the Arabic, the du'a's Latin spelling in gold, and the hadith in
+ * then «البخاري ٦١٤». In the nine other languages: the Arabic, the du'a's Latin spelling in gold, and the hadith in
  * the language as HadeethEnc publishes it ([PublishedHadith], through [RingDuaText.published]) where it does (none in
  * French or Malay: Minhad never translates a hadith), then the reference. (15 December 2026: in Urdu, no Latin letter
  * on the card: no Latin spelling, the du'a being there in Arabic, also in the published Urdu itself; and the reference
- * in Urdu, «صحیح بخاری 614», its digits as chosen in Minhad, as the Arabic card's.)
+ * in Urdu, «بخاری 614», its digits as chosen in Minhad, as the Arabic card's.)
  *
  * Its words are made a little smaller (to [SMALLEST] of their size) before they would have to scroll; only past that (the
  * largest text) do they scroll inside it, fading at its foot: it does not grow. Nothing to open.
@@ -139,7 +139,7 @@ internal fun RingDuaCard(numerals: Numerals, modifier: Modifier = Modifier, unfo
                             Text(t.text, style = body, color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ring_dua_translation"))
                         }
                     }
-                    Reference(reference(bukhari, f, urdu), size(if (arabic || urdu) 12f else 10.7f), size(if (arabic || urdu) 19f else 15f))
+                    Reference(reference(bukhari, f), size(if (arabic || urdu) 12f else 10.7f), size(if (arabic || urdu) 19f else 15f))
                 }
             }
         }
@@ -235,17 +235,7 @@ private val SAID = Color(0xE0FFFFFF)
 private val DUA_GOLD = Color(0xFFF9E2B0)
 
 /**
- * "Sahih al-Bukhari 614", "صحيح البخاري ٦١٤", in Urdu ([urdu]) «صحیح بخاری 614» (or «صحیح بخاری ٦١٤»: the digits chosen in
- * Minhad, as in Arabic): a text's first reference. (A book without an Urdu name here keeps its Arabic one: no Latin
- * letter on an Urdu screen.)
+ * A text's first reference, as the times of du'a write it ([com.noor.app.ui.dua.referencesOf]): "Al-Bukhari 614",
+ * «البخاري ٦١٤», in Urdu «بخاری 614» (or «بخاری ٦١٤»: the digits chosen in Minhad, as in Arabic).
  */
-private fun reference(e: Evidence, f: Formatter, urdu: Boolean = false): String = e.sources.first().let { s ->
-    when {
-        f.arabic -> "${s.book.ar} ${f.number(s.number)}"
-        urdu -> "${URDU_BOOK[s.book] ?: s.book.ar} ${f.number(s.number)}"
-        else -> "${s.book.en} ${s.number}${s.letter}"
-    }
-}
-
-/** The books' names in Urdu, as Urdu writes them. */
-private val URDU_BOOK = mapOf(Book.BUKHARI to "صحیح بخاری")
+private fun reference(e: Evidence, f: Formatter): String = com.noor.app.ui.dua.referencesOf(e.sources.take(1), f)

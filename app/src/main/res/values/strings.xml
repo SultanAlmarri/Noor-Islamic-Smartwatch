@@ -65,6 +65,8 @@
     <string name="credits_times_body">Official timetables: IACAD Dubai (iacad.gov.ae) and MUIS Singapore (data.gov.sg, Singapore Open Data Licence). The Sun\'s position follows the Solar Position Algorithm of I. Reda and A. Andreas (NREL).</string>
     <string name="credits_sky">The sky and the land</string>
     <string name="credits_sky_body">Scans of rock, ground and plants: Poly Haven and ambientCG (CC0). Elevation: USGS 3DEP. Star and Moon maps: NASA/Goddard Space Flight Center Scientific Visualization Studio. Contains data from Kartverket (the Norwegian Mapping Authority), Nasjonal høydemodell, CC BY 4.0. Contains modified Copernicus DEM data: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Clouds rendered from cloud volumes by CGHEVEN.</string>
+    <string name="credits_hadith">Hadiths</string>
+    <string name="credits_hadith_body">Translations from HadeethEnc.com: the Adhan\'s words, and the du\'a after the Adhan in seven languages.\nThe hadiths in English: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan and Darussalam.</string>
     <string name="credits_sounds">Recordings</string>
     <string name="credits_sounds_body">Each recording\'s author, source and licence are in the Adhan library, on the recording\'s own page.</string>
     <string name="credits_software">Software</string>
@@ -1006,7 +1008,7 @@
     <string name="feedback_topic_other">Other</string>
     <string name="feedback_hint">Write your message…</string>
     <string name="feedback_details">Include app details</string>
-    <string name="feedback_details_note">They help us find a problem. Never your position.</string>
+    <string name="feedback_details_note">They help us find a problem. The name of your place, never your exact position.</string>
     <string name="feedback_send">Continue in e-mail</string>
     <string name="feedback_how">Your e-mail app opens with the message ready to %1$s: tap Send there. Minhad itself sends nothing.</string>
     <string name="feedback_no_mail">No e-mail app on this phone. Write to us at %1$s</string>
@@ -1051,6 +1053,8 @@
     <string name="wx_line_dust">Dust %1$s.</string>
     <string name="wx_after">after %1$s</string>
     <string name="wx_before_fajr">before Fajr</string>
+    <!-- (In "Rain likely %1$s." and "Dust %1$s.": an hour.) -->
+    <string name="wx_from_hour">from %1$s</string>
     <string name="wx_now">Now</string>
     <string name="wx_today">Today</string>
     <string name="wx_yesterday">Yesterday</string>
@@ -1632,9 +1636,9 @@
     <string name="tab_weather">Weather</string>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Du’a after the Adhan</string>
-    <string name="ring_dua_hadiths">From the Sunnah</string>
     <string name="ring_dua_transliteration">Transliteration</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Skipped by you: this ring does not sound. The alarm rings again on its next day.</string>
     <string name="history_o_alarm_skip_undone">Skipped, then the skip was undone before its time: it rings as set.</string>
+    <string name="not_saved">This could not be saved.</string>
 </resources>

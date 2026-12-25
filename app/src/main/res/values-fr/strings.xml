@@ -76,6 +76,8 @@
     <string name="credits_sky">Le ciel et la terre</string>
     <string name="credits_sky_body">Numérisations de roches, de sols et de plantes&#160;: Poly Haven et ambientCG (CC0). Relief&#160;: USGS 3DEP. Cartes des étoiles et de la Lune&#160;: NASA/Goddard Space Flight Center Scientific Visualization Studio. Contient des données de Kartverket (l’autorité cartographique norvégienne), Nasjonal høydemodell, CC BY 4.0. Contient des données Copernicus DEM modifiées&#160;: © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fournies dans le cadre de COPERNICUS par l’Union européenne et l’ESA&#160;; tous droits réservés. Nuages rendus à partir de volumes de nuages de CGHEVEN.</string>
     <!-- long -->
+    <string name="credits_hadith">Hadiths</string>
+    <string name="credits_hadith_body">Traductions de HadeethEnc.com&#160;: les paroles de l’Adhan et, en sept langues, la dou’a après l’Adhan.\nLes hadiths en anglais&#160;: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan et Darussalam.</string>
     <string name="credits_sounds">Enregistrements</string>
     <string name="credits_sounds_body">L’auteur, la source et la licence de chaque enregistrement figurent dans la bibliothèque d’Adhans, sur la page de l’enregistrement.</string>
     <string name="credits_software">Logiciels</string>
@@ -1154,7 +1156,7 @@
     <string name="feedback_topic_other">Autre</string>
     <string name="feedback_hint">Écrivez votre message…</string>
     <string name="feedback_details">Joindre les détails de l’app</string>
-    <string name="feedback_details_note">Ils nous aident à trouver un problème. Jamais votre position.</string>
+    <string name="feedback_details_note">Ils nous aident à trouver un problème. Le nom de votre lieu, jamais votre position exacte.</string>
     <string name="feedback_send">Continuer dans l’e-mail</string>
     <string name="feedback_how">Votre app d’e-mail s’ouvre avec le message prêt pour %1$s : appuyez sur Envoyer. Minhad n’envoie rien lui-même.</string>
     <string name="feedback_no_mail">Aucune app d’e-mail sur ce téléphone. Écrivez-nous à %1$s</string>
@@ -1204,6 +1206,7 @@
     <string name="wx_line_dust">Poussière %1$s.</string>
     <string name="wx_after">après %1$s</string>
     <string name="wx_before_fajr">avant le Fajr</string>
+    <string name="wx_from_hour">dès %1$s</string>
     <string name="wx_now">Maintenant</string>
     <string name="wx_today">Aujourd\'hui</string>
     <string name="wx_yesterday">Hier</string>
@@ -1772,9 +1775,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Dou’a après l’Adhan</string>
-    <string name="ring_dua_hadiths">De la Sunna</string>
     <string name="ring_dua_transliteration">Translittération</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Passée par vous&#160;: elle ne sonne pas cette fois. Elle sonne de nouveau à son prochain jour.</string>
     <string name="history_o_alarm_skip_undone">Passée, puis annulée avant son heure&#160;: elle sonne comme prévu.</string>
+    <string name="not_saved">Impossible d’enregistrer.</string>
 </resources>

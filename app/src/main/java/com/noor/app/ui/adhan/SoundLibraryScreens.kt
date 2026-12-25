@@ -128,7 +128,7 @@ fun SoundLibraryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
 @Composable
 private fun LibraryRow(e: SoundEntry, f: Formatter, ar: Boolean, playing: Boolean, onPlay: () -> Unit, onOpen: () -> Unit) {
     val c = NoorTheme.colors
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+    Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         PreviewButton(playing, stringResource(R.string.adhan_preview), onPlay)
         Spacer(Modifier.width(6.dp))
@@ -238,7 +238,8 @@ fun MySoundsScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: AdhanV
     StopPreviewOnLeave(vm)
     NoorPage(stringResource(R.string.adhan_my_sounds), contentPadding, onBack = onBack,
         floating = { SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(contentPadding)) }) {
-        if (custom.isEmpty()) {
+        val read by vm.customRead.collectAsStateWithLifecycle()
+        if (custom.isEmpty() && read) {
             // Empty state: what this is for, and the one thing to do (second review: in the card the alarms' page has
             // when it has none; it was a grey disc on the bare page, a second style for the same moment).
             EmptyCard(Icons.Rounded.GraphicEq, stringResource(R.string.adhan_custom_empty_title), stringResource(R.string.adhan_custom_empty),

@@ -65,6 +65,8 @@
     <string name="credits_times_body">الجداول الرسمية: دائرة الشؤون الإسلامية والعمل الخيري بدبي ⁦(iacad.gov.ae)⁩، والمجلس الإسلامي السنغافوري ⁦(data.gov.sg)⁩ برخصة ⁦Singapore Open Data Licence⁩.\nموضع الشمس: خوارزمية ⁦Solar Position Algorithm⁩ لـ ⁦I. Reda⁩ و ⁦A. Andreas⁩ ⁦(NREL)⁩.</string>
     <string name="credits_sky">السماء والأرض</string>
     <string name="credits_sky_body">مسوح الصخور والأرض والنبات: ⁦Poly Haven⁩ و ⁦ambientCG⁩ ⁦(CC0)⁩.\nالارتفاعات: ⁦USGS 3DEP⁩.\nخرائط النجوم والقمر: ⁦NASA/Goddard Space Flight Center Scientific Visualization Studio⁩.\n⁦Contains data from Kartverket (the Norwegian Mapping Authority), Nasjonal høydemodell, CC BY 4.0.⁩\n⁦Contains modified Copernicus DEM data: © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.⁩\nالسحب مرسومة من أحجام سحب من ⁦CGHEVEN⁩.</string>
+    <string name="credits_hadith">الأحاديث</string>
+    <string name="credits_hadith_body">ترجمات من ⁦HadeethEnc.com⁩: كلمات الأذان، والدعاء بعد الأذان بسبع لغات.</string>
     <string name="credits_sounds">التسجيلات</string>
     <string name="credits_sounds_body">صاحب كل تسجيل ومصدره ورخصته في مكتبة الأذان، في صفحة التسجيل نفسه.</string>
     <string name="credits_software">البرمجيات</string>
@@ -1039,7 +1041,7 @@
     <string name="feedback_topic_other">أخرى</string>
     <string name="feedback_hint">اكتب رسالتك…</string>
     <string name="feedback_details">تضمين تفاصيل التطبيق</string>
-    <string name="feedback_details_note">تساعدنا على إيجاد المشكلة. لا تتضمن موقعك أبدًا.</string>
+    <string name="feedback_details_note">تساعدنا على إيجاد المشكلة. تتضمن اسم مكانك، ولا تتضمن موقعك الدقيق أبدًا.</string>
     <string name="feedback_send">المتابعة في البريد</string>
     <string name="feedback_how">يُفتح تطبيق البريد والرسالة جاهزة إلى %1$s: اضغط «إرسال» هناك. منهاد نفسه لا يرسل شيئًا.</string>
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>
@@ -1084,6 +1086,7 @@
     <string name="wx_line_dust">غبار %1$s.</string>
     <string name="wx_after">بعد %1$s</string>
     <string name="wx_before_fajr">قبل الفجر</string>
+    <string name="wx_from_hour">ابتداءً من %1$s</string>
     <string name="wx_now">الآن</string>
     <string name="wx_today">اليوم</string>
     <string name="wx_yesterday">أمس</string>
@@ -1671,9 +1674,9 @@
     <string name="tab_weather">الطقس</string>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">الدعاء بعد الأذان</string>
-    <string name="ring_dua_hadiths">من السنة</string>
     <string name="ring_dua_transliteration">النطق بالحروف اللاتينية</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">تخطّيتَه، فلا يرنّ هذه المرة، ويرنّ مجددًا في يومه التالي.</string>
     <string name="history_o_alarm_skip_undone">تخطّيتَه ثم تراجعت قبل موعده، فيرنّ كما ضُبط.</string>
+    <string name="not_saved">تعذّر الحفظ.</string>
 </resources>

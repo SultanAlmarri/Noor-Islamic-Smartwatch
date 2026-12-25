@@ -1,6 +1,8 @@
 package com.noor.app.widget
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** What is behind a widget's content (0.23; 0.24 more). */
 enum class WidgetBackground {
@@ -232,14 +234,48 @@ object WidgetOptionsStore {
      * times a second, on the main thread, and until 0.32 each waited for the disk (`commit`). Every reader is in this
      * process and reads what was just kept.
      */
-    fun save(context: Context, id: Int, options: WidgetOptions) { prefs(context).edit().putString(key(id), options.encode()).apply() }
+    fun save(context: Context, id: Int, options: WidgetOptions) = keep(context, key(id), options)
 
-    fun delete(context: Context, ids: IntArray) { prefs(context).edit().apply { for (id in ids) remove(key(id)) }.commit() }
+    /**
+     * (25 December 2026) Whether what was [save]d is on the disk, tried once more if it is not. What a full phone does not
+     * take is taken back here too (26 December 2026): Android keeps it in memory, so until Minhad's process ended the widget
+     * and the Widgets page went on showing a look that "could not be saved". Who shows them reads them again at [putBack].
+     * Asks the disk: not on the main thread.
+     */
+    fun written(context: Context): Boolean {
+        val p = prefs(context)
+        synchronized(before) {
+            if (before.isEmpty() || p.edit().commit()) { before.clear(); return true }
+            p.edit().apply { for ((k, was) in before) if (was == null) remove(k) else putString(k, was) }.commit()
+            before.clear()
+        }
+        putBack.update { it + 1 }
+        return false
+    }
+
+    /** What each value [save]d since the last [written] was before it (null: there was none). */
+    private val before = HashMap<String, String?>()
+
+    /** Goes up each time the values of before are back. */
+    val putBack = MutableStateFlow(0)
+
+    private fun keep(context: Context, key: String, options: WidgetOptions) {
+        val p = prefs(context)
+        synchronized(before) {
+            if (key !in before) before[key] = p.getString(key, null)
+            p.edit().putString(key, options.encode()).apply()
+        }
+    }
+
+    /** (Of a widget that is gone nothing is put back.) */
+    private fun forget(ids: IntArray) = synchronized(before) { for (id in ids) before.remove(key(id)) }
+
+    fun delete(context: Context, ids: IntArray) { forget(ids); prefs(context).edit().apply { for (id in ids) remove(key(id)) }.commit() }
 
     /** (0.24) The options a new widget of [kind] starts with. */
     fun defaults(context: Context, kind: WidgetKind): WidgetOptions = WidgetOptions.decode(prefs(context).getString(defaultsKey(kind), null), kind.defaults)
 
-    fun saveDefaults(context: Context, kind: WidgetKind, options: WidgetOptions) { prefs(context).edit().putString(defaultsKey(kind), options.encode()).apply() }
+    fun saveDefaults(context: Context, kind: WidgetKind, options: WidgetOptions) = keep(context, defaultsKey(kind), options)
 
     /** (0.24) Back to the kind's own defaults (for new widgets). */
     fun resetDefaults(context: Context, kind: WidgetKind) { prefs(context).edit().remove(defaultsKey(kind)).commit() }
@@ -248,6 +284,7 @@ object WidgetOptionsStore {
     fun move(context: Context, from: IntArray, to: IntArray) {
         val p = prefs(context)
         val saved = from.map { p.getString(key(it), null) }
+        forget(from + to)
         p.edit().apply {
             for (id in from) remove(key(id))
             for ((i, id) in to.withIndex()) saved.getOrNull(i)?.let { putString(key(id), it) }

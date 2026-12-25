@@ -44,14 +44,17 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-420dpi")
 class SentenceAtSunsetTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then, and the view
+    // refuses it, as once in 51847074672. The same cure as RainEndsTest's.)
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val x = WxFixture().apply { set(temperature, tomorrow(14), 1, 28f) }
     private var now by mutableStateOf(x.today(12))
     private var lang by mutableStateOf("en")
 
     /** The word for now, and the first card's sentence. */
     private fun seen(): Pair<String, String> {
-        rule.waitForIdle()
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(100); rule.waitForIdle()
         val all = rule.onAllNodes(SemanticsMatcher("text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true)
             .fetchSemanticsNodes().filter { it.boundsInRoot.width > 0f }   // (not the hours beyond the edge of the row)
             .sortedBy { it.boundsInRoot.top }.map { n -> n.config[SemanticsProperties.Text].joinToString("") { it.text } }

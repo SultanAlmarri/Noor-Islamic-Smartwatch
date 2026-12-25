@@ -71,6 +71,8 @@
     <string name="credits_times_body">Официальные расписания: IACAD Dubai (iacad.gov.ae) и MUIS Singapore (data.gov.sg, Singapore Open Data Licence). Положение Солнца рассчитывается по алгоритму Solar Position Algorithm И. Реды и А. Андреаса (NREL).</string>
     <string name="credits_sky">Небо и земля</string>
     <string name="credits_sky_body">Сканы камня, грунта и растений: Poly Haven и ambientCG (CC0). Рельеф: USGS 3DEP. Карты звёзд и Луны: NASA/Goddard Space Flight Center Scientific Visualization Studio. Содержит данные Kartverket (Норвежское картографическое управление), Nasjonal høydemodell, CC BY 4.0. Содержит изменённые данные Copernicus DEM: © DLR e.V. 2010-2014 и © Airbus Defence and Space GmbH 2014-2018, предоставлены в рамках программы COPERNICUS Европейским союзом и ESA; все права защищены. Облака построены по облачным объёмам CGHEVEN.</string>
+    <string name="credits_hadith">Хадисы</string>
+    <string name="credits_hadith_body">Переводы с HadeethEnc.com: слова азана и, на семи языках, дуа после азана.\nХадисы на английском: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan и Darussalam.</string>
     <string name="credits_sounds">Записи</string>
     <string name="credits_sounds_body">Автор, источник и лицензия каждой записи указаны в библиотеке азанов, на странице самой записи.</string>
     <string name="credits_software">Программы</string>
@@ -1114,7 +1116,7 @@
     <string name="feedback_topic_other">Другое</string>
     <string name="feedback_hint">Напишите сообщение…</string>
     <string name="feedback_details">Добавить сведения о приложении</string>
-    <string name="feedback_details_note">Помогают найти проблему. Ваше местоположение — никогда.</string>
+    <string name="feedback_details_note">Помогают найти проблему. Название вашего места, но никогда не точное местоположение.</string>
     <string name="feedback_send">Продолжить в почте</string>
     <string name="feedback_how">Откроется почта с готовым письмом на %1$s — нажмите там «Отправить». Сам Minhad ничего не отправляет.</string>
     <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите нам на %1$s</string>
@@ -1164,6 +1166,7 @@
     <string name="wx_line_dust">Пыль %1$s.</string>
     <string name="wx_after">после намаза %1$s</string>
     <string name="wx_before_fajr">до Фаджра</string>
+    <string name="wx_from_hour">с %1$s</string>
     <string name="wx_now">Сейчас</string>
     <string name="wx_today">Сегодня</string>
     <string name="wx_yesterday">Вчера</string>
@@ -1734,9 +1737,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Дуа после азана</string>
-    <string name="ring_dua_hadiths">Из Сунны</string>
     <string name="ring_dua_transliteration">Транслитерация</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Пропущен вами: в этот раз не звонит. Снова зазвонит в свой следующий день.</string>
     <string name="history_o_alarm_skip_undone">Пропуск отменён до его времени: звонит как задано.</string>
+    <string name="not_saved">Не удалось сохранить.</string>
 </resources>

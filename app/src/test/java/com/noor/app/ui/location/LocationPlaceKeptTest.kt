@@ -2,6 +2,7 @@ package com.noor.app.ui.location
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -11,7 +12,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import com.noor.app.NoorApplication
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.text.Langs
@@ -37,7 +39,11 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi")
 class LocationPlaceKeptTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    // (25 December 2026) What the page works out comes back to the main thread, as on a phone (WidgetEditorDesignTest says
+    // why). By default it went on in a background thread, and now and then a step was taken there and not drawn: Dubai was
+    // touched and its districts did not come (4 of 1,058 times on GitHub's machines, never in as many with this).
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
 
     private fun settle() {
         for (i in 0 until 30) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(10) }
@@ -47,11 +53,26 @@ class LocationPlaceKeptTest {
     private fun row(t: String) = rule.onAllNodes(hasText(t) and hasClickAction()).onFirst()
     private fun top(t: String) = row(t).getUnclippedBoundsInRoot().top.value
 
+    /**
+     * Scrolls the list on show until the row [t] is there, and to the upper part of the screen. Not performScrollToNode: it
+     * asks for one scroll after another without letting the test's clock go on, and with this dispatcher a scroll is done
+     * only then (it asked 834,000 times, until the memory was full).
+     */
+    private fun scrollTo(t: String) {
+        val list = rule.onAllNodes(hasScrollToNodeAction()).onFirst()
+        fun done() { rule.mainClock.advanceTimeBy(600); rule.waitForIdle() }
+        fun by(dp: Float) { list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, dp * rule.density.density) }; done() }
+        fun there() = rule.onAllNodes(hasText(t) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
+        if (!there()) { list.performScrollToIndex(0); done() }
+        for (i in 0 until 400) { if (there()) break; by(300f) }
+        assertTrue("$t is in the list", there())
+        by(top(t) - 200f)
+    }
+
     /** Scrolls the list on show to [t] and opens it; where it stood. */
     private fun open(t: String): Float {
         rule.waitUntil(60_000) { rule.onAllNodes(hasScrollToNodeAction()).fetchSemanticsNodes().isNotEmpty() }
-        settle()
-        rule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(t) and hasClickAction()); settle()
+        settle(); scrollTo(t); settle()
         val at = top(t)
         row(t).performClick(); settle()
         return at

@@ -260,7 +260,7 @@ private fun Centre(q: QiblaResult, t: WearText, turn: Double?, aligned: Boolean,
             val own = with(LocalDensity.current) { (if (three || oneLine == null) Screen.sp(38f, 50f) else Screen.sp(46f, 56f)).toDp() }
             val m = rememberMiddle(t, Head(figures, own, 28.dp, box = own * 0.94f, below = 2.dp), sub, oneLine ?: twoLines, wide,
                 lines = if (oneLine != null) 1 else 2, least = 12.5.dp, arrow = true, notes = listOf(bearing, distance), notesStyle = Type.note)
-            Put(main, Type.numeral(1.sp).copy(textDirection = TextDirection.Ltr), m.head, Ink, m.headAt, line = 1.12f)
+            Put(main, Type.numeral(main, 1.sp).copy(textDirection = TextDirection.Ltr), m.head, Ink, m.headAt, line = 1.12f)
             // The arrow is on the side it points to, whatever the language: right is right.
             val beside = with(LocalDensity.current) { (TurnArrow + TurnArrowGap).toPx() } / 2
             val away = with(LocalDensity.current) { TurnArrowGap.toPx() } / 2 + m.wordsHalf

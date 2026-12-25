@@ -19,6 +19,8 @@ concurrency:
 # about 70 minutes, 66 of them the phone's tests. Now the phone's tests are split four ways (-PtestShard, app/build.gradle.kts)
 # and run with the engine's, the watch's and the APK build on separate machines at once; "publish" waits for all of them
 # and publishes dev-latest only when every one passed, exactly as before. The owner's PC runs the same in tools/pc/ci.sh.
+# (26 December 2026) Four test classes at once instead of two: the machine has four cores, and one class waits a lot. The same
+# twelfth of the phone tests took 7:00 instead of 11:38 minutes, with the same 113 tests passing.
 env:
   ROBO: -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/
 
@@ -55,7 +57,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
       # tests use Google's public mirror of Maven Central for those jars. The alerts module's few tests go with share 0.
-      - run: ./gradlew ${{ matrix.shard == 0 && ':alerts:testDebugUnitTest' || '' }} :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/4 -PtestForks=2 --stacktrace $ROBO
+      - run: ./gradlew ${{ matrix.shard == 0 && ':alerts:testDebugUnitTest' || '' }} :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/4 -PtestForks=4 --stacktrace $ROBO
       - name: Keep the report and the screens
         if: always()
         run: |
@@ -79,7 +81,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :wear:testDebugUnitTest -PtestForks=2 --stacktrace $ROBO
+      - run: ./gradlew :wear:testDebugUnitTest -PtestForks=4 --stacktrace $ROBO
       - name: Keep the report and the screens
         if: always()
         run: |

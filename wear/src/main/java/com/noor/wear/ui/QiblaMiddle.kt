@@ -116,12 +116,12 @@ private fun Density.fit(
 
     // As it always was: a column about the screen's middle. Its baselines, from its top.
     val ownHead = head?.own?.toPx() ?: 0f; val ownWords = style.fontSize.toPx(); val ownNotes = notesStyle.fontSize.toPx()
-    val figure = head?.figures?.takeIf { it.isNotEmpty() }?.map { inks.of(it, Type.numeral(1.sp)) }?.let { all -> Extent(all.maxOf { it.half }, all.maxOf { it.up }, all.maxOf { it.down }, all.maxOf { it.wide }) }
+    val figure = head?.figures?.takeIf { it.isNotEmpty() }?.map { inks.of(it, Type.numeral(it, 1.sp)) }?.let { all -> Extent(all.maxOf { it.half }, all.maxOf { it.up }, all.maxOf { it.down }, all.maxOf { it.wide }) }
     var y = 0f; var headAt = 0f
     if (head != null) {
         val box = head.box.toPx()
         headAt = box / 2
-        if (figure != null) headAt += measurer.measure(head.figures[0], Type.numeral(head.own.toSp())).let { it.firstBaseline - it.size.height / 2f }
+        if (figure != null) headAt += measurer.measure(head.figures[0], Type.numeral(head.figures[0], head.own.toSp())).let { it.firstBaseline - it.size.height / 2f }
         y = box + head.below.toPx()
     }
     val laid = measurer.measure(words, style, softWrap = lines > 1, constraints = Constraints(maxWidth = if (lines > 1) width.roundToPx() else Constraints.Infinity))

@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -95,6 +96,7 @@ import com.noor.app.ui.settings.SettingsSection
 import com.noor.app.ui.settings.SettingsSwitch
 import com.noor.app.ui.settings.Tints
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.tight
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlarmSound
@@ -143,17 +145,20 @@ fun AdhanScreen(
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val a = s.alerts
     val ready by vm.readiness.collectAsStateWithLifecycle()
-    val next by vm.next.collectAsStateWithLifecycle()
+    val next = vm.nextNow(s)
     val hasLocation by vm.hasLocation.collectAsStateWithLifecycle()
     val watches by vm.watches.collectAsStateWithLifecycle()
     val watchGap by vm.watchGap.collectAsStateWithLifecycle()
     val custom by vm.custom.collectAsStateWithLifecycle()
-    val rings by vm.rings.collectAsStateWithLifecycle()
+    val rings = vm.ringsNow(s)
     val ar = isArabicUi()
     val uiw = uiWords()
     val f = Formatter(ar, s.numerals, s.timeFormat, uiw)
     val context = LocalContext.current
 
+
+    // (The living app, A2) The day's light, once through the six signs as the tab is opened.
+    val dayLight = com.noor.app.ui.components.alive.rememberDayLight(contentPadding.calculateBottomPadding() - com.noor.app.TabBarClear)
 
     // (Not twice on entry: the view model has just done it; once each time the page comes back.)
     LifecycleResumeEffect(Unit) { vm.onShown(); onPauseOrDispose { } }
@@ -223,18 +228,26 @@ fun AdhanScreen(
         // but specialised for prayer times").
         if (only == null) Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
         if (section == 1) {
-            if (alarmIssues.isNotEmpty()) FixCard(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f)
-            AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice,
-                onSettings = { page = 2 })
+            Column(Modifier.fillMaxWidth()) {
+                FixSlot(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f, PaddingValues(bottom = com.noor.app.ui.components.Page.GroupGap))
+                Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.noor.app.ui.components.Page.GroupGap)) {
+                    AlarmsList(a, rings, f, onOpen = onOpenAlarm, onToggle = { id, on -> vm.setAlarmOn(id, on) }, vm = vm, choice = alarmChoice,
+                        onSettings = { page = 2 })
+                }
+            }
         } else {
         // The one switch, always under the same name (0.25: switched on, the card read "NEXT ADHAN / Fajr 5:20 AM"
         // beside a switch with no name). Under it what happens next; or Off; or, in the danger colour, that it will not
         // sound (what to do about it is the line under the card).
         run {
-            val n = next.takeIf { hasLocation && a.enabled && a.device != AlertDevice.WATCH }
+            val sounding = next?.alertFor(s)?.takeIf { hasLocation && a.enabled && a.device != AlertDevice.WATCH }
+            // (25 December 2026) Not worked out yet, with prayers that alert: not "No prayer is on.". Nothing is said, and the
+            // line's place is held by the one that is likely ([likelyNext]), neither seen nor read out, so that nothing moves.
+            val held = sounding == null && next?.of != s && hasLocation && Prayer.entries.any { a.alert(it).enabled }
+            val n = sounding?.planned?.let { Coming(it.prayer, it.date, it.at, sounding.zone) } ?: if (held) likelyNext(rings, a) else null
             // (0.27 review: "Next: Fajr 5:24 AM" over a list whose Fajr reads 5:23, today's: when the next alert is on
             // another day the line names the day, "Next: Fajr tomorrow 5:24 AM". The times are the planner's, untouched.)
-            val nextDay = n?.let { heroDay(it.planned.date, java.time.LocalDate.now(it.zone), f) }
+            val nextDay = n?.let { heroDay(it.date, java.time.LocalDate.now(it.zone), f) }
             val blocked = a.enabled && adhanIssues.any { it.blocking }
             val status = when {
                 !a.enabled -> stringResource(R.string.adhan_master_off)
@@ -243,8 +256,8 @@ fun AdhanScreen(
                 // (0.21: the time and its AM or PM kept together: on a 360 dp phone "PM" went down a line by itself.)
                 // (Second review: the prayer and its time in one piece too, "Fajr 5:20 AM"; the string joins them with a
                 // no-break space.)
-                n != null && nextDay != null -> stringResource(R.string.r027_hero_next_day, f.prayerName(n.planned.prayer, n.planned.date).together(), nextDay, f.timeAt(n.planned.at, n.zone).together())
-                n != null -> stringResource(R.string.adhan_hero_next_at, f.prayerName(n.planned.prayer, n.planned.date).together(), f.timeAt(n.planned.at, n.zone).together())
+                n != null && nextDay != null -> stringResource(R.string.r027_hero_next_day, f.prayerName(n.prayer, n.date).together(), nextDay, f.timeAt(n.at, n.zone).together())
+                n != null -> stringResource(R.string.adhan_hero_next_at, f.prayerName(n.prayer, n.date).together(), f.timeAt(n.at, n.zone).together())
                 else -> stringResource(R.string.adhan_next_none)
             }
             // (0.26 review: with large text "Next:" stood alone on a line over "Fajr 5:23 AM". It is now one piece;
@@ -252,40 +265,30 @@ fun AdhanScreen(
             // "Prayer alerts" says the same.)
             // (With the day, "Fajr tomorrow 5:24 AM" may break at its spaces, between whole words: as one unbreakable piece
             // it broke inside "AM" at large text.)
-            val shortNext = n?.let { f.prayerName(it.planned.prayer, it.planned.date).together() + (nextDay?.let { d -> " $d " } ?: NBSP) + f.timeAt(it.planned.at, it.zone).together() }
-            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-            val subStyle = MaterialTheme.typography.bodyMedium
-            val density = androidx.compose.ui.platform.LocalDensity.current
+            val shortNext = n?.let { f.prayerName(it.prayer, it.date).together() + (nextDay?.let { d -> " $d " } ?: NBSP) + f.timeAt(it.at, it.zone).together() }
             val toggle: (Boolean) -> Unit = { on ->
                 vm.setEnabled(on)
                 // The phone needs the permission only when it alerts itself (the watch asks on the watch).
                 if (on && ready.canRequestNotifications && a.device.includes(AlertDevice.PHONE)) notifPermission()
             }
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // (The room HeroCard leaves its subtitle: its padding, the seal and the gap after it, the gap before the
-            // switch, and the switch.)
-            val room = constraints.maxWidth - with(density) { (40 + 56 + 16 + 12 + 52).dp.roundToPx() }
             // (Journeys, 25 December 2026) Where even that is too wide, on a 320 dp screen at text 1.3, the time goes
             // under the prayer's name, whole: as one piece it broke into "6:59 P" and "M".
-            val apart = n?.let { f.prayerName(it.planned.prayer, it.planned.date).together() + " " + f.timeAt(it.planned.at, it.zone).together() }
-            fun tooWide(s: String) = measurer.measure(s, subStyle, softWrap = false, maxLines = 1).size.width > room
-            val line = when {
-                shortNext == null || !tooWide(status) -> status
-                nextDay != null || !tooWide(shortNext) -> shortNext
-                else -> apart ?: shortNext
-            }
+            val apart = n?.takeIf { nextDay == null }?.let { f.prayerName(it.prayer, it.date).together() + " " + f.timeAt(it.at, it.zone).together() }
+            val plain = !a.enabled || blocked || a.device == AlertDevice.WATCH
+            Column(Modifier.fillMaxWidth()) {
             HeroCard(
-                icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.NotificationsActive),
+                // (25 December 2026: the bell says what the line says, struck through while nothing will sound.)
+                icon = rememberLivingBell(headBell(a, blocked, n?.prayer)),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
-                subtitle = line, subtitleColor = if (blocked) NoorTheme.colors.danger else null,
+                subtitle = status, subtitleShorter = if (plain) emptyList() else listOfNotNull(shortNext, apart), subtitleColor = if (blocked) NoorTheme.colors.danger else null,
+                subtitleHeld = held && a.enabled && !blocked && a.device != AlertDevice.WATCH,
                 modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(a.enabled, role = Role.Switch, onValueChange = withTick(toggle)),
                 // (0.18: the switch alone; the button under it that did the same was one thing too many.)
                 trailing = { NoorSwitch(a.enabled, null) },
             )
+            FixSlot(adhanIssues, null, f, PaddingValues(top = com.noor.app.ui.components.Page.GroupGap))
             }
         }
-
-        if (adhanIssues.isNotEmpty()) FixCard(adhanIssues, null, f)
 
         // 0.26: the six prayers first, each as the home screen draws it (the owner: "use the icons you used on the home
         // screen ... it looks nice"): a small window onto its own sky, its name, today's time, what it will do in a word
@@ -299,13 +302,16 @@ fun AdhanScreen(
             // (Journeys, 25 December 2026) Where one prayer's name and time have no room beside each other (a 320 dp screen,
             // Android's largest display size, or large text), the time stands under the name in all six rows.
             val names = Prayer.entries.map { f.prayerName(it) }
+            // (25 December 2026: until the times are worked out as the alerts use them, the rows keep their room, with nothing in it.)
+            val known = rings.of != null
             val times = Prayer.entries.map { p -> rings.today[p]?.let { f.clockAt(it, rings.zone) } }
             val under = remember(names, times, nameStyle, timeStyle, markStyle, constraints.maxWidth, density) {
                 fun wide(s: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width
                 // (What a row holds besides them: the disc and its gaps, the arrow, the switch and its gaps.)
                 val room = constraints.maxWidth - with(density) { (14 + 38 + 12 + 24 + 4 + 6 + 52 + 14).dp.roundToPx() }
-                names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
+                names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle.tight(t.first, RowTight)) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
             }
+            LaunchedEffect(dayLight) { dayLight?.pass() }
             Column {
             Prayer.entries.forEachIndexed { i, p ->
                 if (i > 0) RowDivider(66.dp)
@@ -315,7 +321,7 @@ fun AdhanScreen(
                 // does not vanish behind six "Off"s; a prayer switched off says Off.)
                 val facts = if (!x.enabled) listOf(stringResource(R.string.adhan_off))
                     else prayerFacts(p, x, vm.library, custom, ar) + listOfNotNull(daysLabel(x.days, f).takeIf { x.days != PrayerAlert.ALL_DAYS })
-                PrayerRow(p, names[i], times[i], under, facts, on = on, live = a.enabled,
+                PrayerRow(p, names[i], times[i], known, under, facts, on = on, live = a.enabled, dayLight = dayLight,
                     onOpen = { onOpenPrayer(p) }, onToggle = { v ->
                         if (v && !a.enabled) {
                             vm.enableOnly(p)
@@ -416,6 +422,27 @@ fun AdhanScreen(
         }
     }
     } }
+}
+
+/**
+ * (26 December 2026) Where [FixCard] stands, in one piece with what is over or under it ([gap] is between them: a part of its
+ * own on the page would leave a gap with nothing to fix too). What Android allows is read as the page opens, so the first time
+ * after a start the card may come a moment after the page: it opens there and the page gives way, where it pushed everything
+ * down at one stroke; and it closes so once the last thing is fixed. Known already, it stands there from the first frame.
+ */
+@Composable
+private fun FixSlot(issues: List<Issue>, headline: String?, f: Formatter, gap: PaddingValues) {
+    // (What it said, for as long as it is closing.)
+    val last = remember { arrayOf(issues to headline) }
+    if (issues.isNotEmpty()) last[0] = issues to headline
+    val (said, head) = last[0]
+    val moves = com.noor.app.ui.components.LocalAmbientMotion.current
+    fun <T> calm() = androidx.compose.animation.core.tween<T>(com.noor.app.ui.components.NoorMotion.Standard, easing = com.noor.app.ui.components.NoorMotion.Ease)
+    androidx.compose.animation.AnimatedVisibility(issues.isNotEmpty(),
+        enter = if (moves) androidx.compose.animation.expandVertically(calm(), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(calm()) else androidx.compose.animation.EnterTransition.None,
+        exit = if (moves) androidx.compose.animation.shrinkVertically(calm(), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(calm()) else androidx.compose.animation.ExitTransition.None) {
+        Box(Modifier.padding(gap)) { if (said.isNotEmpty()) FixCard(said, head, f) }
+    }
 }
 
 /**
@@ -579,7 +606,7 @@ internal fun RowDivider(start: androidx.compose.ui.unit.Dp) =
  * the words grey, so the prayers that will sound stand out.
  */
 @Composable
-private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeKnown: Boolean, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, dayLight: com.noor.app.ui.components.alive.DayLight?, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val ink = if (on) c.textPrimary else c.textSecondary
     val (nameStyle, timeStyle, markStyle) = rowStyles()
@@ -589,7 +616,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
             Modifier.weight(1f).heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onOpen)).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on)
+            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on, light = dayLight, soft = true)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
@@ -597,7 +624,7 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
                 NameAndTime(timeUnder) {
                     WholeWords(name, nameStyle, ink, asOneLine = true)
                     // (The time as the home screen writes it: light figures, the AM or PM small beside them.)
-                    if (time != null) ClockText(time, timeStyle, ink, markerStyle = markStyle)
+                    if (time != null) Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }) { ClockText(time, timeStyle, ink, tight = RowTight, markerStyle = markStyle) }
                 }
                 FactsLine(facts, FootnoteStyle, if (on) c.textSecondary else c.textMuted)
             }
@@ -610,6 +637,19 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
     }
 }
 
+/** The alert the head card's line names: whose, on which day, and when. */
+private class Coming(val prayer: Prayer, val date: java.time.LocalDate, val at: java.time.Instant, val zone: java.time.ZoneId)
+
+/**
+ * (25 December 2026) The alert that will probably be next, while the planner has not said: the first of the prayers that alert
+ * by the times alone. Only for the room of the line, which is not shown until the planner has said it.
+ */
+private fun likelyNext(rings: Rings, a: AlertSettings): Coming? =
+    rings.upcoming.filterKeys { a.alert(it).enabled }.minByOrNull { it.value }?.let { (p, at) -> Coming(p, at.atZone(rings.zone).toLocalDate(), at, rings.zone) }
+
+/** How much closer together the digits of a row's time stand. */
+private val RowTight = (-0.2).sp
+
 /** How a prayer's row writes its name, its time, and the time's AM or PM. */
 @Composable
 private fun rowStyles(): Triple<androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle, androidx.compose.ui.text.TextStyle> {
@@ -618,7 +658,7 @@ private fun rowStyles(): Triple<androidx.compose.ui.text.TextStyle, androidx.com
     val grow = com.noor.app.ui.components.limitedGrowth(1.1f)
     return Triple(
         MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium),
-        MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light, letterSpacing = (-0.2).sp),
+        MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light),
         MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp * grow, letterSpacing = 0.sp),
     )
 }

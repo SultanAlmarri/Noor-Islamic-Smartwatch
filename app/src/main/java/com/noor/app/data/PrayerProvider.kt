@@ -45,17 +45,25 @@ data class ResolvedPlace(
      */
     fun context(lang: com.noor.prayer.text.Lang): String? = label(lang).context
 
+    /**
+     * (25 December 2026) The place's name for a text that leaves the phone (Send feedback, a shared timetable): null for a
+     * place without a name, which the app calls by its coordinates, a home to about a metre.
+     */
+    fun nameToShare(lang: com.noor.prayer.text.Lang): String? = name(lang).takeIf { com.noor.prayer.geo.Coordinates.parse(it) == null }
+
     private fun label(lang: com.noor.prayer.text.Lang): com.noor.prayer.geo.PlaceLabel {
         // (Polish hunt) Urdu without a name of its own: the Arabic one, never the English ([PlaceNaming.arabicStandsIn]).
         val ar = lang == com.noor.prayer.text.Langs.AR || (names[lang.tag] == null && com.noor.prayer.geo.PlaceNaming.arabicStandsIn(lang))
         val own = if (ar) nameAr else names[lang.tag]?.name
         val ownContext = if (ar) contextAr else names[lang.tag]?.context
-        return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, nameEn, contextEn)
+        // (25 December 2026) One spelling on every screen: the English name in plain letters ([PlaceNaming.plain]).
+        return com.noor.prayer.geo.PlaceNaming.shown(lang, own, ownContext, com.noor.prayer.geo.PlaceNaming.plain(nameEn, countryCode, lang),
+            contextEn?.let { com.noor.prayer.geo.PlaceNaming.plain(it, countryCode, lang) })
     }
 
     /** Every name known, by language tag (English and Arabic included), as the watch receives them. */
     val allNames: Map<String, String> get() = buildMap {
-        put("en", nameEn); nameAr?.let { put("ar", it) }
+        put("en", name(com.noor.prayer.text.Langs.EN)); nameAr?.let { put("ar", it) }
         for ((tag, n) in names) put(tag, n.name)
     }
 }

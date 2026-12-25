@@ -103,7 +103,7 @@ class AlarmCardReadableTest {
                             NoorTheme(k.theme) { Box(Modifier.width(k.width.dp)) { key(k) {
                                 val a = PrayerAlarm(1, Prayer.FAJR, 25, after = false, label = k.name, enabled = k.on)
                                 val ring = PlannedAlarm(a, k.at.atZone(zone).toLocalDate(), k.at.plusSeconds(1500), k.at)
-                                AlarmCard(a, ring, zone, com.noor.app.util.Formatter(false, com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12), false, false, {}, {}, {},
+                                AlarmCard(a, ring, true, zone, com.noor.app.util.Formatter(false, com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12), false, false, {}, {}, {},
                                     skipped = if (k.skipped) ring else null, place = place)
                             } } }
                         }

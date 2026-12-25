@@ -253,7 +253,7 @@ object UpcomingAlarms {
         AlertNotifications.ensureChannelsIfMissing(context)
         if (!AlertNotifications.canPost(context, AlertNotifications.CHANNEL_UPCOMING)) return
         val text = AlertText(context, config)
-        val body = text.string(R.string.noor_upcoming_skipped, text.time(ring.at))
+        val body = com.noor.prayer.text.SpanishHour.set(text.string(R.string.noor_upcoming_skipped, text.time(ring.at)))
         val n = builder(context, text.string(R.string.noor_upcoming_skipped_title), body, ring)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body + "\n" + name(text, ring)))
             .addAction(0, text.string(R.string.noor_upcoming_undo), action(context, ACTION_UNDO, REQUEST_UNDO, ring))

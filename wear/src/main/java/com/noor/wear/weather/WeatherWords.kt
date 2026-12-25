@@ -31,12 +31,13 @@ class WeatherWords(private val context: Context, val config: WatchConfig?, val w
         .split(',', '،').first().trim()
 
     /**
-     * (Bug hunt, 22 December 2026) In the languages other than English and Arabic, the prayer place's own name in the
-     * language when the weather is for that place (an Urdu watch wrote "Dubai", in Latin letters); else null.
+     * (Bug hunt, 22 December 2026) In the languages other than Arabic, the prayer place's name as the watch shows it when
+     * the weather is for that place (an Urdu watch wrote "Dubai", in Latin letters; 25 December 2026: an English one "Al
+     * Buraymī" beside "Al Buraymi"); else null.
      */
     private fun own(): String? {
         val c = config ?: return null
-        if (t.lang == com.noor.prayer.text.Langs.EN || t.lang == com.noor.prayer.text.Langs.AR) return null
+        if (t.lang == com.noor.prayer.text.Langs.AR) return null
         fun first(s: String?) = s?.split(',', '،')?.first()?.trim()
         return c.place(t.lang).takeIf { first(w?.placeEn).equals(first(c.placeEn), ignoreCase = true) }
     }

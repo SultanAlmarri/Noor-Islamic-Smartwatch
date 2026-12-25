@@ -109,6 +109,7 @@ import com.noor.app.ui.adhan.SoundLibraryScreen
 import com.noor.app.ui.components.Hairline
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorBackground
+import com.noor.app.ui.components.alive.horizonGlow
 import com.noor.app.ui.components.NoorMotion
 import com.noor.app.ui.components.pressScale
 import com.noor.app.ui.components.Page
@@ -223,7 +224,8 @@ class MainActivity : AppCompatActivity() {
             val settings = live ?: first
             val s = settings ?: AppSettings()
             NoorTheme(s.theme, rememberSun(s)) {
-                CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening) {
+                CompositionLocalProvider(LocalAmbientMotion provides systemAllowsAmbientMotion(), LocalOpening provides opening,
+                    com.noor.app.ui.components.alive.LocalPageLight provides rememberPageLight(s)) {
                     NoorBackground {
                         if (settings != null) NoorRoot(s, opening, startRoute(), widgetOpen, launchGone) { widgetOpen = null }
                         OpeningVeil(opening)
@@ -286,11 +288,29 @@ fun rememberSun(s: AppSettings): Pair<Double, Boolean>? {
     val minute = com.noor.app.ui.components.momentNow(60_000).epochSecond / 60
     return remember(place, minute) {
         runCatching {
-            val now = Instant.now()
+            // (Now; in debug and bench builds the moment set for the home screen, so that every page shows the same one.)
+            val now = com.noor.app.ui.today.HomeClock.now()
             val e = SunPath.elevation(now, place.point)
             e to (SunPath.elevation(now.plusSeconds(600), place.point) < e)
         }.getOrNull()
     }
+}
+
+/** Where the Sun and the stars stand where the user is, worked out again every minute, off the main thread: the pages' living sky. */
+@Composable
+private fun rememberPageLight(s: AppSettings): com.noor.app.ui.components.alive.PageLight? {
+    val place = remember(s) { PrayerProvider.place(s) }
+    val minute = com.noor.app.ui.components.momentNow(60_000).epochSecond / 60
+    val res = androidx.compose.ui.platform.LocalContext.current.applicationContext.resources
+    val light = remember { mutableStateOf<com.noor.app.ui.components.alive.PageLight?>(null) }
+    LaunchedEffect(place?.point, minute) {
+        light.value = place?.let { p ->
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                runCatching { com.noor.app.ui.components.alive.pageLight(com.noor.app.ui.today.HomeClock.now(), p.point, res) }.getOrNull()
+            }
+        }
+    }
+    return light.value
 }
 
 internal object Routes {
@@ -692,7 +712,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
         selectNow.value(r)
     } }
     val index = Routes.bar.indexOf(route).coerceAtLeast(0)
-    val lens by animateFloatAsState(index.toFloat(), spring(dampingRatio = 0.72f, stiffness = 380f), label = "tabLens")
+    val lens by animateFloatAsState(index.toFloat(), TabMotion, visibilityThreshold = 0.002f, label = "tabLens")
     val shape = RoundedCornerShape(50)
     Box(
         Modifier.fillMaxWidth()
@@ -711,6 +731,7 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
                 drawRect(foot.copy(alpha = TabBarFade.alpha(1f) * fading), topLeft = androidx.compose.ui.geometry.Offset(0f, mid),
                     size = androidx.compose.ui.geometry.Size(size.width, size.height - mid))
             }
+            .horizonGlow()
             .windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -737,6 +758,12 @@ internal fun NoorTabBar(route: String?, onSelect: (String) -> Unit, fade: Boolea
         }
     }
 }
+
+/**
+ * How the pane goes to the tab chosen and its sign grows: straight there and to rest within 300 ms, without swinging past (what
+ * is touched many times a day moves least: reports/alive-1225/best-apps.md). The next touch takes it up where it stands.
+ */
+private val TabMotion = spring<Float>(dampingRatio = 1f, stiffness = 1400f)
 
 /** (0.35) The tab names' sizes: at most this much larger with Android's text size; never smaller than this (dp). */
 internal object TabLabel {
@@ -769,7 +796,7 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
     // name is the text Material's Text is made of, its colour given when it draws: the same drawing as before.
     val tint = animateColorAsState(if (selected) c.gold else c.textSecondary, tween(NoorMotion.Quick), label = "tabTint")
     val text = animateColorAsState(if (selected) c.goldText else c.textSecondary, tween(NoorMotion.Quick), label = "tabText")
-    val lift by animateFloatAsState(if (selected) 1f else 0f, spring(dampingRatio = 0.55f, stiffness = 420f), label = "tabLift")
+    val lift by animateFloatAsState(if (selected) 1f else 0f, TabMotion, label = "tabLift")
     val source = remember { MutableInteractionSource() }
     Column(
         Modifier.weight(1f).fillMaxHeight().then(if (side < TabLabel.SIDE) Modifier else Modifier.clip(RoundedCornerShape(50))).pressScale(source, 0.92f)

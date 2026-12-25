@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
@@ -28,6 +29,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.theme.tight
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -42,7 +44,15 @@ object Noor {
 /** The app's background (0.15): the sky of the moment at the user's place ([com.noor.app.ui.theme.SkyBackdrop]). */
 @Composable
 fun NoorBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    com.noor.app.ui.theme.SkyBackdrop(modifier, content = content)
+    // (25 December 2026) The page's sky lives (ui/components/alive/LivingBackdrop.kt); while the place is not known yet it is
+    // the still sky, as until then. What stands on it keeps its place either way.
+    val light = com.noor.app.ui.components.alive.LocalPageLight.current
+    val life = androidx.compose.runtime.remember { com.noor.app.ui.components.alive.BackdropLife() }
+    Box(modifier.fillMaxSize().nestedScroll(life.scrolls)) {
+        if (light != null) com.noor.app.ui.components.alive.LivingBackdrop(light, life)
+        else com.noor.app.ui.theme.SkyBackdrop()
+        androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.components.alive.LocalBackdropLife provides life) { content() }
+    }
 }
 
 /** The lit edge of a pane of glass: bright along its top, fading towards its foot. */
@@ -77,14 +87,11 @@ fun GlassCard(
 @Composable
 fun ScreenTitle(title: String, subtitle: String? = null, leading: (@Composable () -> Unit)? = null) {
     val c = NoorTheme.colors
-    // Tightened letters suit Latin titles only: Arabic is joined writing, and Android measures spaced Arabic shorter
-    // than it draws it, so "الإعدادات" broke its last letter onto a second line (0.9.8).
-    val arabic = title.any { it in '\u0600'..'\u06FF' || it in '\u0980'..'\u09FF' } // (0.34: Bengali's stacked letters too)
+    // Tightened letters suit Latin titles only: "الإعدادات" broke its last letter onto a second line (0.9.8; why: Tight).
     Column(Modifier.padding(start = 4.dp, top = 10.dp, bottom = 2.dp)) {
         androidx.compose.material3.Text(title, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge.copy(
             fontSize = androidx.compose.ui.unit.TextUnit(32f, androidx.compose.ui.unit.TextUnitType.Sp),
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            letterSpacing = androidx.compose.ui.unit.TextUnit(if (arabic) 0f else -0.4f, androidx.compose.ui.unit.TextUnitType.Sp)),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold).tight(title, androidx.compose.ui.unit.TextUnit(-0.4f, androidx.compose.ui.unit.TextUnitType.Sp)),
             color = c.textPrimary, modifier = Modifier.semantics { heading() })
         if (subtitle != null || leading != null) androidx.compose.foundation.layout.Row(
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp),

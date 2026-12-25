@@ -69,6 +69,8 @@
     <string name="credits_times_body">Jadual waktu rasmi: IACAD Dubai (iacad.gov.ae) dan MUIS Singapura (data.gov.sg, Singapore Open Data Licence). Kedudukan Matahari mengikut Solar Position Algorithm oleh I. Reda dan A. Andreas (NREL).</string>
     <string name="credits_sky">Langit dan daratan</string>
     <string name="credits_sky_body">Imbasan batu, tanah dan tumbuhan: Poly Haven dan ambientCG (CC0). Ketinggian: USGS 3DEP. Peta bintang dan Bulan: NASA/Goddard Space Flight Center Scientific Visualization Studio. Mengandungi data daripada Kartverket (pihak berkuasa pemetaan Norway), Nasjonal høydemodell, CC BY 4.0. Mengandungi data Copernicus DEM yang diubah suai: © DLR e.V. 2010-2014 dan © Airbus Defence and Space GmbH 2014-2018, disediakan di bawah COPERNICUS oleh Kesatuan Eropah dan ESA; hak cipta terpelihara. Awan dirender daripada isi padu awan oleh CGHEVEN.</string>
+    <string name="credits_hadith">Hadis</string>
+    <string name="credits_hadith_body">Terjemahan daripada HadeethEnc.com: lafaz azan dan, dalam tujuh bahasa, doa selepas azan.\nHadis dalam bahasa Inggeris: Muhsin Khan, Abdul Hamid Siddiqui, Ahmad Hasan dan Darussalam.</string>
     <string name="credits_sounds">Rakaman</string>
     <string name="credits_sounds_body">Pencipta, sumber dan lesen setiap rakaman ada dalam pustaka azan, pada halaman rakaman itu sendiri.</string>
     <string name="credits_software">Perisian</string>
@@ -1089,7 +1091,7 @@
     <string name="feedback_topic_other">Lain-lain</string>
     <string name="feedback_hint">Tulis mesej anda…</string>
     <string name="feedback_details">Sertakan butiran apl</string>
-    <string name="feedback_details_note">Membantu kami mencari masalah. Tidak sekali-kali kedudukan anda.</string>
+    <string name="feedback_details_note">Membantu kami mencari masalah. Nama tempat anda, tidak sekali-kali kedudukan tepat anda.</string>
     <string name="feedback_send">Teruskan dalam e-mel</string>
     <string name="feedback_how">Apl e-mel anda dibuka dengan mesej sedia kepada %1$s: ketik Hantar di sana. Minhad sendiri tidak menghantar apa-apa.</string>
     <string name="feedback_no_mail">Tiada apl e-mel pada telefon ini. Tulis kepada kami di %1$s</string>
@@ -1139,6 +1141,7 @@
     <string name="wx_line_dust">Udara berdebu %1$s.</string>
     <string name="wx_after">selepas %1$s</string>
     <string name="wx_before_fajr">sebelum Subuh</string>
+    <string name="wx_from_hour">mulai %1$s</string>
     <string name="wx_now">Sekarang</string>
     <string name="wx_today">Hari ini</string>
     <string name="wx_yesterday">Semalam</string>
@@ -1703,9 +1706,9 @@
     </plurals>
     <!-- 0.37: the du'a after the Adhan on its ringing screen (Bukhari 614, Muslim 384) -->
     <string name="dua_after_adhan">Doa selepas azan</string>
-    <string name="ring_dua_hadiths">Daripada Sunnah</string>
     <string name="ring_dua_transliteration">Transliterasi</string>
     <!-- 0.37: an alarm's skip in the alert history. -->
     <string name="history_o_alarm_skipped">Dilangkau oleh anda: kali ini ia tidak berbunyi. Ia berbunyi semula pada hari seterusnya.</string>
     <string name="history_o_alarm_skip_undone">Dilangkau, kemudian dibuat asal sebelum masanya: ia berbunyi seperti ditetapkan.</string>
+    <string name="not_saved">Tidak dapat disimpan.</string>
 </resources>

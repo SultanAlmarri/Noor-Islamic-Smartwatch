@@ -151,7 +151,9 @@ class AlarmSkySunTest {
         MoonFace.load(org.robolectric.RuntimeEnvironment.getApplication().assets)
         begin()
         val bad = ArrayList<String>(); val report = StringBuilder(); val r = com.noor.app.ui.today.SkyMoon.radiusPx(380 * d) * 1.25f
-        for ((t, date) in listOf(dubai to LocalDate.of(2026, 12, 26), towns[2] to LocalDate.of(2027, 1, 23), towns[3] to LocalDate.of(2026, 12, 25), towns[1] to LocalDate.of(2027, 6, 20))) {
+        // The nights after a full Moon, when it rises in the dark, and those a few days before one, when it sets in it.
+        for ((t, date) in listOf(dubai to LocalDate.of(2026, 12, 26), towns[2] to LocalDate.of(2027, 1, 23), towns[3] to LocalDate.of(2026, 12, 25), towns[1] to LocalDate.of(2027, 6, 20),
+            dubai to LocalDate.of(2026, 12, 21), towns[2] to LocalDate.of(2027, 1, 18), towns[3] to LocalDate.of(2026, 12, 20))) {
             val from = date.atTime(12, 0).atZone(t.zone).toEpochSecond().toDouble()
             for ((when_, rises) in Moon.risesAndSets(from, from + 86400, t.point.latitude, t.point.longitude)) for (scenery in listOf(Scenery.DUNES, Scenery.SEA)) {
                 val place = RingPlace(t.point, t.zone, scenery, SkyGraphics.AUTO, 0, 7L)
@@ -172,7 +174,8 @@ class AlarmSkySunTest {
             }
         }
         println(report); File("build/design/alarmsun").mkdirs(); File("build/design/alarmsun/moon.txt").writeText(report.toString() + bad.joinToString("\n"))
-        assertTrue(bad.joinToString("\n"), bad.isEmpty() && report.isNotEmpty())
+        assertTrue(bad.joinToString("\n"), bad.isEmpty())
+        for (what in listOf("moonrise", "moonset")) assertTrue("three nights with a $what in the dark:\n$report", report.lines().count { what in it } >= 3 * 2)
         assertTrue("light on the card in ${spilt.size} pictures: ${spilt.take(5)}", spilt.isEmpty())
     }
 

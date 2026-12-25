@@ -273,7 +273,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
 
     // (0.35) In the app's language, and an English name in plain letters (PlaceText.en), as on the location page.
     val placeLang = com.noor.app.ui.components.uiLang()
-    val placeTitle = currentPlace?.let { p -> p.name(placeLang).let { n -> if (n == p.nameEn) com.noor.app.ui.location.PlaceText.en(n, p.countryCode) else n } } ?: stringResource(R.string.location_unknown)
+    val placeTitle = currentPlace?.let { p -> p.name(placeLang).let { n -> if (n == p.nameEn) com.noor.app.ui.location.PlaceText.latin(n, p.countryCode, placeLang) else n } } ?: stringResource(R.string.location_unknown)
     // 0.15: the school in use, named, also when it is the method's own. (0.27 review: on the row only the choice in a
     // word, "Standard" or "Hanafi", at the row's end; who follows it and "Method default" are in its sheet.)
     val methodAsr = basis?.second?.asrSchool ?: AsrSchool.STANDARD
@@ -618,6 +618,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 Credit(R.string.credits_places, stringResource(R.string.geonames_credit) + "\n" + stringResource(R.string.loc_tz_credit) + "\n" + stringResource(R.string.credits_maps_body))
                 Credit(R.string.credits_times, stringResource(R.string.credits_times_body))
                 Credit(R.string.credits_sky, stringResource(R.string.credits_sky_body))
+                // (25 December 2026) HadeethEnc's terms ask for a clear credit of HadeethEnc.com as the source; the translators' names
+                // also stand under each hadith, but not on the ringing screen. (No link: the owner's rule, no outside links.)
+                Credit(R.string.credits_hadith, stringResource(R.string.credits_hadith_body))
                 Credit(R.string.credits_sounds, stringResource(R.string.credits_sounds_body))
                 Credit(R.string.credits_software, stringResource(R.string.credits_software_body) + "\n" + stringResource(R.string.credits_adb_body))
             }

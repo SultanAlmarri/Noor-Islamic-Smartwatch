@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -122,7 +123,7 @@ import com.noor.app.ui.components.feel
 fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: AdhanViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val custom by vm.custom.collectAsStateWithLifecycle()
-    val rings by vm.rings.collectAsStateWithLifecycle()
+    val rings = vm.ringsNow(s)
     val message by vm.message.collectAsStateWithLifecycle()
     val ready by vm.readiness.collectAsStateWithLifecycle()
     val ar = isArabicUi()
@@ -206,20 +207,24 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
             // of the wheels below, at once. (Worked out off the main thread, so the wheels turn smoothly; the
             // answer before stays until the new one, the time and its line together: the line is that ring's own, never
             // the wheels' ahead of it.)
-            val next by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft) }, draftText, rings) { value = vm.nextRing(draft) }
+            // (25 December 2026: until the first answer nothing is said, "Does not ring" least of all.)
+            val answer by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft)?.let { listOf(it) } }, draftText, rings) { value = listOfNotNull(vm.nextRing(draft)) }
+            val next = answer?.firstOrNull()
+            val said = next ?: if (answer == null) likelyRing(draft, rings) else null
             // (25 December 2026) It stands under the sky of that very moment over the user's place, which turns with the
             // wheels ([AlarmSky]). No place known, or no ring to show yet: the card's own glass, as before.
             val ringPlace = remember(s) { com.noor.app.adhan.RingPrefs.of(s).scene }
-            var lastRing by remember { mutableStateOf(next?.at) }
-            next?.at?.let { lastRing = it }
+            // (Until the first answer: the sky of the time it will probably ring, so that it is there with the page.)
+            var lastRing by remember { mutableStateOf(said?.at) }
+            said?.at?.let { lastRing = it }
             val sun by androidx.compose.runtime.produceState(remember { vm.sunTimesIfReady() }, s) { value = vm.sunTimes() }
             AlarmSkyHead(ringPlace, lastRing, sun) { ink, soft, warn, shade ->
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
-                    .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp, shadow = shade)
-                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, ink, Modifier.testTag("alarm_time"), markerColor = soft) } ?: Text("–", style = big, color = ink)
-                FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else next?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(it.alarm, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
+                    .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, shadow = shade)
+                next?.let { ClockText(f.clockAt(it.at, rings.zone), big, ink, Modifier.testTag("alarm_time"), markerColor = soft, tight = (-1).sp) } ?: Text(if (answer == null) NBSP.toString() else "–", style = big, color = ink)
+                FactsLine(if (total == 0) listOf(stringResource(R.string.alarm_at_least)) else said?.let { listOf(ringDay(it, rings.zone, f), alarmRelation(it.alarm, f)) } ?: listOf(stringResource(R.string.alarm_none_week)),
                     MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 21.sp, shadow = shade), if (total == 0) warn else soft,
-                    Modifier.fillMaxWidth().padding(top = 2.dp, start = 8.dp, end = 8.dp).testTag("alarm_line"), center = true)
+                    Modifier.fillMaxWidth().padding(top = 2.dp, start = 8.dp, end = 8.dp).testTag("alarm_line").then(if (answer == null && total != 0) Unsaid else Modifier), center = true)
             }
             Column(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 AlarmWheels(draft, hours, mins, f,
@@ -579,6 +584,17 @@ internal fun nextHeard(alarms: List<PrayerAlarm>, next: Map<Int, PlannedAlarm>, 
     return (planned + snoozes).minByOrNull { it.at }
 }
 
+/** (25 December 2026) On a line whose words are not known yet: it takes its room, neither seen nor read out. */
+private val Unsaid = Modifier.alpha(0f).clearAndSetSemantics { }
+
+/**
+ * (25 December 2026) When [alarm] will probably ring next, by its prayer's next time alone, while the planner has not said:
+ * only for the room of the words ([Unsaid]).
+ */
+private fun likelyRing(alarm: PrayerAlarm, rings: Rings): PlannedAlarm? = rings.upcoming[alarm.prayer]?.let { at ->
+    PlannedAlarm(alarm, at.atZone(rings.zone).toLocalDate(), at, at.plusSeconds((if (alarm.after) 60L else -60L) * alarm.minutes))
+}
+
 /** "Today", "Tomorrow", or the day's name, for when an alarm rings next. */
 @Composable
 internal fun ringDay(p: PlannedAlarm, zone: ZoneId, f: Formatter): String {
@@ -715,8 +731,10 @@ internal fun AlarmsList(
         // (15 December 2026) A snooze to come counts: it is the ring heard next when it is sooner.
         val now = minuteNow()
         val next = nextHeard(a.alarms, rings.next, snoozed, now, rings.zone)
+        val known = rings.knowsAlarmsOf(a)
         val title: String
         var under: List<String> = emptyList()
+        var held = false
         when {
             selecting -> title = if (picked.isEmpty()) stringResource(R.string.alarms_select) else stringResource(R.string.alarms_selected, f.number(picked.size))
             next != null -> {
@@ -735,7 +753,13 @@ internal fun AlarmsList(
                 under = listOf(ringWhen(next, rings.zone, f), next.alarm.label.ifBlank { alarmRelation(next.alarm, f) })
             }
             a.alarms.none { it.enabled } -> title = stringResource(R.string.alarms_all_off)
-            else -> title = stringResource(R.string.alarm_none_week)
+            known -> title = stringResource(R.string.alarm_none_week)
+            // (25 December 2026) Not worked out yet: nothing is said, and the place of the heading and its line is held.
+            else -> {
+                title = NBSP.toString(); held = true
+                a.alarms.filter { it.enabled }.mapNotNull { likelyRing(it, rings) }.minByOrNull { it.at }
+                    ?.let { under = listOf(ringWhen(it, rings.zone, f), it.alarm.label.ifBlank { alarmRelation(it.alarm, f) }) }
+            }
         }
         // (0.27 review) The heading on one line, and "+" beside it at its end (it floated alone on a row of its own):
         // the heading and what is under it at the start, as the app's other pages head their lists.
@@ -744,7 +768,7 @@ internal fun AlarmsList(
                 OneLineHeading(title, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
                     c.textPrimary)
                 if (under.isNotEmpty()) FactsLine(under, FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), c.textSecondary,
-                    Modifier.fillMaxWidth().padding(top = 4.dp))
+                    Modifier.fillMaxWidth().padding(top = 4.dp).then(if (held) Unsaid else Modifier))
             }
             if (!selecting) {
                 val add = stringResource(if (full) R.string.alarm_full else R.string.alarm_add, f.number(PrayerAlarm.MAX))
@@ -791,7 +815,7 @@ internal fun AlarmsList(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         sorted.forEach { al ->
             val mine = al.id in picked
-            AlarmCard(al, rings.next[al.id], rings.zone, f, selecting, mine,
+            AlarmCard(al, rings.next[al.id], rings.knowsAlarmsOf(a), rings.zone, f, selecting, mine,
                 onOpen = { if (selecting) choice.chosen = if (mine) picked - al.id else picked + al.id else onOpen(al.id) },
                 onLongPress = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -801,7 +825,8 @@ internal fun AlarmsList(
                 skipped = rings.skipped[al.id],
                 onSkip = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.skipNext(al.id) },
                 onUndo = { vm.unskip(al.id) },
-                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun)
+                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun,
+                likely = if (rings.next[al.id] == null && !rings.knowsAlarmsOf(a)) likelyRing(al, rings)?.at else null)
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
@@ -862,7 +887,10 @@ private fun PickMark(on: Boolean) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AlarmCard(
-    a: PrayerAlarm, next: PlannedAlarm?, zone: ZoneId, f: Formatter, selecting: Boolean, picked: Boolean,
+    a: PrayerAlarm, next: PlannedAlarm?,
+    /** (25 December 2026) Whether no [next] means that it does not ring; else its next ring is still being worked out. */
+    known: Boolean,
+    zone: ZoneId, f: Formatter, selecting: Boolean, picked: Boolean,
     onOpen: () -> Unit, onLongPress: () -> Unit, onToggle: (Boolean) -> Unit,
     /** 0.35: the ring skipped ("Off for today"), while it is still to come; null when none is. */
     skipped: PlannedAlarm? = null, onSkip: () -> Unit = {}, onUndo: () -> Unit = {},
@@ -870,12 +898,15 @@ internal fun AlarmCard(
     snoozedAt: Long? = null, onDismissSnooze: () -> Unit = {},
     /** (26 December 2026) The place whose sky stands over the card's head at the time it rings; null: the glass alone. */
     place: com.noor.app.adhan.RingPlace? = null, sun: SunTimes? = null,
+    /** When it will probably ring, while [next] is still being worked out: its sky is there with the page. */
+    likely: java.time.Instant? = null,
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(26.dp)
     // (0.35: skipped, a little dimmed, less than off: it is on, and rings again by itself.)
     val skipping = skipped != null && a.enabled && !selecting
-    val sky = place != null && next != null
+    val skyAt = next?.at ?: likely
+    val sky = place != null && skyAt != null
     // (26 December 2026: 0.45 left the words of an alarm that is off under 3:1, AlarmCardContrast.) Its night, and its words with
     // it, fall and lift together; under a ring that is skipped half a night.
     val motion = com.noor.app.ui.components.LocalAmbientMotion.current
@@ -896,7 +927,7 @@ internal fun AlarmCard(
         Modifier.fillMaxWidth().clip(shape).combinedClickable(role = Role.Button, onLongClickLabel = selectLabel, onLongClick = onLongPress, onClick = withTick(onOpen)),
         padding = 0.dp, corner = 26.dp, highlighted = picked,
     ) {
-        val big = MaterialTheme.typography.displaySmall.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.5).sp)
+        val big = MaterialTheme.typography.displaySmall.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 38.sp, lineHeight = 44.sp, fontWeight = FontWeight.Light)
         val small = FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 19.sp)
         Layout(
             content = {
@@ -904,14 +935,22 @@ internal fun AlarmCard(
                 Box(Modifier.graphicsLayer { alpha = dimAbove.value }) {
                     if (a.label.isNotBlank()) Text(a.label, style = small.copy(fontWeight = FontWeight.Medium, shadow = if (sky) AlarmSky.WordShade else null), color = if (sky) Color.White else c.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Box(Modifier.graphicsLayer { alpha = dimAbove.value }) { next?.let { if (sky) ClockText(f.clockAt(it.at, zone), big.copy(shadow = AlarmSky.WordShade), Color.White, markerColor = Color.White) else ClockText(f.clockAt(it.at, zone), big, c.textPrimary) } ?: Text("–", style = big, color = c.textPrimary, maxLines = 1) }
+                Box(Modifier.graphicsLayer { alpha = dimAbove.value }) {
+                    next?.let { if (sky) ClockText(f.clockAt(it.at, zone), big.copy(shadow = AlarmSky.WordShade), Color.White, markerColor = Color.White, tight = (-0.5).sp) else ClockText(f.clockAt(it.at, zone), big, c.textPrimary, tight = (-0.5).sp) }
+                        ?: Text(if (known) "–" else NBSP.toString(), style = big, color = c.textPrimary, maxLines = 1)
+                }
                 Box(Modifier.graphicsLayer { alpha = dim.value }) { Text(alarmRelation(a, f), style = small, color = c.textSecondary) }
                 Box(Modifier.graphicsLayer { alpha = dim.value }) { DayLetters(a.days, f) }
                 Box { if (!selecting) OnSky(sky) { NamedSwitch(switchName, a.enabled, onToggle) } }
-                Box { if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip, sky) }
+                Box {
+                    if (canSkip) CardPill(stringResource(R.string.alarm_skip), skipSaid, onSkip, sky)
+                    // (Its place, while the ring it would skip is worked out.)
+                    else if (!known && next == null && a.enabled && !selecting && skipped == null)
+                        Box(Unsaid) { CardPill(stringResource(R.string.alarm_skip), "", {}, sky) }
+                }
                 Box { if (skipping && skippedSaid != null) SkippedStrip(skippedSaid, onUndo) }
                 Box { if (snoozedAt != null && !selecting) SnoozedStrip(snoozedLine(snoozedAt, zone, f), onDismissSnooze) }
-                Box { if (place != null && next != null) AlarmSkyStrip(place, next.at, sun, { night.value }, Modifier.fillMaxSize()) }
+                Box { if (place != null && skyAt != null) AlarmSkyStrip(place, skyAt, sun, { night.value }, Modifier.fillMaxSize()) }
             },
             modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 15.dp),
         ) { m, cs ->
