@@ -140,6 +140,34 @@ class DamagedSettingsTest {
         assertTrue("with the coming prayers", answer.get().tileTimeline!!.timelineEntries.size > 3)
     }
 
+    /** A file without a single byte reads as empty settings, without an error: damaged too, for a watch that was set up. */
+    @Test fun aFileOfNoBytesIsDamagedToo() {
+        val c = wasSetUp()
+        app.preferencesDataStoreFile("noor_watch").writeBytes(ByteArray(0))
+        assertEquals("the alarms stay", 5, runBlocking { AlertScheduler.reschedule(app) }.count)
+        assertEquals(c.placeEn, runBlocking { app.config.current() }?.placeEn)
+        assertTrue("and the settings are written again", app.preferencesDataStoreFile("noor_watch").length() > 0)
+    }
+
+    /** On the first day there is no file, and looking makes none: a file of no bytes is never a watch not yet set up. */
+    @Test fun lookingOnTheFirstDayLeavesNoFile() {
+        val file = app.preferencesDataStoreFile("noor_watch"); assertTrue(file.delete())
+        assertNull(runBlocking { app.config.current() })
+        runBlocking { app.config.refreshLocal() }
+        assertEquals(0, runBlocking { AlertScheduler.reschedule(app) }.count)
+        assertTrue("no file: ${file.length()} bytes", !file.exists())
+    }
+
+    /** Damaged with no copy to take from, it was written empty: no bytes, on purpose. The next start finds it so, and is as new. */
+    @Test fun leftEmptyOnPurposeItIsAsNew() {
+        app.preferencesDataStoreFile("noor_watch").writeBytes(ByteArray(0))
+        assertNull(runBlocking { app.config.current() })
+        assertEquals(0, runBlocking { AlertScheduler.reschedule(app) }.count)
+        // (Then it is set up, and holds.)
+        runBlocking { app.config.saveSetup(LocalSetup(dubai, alertsOn = true)) }
+        assertEquals("Dubai", runBlocking { app.config.current() }?.placeEn)
+    }
+
     /** Never set up, and damaged: as on the first day. */
     @Test fun withoutACopyTheWatchIsAsNew() {
         assertNull(runBlocking { app.config.current() })
