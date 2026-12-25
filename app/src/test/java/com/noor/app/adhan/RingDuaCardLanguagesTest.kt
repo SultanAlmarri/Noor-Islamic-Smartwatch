@@ -54,7 +54,7 @@ import java.util.Locale
  * own parts (Muhsin Khan's, sunnah.com: `RingDuaCardTest`), Arabic the hadith's Arabic (`RingDuaCardArabicTest`).
  * Which language has which is `RingDuaTranslationsTest`. Every card, the longest translation's too, stays on the buttons and under half the screen; what does not fit is made a
  * little smaller and then scrolls inside the card, read to the last, at the usual text size and at twice it. The Urdu
- * card has no Latin letter at all: no Latin spelling, and its reference in Urdu, «صحیح بخاری 614», digits as chosen.
+ * card has no Latin letter at all: no Latin spelling, and its reference in Urdu, «بخاری 614», digits as chosen.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -141,9 +141,9 @@ class RingDuaCardLanguagesTest {
         for (l in RingDuaTranslationsTest.ALL) { lang = l; rule.waitForIdle(); check(l, "the usual text size") }
         // (15 December 2026) Urdu's reference in Urdu, its digits as chosen in Minhad (as the Arabic card's).
         lang = "ur"; digits = Numerals.WESTERN; rule.waitForIdle()
-        assertEquals("صحیح بخاری 614", reference())
+        assertEquals("بخاری 614", reference()) // (The owner, 25 December 2026: without the book's title, «صحیح».)
         digits = Numerals.ARABIC_INDIC; rule.waitForIdle()
-        assertEquals("صحیح بخاری ٦١٤", reference())
+        assertEquals("بخاری ٦١٤", reference())
         check("ur", "Arabic-Indic digits")
         digits = null
         // The longest published translation, at twice the text size: the card does not grow; its words scroll to the last.

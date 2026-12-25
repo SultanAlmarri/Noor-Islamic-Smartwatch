@@ -19,6 +19,7 @@ import com.noor.prayer.GeoPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -79,6 +80,9 @@ class LanguageChosenInAndroidTest {
         }
         repo.saveLocation(KnownLocation(GeoPoint(25.1135, 55.1990), "Asia/Dubai", "Al Barsha", "AE", "AE-DU", now.toEpochMilli(), "البرشاء", "Dubai", "دبي", precise = true))
         val spoken = java.util.concurrent.CopyOnWriteArrayList<Language>()
+        // (The settings are handed out a moment after they are written: listened to at once, the first word was now and then the
+        // language before English, "as the phone". The list below begins where the test does.)
+        repo.settings.first { it.language == Language.ENGLISH }
         val listening = launch(Dispatchers.Default) { repo.settings.map { it.language }.distinctUntilChanged().collect { spoken += it } }
         val id = shadowOf(AppWidgetManager.getInstance(app)).createWidget(TodayWidget::class.java, R.layout.widget_v3)
 

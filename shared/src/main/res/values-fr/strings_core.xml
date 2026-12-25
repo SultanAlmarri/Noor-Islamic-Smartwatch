@@ -164,6 +164,7 @@
 
     <string name="core_app_name">Minhad</string>
     <string name="core_open_app">Ouvrez Minhad</string>
+    <string name="core_tomorrow">Demain</string>
     <string name="core_heart_unit">bpm</string>
     <string name="core_steps_unit">pas</string>
 

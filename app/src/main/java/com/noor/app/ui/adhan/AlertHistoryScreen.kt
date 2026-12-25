@@ -70,6 +70,8 @@ fun AlertHistoryScreen(contentPadding: PaddingValues, onBack: () -> Unit, vm: Ad
     androidx.compose.runtime.LaunchedEffect(message) { message?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_SHORT).show(); vm.consumeMessage() } }
 
     com.noor.app.ui.components.NoorPage(stringResource(R.string.history_title), contentPadding, onBack = onBack) {
+        // (25 December 2026: nothing is said of it, nor put where the list will stand, until it has been read.)
+        val history = history ?: return@NoorPage
         if (history.isEmpty()) {
             GlassCard(Modifier.fillMaxWidth(), padding = 18.dp, corner = 24.dp) {
                 Text(stringResource(R.string.history_empty), style = MaterialTheme.typography.bodyMedium, color = c.textSecondary)
@@ -137,7 +139,9 @@ internal fun outcomeText(r: AlertRecord, f: Formatter): String = outcomeOf(r, f)
 
 @Composable
 private fun outcomeOf(r: AlertRecord, f: Formatter): String = when (r.outcome) {
-    AlertOutcome.STARTING -> if (r.closedMs > 0) stringResource(R.string.history_o_closed, f.duration(r.closedMs / 1000.0)) else stringResource(R.string.history_o_starting)
+    // (Cut short: brought back, sounding now or cut a second time; or not brought back, and then what was heard is known.)
+    AlertOutcome.STARTING -> if (r.closedMs > 0) stringResource(if (r.playedMs > 0) R.string.history_o_closed else R.string.history_o_went_on, f.duration(r.closedMs / 1000.0))
+        else stringResource(R.string.history_o_starting)
     AlertOutcome.PLAYED -> if (r.stoppedByUser) stringResource(R.string.history_o_stopped, f.duration(r.playedMs / 1000.0))
         else stringResource(R.string.history_o_played, f.duration(r.playedMs / 1000.0))
     AlertOutcome.PLAYED_FALLBACK -> stringResource(R.string.history_o_fallback, f.duration(r.playedMs / 1000.0))
