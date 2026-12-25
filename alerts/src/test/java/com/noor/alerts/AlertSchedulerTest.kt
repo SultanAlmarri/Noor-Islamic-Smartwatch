@@ -1,5 +1,8 @@
 package com.noor.alerts
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.junit.Assert.assertNotNull
 import android.app.AlarmManager
 import android.app.Application
 import android.app.NotificationManager
@@ -37,7 +40,10 @@ class TestHostApp : Application(), AlertHost {
     override val ringsAlarms: Boolean get() = rings
     override val alertDevice = AlertDevice.PHONE
     override val notificationIcon = android.R.drawable.ic_lock_idle_alarm
-    override suspend fun alertConfig(): WatchConfig? = config
+    /** (25 December 2026) How often yet the settings, asked for, are not there though Minhad is set up. */
+    @Volatile var unread = 0
+    @Volatile var asked = 0
+    override suspend fun alertConfig(): WatchConfig? { asked++; return if (unread > 0) { unread--; null } else config }
     override fun launchIntent(context: Context): Intent = Intent(Intent.ACTION_MAIN).setPackage(context.packageName)
     override fun adhanScreen(context: Context): Intent = Intent("com.noor.test.ADHAN_SCREEN").setPackage(context.packageName)
     /** (0.37) As the phone writes an alarm's skip from its notice (NoorApplication.setAlarmSkip); false: as before the first unlock. */
@@ -90,6 +96,58 @@ class AlertSchedulerTest {
         // No location yet: nothing armed, nothing crashes.
         app.config = null
         assertEquals(0, AlertScheduler.reschedule(app).count)
+    }
+
+    /**
+     * (25 December 2026) Settings that could not be read are not settings that were taken away: asked for once more before any
+     * alarm goes. (Read while they were being written they seemed gone: every alarm went, until the app next started.)
+     */
+    @Test fun settingsNotReadOnceTakeNoAlarmAway() = runBlocking {
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val am = shadowOf(app.getSystemService(AlarmManager::class.java))
+        app.config = dubai.copy(alerts = AlertSettings(enabled = true))
+        AlertScheduler.reschedule(app)
+        val before = am.scheduledAlarms.map { it.triggerAtTime }.sorted()
+        assertEquals(5, before.size)
+        app.unread = 1
+        assertEquals("not read once", 5, AlertScheduler.reschedule(app).count)
+        assertEquals(before, am.scheduledAlarms.map { it.triggerAtTime }.sorted())
+        assertNotNull("the copy for before the first unlock stays", AlertStore.snapshot(app))
+        // Under the lock (Skip today, Undo) nobody waits: the alarms stay as they are, and the re-arming after it asks again.
+        app.unread = 1
+        AlertScheduler.exclusive { AlertScheduler.rescheduleNow(app) }
+        assertEquals(before, am.scheduledAlarms.map { it.triggerAtTime }.sorted())
+        app.unread = 0
+    }
+
+    @Test fun settingsReallyGoneTakeTheAlarmsWithThem() = runBlocking {
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val am = shadowOf(app.getSystemService(AlarmManager::class.java))
+        app.config = dubai.copy(alerts = AlertSettings(enabled = true))
+        assertEquals(5, AlertScheduler.reschedule(app).count)
+        app.config = null
+        assertEquals(0, AlertScheduler.reschedule(app).count)
+        assertEquals(0, am.scheduledAlarms.size)
+        assertNull(AlertStore.snapshot(app))
+        // Never set up, or no longer: nothing to ask twice for.
+        app.asked = 0
+        assertEquals(0, AlertScheduler.reschedule(app).count)
+        assertEquals("asked once", 1, app.asked)
+    }
+
+    /** While one re-arming waits to ask again, it keeps nobody out: the lock is free before its second look. */
+    @Test fun theSecondLookHoldsNobodyUp() = runBlocking {
+        org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        val am = shadowOf(app.getSystemService(AlarmManager::class.java))
+        app.config = dubai.copy(alerts = AlertSettings(enabled = true))
+        AlertScheduler.reschedule(app)
+        app.unread = 1; app.asked = 0
+        val waiting = launch(Dispatchers.Default) { AlertScheduler.reschedule(app) }
+        while (app.asked == 0) Thread.sleep(1)
+        assertEquals("let in between the two looks", 1, AlertScheduler.exclusive { app.asked })
+        waiting.join()
+        assertEquals(2, app.asked)
+        assertEquals(5, am.scheduledAlarms.size)
     }
 
     @Test fun remindersAreArmedBesideTheAlertsAndCancelledWhenTurnedOff() = runBlocking {
