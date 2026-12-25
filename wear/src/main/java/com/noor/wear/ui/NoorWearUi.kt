@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -227,7 +228,12 @@ private fun HeroCountdown(modifier: Modifier, c: WatchConfig, t: WearText, next:
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(ComplicationBuilder.iconRes(next)), null, Modifier.size(Screen.dp(20f, 22f)), tint = GoldSoft)
             Spacer(Modifier.width(6.dp))
-            Text(name, style = if (t.arabic) Type.kufi(Screen.sp(21f, 24f)) else Type.title.copy(fontSize = Screen.sp(18f, 21f)), color = Ink, maxLines = 1)
+            // (0.37: a long name, "Sonnenaufgang", steps down in size to stay whole and inside the ring, as on the Adhan's
+            // screen; one that fits keeps its size.)
+            val size = if (t.arabic) Screen.sp(21f, 24f) else Screen.sp(18f, 21f)
+            BasicText(name, style = (if (t.arabic) Type.kufi(size) else Type.title.copy(fontSize = size)).copy(color = Ink), maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = size, stepSize = 0.5.sp),
+                modifier = Modifier.widthIn(max = Screen.width() * 0.74f - Screen.dp(20f, 22f) - 6.dp))
         }
         // The owner's format: no leading zero on the hours, "1:07:35", "7:35"; the shorter it is, the larger.
         val size = when {
