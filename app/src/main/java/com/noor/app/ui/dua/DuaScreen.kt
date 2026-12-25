@@ -76,6 +76,8 @@ import com.noor.app.ui.components.Hairline
 import com.noor.app.ui.components.NoorPage
 import com.noor.app.ui.components.NoorSheet
 import com.noor.app.ui.components.isArabicUi
+import com.noor.app.ui.components.scaleForWords
+import com.noor.app.ui.components.scaled
 import com.noor.app.ui.components.withTick
 import com.noor.app.ui.settings.IconTileLook
 import com.noor.app.ui.settings.SectionHeader
@@ -166,12 +168,24 @@ fun DuaContent(contentPadding: PaddingValues, u: DuaUi, clock: () -> Instant, on
             // In the order they come (one under way first), so the dates read in order.
             val kinds = listOf(DuaTime.FRIDAY_AFTER_ASR, DuaTime.ARAFAH, DuaTime.LAST_TEN_NIGHT, DuaTime.FASTING)
                 .sortedBy { k -> u.next[k]?.let { if (it.contains(u.now)) Instant.MIN else it.start } ?: Instant.MAX }
+            // (Journeys, 25 December 2026) No name breaks inside a word ("Дуа постящего / ся", large text): all four are
+            // written smaller, together. (Measured here, once: the tiles of a row ask each other's height first.)
+            androidx.compose.foundation.layout.BoxWithConstraints {
+            val names = kinds.map { stringResource(DuaNames.of(it)) }
+            val style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val fit = remember(names, style, constraints.maxWidth, density) {
+                val room = with(density) { ((maxWidth - 12.dp) / 2 - 28.dp).roundToPx() }
+                names.minOf { measurer.scaleForWords(it, style, room) }.coerceAtLeast(0.7f)
+            }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 kinds.chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        pair.forEach { k -> YearTile(k, u.next[k], u, zone, f, open, Modifier.weight(1f)) }
+                        pair.forEach { k -> YearTile(k, u.next[k], u, zone, f, open, style.scaled(fit), Modifier.weight(1f)) }
                     }
                 }
+            }
             }
         }
         Group(stringResource(R.string.dua_prayer)) {
@@ -222,13 +236,18 @@ internal fun HandsDisc(size: androidx.compose.ui.unit.Dp, look: IconTileLook = D
 @Composable
 private fun FigureStyle() = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Light, letterSpacing = (-0.3).sp)
 
-/** The countdown: h:mm:ss in the user's numerals, read from the clock in a scope of its own. */
+/** The countdown: h:mm:ss in the user's numerals, read from the clock in a scope of its own; no wider than [room]. */
 @Composable
-internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Boolean = false) {
+internal fun Countdown(end: Instant, clock: () -> Instant, f: Formatter, big: Boolean = false, room: androidx.compose.ui.unit.Dp? = null) {
     val c = NoorTheme.colors
-    val text = f.timer(Duration.between(clock(), end))
+    // (Journeys, 25 December 2026) As the home screen counts: the moment less what the phone's clock shows. It ran a second short of it.
+    val text = f.timer(com.noor.prayer.Countdowns.timeLeft(clock(), end))
     val cut = text.lastIndexOf(':').takeIf { it > 0 } ?: text.length
-    val style = if (big) BigFigure() else FigureStyle()
+    val full = if (big) BigFigure() else FigureStyle()
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val k = if (room == null) 1f else remember(text.length, full, room, density) { measurer.scaleForWords(text, full, with(density) { room.roundToPx() }, asOneLine = true) }
+    val style = full.scaled(k)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(Modifier.clearAndSetSemantics { contentDescription = text }) {
             Text(text.substring(0, cut), style = style, color = c.textPrimary, maxLines = 1)
@@ -264,7 +283,7 @@ private fun iconOf(k: DuaTime): Pair<ImageVector, Color> = when (k) {
  * (or "Now", in gold, until when). Its rule ("Friday, from Asr to Maghrib") is in the sheet it opens.
  */
 @Composable
-private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Formatter, open: (DuaItem) -> Unit, modifier: Modifier) {
+private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Formatter, open: (DuaItem) -> Unit, name: androidx.compose.ui.text.TextStyle, modifier: Modifier) {
     val c = NoorTheme.colors
     val (icon, tint) = iconOf(k)
     val now = w != null && w.contains(u.now)
@@ -289,9 +308,9 @@ private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Forma
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(DuaNames.of(k)), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold), color = c.textPrimary, minLines = 2, maxLines = 3)
+                Text(stringResource(DuaNames.of(k)), style = name, color = c.textPrimary, minLines = 2)
                 if (whenText != null) Text(whenText, style = MaterialTheme.typography.bodySmall.merge(Tabular).copy(fontSize = 13.sp), color = if (now) c.goldText else c.textSecondary,
-                    maxLines = 2, modifier = Modifier.padding(top = 4.dp))
+                    modifier = Modifier.padding(top = 4.dp))
             }
         }
     }
