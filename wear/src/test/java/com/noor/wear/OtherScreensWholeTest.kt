@@ -3,10 +3,12 @@ package com.noor.wear
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -14,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
@@ -58,6 +61,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -115,23 +119,31 @@ abstract class OtherScreensWhole(private val dp: Int) {
         Page("calendar", true) { c, t -> CalendarScreen(c, t, day) },
     ))
 
-    private val shots = setOf("Qibla, turn right 40", "Qibla, turn left 170", "Qibla, figure of eight", "Qibla, arrived", "tasbih, HAWQALA 1 at 0", "tasbih, after 17, second round",
+    private val shots = setOf("Qibla, turn right 40", "Qibla, turn left 170", "Qibla, figure of eight", "Qibla, arrived", "tasbih, HAWQALA 1 at 0", "tasbih, AFTER_PRAYER 4 at 0", "tasbih, TAHLIL 1 at 0", "Qibla, in Makkah", "tasbih, after 17, second round",
         "first start, Unavailable", "settings, the phone's, not synced")
 
     private fun whole(what: String, pages: List<Page>) {
         var case by mutableStateOf(Case(Names.configs[0], 1f, pages[0]))
+        var shown: Case? = null
         rule.mainClock.autoAdvance = false
         rule.setContent {
             val now = case
+            SideEffect { shown = now }
             key(now) {
                 CompositionLocalProvider(LocalDensity provides Density(2f, now.text)) { NoorWearTheme(now.config) { t -> NoorScaffold { now.page.screen(now.config, t) } } }
             }
         }
+        // (The clock stands still between two looks, so the change is handed on by hand: without it each look saw the page before.)
+        fun show(next: Case) {
+            case = next
+            Snapshot.sendApplyNotifications()
+            rule.mainClock.advanceTimeBy(800)
+            check(shown == next) { "$next is not the page shown" }
+        }
         val wrong = linkedSetOf<String>()
         var seen = 0
         for (c in Names.configs) for (text in Names.texts) for (page in pages) {
-            case = Case(c, text, page)
-            rule.mainClock.advanceTimeBy(800)
+            show(Case(c, text, page))
             val where = "$dp dp, ${with(Names) { c.tag() }}, text $text, ${page.name}"
             fun look() {
                 val boxes = mutableListOf<Pair<String, Rect>>()
@@ -150,6 +162,11 @@ abstract class OtherScreensWhole(private val dp: Int) {
                     }
                     if (!page.scrolls) boxes += s to letters(n, r)
                 }
+                // The counter's two round buttons are clear of the words too (their signs' own places, and the disc of 40 to 44 dp round each).
+                for (id in listOf(R.string.tasbih_undo, R.string.tasbih_options)) for (n in rule.onAllNodes(hasContentDescription(RuntimeEnvironment.getApplication().localizedFor(c).getString(id)), useUnmergedTree = true).fetchSemanticsNodes()) {
+                    val disc = n.boundsInRoot.center; val r = if (dp < 210) 40f else 44f
+                    for ((s, b) in boxes) if (!page.scrolls && hypot(disc.x - disc.x.coerceIn(b.left, b.right), disc.y - disc.y.coerceIn(b.top, b.bottom)) < r) wrong += "over a button: $where: $s"
+                }
                 for (i in boxes.indices) for (j in 0 until i) if (boxes[i].second.overlaps(boxes[j].second)) wrong += "one over the other: $where: \"${boxes[j].first}\" and \"${boxes[i].first}\""
             }
             look()
@@ -160,7 +177,7 @@ abstract class OtherScreensWhole(private val dp: Int) {
             if (page.scrolls) {
                 val list = rule.onNode(hasScrollToIndexAction())
                 var i = 2
-                while (i < 14 && runCatching { list.performScrollToIndex(i) }.isSuccess) { rule.mainClock.advanceTimeBy(100); look(); i += 2 }
+                while (i < 14 && runCatching { list.performScrollToIndex(i) }.isSuccess) { Snapshot.sendApplyNotifications(); rule.mainClock.advanceTimeBy(100); look(); i += 2 }
             }
         }
         val told = "$seen texts looked at, ${wrong.size} wrong\n" + wrong.joinToString("\n")
@@ -198,16 +215,24 @@ abstract class OtherScreensWhole(private val dp: Int) {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w192dp-h192dp-round-watch-xhdpi")
 class OtherScreens192Test : OtherScreensWhole(192) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
+    @Test fun start() = startWhole()
+    @Test fun settings() = settingsWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w208dp-h208dp-round-watch-xhdpi")
 class OtherScreens208Test : OtherScreensWhole(208) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class OtherScreens225Test : OtherScreensWhole(225) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
+    @Test fun start() = startWhole()
+    @Test fun settings() = settingsWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w240dp-h240dp-round-watch-xhdpi")
 class OtherScreens240Test : OtherScreensWhole(240) {
     @Test fun qibla() = qiblaWhole()
+    @Test fun tasbih() = tasbihWhole()
 }
