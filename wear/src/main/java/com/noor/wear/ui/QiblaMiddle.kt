@@ -131,7 +131,7 @@ private fun Density.fit(
         if (head != null) {
             if (figure != null) { headAt = figure.up * headPx; y = headAt + figure.down * headPx; all += floatArrayOf(figure.half * headPx, 0f, y) }
             else { headAt = headPx / 2; y = headPx; all += floatArrayOf(headPx / 2, 0f, y) }
-            y += 7.dp.toPx() * gap
+            y += 13.dp.toPx() * gap
         }
         val wordsTop = y; val wordsAt = y + p.lines.first().up * wordsPx
         p.lines.forEachIndexed { i, l ->
@@ -143,7 +143,7 @@ private fun Density.fit(
         if (arrow) all += floatArrayOf(p.half * wordsPx + beside, wordsMiddle - TurnArrow.toPx() * 0.4f, wordsMiddle + TurnArrow.toPx() * 0.4f)
         val notesAt = ArrayList<Float>()
         for (i in 0 until count) {
-            y += (if (i == 0) 6.dp.toPx() else 5.dp.toPx()) * gap
+            y += (if (i == 0) 11.dp.toPx() else 7.5.dp.toPx()) * gap
             val b = y + said[i].up * notesPx
             y = b + said[i].down * notesPx
             all += floatArrayOf(said[i].half * notesPx, b - said[i].up * notesPx, y); notesAt += b
@@ -151,7 +151,7 @@ private fun Density.fit(
         // About the middle of the screen, or as near to it as the letters allow.
         for (l in all) { l[1] -= y / 2; l[2] -= y / 2 }
         val move = (ring.place(all) ?: if (anyway) 0f else return) - y / 2
-        val score = (if (head == null) 0f else headPx / head.own.toPx()) + 1.2f * wordsPx / wordsStyle.fontSize.toPx() - 0.12f * p.lines.size + 0.15f * gap +
+        val score = (if (head == null) 0f else headPx / head.own.toPx()) + 1.2f * wordsPx / wordsStyle.fontSize.toPx() - 0.12f * p.lines.size + calm(gap) +
             0.4f * notesPx / notesStyle.fontSize.toPx()
         if (best == null || score > bestScore) {
             bestScore = score
@@ -162,13 +162,19 @@ private fun Density.fit(
     val wordSizes = steps(wordsStyle.fontSize.toPx(), wordsLeast.toPx(), 7)
     val noteSizes = steps(notesStyle.fontSize.toPx(), 11.5.dp.toPx(), 3)
     for (count in notes.size downTo 0) {
-        for (h in heads) for (p in parted) for (w in wordSizes) for (n in if (count == 0) noteSizes.take(1) else noteSizes) for (gap in floatArrayOf(1f, 0.8f, 0.65f)) attempt(h, p, w, n, count, gap)
+        for (h in heads) for (p in parted) for (w in wordSizes) for (n in if (count == 0) noteSizes.take(1) else noteSizes) for (gap in GAPS) attempt(h, p, w, n, count, gap)
         best?.let { return it }
     }
     // (No room at all: as small as it goes, rather than nothing.)
-    for (p in parted) attempt(heads.last(), p, wordSizes.last(), noteSizes.last(), 0, 0.65f, anyway = true)
+    for (p in parted) attempt(heads.last(), p, wordSizes.last(), noteSizes.last(), 0, GAPS.last(), anyway = true)
     return best!!
 }
+
+/** How much of the gaps is left where the letters leave little room: 1 is what the screen always had (13, 11 and 7.5 dp between the letters). */
+private val GAPS = floatArrayOf(1f, 0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.42f, 0.35f)
+
+/** What the gaps are worth against the size of the words: air first, to seven tenths of it; from there on both alike. */
+private fun calm(gap: Float) = if (gap < 0.7f) 2.2f * gap else 1.54f + 0.9f * (gap - 0.7f)
 
 /** From [own] down to [least] in [count] sizes; only [own] when it is no larger. */
 private fun steps(own: Float, least: Float, count: Int): List<Float> =

@@ -136,6 +136,14 @@ abstract class QiblaLetters(private val dp: Int) {
                     val km = lines.count { words.getString(R.string.qibla_distance, WearText(c).count(Qibla.from(c.point).distanceKm.toLong())) == it }
                     if (next.name == "heading 60" || next.name == "heading 130") told += "$where: ${if (km == 1) "with" else "without"} the kilometres; " + middle.joinToString { "${it.first} ${"%.0f".format(Locale.ROOT, it.second.height / 2)}" }
                 }
+                // As calm as it always was on the larger watches (the owner's): air between the figure, the words and the line under them.
+                if (dp >= 225 && text == 1f && lang in listOf("en", "ar") && next.name.startsWith("heading") && kotlin.math.abs(turn!!) > 6 && middle.size >= 4) {
+                    val figure = middle.first { '°' in it.first && it.second.height > 40f }.second
+                    val rest = middle.filter { it.first != "the arrow" && it.second.top > figure.bottom - 1f }.map { it.second }.sortedBy { it.top }
+                    val gaps = listOf(rest[0].top - figure.bottom, rest[1].top - rest[0].bottom).map { it / 2 }
+                    if (next.name == "heading 60") told += "$where: the gaps ${gaps.joinToString { "%.1f".format(Locale.ROOT, it) }} dp"
+                    if (gaps[0] < 9f || gaps[1] < 6.5f) wrong += "too close together: $where: ${gaps.joinToString { "%.1f".format(Locale.ROOT, it) }} dp"
+                }
                 // The letters in all 36 places.
                 val letters = WearText(c).let { t -> t.other?.compass ?: if (t.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W") }
                 val nearest = HashMap<String, Pair<Float, String>>()
