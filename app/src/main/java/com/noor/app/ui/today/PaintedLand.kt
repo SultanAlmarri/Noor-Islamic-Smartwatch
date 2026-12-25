@@ -33,7 +33,7 @@ import kotlin.math.max
  * left clear, with the true horizon on row 900 of 1080 x 1440 (`assets/medium/<id>/`, `tools/medium/pack.py`).
  *
  * The phone draws the sky, the Sun, the moon and the clouds itself, and over them the land: the two lights nearest the
- * moment, one faded over the other ([weights]), muted under an overcast sky. Two pictures decoded at a time, in the
+ * moment (up to four round noon: [shares]), one faded over the other ([weights]), muted under an overcast sky. Two pictures decoded at a time, in the
  * background; nothing is computed per pixel. So it is lighter than the layered land, on every phone (it is a bitmap:
  * the Canvas path below Android 13 draws it too). (0.23) The scene is never mirrored; the low Sun's light
  * comes from the side the Sun is on (the right in the morning in the southern hemisphere).
@@ -65,6 +65,24 @@ internal object PaintedLand {
             elevation < 15.0 -> (golden to day) to s(3.0, 15.0)
             else -> (day to "noon") to s(22.0, 50.0)
         }
+    }
+
+    /**
+     * (25 December 2026) The lights to show and the share of each (a whole together), undermost first, [evening] (0..1) of
+     * the way from the morning's side to the evening's: [weights] of the one and of the other. One side's two lights but
+     * for the hours round noon, when there may be three (the day's two and noon) or, where the noon Sun is low, four.
+     */
+    fun shares(elevation: Double, evening: Float): List<Pair<String, Float>> {
+        val out = ArrayList<Pair<String, Float>>(4)
+        fun add(name: String, w: Float) {
+            if (w <= 0f) return
+            val i = out.indexOfFirst { it.first == name }
+            if (i < 0) out += name to w else out[i] = name to out[i].second + w
+        }
+        val (am, a) = weights(elevation, false); val (pm, p) = weights(elevation, true)
+        val e = evening.coerceIn(0f, 1f)
+        add(am.first, (1 - a) * (1 - e)); add(pm.first, (1 - p) * e); add(am.second, a * (1 - e)); add(pm.second, p * e)
+        return out.filter { it.second > 0.001f }
     }
 
     /**
@@ -109,6 +127,8 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     /** Pictures that could not be read, and how often: one failure is tried again once before the layered land takes over. */
     private val misses = HashMap<String, Int>()
     private val busy = HashSet<String>()
+    /** How many pictures are kept: the lights on show, and the one a step away while the Sun is dragged; three at least. */
+    private var keep = 3
     private var sample = 0
     private var shownAt = 0L
     /** (15 December 2026) The land is simply there when first drawn, not faded in (the ringing screen shows its scene only once it is whole). */
@@ -149,8 +169,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
                 if (bmp == null) { val n = (misses[state] ?: 0) + 1; misses[state] = n; if (n >= 2) failed.value = true }
                 else {
                     bitmaps[state] = bmp
-                    // Two lights at a time, and the one a step away while the Sun is dragged: three at most.
-                    while (bitmaps.size > 3) bitmaps.remove(bitmaps.keys.first())
+                    while (bitmaps.size > keep) bitmaps.remove(bitmaps.keys.first())
                 }
                 version.intValue++
             }
@@ -160,7 +179,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
     }
 
     /**
-     * Draws the land for the moment ([elevation], [evening]) over a layer [w] x [h] whose horizon is [horizonY], muted by
+     * Draws the land for the moment ([elevation], and [evening], 0..1 of its light from the evening's side) over a layer [w] x [h] whose horizon is [horizonY], muted by
      * [overcast]. Returns false while nothing can be drawn yet.
      *
      * [foot] (px, 0: none): where the layer must be filled down to. (16 December 2026) A picture is 540 of its 1440 rows
@@ -170,7 +189,7 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
      * edge"). There the part under the horizon is drawn taller, down to the foot: the near water and shore come closer,
      * as a wider view down would show them; the horizon, the skyline and everything above them stay where they are.
      */
-    fun draw(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float = 0f, dp: Float = 1f, foot: Float = 0f): Boolean {
+    fun draw(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Float, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float = 0f, dp: Float = 1f, foot: Float = 0f): Boolean {
         val line = horizonY + PaintedLand.dropOf(id) * w
         val below = (PaintedLand.HEIGHT - PaintedLand.HORIZON) * (w / PaintedLand.WIDTH)
         if (foot <= line + below + 0.5f) return drawLayers(canvas, w, horizonY, elevation, evening, overcast, rtl, synchronous, time, dp)
@@ -187,32 +206,32 @@ internal class PaintedLandPainter(private val assets: AssetManager, val id: Stri
         return true
     }
 
-    private fun drawLayers(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Boolean, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float, dp: Float): Boolean {
+    private fun drawLayers(canvas: android.graphics.Canvas, w: Float, horizonY: Float, elevation: Double, evening: Float, overcast: Float, rtl: Boolean, synchronous: Boolean, time: Float, dp: Float): Boolean {
         if (failed.value) return false
         // The pictures at about the size they are shown (a power of two smaller on a narrow screen).
         val want = max(1, Integer.highestOneBit(max(1, (PaintedLand.WIDTH / max(w, 1f)).toInt())))
         if (want != sample) { sample = want; bitmaps.clear() }
-        val (pair, t) = PaintedLand.weights(elevation, evening)
-        val (a, b) = pair
-        val needA = t < 0.999f; val needB = t > 0.001f
-        if (needA) request(a, sample, synchronous)
-        if (needB) request(b, sample, synchronous)
-        val ba = if (needA) bitmaps[a] else null
-        val bb = if (needB) bitmaps[b] else null
+        val lights = PaintedLand.shares(elevation, evening)
+        keep = max(3, lights.size)
+        for ((name, _) in lights) request(name, sample, synchronous)
         whole = false
-        if ((needA && ba == null) || (needB && bb == null)) {
-            // Until both are read, the one there is, whole.
-            val one = ba ?: bb ?: return false
-            return drawOne(canvas, one, 1f, w, horizonY, overcast, rtl, synchronous)
+        // Until all are read, those there are, in their shares of what is there. (Each is drawn over the ones before it
+        // with its part of all so far, so every light ends with its own share.)
+        var sum = 0f; var missing = false
+        for ((name, share) in lights) {
+            val bmp = bitmaps[name]
+            if (bmp == null) { missing = true; continue }
+            sum += share
+            drawOne(canvas, bmp, share / sum, w, horizonY, overcast, rtl, synchronous)
         }
-        whole = true
-        if (ba != null) drawOne(canvas, ba, 1f, w, horizonY, overcast, rtl, synchronous)
-        if (bb != null) drawOne(canvas, bb, if (ba != null) t else 1f, w, horizonY, overcast, rtl, synchronous)
-        // (0.27) The Ocean's waves over its calm sea, in the same two lights.
+        if (sum == 0f) return false
+        whole = !missing
+        // (0.27) The Ocean's waves over its calm sea, in the same lights. (25 December 2026: while a light is being read
+        // too; until then the waves went out for those frames.)
         sea?.let { s ->
             val fade = if (synchronous || shownAt == 0L) 1f else ((android.os.SystemClock.uptimeMillis() - shownAt) / 600f).coerceIn(0f, 1f)
             if (fade < 1f) canvas.saveLayerAlpha(0f, 0f, w, canvas.height.toFloat(), (255 * fade).toInt())
-            s.draw(canvas, w, horizonY + PaintedLand.dropOf(id) * w, time, a, b, if (ba != null && bb != null) t else if (bb != null) 1f else 0f, overcast, dp)
+            s.draw(canvas, w, horizonY + PaintedLand.dropOf(id) * w, time, lights, overcast, dp)
             if (fade < 1f) canvas.restore()
         }
         return true
@@ -269,8 +288,9 @@ internal fun PaintedLandLayer(painter: PaintedLandPainter, inputs: () -> GpuSkyI
         var drawn = false
         // (0.23) The light from the side the Sun is on: the right in the afternoon where it moves left to right, the
         // left in the afternoon in the southern hemisphere (the painting's "evening" side is its right).
-        val sunRight = i.scene.eveningAt(d) == (i.view.geometry.travel > 0)
-        drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), sunRight, overcast, i.view.rtl, SkyCompute.synchronous, time(), density, if (toFoot) size.height else 0f) }
+        val evening = i.scene.eveningShare(d)
+        val fromRight = if (i.view.geometry.travel > 0) evening else 1f - evening
+        drawIntoCanvas { drawn = painter.draw(it.nativeCanvas, size.width, hy, i.scene.elevationAt(d), fromRight, overcast, i.view.rtl, SkyCompute.synchronous, time(), density, if (toFoot) size.height else 0f) }
         if (drawn) {
             val fade = 28.dp.toPx()
             drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = size.height - fade, endY = size.height),

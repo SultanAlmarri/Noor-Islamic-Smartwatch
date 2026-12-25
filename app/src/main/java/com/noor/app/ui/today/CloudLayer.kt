@@ -236,7 +236,7 @@ internal fun RainLayer(inputs: () -> GpuSkyInputs?, ambient: Boolean, onScreen: 
         val r = i.state.rain
         if (r < 0.01f) return@drawBehind
         val s = size.width / i.view.w
-        val light = lightAt(i.look.elevation, i.scene.evening)
+        val light = lightAt(i.look.elevation, i.scene.eveningShare(i.scene.path.fraction(i.shownAt)))
         drawIntoCanvas { rain.draw(it.nativeCanvas, size.width, size.height, i.view.horizonY * s, density, r, clock.floatValue, i.look.night, light.horizon) }
     })
 }
