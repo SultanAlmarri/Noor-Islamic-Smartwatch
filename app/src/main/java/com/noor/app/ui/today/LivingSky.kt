@@ -542,6 +542,11 @@ internal fun LivingSky(
     cloudPrefer: ((Int, String) -> String)? = null,
     /** (15 December 2026) The ringing screen: called once, on the main thread, when the medium or low sky is drawn whole. */
     onWhole: (() -> Unit)? = null,
+    /**
+     * (25 December 2026) With [onWhole], medium graphics: told once the sky and the land are there, if the clouds are not lit
+     * within a moment ([CLOUDS_GRACE_MS]) of them; the clouds then come in together ([SetCloudPainter.hold]).
+     */
+    cloudsLater: Boolean = false,
     /** (16 December 2026) The ringing screen: the medium graphics' painted land reaches the screen's foot (PaintedLandPainter.draw). */
     landToFoot: Boolean = false,
     /** (25 December 2026) Something opaque lies over the whole screen (the weather map): nothing here moves until it is gone. */
@@ -788,10 +793,16 @@ internal fun LivingSky(
             cloudPainter.instant = true; landPainter?.instant = true
             val began = android.os.SystemClock.uptimeMillis()
             var lit = -1L
+            var grounded = 0L
             while (true) {
                 val land = landPainter
                 if (lit < 0 && inputsNow.value() != null) lit = android.os.SystemClock.uptimeMillis() - began
-                if (simple || (inputsNow.value() != null && cloudPainter.whole && (land == null || land.failed.value || land.whole))) break
+                val ground = simple || (inputsNow.value() != null && (land == null || land.failed.value || land.whole))
+                if (ground && (simple || cloudPainter.whole)) break
+                if (ground && cloudsLater) {
+                    if (grounded == 0L) grounded = android.os.SystemClock.uptimeMillis()
+                    if (android.os.SystemClock.uptimeMillis() - grounded >= CLOUDS_GRACE_MS) { cloudPainter.hold(); break }
+                }
                 delay(32)
             }
             android.util.Log.i("NoorSky", "Drawn sky whole after ${android.os.SystemClock.uptimeMillis() - began} ms (its light after $lit ms)")
@@ -1297,6 +1308,8 @@ internal fun LivingSky(
 private const val NEXT_HALO = 4.5f / 5.5f
 
 private const val CYCLE_SECONDS = 240.0
+/** How long the ringing screen's sky and land wait for the clouds before they are shown without them ([LivingSky]'s cloudsLater). */
+private const val CLOUDS_GRACE_MS = 1_000L
 
 /**
  * (16 December 2026) Into [hole]: the part of the Sun's disc (centre on its path at [f] for the seen radius [seenR], drawn

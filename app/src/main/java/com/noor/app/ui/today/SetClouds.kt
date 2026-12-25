@@ -680,6 +680,15 @@ internal class SetCloudPainter(private val assets: AssetManager) {
     /** (15 December 2026) At the last drawing, every set of the moment had its picture (or none can be read): the clouds are whole. */
     @Volatile var whole = false
         private set
+    /**
+     * (25 December 2026) The clouds wait for one another ([hold]): none is drawn until every set of the moment is lit, then
+     * all come in together over [TOGETHER_MS]. For the ringing screen without a picture drawn ahead: its sky and its land
+     * stand at once, while lighting the clouds takes seconds on a slow phone (RingScenery). By the frame clock, never more
+     * than [TOGETHER_STEP] a frame: a slow phone's long frames still give a fade.
+     */
+    private var together = 1f
+    private var togetherAt = 0L
+    fun hold() { if (!whole) { together = 0f; togetherAt = 0L } }
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private val src = Rect(); private val dst = RectF()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
@@ -695,6 +704,12 @@ internal class SetCloudPainter(private val assets: AssetManager) {
         val seen = HashSet<String>()
         var light: CloudLight? = null
         var missing = false
+        if (together < 1f && (whole || togetherAt > 0L)) {
+            if (togetherAt > 0L) together = min(1f, together + min((now - togetherAt) / TOGETHER_MS, TOGETHER_STEP))
+            togetherAt = now
+            if (together < 1f) main.postDelayed({ version.intValue++ }, 16)
+        }
+        val all = together * together * (3 - 2 * together)
         for (level in 0..2) for (leg in sky.clouds.getOrNull(level).orEmpty()) {
             val name = "${leg.set}|${leg.turned}"
             seen += name
@@ -735,7 +750,8 @@ internal class SetCloudPainter(private val assets: AssetManager) {
             val shift = -(if (v.rtl) -1 else 1) * focal * Math.toRadians((offset - lit.offset).toDouble()).toFloat()
             val fadeIn = if (synchronous) 1f else ((now - slot.shownAt) / 600f).coerceIn(0f, 1f)
             if (fadeIn < 1f) version.intValue.let { main.postDelayed({ version.intValue++ }, 32) }
-            paint.alpha = (255 * fadeIn * fadeIn * (3 - 2 * fadeIn)).toInt()
+            if (all <= 0f) continue
+            paint.alpha = (255 * all * fadeIn * fadeIn * (3 - 2 * fadeIn)).toInt()
             src.set(0, 0, lit.w, lit.h)
             dst.set((lit.x0 + shift) * scale, lit.y0 * scale, (lit.x1 + shift) * scale, lit.y1 * scale)
             if (dst.right < 0f || dst.left > canvas.width) continue
@@ -744,6 +760,8 @@ internal class SetCloudPainter(private val assets: AssetManager) {
         }
         slots.keys.retainAll(seen)
         whole = !missing
+        // (The last set was lit just now: the fade begins with the next picture.)
+        if (whole && together < 1f && togetherAt == 0L) main.post { version.intValue++ }
     }
 
     /**
@@ -790,6 +808,8 @@ internal class SetCloudPainter(private val assets: AssetManager) {
     // a cloudy moment came into the ringing screen's sky one by one over some ten seconds. (Each set is still lit by one
     // job at a time: its slot is busy until its picture is in.)
     private companion object {
+        const val TOGETHER_MS = 2_500f
+        const val TOGETHER_STEP = 0.06f
         val LIGHT: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newFixedThreadPool(
             Runtime.getRuntime().availableProcessors().minus(1).coerceIn(1, 5)) { r -> Thread(r, "NoorClouds").apply { isDaemon = true; priority = Thread.NORM_PRIORITY - 1 } }
     }
