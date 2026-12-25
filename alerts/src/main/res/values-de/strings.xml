@@ -70,6 +70,7 @@
     <string name="noor_channel_upcoming">Anstehende Wecker</string>
     <string name="noor_channel_upcoming_desc">Ein leiser Hinweis, bevor jeder Ihrer Wecker klingelt (eine halbe Stunde vorher, sofern in den Einstellungen des Tabs „Wecker“ nicht geändert), mit „Beenden“.</string>
     <string name="noor_upcoming_alarm">Anstehender Wecker</string>
+    <string name="noor_upcoming_not_saved">Das konnte nicht gespeichert werden. Ihr Wecker klingelt trotzdem.</string>
     <string name="noor_upcoming_skipped_title">Übersprungen</string>
     <string name="noor_upcoming_skipped">Ihr Wecker um %1$s klingelt heute nicht</string>
     <string name="noor_upcoming_undo">Rückgängig</string>
