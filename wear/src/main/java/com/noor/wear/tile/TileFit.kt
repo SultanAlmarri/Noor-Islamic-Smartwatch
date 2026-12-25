@@ -45,6 +45,11 @@ internal class TileFit(context: Context, device: DeviceParameters) {
             .setIncludePad(false).setUseLineSpacingFromFallbacks(true).build().height / metrics.density
     }
 
+    /** [text] broken over as many lines of [room] dp as it takes: how many, and their height. */
+    fun block(text: String, dp: Float, room: Float, weight: Int = MEDIUM): Pair<Int, Float> = StaticLayout.Builder
+        .obtain(text, 0, text.length, paint(dp, weight), (room * metrics.density).toInt()).setIncludePad(false).setUseLineSpacingFromFallbacks(true).build()
+        .let { it.lineCount to it.height / metrics.density }
+
     /** [text] in one line of [room] dp: the dp of its own size [sp] times [q], or as much less as it takes; not under [least]. */
     fun line(text: String, sp: Float, room: Float, least: Float, weight: Int = MEDIUM, q: Float = 1f): Float {
         val own = dp(sp)
@@ -59,12 +64,17 @@ internal class TileFit(context: Context, device: DeviceParameters) {
     /** The words of the button at the tile's foot: their sp ([sp] where they fit) and lines (two where one would be too small to read). */
     fun button(text: String, sp: Float): Pair<Float, Int> = line(text, sp, button, 0f, BOLD).let { if (it >= 11.5f) size(sp, it) to 1 else size(sp, 11.5f) to 2 }
 
-    /** The tile's middle, dp: what the title (in [titleDp]) and the foot leave of the screen. [foot]: null = the button. */
-    fun room(titleText: String, titleDp: Float, titleWeight: Int, foot: Pair<String, Float>? = null): Float {
-        val top = 3f + 24f + (if (large) 4f else 2f) + height(titleText, titleDp, titleWeight) + (if (large) 6f else 4f)
-        val bottom = if (foot == null) 49f + 4f else 6f + height(foot.first, foot.second) + screen * 0.052f
-        return screen - top - bottom
+    private fun top(titleText: String, titleDp: Float, titleWeight: Int) =
+        3f + 24f + (if (large) 4f else 2f) + height(titleText, titleDp, titleWeight) + (if (large) 6f else 4f)
+
+    /** The tile's middle, dp: what the title (in [titleDp]) and the foot (at least [footLeast] high) leave of the screen. [foot]: null = the button. */
+    fun room(titleText: String, titleDp: Float, titleWeight: Int, foot: Pair<String, Float>? = null, footLeast: Float = 0f): Float {
+        val bottom = if (foot == null) 49f + 4f else 6f + maxOf(footLeast, height(foot.first, foot.second)) + screen * 0.052f
+        return screen - top(titleText, titleDp, titleWeight) - bottom - SPARE
     }
+
+    /** The same with nothing at the tile's foot (measured: the renderer cuts at 0.82 of the screen). */
+    fun roomAlone(titleText: String, titleDp: Float, titleWeight: Int): Float = screen * 0.80f - top(titleText, titleDp, titleWeight) - SPARE
 
     /** The largest share (1 = its own size) at which [total] dp of a column fits in [room]; [LEAST] when none does. */
     fun share(room: Float, total: (Float) -> Float): Float {
@@ -75,6 +85,8 @@ internal class TileFit(context: Context, device: DeviceParameters) {
 
     companion object {
         const val LEAST = 0.55f
+        /** Left over in a column, dp: the renderer rounds each of its lines up, and what is too much is cut off the last one's feet (Bengali). */
+        private const val SPARE = 1.5f
         const val MEDIUM = LayoutElementBuilders.FONT_WEIGHT_MEDIUM
         const val BOLD = LayoutElementBuilders.FONT_WEIGHT_BOLD
     }

@@ -1,6 +1,5 @@
 package com.noor.wear.ui
 
-import android.Manifest
 import android.app.RemoteInput
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,12 +71,12 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
     }
     LifecycleResumeEffect(Unit) { vm.refreshPhone(); onPauseOrDispose { } }
 
-    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted.values.any { it }) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) } else vm.locationDenied()
+    val askForLocation = rememberLocationRequest { granted ->
+        if (granted) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) } else vm.locationDenied()
     }
     val locateNow: () -> Unit = {
         if (vm.hasLocationPermission()) vm.locate { nav.popBackStack(Dest.HOME, inclusive = false) }
-        else locationPermission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+        else askForLocation()
     }
     val searchLabel = stringResource(R.string.search_city)
     val searchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->

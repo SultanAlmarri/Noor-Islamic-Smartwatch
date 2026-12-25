@@ -71,6 +71,23 @@ internal object Names {
     /** Dubai's 12:05 PM is the widest of its times; London's summer has two-digit hours late in the evening. */
     val friday: LocalDate = LocalDate.of(2026, 11, 6)
     val texts = listOf(1f, 1.24f)
+
+    /** How many pixels of the letters' ink, below, are outside the text's own box or outside a part of the tile that holds it. */
+    fun feetCut(v: TextView): Float {
+        val l = v.layout ?: return 0f
+        if (v.text.isEmpty()) return 0f
+        val i = l.lineCount - 1
+        val ink = android.graphics.Rect().also { v.paint.getTextBounds(v.text.toString(), l.getLineStart(i), l.getLineEnd(i), it) }
+        var foot = v.totalPaddingTop + l.getLineBaseline(i) + ink.bottom.toFloat()
+        var cut = 0f
+        var at: View? = v
+        while (at != null) {
+            cut = maxOf(cut, foot - at.height)
+            foot += at.top
+            at = at.parent as? View
+        }
+        return cut
+    }
     val configs: List<WatchConfig> = Langs.shipped.flatMap { l ->
         (if (l == Langs.AR || l == Langs.UR || l == Langs.BN) listOf(false, true) else listOf(false)).map { TestConfigs.dubai(l.tag, it) }
     }
@@ -223,6 +240,8 @@ abstract class PrayerNamesOnTiles(private val dp: Int) {
                         if ((0 until l.lineCount).any { l.getEllipsisCount(it) > 0 } || l.lineCount > v.maxLines || l.getLineEnd(l.lineCount - 1) < v.text.length || (0 until l.lineCount).any { l.getLineWidth(it) > v.width + 1f })
                             wrong += "cut: $what"
                         else if (!inside(v)) wrong += "over the round edge or under the tile's next part: $what"
+                        // (Bengali's vowel signs hang below the line: a column a dp too tall cut them off.)
+                        else if (feetCut(v) > 0.5f) wrong += "feet cut by ${"%.1f".format(feetCut(v))} px: $what"
                     }
                 }
             }
