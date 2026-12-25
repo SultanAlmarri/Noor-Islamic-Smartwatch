@@ -1035,6 +1035,10 @@ the look of every page at once, through the parts they share:
   behind a sheet and behind the map; on the home screen it sleeps; with Battery Saver or "Remove animations" it is one
   finished picture. `LivingBackdropTest` (readable everywhere, no visible step, nothing brown, true sides),
   `BackdropLifeTest` (when it may ask for a picture).
+- **The bare page.** Home's list and the headings between the panes stand on that sky with no glass under them. By night
+  the light theme's page is therefore as light as its smallest grey needs for 4.5:1 (the luminance of the grey 220, no
+  lighter) and carries a hint of the night's own blue; "Now" and AM/PM on the lit row take the ink of the name beside
+  them. `ThemeContrastTest.textOnTheBarePageIsAlwaysReadable`, `LivingBackdropTest`.
 - **Glass.** Lists and cards are panes of glass over that sky (`NoorColors.glass`, `glassRaised`) with a lit upper
   edge (`Modifier.glassEdge`), larger corners (24 to 30 dp); buttons and the search field are capsules; sheets are
   the glass over the page's sky made solid. `ThemeContrastTest.textOnTheGlassOverThePagesSkyIsAlwaysReadable`

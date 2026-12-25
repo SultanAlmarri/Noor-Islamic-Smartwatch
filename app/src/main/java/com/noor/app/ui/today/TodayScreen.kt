@@ -2238,6 +2238,27 @@ private fun durationText(d: Duration, f: Formatter): String {
     }
 }
 
+/** The row of the prayer whose time runs: it carries the colour of its own sky, strongest where the disc is. */
+internal object LitRow {
+    fun alpha(dark: Boolean) = if (dark) 0.30f else 0.16f
+    /** The tint at [x] of the row's width (0 where the disc is). */
+    fun tint(p: Prayer, dark: Boolean, x: Float): Color = PrayerSkies.of(p).middle.copy(alpha = alpha(dark) * (1f - 0.6f * x))
+    /**
+     * The ink of its small words ("Now", AM/PM, the bell's answer). In the light theme the dark ink of the name beside them:
+     * the grey of the other rows was at 2.7:1 on this tint at night.
+     */
+    fun words(c: com.noor.app.ui.theme.NoorColors): Color = if (c.isDark) c.textSecondary else c.textPrimary
+    /** With the Sun at [e] degrees, before or after noon: may [p]'s time run? (Wide: every place, every way of reckoning.) */
+    fun runs(p: Prayer, e: Int, evening: Boolean): Boolean = when (p) {
+        Prayer.FAJR -> !evening && e in -20..1
+        Prayer.SHURUQ -> !evening && e >= -2
+        Prayer.DHUHR -> e >= 5
+        Prayer.ASR -> evening && e in -2..75
+        Prayer.MAGHRIB -> evening && e in -20..1
+        Prayer.ISHA -> e <= -10
+    }
+}
+
 @Composable
 private fun TimelineRow(
     p: Prayer, name: String, time: Pair<String, String?>?, status: @Composable () -> String?,
@@ -2258,7 +2279,7 @@ private fun TimelineRow(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // The lit row carries the colour of its own sky, strongest where the disc is.
     // (0.25: a closed shape, lighter towards its far end; it faded to nothing there and looked cut off on a wide screen.)
-    val litA = if (c.isDark) 0.30f else 0.16f
+    val litA = LitRow.alpha(c.isDark)
     val litBg = Brush.horizontalGradient(
         if (rtl) listOf(sky.middle.copy(alpha = litA * 0.4f), sky.middle.copy(alpha = litA)) else listOf(sky.middle.copy(alpha = litA), sky.middle.copy(alpha = litA * 0.4f)),
     )
@@ -2296,7 +2317,7 @@ private fun TimelineRow(
             else Row(verticalAlignment = Alignment.Bottom) {
                 Text(time.first, style = rowTimeStyle(MaterialTheme.typography, minor, bold = isNext || isCurrent),
                     color = if (isNext) c.goldText else fg)
-                if (time.second != null) Text(" " + time.second, style = MaterialTheme.typography.labelMedium, color = if (passed) c.textMuted else c.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
+                if (time.second != null) Text(" " + time.second, style = MaterialTheme.typography.labelMedium, color = if (passed) c.textMuted else if (isCurrent) LitRow.words(c) else c.textSecondary, modifier = Modifier.padding(bottom = 3.dp))
             }
         }
         val nameText: @Composable () -> Unit = {
@@ -2306,7 +2327,7 @@ private fun TimelineRow(
         RowWords(Modifier.weight(1f).padding(vertical = 3.dp), name = {
             // (Large text where name and time do not fit side by side: the time under the name.)
             if (stacked) Column { nameText(); timeText() } else nameText()
-        }, status = status, color = if (isCurrent) c.textSecondary else c.goldText, answer = answer)
+        }, status = status, color = if (isCurrent) LitRow.words(c) else c.goldText, answer = answer, lit = isCurrent)
         if (!stacked) timeText()
         // 0.15: the bell is a control of its own, as in other prayer apps (its sound stays as chosen; the row opens it).
         // 0.27: one touch moves it round Sound, Notification and Silent. Gold when it will alert: it can be acted on.
@@ -2365,7 +2386,7 @@ internal const val BELL_ANSWER_MS = 2_000L
  * [answerIn] without composing anything again. Only this part reads the answer, and its time runs here.
  */
 @Composable
-private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?>) {
+private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?>, lit: Boolean = false) {
     val a = answer.value
     // The answer on show (kept while it leaves) and how far it is in (0..1).
     val shown = remember { androidx.compose.runtime.mutableStateOf<BellAnswer?>(null) }
@@ -2394,7 +2415,7 @@ private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @
             } }
             Box {
                 // One answer to the next: the word changes in place.
-                shown.value?.let { s -> androidx.compose.animation.Crossfade(s, label = "bellAnswer") { BellAnswerLine(it) } }
+                shown.value?.let { s -> androidx.compose.animation.Crossfade(s, label = "bellAnswer") { BellAnswerLine(it, lit) } }
             }
         },
         modifier = modifier,
@@ -2423,7 +2444,7 @@ private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @
 
 /** (0.35) The answer itself: the bell's small sign and its word, in the bell's colour (gold when it will sound). */
 @Composable
-private fun BellAnswerLine(a: BellAnswer) {
+private fun BellAnswerLine(a: BellAnswer, lit: Boolean) {
     val c = NoorTheme.colors
     val ink = when (a.tone) {
         com.noor.app.ui.adhan.BellTone.GOLD -> c.goldText
@@ -2433,7 +2454,7 @@ private fun BellAnswerLine(a: BellAnswer) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("bell_answer")) {
         Icon(a.sign, null, tint = ink, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(5.dp))
-        Text(a.word, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold), color = ink,
+        Text(a.word, style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold), color = if (lit) LitRow.words(c) else ink,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

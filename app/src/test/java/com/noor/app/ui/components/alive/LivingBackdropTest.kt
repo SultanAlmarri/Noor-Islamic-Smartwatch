@@ -45,6 +45,20 @@ class LivingBackdropTest {
         assertTrue("below 4.5:1: ${worst.filterValues { it.first < 4.5 }}", worst.values.all { it.first >= 4.5 })
     }
 
+    /** (The headings between the panes and the notes under them stand on the bare page.) */
+    @Test fun whatStandsOnTheBarePageReadsToo() {
+        val f = BackdropField(); val worst = mutableMapOf<String, Pair<Double, String>>()
+        for ((name, c) in listOf("night" to NightColors, "day" to DayColors)) for (e in -90..90 step 2) for (evening in listOf(false, true)) for (t in moments) {
+            f.paint(Backdrop.of(e.toDouble(), evening, c.isDark), light(e, evening), t, 1f, aspect)
+            for (y in f.h / 8..f.h * 88 / 100 step 2) for (x in 0 until f.w step 2) for ((tn, fg) in mapOf("textSecondary" to c.textSecondary, "textMuted" to c.textMuted, "goldText" to c.goldText)) {
+                val bg = f.at(x, y); val r = Sky.contrast(fg.compositeOver(bg), bg); val key = "$name $tn"
+                if (r < (worst[key]?.first ?: 99.0)) worst[key] = r to "e=$e evening=$evening t=$t x=$x y=$y"
+            }
+        }
+        println("LIVING bare page: $worst")
+        assertTrue("below 4.5:1 on the bare page: ${worst.filterValues { it.first < 4.5 }}", worst.values.all { it.first >= 4.5 })
+    }
+
     @Test fun atRestItIsTheStillSky() {
         val f = BackdropField(); var most = 0f
         for (dark in listOf(true, false)) for (e in -30..80 step 5) for (evening in listOf(false, true)) {

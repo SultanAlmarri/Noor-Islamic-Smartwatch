@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import kotlin.math.max
 
 /**
@@ -64,13 +65,50 @@ data class Backdrop(
                 bottom = Sky.mix(s.horizon, Ink, 0.84f),
                 glow = s.horizon.copy(alpha = 0.10f * twilight),
                 night = s.night,
-            ) else Backdrop(
-                top = Sky.mix(s.zenith, Paper, 0.80f),
-                middle = Sky.mix(s.mid, Paper, 0.84f),
-                bottom = Sky.mix(s.horizon, Cream, 0.70f),
-                glow = s.horizon.copy(alpha = 0.18f * twilight),
-                night = 0f,
-            )
+            ) else {
+                val glow = s.horizon.copy(alpha = 0.18f * twilight)
+                val night = ((-elevationDeg - 4.0) / 8.0).coerceIn(0.0, 1.0).toFloat(); val blue = MOONLIGHT * night * night * (3f - 2f * night)
+                val top = lightEnough(moonlit(Sky.mix(s.zenith, Paper, 0.80f), s.horizon, blue), glow, 0f)
+                val middle = lightEnough(moonlit(Sky.mix(s.mid, Paper, 0.84f), s.horizon, blue), glow, 0.55f)
+                Backdrop(
+                    top = top, middle = middle,
+                    // (Down to the tab bar, 0.88 of the page.)
+                    bottom = lightEnough(moonlit(Sky.mix(s.horizon, Cream, 0.70f), s.horizon, blue), glow, 0.88f) { Sky.mix(middle, it, 0.33f / 0.45f) },
+                    glow = glow, night = 0f,
+                )
+            }
+        }
+
+        /**
+         * (25 December 2026) The light theme's night. Its pages were plain grey, and too dark for the grey words on them (the
+         * passed prayers at 3.3:1). Now they carry a hint of the night's own blue ([MOONLIGHT] of it, from twilight on) and are as
+         * light as the smallest grey needs for 4.5:1 ([LEAST_LIGHT], the luminance of the grey 220), no lighter. By day the page
+         * is lighter than that by itself and is not touched.
+         */
+        private const val MOONLIGHT = 0.18f
+        private const val LEAST_LIGHT = 0.7157f
+
+        /** [a] with [share] of the hue of [of], as light as before. */
+        private fun moonlit(a: Color, of: Color, share: Float): Color {
+            fun lum(c: Color) = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
+            val m = maxOf(of.red, of.green, of.blue); if (share <= 0f || m <= 0f) return a
+            val pure = Color(of.red / m, of.green / m, of.blue / m); val s = ((1f - lum(a)) / (1f - lum(pure))).coerceIn(0f, 1f)
+            fun mix(x: Float, y: Float) = x + ((1f + (y - 1f) * s) - x) * share
+            return Color(mix(a.red, pure.red), mix(a.green, pure.green), mix(a.blue, pure.blue))
+        }
+
+        /**
+         * [a] with just so much white that the page at [f] of its height holds [LEAST_LIGHT], the [glow] on it as [SkyBackdrop]
+         * draws it there; [there] is what [a] makes of the page at that height.
+         */
+        internal fun lightEnough(a: Color, glow: Color, f: Float, there: (Color) -> Color = { it }): Color {
+            val g = glow.copy(alpha = glow.alpha * (1f - (1.02f - f) / 0.62f).coerceIn(0f, 1f))
+            fun with(k: Float) = Color(a.red + (1f - a.red) * k, a.green + (1f - a.green) * k, a.blue + (1f - a.blue) * k)
+            fun reads(k: Float) = g.compositeOver(there(with(k))).luminance() >= LEAST_LIGHT
+            if (reads(0f)) return a
+            var lo = 0f; var hi = 1f
+            repeat(12) { val k = (lo + hi) / 2f; if (reads(k)) hi = k else lo = k }
+            return with(hi)
         }
 
         /** Before the place is known (the welcome page): the blue hour. */
