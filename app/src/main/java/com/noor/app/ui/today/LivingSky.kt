@@ -1583,7 +1583,8 @@ private fun DrawScope.shootingStar(time: Float, night: Float, w: Float, maxY: Fl
     val rnd = java.util.Random(k * 7919L + 3)
     val p = local / 0.02f
     // High up and off to one side, clear of the countdown, falling across the corner of the sky.
-    val start = Offset(w * (0.70f + rnd.nextFloat() * 0.25f), maxY * (0.06f + rnd.nextFloat() * 0.22f))
+    // (25 December 2026: and under the top row's buttons, beside which it read as a scratch in the screen.)
+    val start = Offset(w * (0.70f + rnd.nextFloat() * 0.25f), 108.dp.toPx() + maxY * rnd.nextFloat() * 0.22f)
     val dir = Offset(-0.85f, 0.52f)
     val len = w * 0.22f
     val head = start + dir * (len * p)

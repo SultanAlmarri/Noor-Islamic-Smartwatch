@@ -943,9 +943,12 @@ internal class RealSkyFrame(
         val mk = (t / METEOR_EVERY).toInt()
         val mInto = t - mk * METEOR_EVERY
         val star = !still && night > 0.9f && mInto < 0.85f && CloudField.hash(seed.toInt(), mk, 61) < 0.6f
+        // (25 December 2026) Always aslant, 20 to 60 degrees from level, to either side, and under the top row's buttons: one
+        // that fell straight down beside the du'a button read as a scratch in the screen. ShootingStarSlantsTest.
+        val aside = if (CloudField.hash(seed.toInt(), mk, 65) < 0.5f) 1f else -1f
         u["uMeteor"] = if (star) floatArrayOf(
-            (mInto / 0.85f).coerceIn(0.001f, 1f), 0.15f + 0.7f * CloudField.hash(seed.toInt(), mk, 62), 0.05f + 0.35f * CloudField.hash(seed.toInt(), mk, 63),
-            -1.1f + 2.2f * CloudField.hash(seed.toInt(), mk, 64),
+            (mInto / 0.85f).coerceIn(0.001f, 1f), 0.5f + aside * (-0.42f + 0.47f * CloudField.hash(seed.toInt(), mk, 62)), 0.27f + 0.18f * CloudField.hash(seed.toInt(), mk, 63),
+            aside * (0.53f + 0.68f * CloudField.hash(seed.toInt(), mk, 64)),
         ) else floatArrayOf(0f, 0f, 0f, 0f)
         u["uText"] = floatArrayOf(textBottom, words, if (words > 0f) 0.04f * h else 0f, 0f)
         u["uPanel"] = floatArrayOf(panelTop, panelRadius, if (lightGlass) 0.50f else 0.50f, (if (lightGlass) 1f else -1f) * panelShown.coerceIn(0f, 1f))
