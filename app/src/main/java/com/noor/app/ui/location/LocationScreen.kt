@@ -247,7 +247,8 @@ fun LocationScreen(contentPadding: PaddingValues, onDone: () -> Unit, vm: Locati
         else places.SaveableStateProvider(LocSteps.encode(step)) { when (step) {
             LocStep.Home -> HomePane(contentPadding, vm, onBack = { pop() }, onCountries = { push(LocStep.Countries) },
                 onMap = { push(LocStep.MapPick(it, if (it == null) 2.5 else 12.0)) }, onCoords = { coordsDialog = true },
-                onPicked = { push(LocStep.Confirm) }, onAutomatic = onDone)
+                // (Only while this list is on show: the position may come when the person has gone on to choose a place.)
+                onPicked = { push(LocStep.Confirm) }, onAutomatic = { if (stack.last() == LocStep.Home) onDone() })
             // 0.9.8: country → region → city → area, narrowing step by step. Small countries skip the regions.
             LocStep.Countries -> CountriesPane(contentPadding, vm, onBack = { pop() }, onCountry = { cc ->
                 val w = vm.world.value
@@ -322,7 +323,12 @@ private fun HomePane(
                 // (Polish hunt, 16 December 2026, seen on the emulator) Ticked only when the phone's location has given
                 // a place: at the first setup, just after "Choose a city instead", automatic is only the default and no
                 // place has come from it, yet the row stood ticked as if chosen.
-                OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current), null,
+                // (25 December 2026: while it looks the row says so, and when nothing was found; the words of Settings'
+                // "Refresh location now".)
+                val locating by vm.locating.collectAsStateWithLifecycle()
+                val located by vm.located.collectAsStateWithLifecycle()
+                OptionRow(Icons.Rounded.MyLocation, stringResource(R.string.loc_current),
+                    if (locating) stringResource(R.string.locate_busy) else located?.let { com.noor.app.ui.today.locateWords(it, ar)?.line },
                     selected = s?.locationMode == LocationMode.AUTO && current != null) {
                     if (vm.hasLocationPermission()) vm.useAutomatic(onAutomatic)
                     else { refusal.asking(); permission.launch(arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)) }
