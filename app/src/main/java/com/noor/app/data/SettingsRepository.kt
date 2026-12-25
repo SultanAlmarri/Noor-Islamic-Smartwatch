@@ -15,15 +15,18 @@ import com.noor.prayer.HighLatitudeRule
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.shareIn
 
-// (0.32 bug hunt) A settings file that cannot be read (damaged on the disk) is replaced by an empty one, the settings back
-// to their defaults; without a handler DataStore's CorruptionException escaped the app's scope and Minhad closed at every
-// start until its data was cleared.
+// (0.32 bug hunt) A settings file that cannot be read (damaged on the disk) is replaced; without a handler DataStore's
+// CorruptionException escaped the app's scope and Minhad closed at every start until its data was cleared.
+// (25 December 2026) By its exact copy ([SettingsCopy]); by an empty one, the settings back to their defaults, only where
+// there is none: until 0.37 always, and every alarm went with the place.
 private val Context.dataStore: DataStore<Preferences> by com.noor.shared.settingsStore("noor_settings")
 
 /** All user settings, persisted on the device with DataStore. */
@@ -37,6 +40,7 @@ class SettingsRepository(
 
 
     private object K {
+        /** Never taken back once true: so settings that have a copy are never empty on purpose ([SettingsCopy]). */
         val onboarding = booleanPreferencesKey("onboarding_done")
         val locationMode = stringPreferencesKey("location_mode")
         val manualCity = stringPreferencesKey("manual_city")
@@ -158,6 +162,26 @@ class SettingsRepository(
 
     /** The settings now, read from the store itself (so a change just written is always seen). */
     suspend fun current(): AppSettings = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { decoded.first() }
+
+    /**
+     * (25 December 2026) Follows the settings and keeps their copy ([SettingsCopy]) as they are, [settleMs] after the last
+     * change; for as long as the app runs. A copy that cannot be written now is written at the next change or start.
+     */
+    @OptIn(kotlinx.coroutines.FlowPreview::class)
+    suspend fun keepCopy(settleMs: Long = SettingsCopy.SETTLE_MS) {
+        val store = context.dataStore
+        store.data.debounce(settleMs)
+            .retryWhen { e, _ -> (e is java.io.IOException).also { if (it) kotlinx.coroutines.delay(60_000L) } }
+            .collect { copyNow(store) }
+    }
+
+    /** (Within the store's own write, which changes nothing: read from the file itself, and no change is written meanwhile.) */
+    internal suspend fun copyNow(store: DataStore<Preferences> = context.dataStore) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try { store.updateData { now -> SettingsCopy.keep(context, now); now } } catch (e: java.io.IOException) {
+            android.util.Log.w("NoorSettings", "the settings' copy could not be written", e)
+        }
+        Unit
+    }
 
     // (0.25: someone who has just been welcomed is not then told what is new.)
     suspend fun setOnboardingDone() = context.dataStore.edit { it[K.onboarding] = true; it[K.newsSeen] = com.noor.app.ui.components.WhatsNew.EDITION }
