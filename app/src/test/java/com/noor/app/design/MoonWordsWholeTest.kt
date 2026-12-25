@@ -11,13 +11,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.moon.MoonScreen
 import com.noor.app.ui.moon.TestCompass
 import com.noor.app.ui.today.MoonFace
@@ -42,7 +42,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h2400dp-xhdpi")
 class MoonWordsWholeTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val ROWS = listOf(R.string.moon_distance, R.string.moon_size, R.string.moon_rise, R.string.moon_set,
         R.string.moon_phase_new, R.string.moon_phase_first_quarter, R.string.moon_phase_full, R.string.moon_phase_last_quarter)

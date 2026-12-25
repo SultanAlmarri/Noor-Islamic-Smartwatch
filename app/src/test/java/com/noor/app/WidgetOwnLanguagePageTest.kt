@@ -9,13 +9,13 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.noor.app.data.Language
 import com.noor.app.design.RenderHarness
 import com.noor.app.design.WidgetEditorRig
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.widget.WidgetKind
 import com.noor.app.widget.WidgetOptions
 import com.noor.app.widget.editor.EditorModel
@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w800dp-h800dp-xhdpi")
 class WidgetOwnLanguagePageTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyLanguageOfTheAppIsOffered() {
         val rig = WidgetEditorRig(rule)

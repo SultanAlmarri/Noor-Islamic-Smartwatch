@@ -8,13 +8,13 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.location.LocationViewModel
 import com.noor.app.ui.location.TileCache
 import com.noor.app.ui.opening.Opening
@@ -45,7 +45,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class SearchTypingTest {
     @get:Rule(order = 0) val probes = ProbesRule(files = false)
-    @get:Rule(order = 1) val rule = createEmptyComposeRule()
+    @get:Rule(order = 1) val rule = steadyEmptyComposeRule()
 
     private fun seen(text: String) = rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
     /** Every text on the screen (for a failure's message). */

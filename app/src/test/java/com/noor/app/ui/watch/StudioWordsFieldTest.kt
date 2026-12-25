@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -19,6 +18,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.watch.studio.PlaceSheet
 import com.noor.app.ui.watch.studio.StudioActions
@@ -44,7 +44,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-xhdpi")
 class StudioWordsFieldTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theWordsAreSeenWhileTheyAreWritten() {
         val design = FaceTemplates.HORIZON.with(Slot.TOP, Placement(Element.LABEL, text = "Peace"))

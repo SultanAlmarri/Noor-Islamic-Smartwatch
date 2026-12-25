@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTextInput
 import com.noor.app.NoorApplication
@@ -17,6 +16,7 @@ import com.noor.app.data.ResolvedPlace
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
 import com.noor.app.data.WorldStore
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.app.weather.PlaceForecasts
@@ -42,7 +42,7 @@ import java.time.ZoneId
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w400dp-h1800dp-xhdpi")
 class PlaceSearchGivenUpTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun settle() {
         for (i in 0 until 12) { shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeBy(40); rule.waitForIdle(); Thread.sleep(8) }

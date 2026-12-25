@@ -4,13 +4,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.noor.app.NoorApplication
 import com.noor.app.data.Scenery
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.today.Terrain
 import com.noor.app.ui.today.terrainFor
@@ -35,7 +35,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class SceneryScreenTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun chooseScenery() {
         // (0.30) The default is the dunes; nothing stored, 0.9.8-0.29's "AUTO" and a damaged value read as the dunes,

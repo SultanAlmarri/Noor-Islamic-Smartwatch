@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -35,6 +34,7 @@ import com.noor.app.NoorApplication
 import com.noor.app.data.KnownLocation
 import com.noor.app.data.SkyGraphics
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
@@ -65,7 +65,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h2400dp-hdpi")
 class PagesDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var theme by mutableStateOf(ThemeMode.DARK)
     private var arabic by mutableStateOf(false)

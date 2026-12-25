@@ -27,7 +27,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.AppSettings
@@ -36,6 +35,7 @@ import com.noor.app.data.Numerals
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.settings.SettingsScreen
 import com.noor.app.ui.theme.NoorTheme
@@ -83,7 +83,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class LanguageScreensTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, QIBLA, ADHAN, ADHAN_FAJR, ALARM_EDIT, ALARM_RING, ADHAN_RING, ONBOARDING, CITIES, SHELL, SCENERY, PRIVACY }
 

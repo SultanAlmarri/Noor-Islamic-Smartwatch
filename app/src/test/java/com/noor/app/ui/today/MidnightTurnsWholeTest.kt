@@ -4,12 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.PrayerProvider
 import com.noor.app.design.RenderHarness
+import com.noor.app.testing.steadyComposeRule
 import com.noor.prayer.Schedule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,7 +35,7 @@ import java.time.temporal.ChronoUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class MidnightTurnsWholeTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyPictureBelongsToOneDay() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

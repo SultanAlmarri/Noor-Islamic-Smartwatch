@@ -7,11 +7,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.opening.Opening
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class LaunchScreenBarsTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private fun onSettings() = rule.onAllNodes(
         hasText("Settings") and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and isSelected()).fetchSemanticsNodes().isNotEmpty()

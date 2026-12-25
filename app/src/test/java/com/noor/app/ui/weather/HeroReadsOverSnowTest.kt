@@ -25,11 +25,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.LocalSkyDiscs
 import com.noor.app.ui.today.SkyDiscs
 import com.noor.app.util.Formatter
@@ -47,7 +47,7 @@ import kotlin.math.pow
 
 /** The weather's header over a ground of one's own, and the contrast of its white letters with what is right beside them. */
 abstract class HeroOverGround {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     protected var lang by mutableStateOf("en")
     /** The Moon, painted and told to the header; none: lit snow alone. */
     protected var moon by mutableStateOf<Offset?>(null)

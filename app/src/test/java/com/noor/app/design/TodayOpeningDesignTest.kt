@@ -2,11 +2,11 @@ package com.noor.app.design
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.PrayerProvider
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.opening.Dusk
 import com.noor.app.ui.opening.Opening
 import com.noor.app.ui.opening.OpeningMode
@@ -39,7 +39,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class TodayOpeningDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun opening() {
         // The launch screen (a colour in the app's theme) and the veil (drawn by the app) are the same dusk as the

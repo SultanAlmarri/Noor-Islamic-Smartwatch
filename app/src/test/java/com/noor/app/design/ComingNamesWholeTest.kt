@@ -12,10 +12,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.noor.app.R
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.today.ComingContent
 import com.noor.app.util.Formatter
@@ -39,7 +39,7 @@ import java.time.LocalDate
  * be, how soon stands under the dates, as with large text; in the whole list or nowhere, so that the page stays even.
  */
 abstract class ComingNamesWhole {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     protected fun look(width: Int) {
         val app = RuntimeEnvironment.getApplication()

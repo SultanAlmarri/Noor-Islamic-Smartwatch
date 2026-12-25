@@ -6,13 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
 import com.noor.app.data.KnownLocation
 import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Relocator
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.TodayContent
 import com.noor.app.ui.today.TodayUi
@@ -38,7 +38,7 @@ import java.io.File
  * not a phone.
  */
 abstract class RelocatePlacement(private val size: String) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun bounds(tag: String): Rect? = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().firstOrNull()?.boundsInRoot
 

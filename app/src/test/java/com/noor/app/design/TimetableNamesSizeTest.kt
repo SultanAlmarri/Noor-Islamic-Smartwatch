@@ -6,7 +6,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
@@ -14,6 +13,7 @@ import com.noor.app.data.LocationMode
 import com.noor.app.data.Numerals
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.timetable.TableMonth
 import com.noor.app.ui.timetable.TableSource
 import com.noor.app.ui.timetable.TimetableContent
@@ -44,7 +44,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
 class TimetableNamesSizeTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theNamesCanBeRead() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.noor.app.NoorApplication
@@ -22,6 +21,7 @@ import com.noor.app.data.DailyConfig
 import com.noor.app.data.KnownLocation
 import com.noor.app.data.LocationMode
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.settings.StatusPreview
 import com.noor.app.ui.theme.NoorTheme
@@ -58,7 +58,7 @@ class PlaceKeepsItsPrayerTest {
     // (What the screens work out comes back to the main thread, as on a phone: WelcomeDesignTest says why.)
     private val effects = StandardTestDispatcher()
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(effects)
     private val app get() = RuntimeEnvironment.getApplication() as NoorApplication
     private val turn = DailyConfig::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(DailyConfig) as Mutex
 

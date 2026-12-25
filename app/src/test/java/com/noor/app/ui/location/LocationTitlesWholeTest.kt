@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -19,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.design.RenderHarness
+import com.noor.app.testing.steadyComposeRule
 import com.noor.prayer.text.Langs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -40,7 +40,7 @@ import kotlin.math.abs
  * no line is written smaller than its place asks for: one that fits is exactly as large as it was.
  */
 abstract class LocationTitlesWhole(private val w: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     protected fun whole() {
         TileCache.networkAllowed = false

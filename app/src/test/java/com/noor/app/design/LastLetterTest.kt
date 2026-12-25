@@ -12,7 +12,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -26,6 +25,7 @@ import com.noor.app.adhan.ringUi
 import com.noor.app.data.Numerals
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.dua.DuaContent
@@ -70,7 +70,7 @@ import java.time.ZonedDateTime
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class LastLetter(private val version: String) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val zone = ZoneId.of("Asia/Dubai")
     private fun at(y: Int, mo: Int, d: Int, h: Int, m: Int): Instant = ZonedDateTime.of(y, mo, d, h, m, 0, 0, zone).toInstant()
