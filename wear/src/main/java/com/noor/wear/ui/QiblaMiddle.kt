@@ -41,8 +41,8 @@ internal object DialLetters {
     fun of(t: WearText): List<String> = t.other?.compass ?: if (t.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
 }
 
-/** What stays free between the dial's letters and everything in the middle. */
-private val AIR = 3.9.dp
+/** What stays free between the dial's letters and everything in the middle (3 dp, and what rounding each to whole pixels may take). */
+private val AIR = 4.1.dp
 
 /** The arrow beside the way to turn, and its distance from the words. */
 internal val TurnArrow = 16.dp
