@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -22,7 +21,7 @@ interface SupportBook {
 }
 
 // A small file of its own (not the app's settings): a damaged one is replaced by an empty one.
-private val Context.supportData: DataStore<Preferences> by preferencesDataStore(name = "minhad_support",
+private val Context.supportData: DataStore<Preferences> by com.noor.shared.settingsStore(name = "minhad_support",
     corruptionHandler = androidx.datastore.core.handlers.ReplaceFileCorruptionHandler { androidx.datastore.preferences.core.emptyPreferences() })
 
 /** The record on the phone's own storage. Read only when something asks: nothing here runs at the app's start. */
