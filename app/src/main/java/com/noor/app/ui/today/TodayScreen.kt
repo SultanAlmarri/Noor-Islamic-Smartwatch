@@ -1686,6 +1686,14 @@ private fun LiveCountdown(st: com.noor.prayer.ScheduleState, clock: () -> java.t
 /** "2:10" large, ":39" quieter; the changing digits roll into place. Fitted to the width, so it never wraps. */
 @Composable
 internal fun Countdown(text: String, maxSp: Float) {
+    // (25 December 2026) A second that comes while the last one is still rolling (the phone stood still and drew nothing in
+    // between) stands at once, whole: the digit still on its way out was taken away, and it read "−1:52:0" for a picture.
+    val roll = remember { Roll(text) }
+    roll.to(text)
+    androidx.compose.runtime.LaunchedEffect(text) {
+        androidx.compose.animation.core.animate(0f, 1f, animationSpec = tween(NoorMotion.Standard)) { _, _ -> }
+        roll.over = true
+    }
     val cut = text.lastIndexOf(':').takeIf { it > 0 } ?: text.length
     val main = text.substring(0, cut)
     val secs = text.substring(cut)
@@ -1700,7 +1708,7 @@ internal fun Countdown(text: String, maxSp: Float) {
         // Numbers read left to right in Arabic too; only the block's position follows the layout direction.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             // (One thing for TalkBack, read as a time: its digits are drawn one by one only so that they can roll.)
-            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.clearAndSetSemantics { contentDescription = text; semanticsTag = "countdown" }) {
+            androidx.compose.runtime.key(roll.anew) { Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.clearAndSetSemantics { contentDescription = text; semanticsTag = "countdown" }) {
                 // (0.30) Every digit in a slot of one width (the widest digit's), so the block never changes width as
                 // the digits change: the Arabic-Indic digits are not tabular in Plex (from 254 to 617 units wide), and
                 // the countdown slid sideways at every tick (the owner, 29 November 2026: "the timer shifts to the left").
@@ -1716,9 +1724,17 @@ internal fun Countdown(text: String, maxSp: Float) {
                     RollingText(main, style.copy(color = Sky.OnSky), null)
                 }
                 RollingText(secs, style.copy(color = Sky.OnSky.copy(alpha = 0.5f)), slot)
-            }
+            } }
         }
     }
+}
+
+/** The countdown's [text] and whether its digits' last roll is [over]; [anew]: how often a text came before it was. */
+private class Roll(private var text: String) {
+    var over = true
+    var anew = 0
+        private set
+    fun to(t: String) { if (t == text) return; if (!over) anew++; text = t; over = false }
 }
 
 /**
