@@ -144,15 +144,16 @@ object SolarPosition {
     /**
      * Meridian transit (local apparent noon) for the UT day starting at [utDayStart] (unix seconds,
      * a multiple of 86400), following SPA appendix A.2 exactly as pvlib implements it.
-     * Returns unix seconds.
+     * Returns unix seconds. A solar day can be shorter than 24 hours, so a UT day whose first transit falls in its first
+     * seconds may hold a [second] one in its last: the same steps, one turn of the Earth on.
      */
-    fun transit(utDayStart: Double, lon: Double, deltaT: Double): Double {
+    fun transit(utDayStart: Double, lon: Double, deltaT: Double, second: Boolean = false): Double {
         val v = geocentric(utDayStart, deltaT).nu
         val tt0 = utDayStart - deltaT
         val g0 = geocentric(tt0, deltaT)
         val gm = geocentric(tt0 - 86400.0, deltaT)
         val gp = geocentric(tt0 + 86400.0, deltaT)
-        val m0 = mod((g0.alpha - lon - v) / 360.0, 1.0)
+        val m0 = mod((g0.alpha - lon - v) / 360.0, 1.0) + if (second) 1.0 else 0.0
         val vs = v + 360.985647 * m0
         val n = m0 + deltaT / 86400.0
         var a = g0.alpha - gm.alpha

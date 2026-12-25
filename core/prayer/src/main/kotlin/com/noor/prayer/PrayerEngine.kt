@@ -33,6 +33,16 @@ data class PrayerDay(
         val noonOffset = zone.rules.getOffset(date.atTime(12, 0))
         return Instant.ofEpochSecond(date.atStartOfDay().toEpochSecond(noonOffset) + m * 60L)
     }
+
+    /**
+     * [minutes] as the clock on the wall shows them, for the screens (25 December 2026). The two differ on one night a
+     * year, where the clocks change and Fajr (or the Isha of the evening before) comes before the change: far north in
+     * March (Tromso, 28 March 2027: 02:58 counted on noon's clock, a time that clock skips; the moment is 01:58).
+     */
+    val clock: Map<Prayer, Int?> by lazy {
+        val noon = zone.rules.getOffset(date.atTime(12, 0)).totalSeconds
+        minutes.mapValues { (p, m) -> m?.plus((zone.rules.getOffset(instant(p)!!).totalSeconds - noon) / 60) }
+    }
 }
 
 /**
@@ -289,6 +299,11 @@ object PrayerEngine {
         var t = SolarPosition.transit(utDay, lon, dT) - mid
         if (t < 0) { utDay += 86400.0; t = SolarPosition.transit(utDay, lon, dT) - mid }
         else if (t >= 86400) { utDay -= 86400.0; t = SolarPosition.transit(utDay, lon, dT) - mid }
+        // (25 December 2026) Near the date line (Fiji, Tuvalu, Gisborne, Chatham, Anadyr, Adak) solar noon comes at about
+        // midnight UTC, and on one or two days a year one UTC day holds two of them: its first belongs to the local day
+        // before, its second to [date], and the next UTC day's first already to the day after. Neither step above lands in
+        // [date] then; until now the noon of the day before was taken, and [date] had no Fajr, sunrise or Asr.
+        if (t < 0 || t >= 86400) t = SolarPosition.transit(minOf(utDay, date.toEpochDay() * 86400.0), lon, dT, second = true) - mid
         return t
     }
 

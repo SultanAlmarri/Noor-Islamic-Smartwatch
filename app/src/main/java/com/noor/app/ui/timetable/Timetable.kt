@@ -113,7 +113,7 @@ object Timetables {
     fun build(month: TableMonth, place: ResolvedPlace, profile: CalculationProfile, s: AppSettings, tables: OfficialTimetables?): Table =
         Table(month, month.dates(s.hijriAdjust).map { date ->
             val r = PrayerProvider.resolve(date, place, profile, s, tables)
-            TableDay(date, HijriDate.of(date, s.hijriAdjust), r.day.minutes, r.official, r.asrCalculated)
+            TableDay(date, HijriDate.of(date, s.hijriAdjust), r.day.clock, r.official, r.asrCalculated)
         })
 
     /** What decides a month's times: when any of it changes, the months worked out before are no longer good. */

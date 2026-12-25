@@ -2129,7 +2129,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
         list.maxOf { p ->
             val minor = p == Prayer.SHURUQ
             val n = measurer.measure(f.prayerName(p, date), (if (minor) typo.bodyLarge else typo.titleMedium).copy(fontWeight = FontWeight.SemiBold), maxLines = 1).size.width
-            val t = day.minutes[p]?.let { f.time(it) }
+            val t = day.clock[p]?.let { f.time(it) }
             val tw = if (t == null) 0 else measurer.measure(t.first, rowTimeStyle(typo, minor, bold = true), maxLines = 1).size.width +
                 (t.second?.let { measurer.measure(" " + it, typo.labelMedium, maxLines = 1).size.width } ?: 0)
             n + tw
@@ -2160,7 +2160,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
         val bellNow = if (stopped != null) com.noor.prayer.alerts.Bell.SILENT else u.settings.alerts.bell(p)
         val wontSound = stringResource(R.string.adhan_hero_blocked)
         TimelineRow(
-            p, f.prayerName(p, date), day.minutes[p]?.let { f.time(it) },
+            p, f.prayerName(p, date), day.clock[p]?.let { f.time(it) },
             // (Worked out where it is shown: "in 2 h 5 min" reads the clock, so only that line follows it.)
             status = {
                 listOfNotNull(
