@@ -25,12 +25,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -38,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -54,14 +59,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -73,6 +81,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.SwitchButtonDefaults
@@ -207,7 +216,7 @@ internal fun NoorChip(
     enabled: Boolean = true,
     iconTint: Color = Tint.Gold,
     labelLines: Int = 3,
-    secondaryLines: Int = 2,
+    secondaryLines: Int = 3,
     secondaryColor: Color = Quiet,
     container: Color = Platter,
     /** The page's main action: the row in gold. */
@@ -226,8 +235,8 @@ internal fun NoorChip(
     ) {
         if (leading != null) leading() else if (icon != null) RoundSign(icon, if (prominent) OnGold else iconTint)
         Column(Modifier.weight(1f)) {
-            Text(label, style = Type.label, color = if (prominent) OnGold else Ink, maxLines = labelLines, overflow = TextOverflow.Ellipsis)
-            if (secondary != null) Text(secondary, style = Type.detail, color = if (prominent) OnGold.copy(alpha = 0.82f) else secondaryColor, maxLines = secondaryLines, overflow = TextOverflow.Ellipsis)
+            RowText(label, Type.label, if (prominent) OnGold else Ink, labelLines)
+            if (secondary != null) RowText(secondary, Type.detail, if (prominent) OnGold.copy(alpha = 0.82f) else secondaryColor, secondaryLines)
         }
         trailing?.invoke()
     }
@@ -298,16 +307,64 @@ internal fun NoorSwitch(
             checkedThumbIconColor = Success,
         ),
         icon = icon?.let { res -> { RoundSign(res, iconTint, size = 28.dp) } },
-        secondaryLabel = secondary?.let { s -> { Text(s, style = Type.detail, maxLines = 3, overflow = TextOverflow.Ellipsis) } },
-        label = { Text(label, style = Type.row, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+        secondaryLabel = secondary?.let { s -> { RowText(s, Type.detail, LocalContentColor.current, 3) } },
+        label = { RowText(label, Type.label, LocalContentColor.current, 3) },
     )
+}
+
+/**
+ * 0.37: the largest style, [style] or as much smaller as it takes, in which [text] stands whole in [width] by [height] on
+ * at most [lines] lines: no word cut, no dots, no break inside a word. Not under [least]; null when even that is too large.
+ */
+@Composable
+internal fun rememberWhole(text: String, style: TextStyle, width: Dp, height: Dp, lines: Int, least: Dp = 11.dp): TextStyle? {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(text, style, width, height, lines, density) {
+        with(density) {
+            val own = style.fontSize.toPx(); val step = 0.25f.dp.toPx()
+            generateSequence(own) { it - step }.takeWhile { it == own || it >= least.toPx() }.map { px ->
+                style.copy(fontSize = px.toSp(), lineHeight = (style.lineHeight.toPx() * px / own).toSp())
+            }.firstOrNull { s ->
+                val r = measurer.measure(text, s, softWrap = lines > 1, constraints = Constraints(maxWidth = if (lines > 1) width.roundToPx() else Constraints.Infinity))
+                r.lineCount <= lines && r.size.width <= width.roundToPx() && r.size.height <= height.roundToPx() &&
+                    (0 until r.lineCount - 1).all { i -> text[r.getLineEnd(i) - 1].let { it.isWhitespace() || it == '-' } }
+            }
+        }
+    }
+}
+
+/** [text] whole in its place ([rememberWhole]). */
+@Composable
+internal fun WholeText(text: String, style: TextStyle, color: Color, width: Dp, height: Dp, lines: Int, modifier: Modifier = Modifier, least: Dp = 11.dp) {
+    val whole = rememberWhole(text, style, width, height, lines, least)
+    // (Wider than the column it stands in, where the round screen has the room at its height.)
+    Text(text, modifier.wrapContentWidth(unbounded = true).widthIn(max = width), style = whole ?: style.copy(fontSize = with(LocalDensity.current) { least.toSp() }), color = color,
+        textAlign = TextAlign.Center, maxLines = lines, overflow = TextOverflow.Ellipsis)
+}
+
+/**
+ * 0.37: words in a row or a title, whole: where one word is longer than the line, or the lines are not enough, the type steps
+ * down (not under 11 dp) until none is broken in its middle or cut. What fits keeps its size. (German "Fest des Fastenbrechens"
+ * broke before its last letter, Russian's "Синхронизировать" and "местоположение" likewise.)
+ */
+@Composable
+internal fun RowText(text: String, style: TextStyle, color: Color, maxLines: Int, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
+    var scale by remember(text, style) { mutableFloatStateOf(1f) }
+    var ready by remember(text, style) { mutableStateOf(false) }
+    val least = with(LocalDensity.current) { 11.dp.toPx() / style.fontSize.toPx() }
+    Text(text, modifier.drawWithContent { if (ready) drawContent() }, color = color, textAlign = textAlign, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
+        style = if (scale == 1f) style else style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale),
+        onTextLayout = { r ->
+            val broken = (0 until r.lineCount - 1).any { i -> r.getLineEnd(i).let { it > 0 && !text[it - 1].isWhitespace() && text[it - 1] !in "-\u00AD\u200B\u2010/–" } }
+            if ((broken || r.hasVisualOverflow) && scale - 0.05f >= least) scale -= 0.05f else ready = true
+        })
 }
 
 /** The page's title: white and confident, a fifth of the way down the screen, 8 dp over the first row. */
 @Composable
 internal fun Header(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier = modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 4.dp),
-        style = Type.title.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto), color = Ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    RowText(text, Type.title.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto), Ink, 3, modifier.fillMaxWidth().padding(start = 26.dp, end = 26.dp, bottom = 4.dp), TextAlign.Center)
 }
 
 /** A quiet label over a group of rows. */
@@ -324,7 +381,7 @@ internal fun Caption(text: String, t: WearText, modifier: Modifier = Modifier, c
 @Composable
 internal fun Footnote(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
-        Text(text, Modifier.widthIn(max = Screen.width() * 0.6f), style = Type.note, color = Quiet, textAlign = TextAlign.Center)
+        Text(text, Modifier.widthIn(max = Screen.width() * 0.6f), style = Type.note.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto), color = Quiet, textAlign = TextAlign.Center)
     }
 }
 
