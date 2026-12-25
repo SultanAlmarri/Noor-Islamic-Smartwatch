@@ -720,9 +720,9 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
             label = near?.let { n -> PlaceText.of(n, lang) + PlaceText.comma(lang) + WorldStore.countryName(n.countryCode, lang) }
         }
     }
-    Box(Modifier.fillMaxSize().background(MapInk)) {
+    Box(Modifier.fillMaxSize().background(layer.ground)) {
         TileMap(state, layer, cache, Modifier.fillMaxSize())
-        com.noor.app.ui.components.PageBars.DarkTop(layer == MapLayer.SATELLITE)
+        com.noor.app.ui.components.PageBars.Ground(dark = layer == MapLayer.SATELLITE)
         Pin(Modifier.align(Alignment.Center), lifted = state.moving)
         // Top: back and search, and what the search finds.
         val found: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = if (!searching || query.isBlank()) null else ({
@@ -759,8 +759,10 @@ private fun MapPane(vm: LocationViewModel, start: GeoPoint?, startZoom: Double, 
  */
 private fun Modifier.mapGround(c: com.noor.app.ui.theme.NoorColors, corner: androidx.compose.ui.unit.Dp = Noor.CardRadius) = background(c.surfaceRaised, RoundedCornerShape(corner))
 
-/** The dark ground under the map's pictures, before they are there. */
+/** The dark ground under the satellite pictures, before they are there. */
 private val MapInk = Color(0xFF0B1A2A)
+/** (Journeys, 25 December 2026) A layer's ground is as dark or as light as its pictures: the clock can be read before they come. */
+internal val MapLayer.ground: Color get() = if (this == MapLayer.SATELLITE) MapInk else Color(0xFFE9E5DC)
 
 /**
  * The map's head: back and search, and what the search has [found]. (0.25, second review: the app's own gold chevron and its
