@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -598,22 +599,34 @@ internal fun WeekDays(days: Int, f: Formatter, onChange: (Int) -> Unit) {
     val grow = limitedGrowth(1.15f)
     Text(daysLabel(days, f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = c.textPrimary,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+    // (Journeys, 25 December 2026) The seven a little smaller together where the card is too narrow for them: on a
+    // 320 dp screen the last one was left half a circle. Each is touched over the row's full 48 dp.
+    val side = minOf(40.dp, (maxWidth - 2.dp * 6) / 7)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween) {
         for (d in week(f)) {
+            val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val bit = 1 shl (d.value - 1)
             val on = days and bit != 0
             val rim = WeekColors.rim(c)
             Box(
-                Modifier.size(40.dp).clip(CircleShape)
-                    .then(if (on) Modifier.background(WeekColors.fill(c)).then(if (rim != null) Modifier.border(1.dp, rim, CircleShape) else Modifier) else Modifier)
-                    .toggleable(on, role = Role.Checkbox, onValueChange = withTick<Boolean> { onChange(if (it) days or bit else days and bit.inv()) })
+                Modifier.width(side).height(48.dp)
+                    .toggleable(on, touch, null, role = Role.Checkbox, onValueChange = withTick<Boolean> { onChange(if (it) days or bit else days and bit.inv()) })
                     .semantics { contentDescription = d.getDisplayName(java.time.format.TextStyle.FULL, f.locale) },
+                contentAlignment = Alignment.Center,
+            ) {
+            Box(
+                Modifier.size(side).clip(CircleShape)
+                    .then(if (on) Modifier.background(WeekColors.fill(c)).then(if (rim != null) Modifier.border(1.dp, rim, CircleShape) else Modifier) else Modifier)
+                    .indication(touch, androidx.compose.foundation.LocalIndication.current),
                 contentAlignment = Alignment.Center,
             ) {
                 val word = letter(d, f)
                 Text(word, style = MaterialTheme.typography.labelLarge.copy(fontSize = (if (word.length > 2) 10.5f else if (f.arabic) 16f else 15f).sp * grow, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (on) WeekColors.onFill(c) else WeekColors.letter(c), maxLines = 1)
             }
+            }
         }
+    }
     }
 }

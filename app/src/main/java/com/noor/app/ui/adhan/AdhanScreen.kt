@@ -250,7 +250,15 @@ fun AdhanScreen(
             // (The room HeroCard leaves its subtitle: its padding, the seal and the gap after it, the gap before the
             // switch, and the switch.)
             val room = constraints.maxWidth - with(density) { (40 + 56 + 16 + 12 + 52).dp.roundToPx() }
-            val line = if (shortNext != null && measurer.measure(status, subStyle).size.width > room) shortNext else status
+            // (Journeys, 25 December 2026) Where even that is too wide, on a 320 dp screen at text 1.3, the time goes
+            // under the prayer's name, whole: as one piece it broke into "6:59 P" and "M".
+            val apart = n?.let { f.prayerName(it.planned.prayer, it.planned.date).together() + " " + f.timeAt(it.planned.at, it.zone).together() }
+            fun tooWide(s: String) = measurer.measure(s, subStyle, softWrap = false, maxLines = 1).size.width > room
+            val line = when {
+                shortNext == null || !tooWide(status) -> status
+                nextDay != null || !tooWide(shortNext) -> shortNext
+                else -> apart ?: shortNext
+            }
             HeroCard(
                 icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.NotificationsActive),
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
@@ -528,10 +536,9 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, fac
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
                 // width: with the time beside it, "Adhan · Makkah" broke over two lines on some rows and not others.)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                NameAndTime {
                     Text(name, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = ink, maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                    Spacer(Modifier.weight(1f).widthIn(min = 8.dp))
                     // (The time as the home screen writes it: light figures, the AM or PM small beside them.)
                     if (time != null) ClockText(time, MaterialTheme.typography.titleLarge.merge(com.noor.app.ui.theme.Tabular).copy(fontSize = 19.sp * grow, fontWeight = FontWeight.Light, letterSpacing = (-0.2).sp),
                         ink, markerStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp * grow, letterSpacing = 0.sp))
@@ -545,6 +552,21 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, fac
         }
         Box(Modifier.padding(start = 6.dp, end = 14.dp)) { NoorSwitch(on, onToggle) }
     }
+}
+
+/**
+ * (Journeys, 25 December 2026) A prayer's name and its time on one line, the time at its end; where they have no room
+ * beside each other (a 320 dp screen, Android's largest display size) the time stands under the name. In a row the name
+ * took what it needed first, and the time lost its "M".
+ */
+@Composable
+private fun NameAndTime(content: @Composable () -> Unit) = androidx.compose.ui.layout.Layout(content, Modifier.fillMaxWidth()) { parts, cs ->
+    val both = parts.map { it.measure(cs.copy(minWidth = 0, minHeight = 0)) }
+    val name = both.first(); val time = both.getOrNull(1); val w = cs.maxWidth
+    if (time == null || name.width + 8.dp.roundToPx() + time.width <= w) {
+        val h = both.maxOf { it.height }
+        layout(w, h) { name.placeRelative(0, (h - name.height) / 2); time?.placeRelative(w - time.width, (h - time.height) / 2) }
+    } else layout(w, name.height + time.height) { name.placeRelative(0, 0); time.placeRelative(0, name.height) }
 }
 
 internal fun modeLabel(m: AlertMode) = when (m) {

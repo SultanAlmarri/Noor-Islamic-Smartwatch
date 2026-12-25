@@ -459,13 +459,30 @@ private fun VerticalHairline() = Box(Modifier.width(0.5.dp).height(40.dp).backgr
 
 /** (0.27, back from 0.25) "Hold your phone flat", on top of the compass, where the eye is. */
 @Composable
-private fun FlatWarning() {
+internal fun FlatWarning() {
     val c = NoorTheme.colors
-    Column(
-        Modifier.clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.94f)).padding(horizontal = 22.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.qibla_hold_flat), style = MaterialTheme.typography.titleMedium, color = c.textPrimary, textAlign = TextAlign.Center)
+    val words = stringResource(R.string.qibla_hold_flat)
+    // (Journeys, 25 December 2026) Inside the dial's middle, clear of W, E and the Kaaba on the rim: with the phone's text
+    // at 2.0 the plate stood out of the dial on both sides and hid all three. On one line, or on two; its letters grow
+    // with the phone's text to a third more, and are smaller where two lines would not hold them.
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth(0.7f), contentAlignment = Alignment.Center) {
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val room = constraints.maxWidth - with(LocalDensity.current) { 44.dp.roundToPx() }
+        val base = MaterialTheme.typography.titleMedium.let { it.copy(fontSize = it.fontSize * com.noor.app.ui.components.limitedGrowth(1.3f)) }
+        val size = remember(words, base, room) {
+            fun fits(k: Float): Boolean {
+                val style = base.copy(fontSize = base.fontSize * k)
+                return words.split(' ').all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= room } &&
+                    measurer.measure(words, style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = room)).lineCount <= 2
+            }
+            generateSequence(1f) { it - 0.05f }.takeWhile { it > 0.5f }.firstOrNull(::fits) ?: 0.5f
+        }
+        Column(
+            Modifier.clip(RoundedCornerShape(50)).background(c.surface.copy(alpha = 0.94f)).padding(horizontal = 22.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(words, style = base.copy(fontSize = base.fontSize * size), color = c.textPrimary, textAlign = TextAlign.Center)
+        }
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -134,7 +135,8 @@ internal fun PlaceSheet(
             NoorButton(stringResource(R.string.studio_done), { a.select(null) }, kind = ButtonKind.Plain)
         }
         Column(
-            Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
+            // (Journeys, 25 December 2026: what scrolls ends at the keyboard, as on every page; one's own words were written under it.)
+            Modifier.widthIn(max = Page.MaxWidth).fillMaxWidth().weight(1f).imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(horizontal = Page.Margin).padding(top = 4.dp, bottom = 20.dp),
         ) {
             PanelHeader(stringResource(R.string.studio_show_here))
