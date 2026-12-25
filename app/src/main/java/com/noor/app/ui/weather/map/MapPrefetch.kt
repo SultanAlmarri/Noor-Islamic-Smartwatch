@@ -49,7 +49,7 @@ internal object MapPrefetch {
     }
 
     /** A tile: zoom, column, row. */
-    class Tile(val z: Int, val x: Int, val y: Int)
+    data class Tile(val z: Int, val x: Int, val y: Int)
 
     /**
      * The tiles MapLibre asks for to draw a source of [tileSize] pixels over [v] at the map's [zoom]: its zoom is the
@@ -89,6 +89,12 @@ internal object MapPrefetch {
     private fun yOf(lat: Double): Double {
         val l = Math.toRadians(lat.coerceIn(-85.0511, 85.0511))
         return (1.0 - ln(tan(PI / 4 + l / 2)) / PI) / 2.0
+    }
+
+    /** (Night hunt, 25 December 2026) Whether one of [tiles], of any zoom, lies over the middle of [v]: MapLibre draws there what it has, a blurred one of a zoom out too. */
+    fun covers(tiles: Collection<Tile>, v: View): Boolean {
+        val x = xOf((v.west + v.east) / 2).let { it - floor(it) }; val y = (yOf(v.south) + yOf(v.north)) / 2
+        return tiles.any { t -> val n = 1 shl t.z; floor(x * n).toInt() == t.x && floor(y * n).toInt().coerceIn(0, n - 1) == t.y }
     }
 
     /** [template] (`{z}/{x}/{y}` or a WMS's `{bbox-epsg-3857}`) at [t]. */
