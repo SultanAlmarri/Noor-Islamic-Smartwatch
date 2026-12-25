@@ -1247,6 +1247,8 @@
     <string name="wx_uv_until">Strong until %1$s</string>
     <string name="wx_feels_actual">Actual temperature %1$s</string>
     <string name="wx_rain_from">Likely from %1$s</string>
+    <string name="wx_rain_between">Likely %1$s – %2$s</string>
+    <string name="wx_rain_until">Likely until %1$s</string>
     <string name="wx_rain_none">None expected today</string>
     <string name="wx_rain_sub">In the last %2$s hours: %1$s</string>
     <string name="wx_sunshine">Sunshine</string>

@@ -1259,6 +1259,8 @@
     <string name="wx_uv_until">%1$s পর্যন্ত কড়া</string>
     <string name="wx_feels_actual">আসল তাপমাত্রা %1$s</string>
     <string name="wx_rain_from">%1$s থেকে সম্ভাবনা</string>
+    <string name="wx_rain_between">%1$s – %2$s সম্ভাবনা</string>
+    <string name="wx_rain_until">%1$s পর্যন্ত সম্ভাবনা</string>
     <string name="wx_rain_none">আজ কোনো সম্ভাবনা নেই</string>
     <string name="wx_rain_sub">গত %2$s ঘণ্টায়: %1$s</string>
     <string name="wx_sunshine">রোদ</string>
