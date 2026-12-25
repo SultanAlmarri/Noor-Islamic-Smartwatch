@@ -56,7 +56,9 @@ internal object RingNet {
      * own. A ring that has been brought back once gets no net again; nor one stopped since: the service hears of that in a moment.
      */
     @Synchronized fun begin(context: Context, req: PlayRequest, fallback: Boolean, since: Long) {
-        // The spare of a ring cut short before this process began: this alert has come before it. Delivered now, it is closed.
+        // The spare of a ring cut short before this process began: this alert has come before it. Delivered now, it is closed:
+        // [AdhanService.nowPlaying] has been this alert since the service accepted it, an earlier message of the main thread than
+        // this one, and the spare is received there in a later one, however slow the start.
         if (begunHere.isEmpty()) runCatching { pending(context, null, PendingIntent.FLAG_NO_CREATE)?.send() }
         end(context)
         val now = SystemClock.elapsedRealtime()
