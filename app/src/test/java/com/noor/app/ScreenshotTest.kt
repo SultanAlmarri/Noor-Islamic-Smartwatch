@@ -547,13 +547,10 @@ class ScreenshotTest {
                 n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
                 listOfNotNull(n.config.getOrNull(SemanticsProperties.EditableText)?.text)
         }.distinct()
-        // (25 December 2026) HadeethEnc's terms ask for its name as it writes it: on the acknowledgements alone, and this word alone.
-        val source = if ("settings_credits" in name) "HadeethEnc.com" else null
-        texts.forEach { shown ->
-            val t = if (source != null) shown.replace(source, "") else shown
+        texts.forEach { t ->
             if (arabic) {
                 val cleaned = allowedInArabic.fold(t) { acc, r -> acc.replace(r, "") }
-                if (latinLetters.containsMatchIn(cleaned)) languageProblems += "$name (Arabic screen): \"$shown\""
+                if (latinLetters.containsMatchIn(cleaned)) languageProblems += "$name (Arabic screen): \"$t\""
             } else {
                 val cleaned = allowedInEnglish.fold(t) { acc, w -> acc.replace(w, "") }
                 if (arabicLetters.containsMatchIn(cleaned)) languageProblems += "$name (English screen): \"$t\""

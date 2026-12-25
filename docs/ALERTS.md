@@ -761,12 +761,6 @@ that is Android's rule.
   settled, never for the notification, the widgets or a prayer (`SettingsCopyDayTest`), inside the settings store's own write
   lock, only from settings read whole and only once Minhad is set up. It has a length and a checksum, and lies in the folder
   Android leaves out of backups. No copy, or a damaged one: the settings begin anew, as before.
-- **Storage that is full** (25 December 2026; the phone). Every write of a setting goes through `SettingsRepository.saving`
-  (`choose`: the person's, `keep`: the app's own). One the disk refuses leaves what was there, and the writer ends in
-  `NotSaved`, a cancellation: nothing that follows the choice is done as if it held, and neither the app nor an Adhan
-  sounding in it ends (until then the IOException did that from any page's scope, and from the app's scope, an alarm saved
-  or deleted, it was only logged). For a choice one line says "This could not be saved." in Minhad's language; what the app
-  writes by itself is only logged. The same for the names of recordings, the saved weather places and a widget's options.
 
 ## Sounds
 

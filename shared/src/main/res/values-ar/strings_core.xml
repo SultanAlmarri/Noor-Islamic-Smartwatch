@@ -160,7 +160,6 @@
     </string-array>
     <string name="core_app_name">منهاد</string>
     <string name="core_open_app">افتح منهاد</string>
-    <string name="core_tomorrow">غدًا</string>
     <string name="core_heart_unit">ن/د</string>
     <string name="core_steps_unit">خطوة</string>
     <plurals name="core_steps_unit_count">
