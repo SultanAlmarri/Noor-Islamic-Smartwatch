@@ -18,8 +18,8 @@ import java.time.Instant
  * rule, memory, a screen that held the app's main thread), and until now the Adhan then went silent for good. While a ring
  * sounds, one spare alarm stands [AHEAD_MS] ahead and is moved on every [STEP_MS] by the service that plays it: it never
  * comes due while Minhad lives. If Minhad is gone it does, Android starts Minhad for it as for any prayer (before the first
- * unlock too), and the ring goes on from where it would be by then: never from its beginning, softly, once only, and not
- * at all with less than [LEAST_LEFT_MS] of it left.
+ * unlock too), and the ring goes on from where it would be by then: never from its beginning (but for an alarm's sound, which
+ * goes round and round), softly, once only, and not at all with less than [LEAST_LEFT_MS] of it left.
  *
  * Everything it needs stands in the alarm itself (its intent's extras, kept by Android): nothing is written to the phone,
  * so nothing can be left behind. Cancelling the alarm takes all of it away, which every end of a ring does ([end]), Stop
@@ -117,7 +117,9 @@ internal object RingNet {
         val fb = req.fallback.takeIf { i.getBooleanExtra(FALLBACK, false) }
         return Then.GoOn(req.copy(
             source = fb ?: req.source, fallback = if (fb != null) null else req.fallback, onFallback = fb != null,
-            fromMs = if (req.loop && length > 0) position % length else position, closedMs = closed,
+            // (An alarm's sound goes round and round: it begins again at its beginning. Opened near the end of a short one, it
+            // was past that place too seldom for the player to know that it is heard, and the fallback took over.)
+            fromMs = if (req.loop) 0L else position, closedMs = closed,
             maxSeconds = if (req.maxSeconds > 0) ((limitLeft + 999) / 1000).toInt() else 0,
             gradualSeconds = maxOf(SOFT_SECONDS, req.gradualSeconds - ((now - began) / 1000).toInt()),
             // (An alarm shakes until it is stopped; a prayer's one shake has been.)
