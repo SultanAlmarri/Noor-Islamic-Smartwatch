@@ -154,6 +154,17 @@ internal object WidgetRender {
      * large). Saved with the widget's options at its first update ([Widgets]), so it never changes when it is resized.
      */
     fun autoLayout(kind: WidgetKind, wDp: Int, hDp: Int): WidgetLayout {
+        val first = largestLayout(kind, wDp, hDp)
+        // (25 December 2026) Today's prayers shows the day as long as one of the arrangements that do is legible, the largest of
+        // them; Compact, the one that does not, only below that. (At 4×2 on a home screen of five columns, 303×272 dp, the
+        // columns do not read, and Compact always read largest: the widget showed the next prayer alone.)
+        if (kind != WidgetKind.TODAY || first != WidgetLayout.COMPACT) return first
+        fun s(l: WidgetLayout) = minOf(wDp.toFloat() / l.baseW, hDp.toFloat() / l.baseH)
+        return kind.layouts.filter { it != WidgetLayout.COMPACT && s(it) >= legibleFrom(kind, it) }.maxByOrNull { s(it) } ?: first
+    }
+
+    /** The choice of [autoLayout] until 25 December 2026 (what a widget placed before has): the usual one where it reads, else the largest. */
+    fun largestLayout(kind: WidgetKind, wDp: Int, hDp: Int): WidgetLayout {
         val wide = wDp >= 250
         val baseW = if (wide) 360f else 176f
         fun scale(baseH: Float) = minOf(wDp / baseW, hDp / baseH)
