@@ -35,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,6 +68,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -678,8 +680,9 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     val tempArea = 40.dp + with(LocalDensity.current) { 18.sp.toDp() }
     val openHours = stringResource(R.string.wx_hourly_more)
     Card(Modifier.animateContentSize(), padding = 0.dp) {
-        Text(if (r.stale) oldLine(r, units) else lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = Value,
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = openHours) { onOpen(Detail.TEMP) }
+        val told = blendWaitedFor(r)
+        Text(if (r.stale) oldLine(r, units) else lineText(r, units), style = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = if (told) Value else Color.Transparent,
+            modifier = (if (told) Modifier else Modifier.clearAndSetSemantics { }).fillMaxWidth().clickable(role = Role.Button, onClickLabel = openHours) { onOpen(Detail.TEMP) }
                 .padding(start = CardInset, end = CardInset, top = 16.dp, bottom = 12.dp))
         Box(Modifier.padding(horizontal = CardInset).fillMaxWidth().height(0.75.dp).background(Color(0x29FFFFFF)))
         Box(Modifier.padding(top = 6.dp).horizontalScroll(rememberScrollState())) {
@@ -767,6 +770,19 @@ private fun FooterLink(text: String, onClick: () -> Unit) {
         Text("$text ›", style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Label, maxLines = 1)
     }
 }
+
+/**
+ * (25 December 2026) Whether the day's sentence may be said: not while the models' blend is on its way ([Forecast.blendComing], a first
+ * forecast on a slow line), or it would say 24° and a moment later 25°. Its line is kept free meanwhile, [SENTENCE_WAIT_MS] at most.
+ */
+@Composable
+private fun blendWaitedFor(r: WeatherReading): Boolean {
+    val coming = r.fc.blendComing
+    var waited by remember { mutableStateOf(false) }
+    LaunchedEffect(coming) { waited = false; if (coming) { kotlinx.coroutines.delay(SENTENCE_WAIT_MS); waited = true } }
+    return !coming || waited
+}
+private const val SENTENCE_WAIT_MS = 5_000L
 
 @Composable
 private fun lineText(r: WeatherReading, units: WxUnits): String {
