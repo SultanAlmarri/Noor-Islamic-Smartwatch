@@ -1,7 +1,9 @@
 package com.noor.app
 
 import android.app.Activity
+import android.app.Application
 import android.content.Intent
+import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -20,7 +22,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowChoreographer
 import java.time.Duration
 
 /**
@@ -48,8 +49,15 @@ class LateHandOverTest {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         runBlocking { app.container.settings.setManualCity("dxb"); app.container.settings.setOnboardingDone(); app.container.settings.setNewsSeen(com.noor.app.ui.components.WhatsNew.EDITION) }
         rule.mainClock.autoAdvance = false
-        // (Android's frames every 16 ms, as in FirstFrameIsTheHomeTest.)
-        ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(a: Activity, b: Bundle?) {}
+            override fun onActivityStarted(a: Activity) = a.findViewById<View>(android.R.id.content).framesAsOnAPhone()
+            override fun onActivityResumed(a: Activity) {}
+            override fun onActivityPaused(a: Activity) {}
+            override fun onActivityStopped(a: Activity) {}
+            override fun onActivitySaveInstanceState(a: Activity, b: Bundle) {}
+            override fun onActivityDestroyed(a: Activity) {}
+        })
         val looper = shadowOf(Looper.getMainLooper())
         ActivityScenario.launch<MainActivity>(Intent(app, MainActivity::class.java)).use { s ->
             // The first real frame has been let onto the screen: the hand-over's clock runs.

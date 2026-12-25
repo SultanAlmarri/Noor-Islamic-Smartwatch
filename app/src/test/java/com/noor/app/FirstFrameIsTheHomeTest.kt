@@ -33,6 +33,16 @@ import org.robolectric.shadows.ShadowChoreographer
 import java.time.Duration
 
 /**
+ * From this view's first frame on, Android's frames come every 16 ms, as on a phone, in step with the composition's.
+ * Robolectric's own way, a new frame at once whenever one is asked for, uses up the time the launch screen may stay
+ * (STAYS_AT_MOST_MS) before the test's composition has moved at all.
+ */
+internal fun View.framesAsOnAPhone() = addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+    override fun onViewAttachedToWindow(v: View) { ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16)) }
+    override fun onViewDetachedFromWindow(v: View) {}
+})
+
+/**
  * (25 December 2026) Android gives an app 2 seconds from its first frame to take the launch screen over; later than that it
  * plays its own launch animation, which leaves the app too low on the screen (LaunchScreenStays). The first frame was one
  * with only the waiting circle, under the veil: the home screen, and the days either side of it, were made after it, inside
@@ -59,6 +69,7 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
         override fun onActivityStarted(a: Activity) {
             // (After the library's own listener, which takes itself away when it lets the first frame onto the screen.)
             val v = a.findViewById<View>(android.R.id.content)
+            v.framesAsOnAPhone()
             v.viewTreeObserver.addOnPreDrawListener {
                 if (drawn.isEmpty() && !v.viewTreeObserver.heldByTheLaunchScreen()) drawn += v.roots().flatMap { it.semanticsOwner.unmergedRootSemanticsNode.texts() }
                 true
@@ -71,9 +82,6 @@ private fun coldStart(rule: ComposeTestRule, handOver: ((MainActivity) -> Unit)?
         override fun onActivityDestroyed(a: Activity) {}
     })
     rule.mainClock.autoAdvance = false
-    // Android's frames come every 16 ms, as on a phone, in step with the composition's: Robolectric's own way, a new frame at
-    // once whenever one is asked for, would never end while the launch screen keeps the frames back.
-    ShadowChoreographer.setPaused(true); ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
     val looper = shadowOf(Looper.getMainLooper())
     fun frames(ms: Long) { for (i in 0 until ms / 16) { rule.mainClock.advanceTimeByFrame(); looper.idleFor(Duration.ofMillis(16)) } }
     fun days() = rule.onAllNodes(hasText("Maghrib"), useUnmergedTree = true).fetchSemanticsNodes().size
