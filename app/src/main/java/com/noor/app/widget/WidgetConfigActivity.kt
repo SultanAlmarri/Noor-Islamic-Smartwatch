@@ -22,6 +22,7 @@ import com.noor.app.rememberSun
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.widget.editor.WidgetEditor
+import kotlinx.coroutines.launch
 
 /**
  * A widget's settings (0.23; 0.24 every part of it can be chosen; 0.33 redesigned: [WidgetEditor]): opened by the home
@@ -70,6 +71,9 @@ class WidgetConfigActivity : AppCompatActivity() {
         // update a widget whose settings page it opens (that is the page's work), so one left by Back before any change
         // stood empty until the next minute's update.
         if (!editingDefaults && savedInstanceState == null) Widgets.refreshAsync(this)
+        // (25 December 2026) The place's name in the widget's own language, asked for where there is none yet as the language
+        // is chosen, as when the app's own is ([com.noor.app.data.LocationRepository.nameIn]).
+        var named = start.language
         setContent {
             val settings by container.settings.settings.collectAsState(initial = null)
             val s = settings ?: AppSettings()
@@ -83,6 +87,10 @@ class WidgetConfigActivity : AppCompatActivity() {
                 NoorBackground {
                     if (settings != null) WidgetEditor(kind, start, size,
                         onChange = { o ->
+                            if (o.language != named) {
+                                named = o.language
+                                o.language.language?.lang?.let { l -> container.scope.launch { runCatching { container.location.nameIn(l) } } }
+                            }
                             if (editingDefaults) WidgetOptionsStore.saveDefaults(this@WidgetConfigActivity, kind, o)
                             // (Bug hunt, 10 December 2026) Not for a widget removed while this page was open: its options
                             // were written back after Android had them cleared, and stayed for good.

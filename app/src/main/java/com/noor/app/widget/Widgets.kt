@@ -18,7 +18,6 @@ import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.AppSettings
-import com.noor.app.data.Language
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.WearSync
 import com.noor.app.notify.StatusNotification
@@ -224,7 +223,7 @@ object Widgets {
         if (o.language == LanguageChoice.APP && o.digits == DigitChoice.APP && o.timeFormat == TimeChoice.APP && (o.after == AfterAdhan.SINCE || !fr.s.elapsedAfterPrayer))
             return WidgetCtx(kind, fr.ctx, fr.app, fr.s, fr.f, fr.rtl, fr.c, fr.now, fr.mode, fr.ws, fr.zone, wDp, hDp, opts, WidgetPalette.of(fr.ctx, opts), fr.s.elapsedAfterPrayer)
         val s = fr.s.copy(
-            language = when (o.language) { LanguageChoice.ENGLISH -> Language.ENGLISH; LanguageChoice.ARABIC -> Language.ARABIC; LanguageChoice.APP -> fr.s.language },
+            language = o.language.language ?: fr.s.language,
             numerals = when (o.digits) { DigitChoice.WESTERN -> com.noor.app.data.Numerals.WESTERN; DigitChoice.ARABIC_INDIC -> com.noor.app.data.Numerals.ARABIC_INDIC; DigitChoice.APP -> fr.s.numerals },
             timeFormat = when (o.timeFormat) { TimeChoice.H12 -> com.noor.app.data.TimeFormat.H12; TimeChoice.H24 -> com.noor.app.data.TimeFormat.H24; TimeChoice.APP -> fr.s.timeFormat },
             elapsedAfterPrayer = fr.s.elapsedAfterPrayer && o.after == AfterAdhan.SINCE,
