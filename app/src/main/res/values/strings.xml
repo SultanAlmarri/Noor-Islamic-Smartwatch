@@ -1053,6 +1053,8 @@
     <string name="wx_line_dust">Dust %1$s.</string>
     <string name="wx_after">after %1$s</string>
     <string name="wx_before_fajr">before Fajr</string>
+    <!-- (In "Rain likely %1$s." and "Dust %1$s.": an hour.) -->
+    <string name="wx_from_hour">from %1$s</string>
     <string name="wx_now">Now</string>
     <string name="wx_today">Today</string>
     <string name="wx_yesterday">Yesterday</string>

@@ -1149,6 +1149,7 @@
     <string name="wx_line_dust">Staub %1$s.</string>
     <string name="wx_after">nach %1$s</string>
     <string name="wx_before_fajr">vor dem Fajr</string>
+    <string name="wx_from_hour">ab %1$s</string>
     <string name="wx_now">Jetzt</string>
     <string name="wx_today">Heute</string>
     <string name="wx_yesterday">Gestern</string>

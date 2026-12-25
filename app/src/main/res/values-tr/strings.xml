@@ -1107,6 +1107,7 @@
     <string name="wx_line_dust">%1$s toz bekleniyor.</string>
     <string name="wx_after">%1$s vaktinden sonra</string>
     <string name="wx_before_fajr">İmsak’tan önce</string>
+    <string name="wx_from_hour">%1$s itibarıyla</string>
     <string name="wx_now">Şimdi</string>
     <string name="wx_today">Bugün</string>
     <string name="wx_yesterday">Dün</string>
