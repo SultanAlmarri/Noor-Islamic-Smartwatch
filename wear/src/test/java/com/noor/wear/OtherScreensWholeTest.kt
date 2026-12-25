@@ -217,6 +217,8 @@ abstract class OtherScreensWhole(private val dp: Int) {
 class OtherScreens192Test : OtherScreensWhole(192) {
     @Test fun qibla() = qiblaWhole()
     @Test fun tasbih() = tasbihWhole()
+    @Test fun start() = startWhole()
+    @Test fun settings() = settingsWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w208dp-h208dp-round-watch-xhdpi")
 class OtherScreens208Test : OtherScreensWhole(208) {
@@ -227,6 +229,8 @@ class OtherScreens208Test : OtherScreensWhole(208) {
 class OtherScreens225Test : OtherScreensWhole(225) {
     @Test fun qibla() = qiblaWhole()
     @Test fun tasbih() = tasbihWhole()
+    @Test fun start() = startWhole()
+    @Test fun settings() = settingsWhole()
 }
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w240dp-h240dp-round-watch-xhdpi")
 class OtherScreens240Test : OtherScreensWhole(240) {

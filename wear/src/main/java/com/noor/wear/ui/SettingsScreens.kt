@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -124,7 +125,7 @@ fun SettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
             }
 
             if (!s.hasPhoneConfig && ui.phone != PhoneLink.Phone.CONNECTED) {
-                item { NoorChip(stringResource(R.string.get_phone_app), R.drawable.ic_phone, a.onGetPhoneApp, secondary = stringResource(R.string.get_phone_app_body), iconTint = Tint.Gray, labelLines = 2, secondaryLines = 3) }
+                item { NoorChip(stringResource(R.string.get_phone_app), R.drawable.ic_phone, a.onGetPhoneApp, secondary = stringResource(R.string.get_phone_app_body), iconTint = Tint.Gray, secondaryLines = 4) }
             }
 
             item {
@@ -150,7 +151,8 @@ private fun SyncChip(sync: Progress, onSync: () -> Unit) = NoorChip(
     R.drawable.ic_sync, onSync, enabled = sync != Progress.WORKING,
     iconTint = when (sync) { Progress.FAILED -> Tint.Orange; Progress.DONE -> Tint.Green; else -> Tint.Gray },
     secondary = if (sync == Progress.FAILED) stringResource(R.string.sync_failed_body) else null,
-    labelLines = 1, secondaryLines = 2,
+    // (0.37: both whole: "Can't reach phone" ended in dots on a small watch, in most languages on every watch.)
+    labelLines = 3, secondaryLines = 4,
 )
 
 @Composable
@@ -297,7 +299,8 @@ fun AlertPrayersScreen(setup: LocalSetup, t: WearText, onToggle: (Prayer, Boolea
             item { Header(stringResource(R.string.alert_prayers)) }
             Prayer.entries.forEach { p ->
                 item {
-                    NoorSwitch(p in setup.alertPrayers, { onToggle(p, it) }, t.name(p), icon = com.noor.wear.complication.ComplicationBuilder.iconRes(p))
+                    // (0.37: the one long name may be parted at its joint; on a small watch it broke before its last letters.)
+                    NoorSwitch(p in setup.alertPrayers, { onToggle(p, it) }, t.name(p).replace("Sonnenaufgang", "Sonnen\u00ADaufgang"), icon = com.noor.wear.complication.ComplicationBuilder.iconRes(p))
                 }
             }
         }
@@ -341,8 +344,9 @@ fun WelcomeScreen(a: WelcomeActions) {
 
 @Composable
 internal fun LocateChip(status: LocateStatus, onClick: () -> Unit) {
-    // One card of one height in every state, so the page never jumps: it stays gold while it looks (the pin turns
-    // into a spinner), and says in two short lines when it could not find the place.
+    // One card of one height in every state, so the page does not jump: it stays gold while it looks (the pin turns
+    // into a spinner), and says in two short lines when it could not find the place. (0.37: taller only where the words
+    // need it: what to do, "Allow it, or choose a city", ended in dots at large text and in half the languages.)
     val working = status == LocateStatus.Working
     NoorChip(
         stringResource(when (status) {
@@ -352,7 +356,7 @@ internal fun LocateChip(status: LocateStatus, onClick: () -> Unit) {
             else -> R.string.use_my_location
         }),
         // (No pin on the smallest watches: the words need the width.)
-        if (Screen.scale() > 0.4f) R.drawable.ic_location else null, onClick, Modifier.height(76.dp), prominent = true, busy = working, labelLines = 2, secondaryLines = 2,
+        if (Screen.scale() > 0.4f) R.drawable.ic_location else null, onClick, Modifier.heightIn(min = 76.dp), prominent = true, busy = working, labelLines = 3, secondaryLines = 4,
         secondary = stringResource(when (status) {
             LocateStatus.Working -> R.string.locating_body
             LocateStatus.NoPermission -> R.string.location_denied
