@@ -200,10 +200,12 @@ private val Tight = TextStyle(
 
 /** (10 December 2026) The hero's spaces, set so that the gaps seen between the glyphs are Samsung's (measured on the emulator). */
 internal object HeroGap {
-    val digitsToWords = 0.dp
+    /** (25 December 2026, approved by the owner) Arabic and Urdu: the hamza, the tanwin and the dots over the letters all but
+     *  touched the digits (4 to 7 px between them, English 46). The 6 dp come off [wordsToRange] (20 until then): nothing else moves. */
+    val digitsToWords = 6.dp
     /** The room under the digits given back, in ems. */
     const val underDigits = 0.453f
-    val wordsToRange = 20.dp
+    val wordsToRange = 14.dp
     /** (10 December 2026, measured on the owner's own Samsung recording against this app on the same screen, 1080 x 2520 at
      *  3.0 px a dp: the density is Minhad's own 16 dp card margin, 48 px in their first recording.) Samsung's digits are
      *  152 px tall (82 sp here made 177 px), its sky's words, high and low and feel bold, the last two narrower than
