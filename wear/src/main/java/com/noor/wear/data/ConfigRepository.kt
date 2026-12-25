@@ -14,6 +14,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUp
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Wearable
 import com.noor.prayer.LocalSetup
+import com.noor.prayer.SetupPlace
 import com.noor.prayer.WatchConfig
 import com.noor.shared.geo.OfficialTimetables
 import com.noor.wear.complication.HijriComplicationService
@@ -48,7 +49,13 @@ data class WatchState(
     val setup: LocalSetup?,
     val hasPhoneConfig: Boolean,
     val phoneReceivedAt: Long?,
-)
+) {
+    /**
+     * (25 December 2026) The watch calculates for a place it found itself, and its clock is in another zone since: it has
+     * travelled, and the place is the one left behind until it is looked for again ([ConfigRepository.placeDue]).
+     */
+    val placeLeft: Boolean get() = source == ConfigSource.WATCH && config != null && setup?.place?.let { it.fromGps && it.zoneId != config.zoneId } == true
+}
 
 /**
  * The watch keeps the last configuration it received from the phone, so it keeps working with the phone switched
@@ -132,6 +139,13 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         refreshSurfaces(context)
         afterChange()
     }
+
+    /** The watch's own place, when it is time to look for it again ([WatchLocation.due]); null while the phone's settings are used. */
+    suspend fun placeDue(now: Long = System.currentTimeMillis()): SetupPlace? =
+        state.first().takeIf { it.source == ConfigSource.WATCH }?.setup?.place?.takeIf { WatchLocation.due(it, ZoneId.systemDefault().id, now) }
+
+    /** [found] takes the place of [old], unless another was chosen meanwhile. (Whose settings are used stays as it is.) */
+    suspend fun placeFound(old: SetupPlace, found: SetupPlace) = updateSetup(useNow = false) { if (it.place == old) it.copy(place = found) else it }
 
     /** Switches between the phone's settings and the watch's own (when both exist). */
     suspend fun useWatchSettings(watch: Boolean) {
