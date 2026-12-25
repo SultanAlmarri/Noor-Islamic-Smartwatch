@@ -129,21 +129,21 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
                     Spacer(Modifier.height(8.dp))
                     val caption = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
                     when {
-                        first != null -> { Text(stringResource(R.string.w033_big_left), style = caption, color = c.textMuted, maxLines = 1); Countdown(first.end, clock, f, big = true, room = d * 0.58f) }
+                        first != null -> { WholeWords(stringResource(R.string.w033_big_left), caption, c.textMuted, asOneLine = true, least = 0.6f); Countdown(first.end, clock, f, big = true, room = d * 0.58f) }
                         // Under an hour away: the countdown. Further: the hour it begins, and how long until then (to the minute).
                         waitFrom != null && Duration.between(clock(), w.start) < Duration.ofHours(1) -> {
-                            Text(stringResource(R.string.dua_begins_in), style = caption, color = c.textMuted, maxLines = 1); Countdown(w.start, clock, f, big = true, room = d * 0.58f)
+                            WholeWords(stringResource(R.string.dua_begins_in), caption, c.textMuted, asOneLine = true, least = 0.6f); Countdown(w.start, clock, f, big = true, room = d * 0.58f)
                         }
                         waitFrom != null -> {
-                            Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
+                            WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
                             }
                             val left = Duration.between(clock(), w.start).let { it.minusSeconds(it.seconds % 60) }
-                            Text(stringResource(R.string.today_in, duaDuration(left, f)), style = caption.merge(Tabular), color = c.textSecondary, maxLines = 1)
+                            WholeWords(stringResource(R.string.today_in, duaDuration(left, f)), caption.merge(Tabular), c.textSecondary, asOneLine = true, least = 0.6f)
                         }
                         else -> {
-                            Text(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), style = caption, color = c.textMuted, maxLines = 1)
+                            WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 WholeWords(f.timeAt(w.start, zone), BigFigure(), c.textPrimary, asOneLine = true, least = 0.5f)
                             }
