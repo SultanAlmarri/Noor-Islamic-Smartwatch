@@ -305,8 +305,8 @@ class OpeningState(mode: OpeningMode = OpeningMode.NONE, veil: Boolean = true) {
 
 val LocalOpening = staticCompositionLocalOf { OpeningState.None }
 
-/** Counted from the settings' being read; the home screen's day is there well within it, also on a slow start. After it: as until version 0.37, the waiting circle. */
-internal const val STAYS_AT_MOST_MS = 3_000L
+/** Counted from the settings' being read: the slowest of a hundred starts under full load needed 3.3 seconds. After it, the waiting circle, as until 0.37. */
+internal const val STAYS_AT_MOST_MS = 5_000L
 
 /**
  * (25 December 2026) Composed by a page that has nothing real to show yet: until it has, the launch screen stays.

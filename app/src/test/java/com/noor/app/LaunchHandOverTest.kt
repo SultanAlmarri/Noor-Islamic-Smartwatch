@@ -63,8 +63,8 @@ class LaunchHandOverTest {
         val opening = OpeningState()
         assertEquals("nothing to wait for", false, opening.waitsForPage(5_000))
         opening.pending = 1
-        for (at in longArrayOf(6_000, 7_000, 8_999)) assertEquals("at $at", true, opening.waitsForPage(at))
-        assertEquals("three seconds later", false, opening.waitsForPage(9_000))
+        for (at in longArrayOf(6_000, 9_000, 10_999)) assertEquals("at $at", true, opening.waitsForPage(at))
+        assertEquals("five seconds later", false, opening.waitsForPage(11_000))
         opening.pending = 0
         assertEquals("the page is there", false, opening.waitsForPage(6_500))
     }
