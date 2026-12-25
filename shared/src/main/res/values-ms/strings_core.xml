@@ -158,7 +158,6 @@
     </string-array>
     <string name="core_app_name">Minhad</string>
     <string name="core_open_app">Buka Minhad</string>
-    <string name="core_tomorrow">Esok</string>
     <string name="core_heart_unit">bpm</string>
     <string name="core_steps_unit">langkah</string>
     <!-- Rule 9: a place in IL is shown with Palestine's flag and this name. -->

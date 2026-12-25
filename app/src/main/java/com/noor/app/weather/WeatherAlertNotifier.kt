@@ -68,6 +68,8 @@ object WeatherAlertNotifier {
         // (Bug hunt) Only a forecast asked for the prayer place, in its time zone: never the last place's.
         if (!fc.isFor(place.point, place.zone)) return
         if (!fc.covers(now) || fc.ageMinutes(now) > MAX_AGE_MINUTES) return
+        // (25 December 2026) Nor one whose air is still on its way (looked at again when it is whole): its dust is not known yet.
+        if (fc.partial) return
         val zone = place.zone
         val prayers = runCatching {
             val profile = PrayerProvider.profile(s, place)
