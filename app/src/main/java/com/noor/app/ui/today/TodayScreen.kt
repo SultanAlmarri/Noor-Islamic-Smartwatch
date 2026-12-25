@@ -219,6 +219,24 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
 private class LocateActions(val tap: () -> Unit, val ask: () -> Unit, val turnOn: () -> Unit)
 
 /**
+ * (0.36) Gives the sky the real weather of [today] out of [forecast] (none: the switch is off, or no forecast yet).
+ * (25 December 2026) Before the sky is drawn, not in an effect after it: at midnight the new day's first picture had no
+ * real weather yet, and an overcast or rainy sky was a clear one of the app's own for a frame. SkyFollowsTheWeatherTest.
+ */
+@Composable
+internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, today: LocalDate, zone: java.time.ZoneId) {
+    remember(forecast, today, zone) {
+        val sky = com.noor.app.sky.Observed.today
+        sky.value = forecast?.let {
+            val start = today.atStartOfDay(zone).toInstant(); val end = today.plusDays(1).atStartOfDay(zone).toInstant()
+            val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
+            com.noor.app.sky.Observed.of(it, start, end)?.keeping(sky.value, nowH + 1.5f)
+        }
+        today
+    }
+}
+
+/**
  * (0.34) The locate button's touch: with the location permission, the search ([TodayViewModel.relocate]); without it,
  * Android's own dialog (precise and approximate together, as the location page asks). Refused: the answer says the
  * place on show stays; refused for good (Android no longer shows its dialog): Minhad's location page, where a city can
@@ -475,13 +493,7 @@ fun TodayContent(
     } else null
     // (0.36) The sky follows the real weather of today (see com.noor.app.sky.Observed); a newer forecast changes only
     // the hours still to come, so the clouds on show are not swapped when it arrives.
-    LaunchedEffect(wxOn, forecast, today, u.place.zone) {
-        val sky = com.noor.app.sky.Observed.today
-        if (!wxOn || forecast == null) { sky.value = null; return@LaunchedEffect }
-        val start = today.atStartOfDay(u.place.zone).toInstant(); val end = today.plusDays(1).atStartOfDay(u.place.zone).toInstant()
-        val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
-        sky.value = com.noor.app.sky.Observed.of(forecast, start, end)?.keeping(sky.value, nowH + 1.5f)
-    }
+    SkyFollowsTheWeather(forecast.takeIf { wxOn }, today, u.place.zone)
     var wxOpenTarget by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(wxOn) { if (!wxOn) wxOpenTarget = false }
     val wxPending = com.noor.app.ui.weather.WeatherNav.pending.value
