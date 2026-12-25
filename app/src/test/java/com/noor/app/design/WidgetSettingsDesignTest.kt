@@ -19,11 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.noor.app.NoorApplication
 import com.noor.app.data.Language
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
@@ -51,7 +51,7 @@ import java.util.Locale
 abstract class WidgetSettingsDesignTest(part: Int) {
     /** (Round 11) English and Arabic in two processes side by side ([com.noor.app.Part]). */
     private val cases = com.noor.app.Part(part, 2)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var arabic by mutableStateOf(false)
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)

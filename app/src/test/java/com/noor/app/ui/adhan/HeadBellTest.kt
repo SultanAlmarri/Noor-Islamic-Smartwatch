@@ -16,8 +16,8 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isToggleable
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.Medallion
 import com.noor.app.ui.components.NoorBackground
@@ -50,7 +50,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1400dp-hdpi")
 class HeadBellTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     @Test fun theBellSaysWhatTheLineSays() {

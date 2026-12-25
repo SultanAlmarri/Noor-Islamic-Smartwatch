@@ -7,13 +7,13 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.ThemeMode
 import com.noor.app.design.RenderHarness
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.DayCache
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,7 +35,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
 class DuaLegendTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theFourNamesAreWholeInEveryLanguage() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

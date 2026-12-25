@@ -8,13 +8,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Scenery
 import com.noor.app.data.SkyGraphics
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.TodayContent
 import com.noor.app.ui.today.TodayUi
@@ -45,7 +45,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-420dpi", instrumentedPackages = ["com.noor.app.ui.weather.map"], shadows = [WeatherReachesBothEdgesTest.NoMapCard::class])
 class NoLineAtTheLandsFootTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theLandEndsWithoutALine() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

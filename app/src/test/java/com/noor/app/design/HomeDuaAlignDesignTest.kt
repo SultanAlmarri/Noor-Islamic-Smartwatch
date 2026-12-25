@@ -3,9 +3,9 @@ package com.noor.app.design
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.TodayContent
 import com.noor.app.ui.today.TodayUi
@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi")
 class HomeDuaAlignDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun bounds(tag: String): Rect = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
 

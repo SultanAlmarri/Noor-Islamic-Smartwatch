@@ -5,9 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.MoonLook
 import com.noor.app.ui.today.TodayContent
@@ -32,7 +32,7 @@ import java.time.LocalDate
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi")
 class OtherDaySkyStillTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theArchStaysWhereItIs() {
         val h = RenderHarness(rule)

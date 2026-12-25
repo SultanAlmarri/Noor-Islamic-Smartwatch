@@ -4,12 +4,12 @@ import android.content.Intent
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.data.ThemeMode
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.opening.Opening
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
 class PlaceMapBarsTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theClockIsReadableOnTheMap() {
         val wrong = mutableListOf<String>()

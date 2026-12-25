@@ -6,9 +6,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.Scenery
 import com.noor.app.data.SkyGraphics
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.prayer.GeoPoint
 import org.junit.After
@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp-mdpi")
 class RingCloudsComeTogetherTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val gate = CountDownLatch(1)
 
     @After fun open() { gate.countDown(); RingDebug.skyAtMs = 0L }

@@ -9,10 +9,10 @@ import android.os.Looper
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.app.AppLocalesMetadataHolderService
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.data.Language
+import com.noor.app.testing.steadyEmptyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,7 +89,7 @@ private fun storedByAppCompat(tag: String) {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", shadows = [ArabicFromTheStart::class])
 class FirstStartLanguageTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theLanguageAndroidHoldsIsKept() {
         choose(Language.ARABIC)
@@ -110,7 +110,7 @@ class FirstStartLanguageTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", shadows = [NothingYet::class])
 class LanguageToAndroid13Test {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theStoredLanguageIsHandedOver() {
         choose(Language.ARABIC); storedByAppCompat("ar")
@@ -131,7 +131,7 @@ class LanguageToAndroid13Test {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [31], qualifiers = "w412dp-h915dp-xxhdpi")
 class LanguageOnAndroid12Test {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theStoredLanguageIsKept() {
         choose(Language.ARABIC); storedByAppCompat("ar")

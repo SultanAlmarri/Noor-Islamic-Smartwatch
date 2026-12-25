@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +14,7 @@ import com.noor.app.R
 import com.noor.app.design.RenderHarness
 import com.noor.app.design.SheetSizes
 import com.noor.app.design.textOf
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.util.Formatter
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -35,7 +35,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-w360dp-h640dp-xhdpi")
 class StopAfterReachTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun anOwnLengthCanBeSet() {
         val s = SheetSizes(rule); val done = textOf(R.string.a027_done)

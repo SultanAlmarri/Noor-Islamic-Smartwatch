@@ -4,10 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isHeading
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.design.RenderHarness
+import com.noor.app.testing.steadyComposeRule
 import com.noor.prayer.Schedule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,7 +30,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h560dp-xxhdpi")
 class NextPrayerBesideTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theNamesStayAtTheLinesStart() {
         val h = RenderHarness(rule)

@@ -16,13 +16,13 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.noor.app.NoorApplication
 import com.noor.app.Routes
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.adhan.AdhanScreen
 import com.noor.app.ui.components.alive.DayLight
 import kotlinx.coroutines.runBlocking
@@ -116,7 +116,7 @@ private fun lum(p: Int): Double = listOf(red(p) to 0.2126, green(p) to 0.7152, b
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
 class DayLightTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theDayGoesThroughTheSignsOnce() {
         val page = AdhanPage(rule)
@@ -184,7 +184,7 @@ class DayLightTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
 class SoftSkySwitchTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theSkyGoesDownWithTheSwitch() {
         val page = AdhanPage(rule)

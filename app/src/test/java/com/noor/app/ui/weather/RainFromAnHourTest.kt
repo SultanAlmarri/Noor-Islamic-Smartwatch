@@ -18,10 +18,10 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.uiWords
 import com.noor.app.util.Formatter
 import com.noor.app.weather.WxFixture
@@ -46,7 +46,7 @@ class RainFromAnHourTest {
     // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then,
     // and a step taken there is not drawn, or the view refuses it. LocationFlowTest had the same.)
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val noon = WxFixture().apply { set(rainChance, today(13), 2, 70f) }
     private val one = WxFixture().apply { set(rainChance, today(14), 2, 70f) }
     private var x by mutableStateOf(noon)

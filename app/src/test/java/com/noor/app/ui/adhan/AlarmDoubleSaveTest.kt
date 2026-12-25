@@ -4,11 +4,11 @@ import android.content.Intent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
+import com.noor.app.testing.steadyEmptyComposeRule
 import com.noor.app.ui.opening.Opening
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -30,7 +30,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class AlarmDoubleSaveTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun saveTwiceMakesOneAlarm() {
         com.noor.app.sky.RealSky.forceOff = true

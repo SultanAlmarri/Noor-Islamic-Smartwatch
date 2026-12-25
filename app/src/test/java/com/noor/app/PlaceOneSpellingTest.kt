@@ -12,13 +12,13 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.AppSettings
 import com.noor.app.data.KnownLocation
 import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.WearSync
 import com.noor.app.notify.StatusNotification
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.feedback.FeedbackMail
@@ -48,7 +48,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w400dp-h3000dp-hdpi")
 class PlaceOneSpellingTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
 
     private class Case(val name: String, val context: String?, val cc: String, val plain: String, val plainContext: String?,

@@ -7,12 +7,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.test.junit4.createComposeRule
 import com.noor.alerts.AlertOutcome
 import com.noor.alerts.AlertRecord
 import com.noor.app.R
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
+import com.noor.app.testing.steadyComposeRule
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.text.Lang
@@ -35,7 +35,7 @@ import java.util.Locale
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class RingCutShortHistoryTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = steadyComposeRule<androidx.activity.ComponentActivity>()
 
     private fun record(outcome: AlertOutcome, closed: Long, played: Long = 0L, stopped: Boolean = false) =
         AlertRecord(1L, Prayer.ASR, false, 0L, 0L, outcome, "adhan.x", playedMs = played, stoppedByUser = stopped, closedMs = closed)
