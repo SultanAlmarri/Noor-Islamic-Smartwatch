@@ -1,0 +1,387 @@
+package com.noor.app.ui.adhan
+
+import android.content.res.Resources
+import android.graphics.Bitmap
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PointMode
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
+import com.noor.app.adhan.RingPlace
+import com.noor.app.adhan.RingSkyPlan
+import com.noor.app.ui.components.LocalAmbientMotion
+import com.noor.app.ui.today.Atmosphere
+import com.noor.app.ui.today.BrushMemo
+import com.noor.app.ui.today.Light
+import com.noor.app.ui.today.LoadMoonFace
+import com.noor.app.ui.today.MoonLook
+import com.noor.app.ui.today.NightSky
+import com.noor.app.ui.today.SceneLayout
+import com.noor.app.ui.today.SimpleLand
+import com.noor.app.ui.today.SkyLook
+import com.noor.app.ui.today.SkyMoon
+import com.noor.app.ui.today.SkyMoonPainter
+import com.noor.app.ui.today.SkyScene
+import com.noor.app.ui.today.SkyView
+import com.noor.app.ui.today.SunDisc
+import com.noor.app.ui.today.SunPaths
+import com.noor.app.ui.today.SunSink
+import com.noor.app.ui.today.drawMoon
+import com.noor.app.ui.today.lightAt
+import com.noor.app.ui.today.sunDiscShown
+import com.noor.app.ui.today.sunGlowShown
+import com.noor.app.ui.today.terrainFor
+import com.noor.app.ui.theme.Sky
+import com.noor.prayer.HijriDate
+import com.noor.prayer.astro.Moon
+import java.time.Instant
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.asin
+import kotlin.math.atan2
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * (25 December 2026, "make it more alive") An alarm's own sky: the sky over the user's place at the moment it rings. In the
+ * editor it turns with the wheels: night, the first light, the Sun up, noon, the long light, dusk, the stars.
+ *
+ * It is Minhad's own sky, nothing of a second kind: the air's colours are [Atmosphere]'s (with its limit for white words),
+ * the Sun and the Moon stand where the home screen's stand ([SkyLook], [MoonLook]), the stars are the catalogue's at their
+ * places over that town at that minute ([NightSky]), the land is the user's scenery as the low graphics draw it
+ * ([SimpleLand]). No clouds: no one knows that day's.
+ *
+ * What a frame costs: the air, the places and the stars are worked out off the main thread, one moment at a time, the
+ * newest asked for; the frame draws one small picture stretched, a few paths and points. At rest nothing is drawn again.
+ */
+internal object AlarmSky {
+    /**
+     * The window's heights (dp). The words stand at its top, in the darkest of the sky, and the Sun and the Moon pass under
+     * them: neither ever stands behind a letter. (First tried with the words in the middle and the arch round them: at 9
+     * o'clock the Sun stood in the tail of the 9, the full Moon behind the figures left 1.3:1. AlarmSkyReadableTest.)
+     */
+    const val TOP = 20f
+    /** Under the words: air, the noon Sun ([ARC]), the horizon ([HORIZON]) and the land down to the window's foot. */
+    const val BELOW = 128f
+    private const val ARC = 30f
+    private const val HORIZON = 94f
+    /** The Moon at the zenith (the winter's full Moon stands higher than the noon Sun): this far under the words. */
+    private const val ZENITH = 14f
+
+    fun layout(h: Float, density: Float): SceneLayout {
+        val foot = h - BELOW * density
+        return SceneLayout(cloudTop = 0.08f, arcTop = (foot + ARC * density) / h, horizon = (foot + HORIZON * density) / h, ground = 1f)
+    }
+
+    /** Where a Moon drawn at [y] by the home screen's map stands here: the heights the Sun does not reach end at [ZENITH]. */
+    fun moonY(y: Float, arcTopY: Float, density: Float): Float {
+        if (y >= arcTopY) return y
+        val room = (ARC - ZENITH) * density
+        return arcTopY - (arcTopY - y) / (0.70f * arcTopY) * room
+    }
+    /** The soft shade under the words, as on the home screen's sky. */
+    val WordShade = Shadow(Color(0x59081530), Offset(0f, 1.5f), 10f)
+
+    /** The day over [place] on [date], as the home screen's scene has it. */
+    fun scene(place: RingPlace, date: LocalDate): SkyScene {
+        val path = SunPaths.of(date, place.point, place.zone)
+        return SkyScene(path, RingSkyPlan.sunEvents(path, date, place.zone), path.start.plusSeconds(12 * 3600L), null,
+            hijriDay = HijriDate.of(date, place.hijriAdjust).day, southernHemisphere = place.point.latitude < 0,
+            terrain = terrainFor(place.scenery), seed = place.landSeed * 1_000_003L + date.toEpochDay(), landSeed = place.landSeed,
+            latitude = place.point.latitude, longitude = place.point.longitude)
+    }
+
+    /** From [from] (days, unwound) to the time of day [to] (0..1), the shorter way round the clock. */
+    fun shortWay(from: Double, to: Double): Double {
+        var d = (to - from) % 1.0
+        if (d > 0.5) d -= 1.0
+        if (d < -0.5) d += 1.0
+        return from + d
+    }
+}
+
+/**
+ * The moment an alarm's sky shows, travelling to the one it is to show: along the time, the shorter way round the clock, as a
+ * weight on a spring that arrives without a bounce (some 400 ms); a new moment asked for on the way carries its speed on.
+ *
+ * [turn]: days since the midnight that began [first]; its fraction is the time of day. The date is apart ([shift], whole days
+ * at rest): from tonight's Isha to tomorrow's Fajr the hours go the short way while the date, by which the Moon stands, goes
+ * its own.
+ */
+@Stable
+internal class SkyTravel(private val place: RingPlace, at: Instant) {
+    private val first: LocalDate = at.atZone(place.zone).toLocalDate()
+    /** The day whose Sun and land are drawn. */
+    var scene by mutableStateOf(AlarmSky.scene(place, first))
+        private set
+    private val hours = Animatable(turnOf(at, scene).toFloat(), 1e-6f)
+    private val date = Animatable(0f, 1e-4f)
+    private var goal = hours.value.toDouble()
+
+    val turn: Double get() = hours.value.toDouble()
+    val shift: Double get() = date.value.toDouble()
+
+    private fun turnOf(at: Instant, s: SkyScene) = ChronoUnit.DAYS.between(first, s.path.date) + s.path.fraction(at)
+
+    /** Goes to [at]; at once where nothing may move. */
+    suspend fun go(at: Instant, motion: Boolean) {
+        val day = at.atZone(place.zone).toLocalDate()
+        val s = if (day == scene.path.date) scene else withContext(Dispatchers.Default) { AlarmSky.scene(place, day) }
+        scene = s
+        val to = turnOf(at, s)
+        goal = if (motion) AlarmSky.shortWay(turn, to) else to
+        val days = to - goal
+        if (!motion) { hours.snapTo(goal.toFloat()); date.snapTo(days.toFloat()); return }
+        kotlinx.coroutines.coroutineScope {
+            launch { date.animateTo(days.toFloat(), spring(1f, STIFFNESS, 1e-4f)) }
+            hours.animateTo(goal.toFloat(), spring(1f, STIFFNESS, 1e-6f))
+        }
+    }
+
+    /** The true moment the Moon and the stars stand at, seconds since 1970, for [turn] and [shift]. */
+    fun seconds(turn: Double, shift: Double, s: SkyScene): Double {
+        val a = s.path.start.epochSecond.toDouble(); val b = s.path.end.epochSecond.toDouble()
+        return a + (turn + shift - ChronoUnit.DAYS.between(first, s.path.date)) * (b - a)
+    }
+
+    private companion object { const val STIFFNESS = 220f }
+}
+
+/** What stays the same while the hours turn: the day, the window's size, the land's shapes. */
+private class Stage(val scene: SkyScene, val w: Float, val h: Float, val density: Float) {
+    val view = SkyView(scene, w, h, density, AlarmSky.layout(h, density), rtl = false, sunR = SunDisc.LOW_DP * density)
+    val land = SimpleLand.build(scene.terrain, scene.landSeed, scene, view.geometry, w, view.horizonY, h, density, rtl = false)
+    /** The sky from the words' foot up is held dark enough for the small line, the lower of them (4.5:1): [Atmosphere.textLimit]. */
+    val wordsFoot = h - AlarmSky.BELOW * density
+    val wordsFrom = (view.altitudeAt(wordsFoot) - 12.0).coerceAtLeast(1.0)
+    /**
+     * The window's lower edge: the card itself is the nearest dune. (A melting edge was tried: dark land at night fading into
+     * the light theme's white card looked like smoke.)
+     */
+    val front = Path().apply {
+        moveTo(0f, h - 13f * density)
+        cubicTo(w * 0.22f, h - 19f * density, w * 0.40f, h - 3f * density, w * 0.62f, h - 4f * density)
+        cubicTo(w * 0.80f, h - 5f * density, w * 0.90f, h - 13f * density, w, h - 11f * density)
+        lineTo(w, h + 1f); lineTo(0f, h + 1f); close()
+    }
+
+    /** How strongly a star at [x], [y] shines (0..[DIM] steps): behind the words it is faint, so no point is read as a dot. */
+    fun starStep(x: Float, y: Float): Int {
+        val inX = w * 0.42f - kotlin.math.abs(x - w / 2)
+        val deep = minOf(inX, wordsFoot + 6f * density - y) / (22f * density)
+        return ((1f - SkyLook.smooth(0f, 1f, deep.coerceIn(0f, 1f))) * DIM).roundToInt()
+    }
+    companion object { const val DIM = 4 }
+}
+
+/** One moment, worked out whole: everything the frame draws agrees, whatever moment is asked for meanwhile. */
+private class Air(val picture: ImageBitmap, val look: SkyLook, val moon: MoonLook, val light: Light, val stars: List<FloatArray>, val starLight: Float) {
+    companion object {
+        private const val ROWS = 48
+        /** The catalogue down to this magnitude: what is seen in a window this small. */
+        private const val FAINTEST = 4.6f
+        fun strength(step: Int) = 0.22f + 0.78f * step / Stage.DIM
+        /** The stars' sizes (dp) and strengths, brightest first, and the magnitude each group ends at. */
+        val SIZES = floatArrayOf(2.5f, 1.8f, 1.3f, 1.0f)
+        val STRENGTH = floatArrayOf(1f, 0.86f, 0.66f, 0.42f)
+        private val TO = floatArrayOf(1.2f, 2.4f, 3.5f, FAINTEST)
+
+        fun of(stage: Stage, travel: SkyTravel, turn: Double, shift: Double, res: Resources): Air {
+            val s = stage.scene; val view = stage.view
+            val f = turn - floor(turn)
+            val look = SkyLook.at(s, view, f)
+            val lut = IntArray(Atmosphere.NX * Atmosphere.NY)
+            Atmosphere.frame(look.elevation.toDouble(), look.sunAzimuth.toDouble(), look.drawAltitude.toDouble(), view.fov, stage.wordsFrom, lut)
+            val px = IntArray(Atmosphere.NX * ROWS)
+            for (r in 0 until ROWS) {
+                val v = Atmosphere.rowOf(view.altitudeAt((r + 0.5f) / ROWS * view.horizonY))
+                for (i in 0 until Atmosphere.NX) px[r * Atmosphere.NX + i] = Atmosphere.sample(lut, i / (Atmosphere.NX - 1.0), v)
+            }
+            fun mean(row: Int): Color {
+                var a = 0; var b = 0; var c = 0
+                for (i in 0 until Atmosphere.NX) { val p = px[row * Atmosphere.NX + i]; a += p shr 16 and 255; b += p shr 8 and 255; c += p and 255 }
+                val n = Atmosphere.NX * 255f
+                return Color(a / n, b / n, c / n)
+            }
+            // The land in the light of the same air: its haze and its shade take the colours the sky really has here.
+            val light = lightAt(look.elevation, s.eveningShare(f)).copy(zenith = mean(0), mid = mean((ROWS * 0.58f).toInt()), horizon = mean(ROWS - 1))
+            val at = travel.seconds(turn, shift, s)
+            val moon = MoonLook.of(Moon.at(at, s.latitude, s.longitude), view.geometry, look.night)
+            val starLight = SkyLook.smooth(0.35f, 1f, look.night)
+            return Air(Bitmap.createBitmap(px, Atmosphere.NX, ROWS, Bitmap.Config.ARGB_8888).asImageBitmap(), look, moon, light,
+                if (starLight > 0.01f) stars(stage, at, res) else emptyList(), starLight)
+        }
+
+        private fun stars(stage: Stage, at: Double, res: Resources): List<FloatArray> {
+            val view = stage.view
+            val axes = NightSky.axes(stage.scene, view, Instant.ofEpochMilli((at * 1000).toLong()))
+            val x = axes.celX; val y = axes.celY; val z = axes.celZ
+            val out = List(TO.size * (Stage.DIM + 1)) { ArrayList<Float>(32) }
+            for (star in NightSky.stars(res)) {
+                if (star.mag > FAINTEST) continue
+                val ra = Math.toRadians(star.ra); val de = Math.toRadians(star.dec)
+                val a = (kotlin.math.cos(de) * kotlin.math.cos(ra)).toFloat(); val b = (kotlin.math.cos(de) * kotlin.math.sin(ra)).toFloat(); val c = kotlin.math.sin(de).toFloat()
+                val up = a * x[1] + b * y[1] + c * z[1]
+                if (up < 0.05f) continue
+                val alt = Math.toDegrees(asin(up.coerceAtMost(1f).toDouble()))
+                if (alt >= SkyView.ALT_TOP) continue
+                val az = atan2((a * x[0] + b * y[0] + c * z[0]).toDouble(), (a * x[2] + b * y[2] + c * z[2]).toDouble())
+                if (kotlin.math.abs(az) > view.fov / 2) continue
+                val sx = (view.w * (0.5 + az / view.fov)).toFloat()
+                val sy = (view.horizonY * (1 - (alt / SkyView.ALT_TOP).pow(1 / SkyView.ALT_POW))).toFloat()
+                val g = out[TO.indexOfFirst { star.mag <= it } * (Stage.DIM + 1) + stage.starStep(sx, sy)]
+                g += sx; g += sy
+            }
+            return out.map { it.toFloatArray() }
+        }
+    }
+}
+
+/** The sky of [at] over [place], behind an alarm's words ([AlarmSky]). It says nothing to TalkBack: the words over it do. */
+@Composable
+internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = Modifier) {
+    val motion = LocalAmbientMotion.current
+    val res = LocalContext.current.resources
+    val density = LocalDensity.current.density
+    val travel = remember(place) { SkyTravel(place, at) }
+    LaunchedEffect(travel, at, motion) { travel.go(at, motion) }
+    LoadMoonFace()
+    BoxWithConstraints(modifier.clearAndSetSemantics { }) {
+        val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
+        if (w <= 0f || h <= 0f) return@BoxWithConstraints
+        // The first moment is there in the first frame; those after it are worked out aside, the newest asked for.
+        var stage by remember(travel, w, h) { mutableStateOf(Stage(travel.scene, w, h, density)) }
+        var air by remember(travel, w, h) { mutableStateOf(Air.of(stage, travel, travel.turn, travel.shift, res)) }
+        LaunchedEffect(travel, w, h) {
+            snapshotFlow { Triple(travel.scene, travel.turn, travel.shift) }.collect { (s, turn, shift) ->
+                withContext(Dispatchers.Default) {
+                    val st = if (stage.scene === s) stage else Stage(s, w, h, density)
+                    st to Air.of(st, travel, turn, shift, res)
+                }.let { (st, a) -> androidx.compose.runtime.snapshots.Snapshot.withMutableSnapshot { stage = st; air = a } }
+            }
+        }
+        Spacer(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+            val moon = SkyMoonPainter()
+            val moonR = SkyMoon.radiusPx(size.width) * 1.25f
+            val dots = Paint().apply { strokeCap = StrokeCap.Round }
+            val sun = Sun(this.density)
+            val a1 = BrushMemo(); val a2 = BrushMemo(); val a3 = BrushMemo()
+            onDrawBehind {
+                val st = stage; val a = air
+                val hy = st.view.horizonY
+                drawImage(a.picture, IntOffset.Zero, IntSize(a.picture.width, a.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
+                drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
+                if (a.starLight > 0.01f) drawIntoCanvas { c ->
+                    for (i in a.stars.indices) {
+                        if (a.stars[i].isEmpty()) continue
+                        val k = i / (Stage.DIM + 1)
+                        dots.color = Color.White.copy(alpha = a.starLight * Air.STRENGTH[k] * Air.strength(i % (Stage.DIM + 1))); dots.strokeWidth = Air.SIZES[k] * this.density
+                        c.drawRawPoints(PointMode.Points, a.stars[i], dots)
+                    }
+                }
+                translate(0f, AlarmSky.moonY(a.moon.y, st.view.arcTopY, this.density) - a.moon.y) {
+                    drawMoon(a.moon, moon, moonR, a.look.night, SkyMoon.skyOf(a.light.zenith, a.light.mid, a.look.night))
+                }
+                val r = SunDisc.LOW_DP * this.density
+                val sunAt = Offset(a.look.sunDiscX(r), a.look.sunDiscY(r))
+                val disc = sunDiscShown(a.look.elevation)
+                val up = sunGlowShown(a.look.elevation) * (a.look.sunHorizon?.let { SunSink.glow(SunSink.seen(sunAt.y, it, r)) } ?: 1f)
+                if (up > 0f || disc > 0f) with(sun) { draw(sunAt, a.light, up, disc) }
+                val moonOn = if (a.moon.visibility > 0f) a.light.night * (1f - a.moon.low) * a.moon.illumination else 0f
+                st.land.draw(this, a.light, landFoot(a.light), a1, a2, a3, sunAt.x, up, a.moon.x, moonOn)
+                drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
+            }
+        })
+    }
+}
+
+/**
+ * The head of an alarm's card: its [words] (given their inks: the time's, the line's, a warning's, and the shade under them)
+ * under the sky of the moment it rings; on the card's own glass, as until 0.37, where no place or no moment is known.
+ */
+@Composable
+internal fun AlarmSkyHead(place: RingPlace?, at: Instant?, words: @Composable androidx.compose.foundation.layout.ColumnScope.(Color, Color, Color, Shadow?) -> Unit) {
+    val c = com.noor.app.ui.theme.NoorTheme.colors
+    val sky = place != null && at != null
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
+        if (place != null && at != null) AlarmSkyWindow(place, at, Modifier.matchParentSize())
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxWidth().then(if (sky) Modifier.padding(top = AlarmSky.TOP.dp, bottom = AlarmSky.BELOW.dp) else Modifier.padding(top = 22.dp, bottom = 12.dp)).padding(horizontal = 12.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+        ) {
+            // (On the sky all three are white, the line whole: at 85% the small letters lose a sixth of their contrast.)
+            if (sky) words(Color.White, Color.White, Color.White, AlarmSky.WordShade) else words(c.textPrimary, c.textSecondary, c.danger, null)
+        }
+    }
+}
+
+/** What the nearest dune darkens into at its foot: sand in shade by day, dusk's brown, the night's blue. */
+private fun landFoot(l: Light): Color {
+    val n = l.night.coerceIn(0f, 1f); val g = (l.golden * (1f - n)).coerceIn(0f, 1f)
+    return Sky.mix(Sky.mix(Color(0xFF6E563C), Color(0xFF4A2F30), g), Color(0xFF10172A), n)
+}
+
+/** The low graphics' Sun (SimpleSky's own, which is private to it): the glow, the warm bloom when it is low, the soft disc. */
+private class Sun(private val density: Float) {
+    private val glowR = 54f * SunDisc.GLOW * density
+    // (Paler and falling off without an edge: Home's yellow, on so small and so deep a blue, stood there as a brown disc.)
+    private val halo = Sky.mix(Sky.SunGlow, Color.White, 0.55f)
+    private val dayGlow = Brush.radialGradient(0f to halo.copy(alpha = 0.60f), 0.18f to halo.copy(alpha = 0.30f), 0.40f to halo.copy(alpha = 0.10f), 0.70f to halo.copy(alpha = 0.025f), 1f to halo.copy(alpha = 0f), center = Offset.Zero, radius = glowR)
+    private val lowGlow = Brush.radialGradient(0f to Color(0xFFFF9A62).copy(alpha = 0.70f), 0.4f to Color(0xFFFF9A62).copy(alpha = 0.20f), 1f to Color.Transparent, center = Offset.Zero, radius = glowR)
+
+    fun DrawScope.draw(at: Offset, l: Light, up: Float, disc: Float) {
+        drawContext.transform.translate(at.x, at.y)
+        val warm = l.golden.coerceIn(0f, 1f)
+        if (warm < 0.99f) drawCircle(dayGlow, glowR, Offset.Zero, alpha = up * (1f - warm))
+        if (warm > 0.01f) drawCircle(lowGlow, glowR, Offset.Zero, alpha = up * warm)
+        val r = (7f + 1.5f * l.golden) * SunDisc.SCALE * density
+        if (warm > 0.01f && up > 0f) drawCircle(SunDisc.lowBloom(warm * up, Offset.Zero, r * SunDisc.BLOOM_REACH), r * SunDisc.BLOOM_REACH, Offset.Zero)
+        if (disc > 0.001f) {
+            val core = 3.2f * SunDisc.SCALE * density / (r * 1.12f)
+            val pale = SunDisc.hot(l.sunCore, warm).copy(alpha = disc)
+            drawCircle(Brush.radialGradient(0f to Color.White.copy(alpha = 0.92f * disc), core * 0.8f to Color.White.copy(alpha = 0.92f * disc),
+                core * 1.6f to pale, 0.78f to pale, 0.9f to pale.copy(alpha = 0.55f * disc), 1f to pale.copy(alpha = 0f), center = Offset.Zero, radius = r * 1.12f), r * 1.12f, Offset.Zero)
+        }
+        drawContext.transform.translate(-at.x, -at.y)
+    }
+}
