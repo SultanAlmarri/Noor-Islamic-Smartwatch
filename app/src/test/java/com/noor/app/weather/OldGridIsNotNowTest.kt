@@ -26,7 +26,8 @@ import java.net.UnknownHostException
 class OldGridIsNotNowTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private val r = WeatherGrid.Region(24.0, 54.0, 1.0, 3, 3)
-    @Before @After fun clean() { GridBudget.reset(); HostBackoff.reset(); ForecastGate.forTests = null }
+    @Before fun begin() = GridAnswer.clean(after = false)
+    @After fun end() = GridAnswer.clean(after = true)
 
     /** The grid had [ago] hours ago, as the phone keeps it; and then no connection. */
     private fun had(ago: Int): WeatherGrid? = runBlocking {
