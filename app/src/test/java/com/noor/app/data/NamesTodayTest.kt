@@ -43,7 +43,8 @@ class NamesTodayTest {
             val pages = listOf(page("City of Milford", "US", "City of Milford (balance)", null), page("Dubai", "AE", "Dubai", "دبي"),
                 page("Sidi Senoussi", "DZ", "Sidi Senoussi سيدي سنوسي", null),
                 // (Named by the phone's place-name service at the very point of a town of the list.)
-                page("Lohr am Main", "DE", "Altstadt", "لور"))
+                page("Lohr am Main", "DE", "Altstadt", "لور"),
+                page("San Francisco", "AR", "San Francisco", "سان فرانسيسكو، قرطبة"))
             settings.setManualPlace(marl); settings.saveLocation(position)
             for (p in pages) weather.add(p)
             assertEquals(pages, weather.places.value)
@@ -55,8 +56,10 @@ class NamesTodayTest {
             assertEquals(marl.copy(placeNameAr = null), s.manualPlace)
             assertEquals(LocationMode.MANUAL, s.locationMode)
             assertEquals(position.copy(placeNameAr = "أبو عريش"), s.lastLocation)
-            assertEquals(listOf(pages[0].copy(nameEn = "City of Milford"), pages[1], pages[2].copy(nameEn = "Sidi Senoussi", nameAr = "سيدي سنوسي"), pages[3]), weather.places.value)
+            assertEquals(listOf(pages[0].copy(nameEn = "City of Milford"), pages[1], pages[2].copy(nameEn = "Sidi Senoussi", nameAr = "سيدي سنوسي"), pages[3], pages[4].copy(nameAr = "سان فرانسيسكو")), weather.places.value)
             assertEquals("the ids", pages.map { it.id }, weather.places.value.map { it.id })
+            // Chosen today: the region is said once, under the name.
+            chosen("San Francisco", "AR").let { assertEquals("سان فرانسيسكو" to "قرطبة، الأرجنتين", it.nameAr to it.contextAr) }
             // Read again from the file.
             assertEquals(weather.places.value, com.noor.app.weather.SavedPlacesStore(java.io.File(app.filesDir, "weather_places.json")).run { load(); places.value })
 
