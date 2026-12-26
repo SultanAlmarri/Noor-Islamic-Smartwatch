@@ -154,7 +154,7 @@ abstract class LastLetter(private val version: String) {
         }
         val dir = "build/design/lastletter_$version"
         val found = mutableListOf<String>()
-        /** Lines broken between two words though there was room: Android 15 does it to a few small Urdu and Bengali lines; nothing is lost, so they are only written down. */
+        /** Lines broken between two words though there was room: Android 15 did it to fifteen small Urdu and Bengali lines (`Joined` says why). */
         val wrapped = mutableListOf<String>()
         var texts = 0
         for (lang in listOf("ar", "ur", "bn", "en")) for (digits in Numerals.entries) for (scale in listOf(1f, 1.3f, 2f)) {
@@ -178,6 +178,7 @@ abstract class LastLetter(private val version: String) {
         File(File(dir).apply { mkdirs() }, "found.txt").writeText(said)
         println(said)
         assertTrue("Texts without their last letter:\n" + found.joinToString("\n"), found.isEmpty())
+        assertTrue("Lines broken though there is room (draw them with Joined.of):\n" + wrapped.joinToString("\n"), wrapped.isEmpty())
     }
 }
 
