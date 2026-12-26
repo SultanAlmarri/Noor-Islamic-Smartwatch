@@ -2,7 +2,6 @@ package com.noor.app.design
 
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Scenery
@@ -12,6 +11,7 @@ import com.noor.app.ui.today.DayCache
 import com.noor.app.ui.today.TodayContent
 import com.noor.app.ui.today.TodayUi
 import com.noor.prayer.Schedule
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +34,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class TodayMediumSceneriesDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everySceneryHasItsOwnLand() {
         val h = RenderHarness(rule)

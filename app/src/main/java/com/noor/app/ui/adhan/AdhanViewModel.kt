@@ -427,12 +427,12 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     /** (15 December 2026) Minutes before each alarm its "Upcoming alarm" notice comes (the re-arming that follows moves it). */
     fun setAlarmNotice(minutes: Int) = update { it.copy(alarmNoticeMinutes = minutes.takeIf { m -> m in AlertSettings.ALARM_NOTICE_CHOICES } ?: AlertSettings.DEFAULT_ALARM_NOTICE) }
     /** The alerts turned on from one prayer's switch (0.15): that prayer alone alerts. */
-    fun enableOnly(p: Prayer) = update { s -> Prayer.entries.fold(s.copy(enabled = true)) { x, q -> x.with(q, x.alert(q).copy(enabled = q == p)) } }
+    fun enableOnly(p: Prayer) = update { s -> s.onlyOne(p) }
     fun setDevice(d: AlertDevice) = update { it.copy(device = d) }
     fun setGradual(seconds: Int) = update { it.copy(gradualSeconds = seconds) }
     /** The switch reads "Play in silent mode and Do Not Disturb": on = play like an alarm (the default). */
     fun setPlayInSilentMode(on: Boolean) = update { it.copy(quietWhenSilent = !on) }
-    fun setPrayer(p: Prayer, change: (PrayerAlert) -> PrayerAlert) = update { s -> s.with(p, change(s.alert(p))) }
+    fun setPrayer(p: Prayer, change: (PrayerAlert) -> PrayerAlert) = update { s -> s.changed(p, change(s.alert(p))) }
 
     /** Adds or removes a library Adhan from the favourites ("Random from favourites" rotates through them). */
     fun toggleFavourite(id: String) = update { s ->
@@ -744,6 +744,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * [choice] for [target], or for the five prayers at once when null (sunrise keeps its own: it has no Adhan). Each
      * prayer keeps its switch, volume and days. At Fajr a voice plays its Fajr recording when it has one ([playing]).
+     * (26 December 2026) A sound for every prayer wakes nobody who silenced one ([playingForAll]).
      */
     internal fun choose(target: Prayer?, choice: Plays) = update { s0 ->
         if (target == null) offerUndo(EverySetting.SOUND, s0)
@@ -752,9 +753,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         if (choice is Plays.Adhan && choice.voice == SoundIds.RANDOM)
             s = s.copy(favourites = library.adhans.map { it.id }.filter { id -> VOICE_LIBRARY_IDS.any { id == it || id == it + "_fajr" } })
         val custom = _custom.value
-        s.withEach(target?.let(::listOf) ?: FIVE_PRAYERS) { p, a ->
-            if (p == Prayer.SHURUQ && choice is Plays.Adhan) a else a.playing(p, choice, library, custom, forAll = target == null)
-        }
+        if (target == null) s.playingForAll(choice, library, custom)
+        else s.with(target, s.alert(target).let { a -> if (target == Prayer.SHURUQ && choice is Plays.Adhan) a else a.playing(target, choice, library, custom, forAll = false) })
     }
 
     /** "Start softly" for [target], or for every prayer when null: a rise over [PrayerAlert.SOFT_START_SECONDS], or none. */

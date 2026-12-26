@@ -13,7 +13,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -24,6 +23,7 @@ import com.noor.prayer.dhikr.TasbihState
 import com.noor.prayer.qibla.CompassAssessment
 import com.noor.prayer.qibla.CompassQuality
 import com.noor.shared.compass.CompassReading
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.CalendarScreen
 import com.noor.wear.ui.HomeExtras
 import com.noor.wear.ui.HomeScreen
@@ -54,7 +54,7 @@ import java.time.LocalDate
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class NumeralWholeTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var page by mutableIntStateOf(0)
 

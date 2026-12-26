@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -40,6 +39,7 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -63,7 +63,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h2400dp-hdpi")
 class LargeTextDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var lang by mutableStateOf("en")
     private var fontScale by mutableStateOf(1f)

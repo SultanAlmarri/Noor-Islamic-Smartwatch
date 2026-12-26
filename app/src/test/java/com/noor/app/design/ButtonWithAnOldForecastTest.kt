@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.SkyGraphics
@@ -20,6 +19,7 @@ import com.noor.app.ui.today.TodayUi
 import com.noor.app.weather.Forecast
 import com.noor.app.weather.WeatherRepository
 import com.noor.prayer.Schedule
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,7 +44,7 @@ import java.time.ZonedDateTime
 class ButtonWithAnOldForecastTest {
     // (On the main thread, as a phone: see LocationFlowTest.)
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
 
     @Test fun noDegreesFromAForecastOfYesterday() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

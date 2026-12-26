@@ -26,7 +26,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
@@ -55,6 +54,7 @@ import com.noor.prayer.HijriMonth
 import com.noor.prayer.Prayer
 import com.noor.prayer.Schedule
 import com.noor.shared.geo.OfficialTimetables
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -170,7 +170,7 @@ private class TimetableScene(val rule: ComposeRule) {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
 class TimetableDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun timetable() {
         val t = TimetableScene(rule)
@@ -325,7 +325,7 @@ class TimetableDesignTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi")
 class TimetableSmallDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun small() {
         val t = TimetableScene(rule)
@@ -357,7 +357,7 @@ class TimetableSmallDesignTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w673dp-h841dp-xhdpi")
 class TimetableWideDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun wide() {
         val t = TimetableScene(rule)

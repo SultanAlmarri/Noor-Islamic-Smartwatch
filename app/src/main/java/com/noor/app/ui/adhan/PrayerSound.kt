@@ -131,6 +131,19 @@ internal fun PrayerAlert.playing(p: Prayer, choice: Plays, lib: SoundLibrary, cu
     Plays.PhoneAlarm, Plays.Ringtone -> this
 }
 
+/**
+ * (26 December 2026) [choice] for the five prayers at once. A sound changes what they sound with, never whether one is heard:
+ * a prayer on a notification, or silent, stays so, and its bell brings back the new sound. (It was heard again, unasked: Fajr
+ * silenced on Today, then another voice for every prayer.) With none of the five heard, it is the sound they are to have.
+ */
+internal fun AlertSettings.playingForAll(choice: Plays, lib: SoundLibrary, custom: List<CustomSound>): AlertSettings {
+    val someHeard = FIVE_PRAYERS.any { alert(it).mode.playsAudio }
+    return withEach(FIVE_PRAYERS) { p, a ->
+        val b = a.playing(p, choice, lib, custom, forAll = true)
+        if (someHeard && !a.mode.playsAudio && b.mode.playsAudio) b.copy(mode = a.mode, soundMode = b.mode) else b
+    }
+}
+
 /** 0.27: what an alarm rings with, as the picker shows it. */
 internal fun PrayerAlarm.plays(lib: SoundLibrary, custom: List<CustomSound>): Plays = when (sound) {
     AlarmSound.PHONE_ALARM -> Plays.PhoneAlarm
@@ -167,9 +180,11 @@ internal val FIVE_PRAYERS = Prayer.entries.filter { it != Prayer.SHURUQ }
  * What the five prayers share, or null when they differ. Fajr counts as sharing a voice when it plays that voice's Fajr
  * recording, or, for a voice without one, when it is on a Fajr Adhan (which a choice for all leaves it on).
  */
-internal fun sharedPlays(a: AlertSettings, lib: SoundLibrary, custom: List<CustomSound>): Plays? {
-    val others = FIVE_PRAYERS.filter { it != Prayer.FAJR }.map { playsOf(it, a.alert(it), lib, custom) }.distinct().singleOrNull() ?: return null
+internal fun sharedPlays(a: AlertSettings, lib: SoundLibrary, custom: List<CustomSound>, among: List<Prayer> = FIVE_PRAYERS): Plays? {
     val fajr = playsOf(Prayer.FAJR, a.alert(Prayer.FAJR), lib, custom)
+    if (among == listOf(Prayer.FAJR)) return fajr
+    val others = among.filter { it != Prayer.FAJR }.map { playsOf(it, a.alert(it), lib, custom) }.distinct().singleOrNull() ?: return null
+    if (Prayer.FAJR !in among) return others
     if (fajr == others) return others
     // (0.27: Fajr on the usual Adhan of a voice that has a Fajr recording, the others on it too: alike, said so.)
     if (others is Plays.Adhan && fajr is Plays.Adhan && fajr.voice == others.voice && fajr.opening == others.opening && !fajr.fajr) return fajr
@@ -177,6 +192,13 @@ internal fun sharedPlays(a: AlertSettings, lib: SoundLibrary, custom: List<Custo
         isFajrRecording(a.alert(Prayer.FAJR).soundId, lib, custom)) return others
     return null
 }
+
+/**
+ * (26 December 2026) What the row and the picker for every prayer show: what those of the five that are heard share (one on a
+ * notification does not make it "Mixed", as with the volume); with none heard, what all five share.
+ */
+internal fun heardPlays(a: AlertSettings, lib: SoundLibrary, custom: List<CustomSound>): Plays? =
+    sharedPlays(a, lib, custom, FIVE_PRAYERS.filter { a.alert(it).mode.playsAudio }.ifEmpty { FIVE_PRAYERS })
 
 /** The name of a voice's sound ("Makkah", "Random", the user's recording's name). */
 @Composable

@@ -12,7 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityOptionsCompat
 import com.noor.app.NoorApplication
@@ -20,6 +19,7 @@ import com.noor.app.R
 import com.noor.app.data.LocationMode
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h1600dp-xhdpi")
 class SettingsRefusalTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     /** As Android answers: its dialog twice, each time refused; then "refused" at once, with no dialog. */
     private val android = object : ActivityResultRegistry(), ActivityResultRegistryOwner {

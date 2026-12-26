@@ -14,10 +14,10 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import com.noor.prayer.WatchConfig
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.HomeExtras
 import com.noor.wear.ui.HomeScreen
 import com.noor.wear.ui.LocateStatus
@@ -38,7 +38,7 @@ import kotlin.math.hypot
  * off", "No location yet", "Could not be saved.") stands whole and inside the round edge in every language, at the watch's normal and largest text.
  */
 abstract class WatchPlaceNote(private val dp: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private data class Case(val config: WatchConfig, val text: Float, val left: LocateStatus?)
 
