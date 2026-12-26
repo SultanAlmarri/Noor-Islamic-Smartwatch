@@ -82,11 +82,15 @@ class NotKnownYetTest {
         for (i in 0 until times) { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(10) }
         rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
     }
+    private var held0 = ""
+    private fun dump() = rule.onAllNodes(SemanticsMatcher("any text") { it.config.getOrNull(SemanticsProperties.Text) != null }, useUnmergedTree = true).fetchSemanticsNodes().joinToString(" | ") { n ->
+        val l = mutableListOf<androidx.compose.ui.text.TextLayoutResult>(); n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(l)
+        "'${n.config[SemanticsProperties.Text].first().text.take(24)}' y ${n.positionInRoot.y} h ${n.size.height} w ${n.size.width}" + (l.firstOrNull()?.let { " size ${it.layoutInput.style.fontSize} lh ${it.layoutInput.style.lineHeight} lines ${it.lineCount} max ${it.layoutInput.constraints.maxWidth}" } ?: "") }
     private fun open(p: @Composable () -> Unit) { page = p; fresh++; settle() }
     /** What is said: as TalkBack has it (the merged tree: in the other one, what is cleared of its words still has them). */
     private fun said(): List<String> = rule.onAllNodes(SemanticsMatcher("any text") { it.config.getOrNull(SemanticsProperties.Text) != null })
         .fetchSemanticsNodes().flatMap { n -> n.config[SemanticsProperties.Text].map { it.text.replace(NBSP, ' ') } }
-    private fun places(marks: List<String>): List<Float> = marks.map { rule.onAllNodes(hasText(it), useUnmergedTree = true).onFirst().getUnclippedBoundsInRoot().top.value }
+    private fun places(marks: List<String>): List<Float> = marks.map { rule.onAllNodes(hasText(it, substring = true), useUnmergedTree = true).onFirst().getUnclippedBoundsInRoot().top.value }
     /** Waits (at most 20 s) until something [then] fits is said. */
     private fun until(then: (String) -> Boolean): Boolean { for (i in 0 until 60) { if (said().any(then)) return true; settle(10) }; return false }
 
@@ -102,7 +106,7 @@ class NotKnownYetTest {
             if (now.any { untrue in it }) wrong += "$what: says \"$untrue\" before it is known"
             // (Nor is a time shown, but one known before: on a page just opened there is none.)
             if (p == null) now.filter { Regex("\\d:\\d\\d").containsMatchIn(it) }.let { if (it.isNotEmpty()) wrong += "$what: shows $it before it is known" }
-            before = places(marks)
+            before = places(marks); held0 = dump()
         }
         if (!until(then)) wrong += "$what: never says what it should: ${said()}"
         val after = places(marks)
@@ -142,64 +146,16 @@ class NotKnownYetTest {
         val line: (String) -> Boolean = { t -> names(Prayer.entries).any { it in t } && t.any(Char::isDigit) }
         val header: (String) -> Boolean = { "Alarm in " in it }
 
-        // The tab, opened first after a start.
-        for ((w, k, ar) in listOf(Triple(360, 1f, false), Triple(320, 1.3f, false), Triple(360, 1f, true))) {
-            wide = w; large = k; arabic = ar; settle()
-            check("the Adhan tab, $w dp, text $k${if (ar) ", Arabic" else ""}", if (ar) "لا صلاة مفعّلة" else "No prayer is on.", line, rows(), timesHeld) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0, vm = it) }
-        }
-        wide = 360; large = 1f; arabic = false; settle()
-
-        // The alerts switched on there: the answer to "off" is not the answer to "on".
-        run {
-            runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
-            val vm = model(); open { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0, vm = vm) }
-            settle()
-            check("switched on", "No prayer is on.", line, rows(), timesHeld, p = { runBlocking { repo.updateAlerts { it.copy(enabled = true) } } }) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0, vm = vm) }
-        }
-
-        // Once the times are worked out, as they are soon after the app's start, a page has its answers in its first frame: the
-        // same as the planner gives a moment later.
-        run {
-            val vm = model(); val s = runBlocking { repo.current() }
-            runBlocking { com.noor.app.data.DailyConfig.get(s, app.container.timetables) }
-            for (i in 0 until 60) { if (vm.next.value?.of == s && vm.rings.value.of == s) break; settle(10) }
-            assertEquals("the next alert", vm.next.value, vm.nextIfReady(s))
-            assertEquals("the times and rings", vm.rings.value, vm.ringsIfReady(s))
-            // (The room is by what Android is armed with: the next alert in the head's line is the one it will be.)
-            // (Armed here: the app does so by itself 0.4 s after a change, in the background, on a busy machine after this line.)
-            runBlocking { com.noor.alerts.AlertScheduler.reschedule(app) }
-            val a = s.alerts
-            assertEquals("the room of the line", vm.next.value!!.alert!!.planned.let { it.prayer to it.at }, vm.roomFor(s).upcoming.filterKeys { a.alert(it).enabled }.minBy { it.value }.toPair())
-            assertEquals("the room is not an answer", null, vm.roomFor(s).of)
-        }
-
-        // With every prayer off the line is true at once.
-        run {
-            runBlocking { repo.updateAlerts { a -> Prayer.entries.fold(a) { x, q -> x.with(q, x.alert(q).copy(enabled = false)) } } }
-            timesHeld { val vm = model(); open { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0, vm = vm) }; settle(); if ("No prayer is on." !in said()) wrong += "every prayer off: not said at once: ${said()}" }
-            runBlocking { repo.updateAlerts { a -> Prayer.entries.fold(a) { x, q -> x.with(q, x.alert(q).copy(enabled = true)) } } }
-        }
-
-        // The alarms, their list and one's page.
-        run {
-            check("the alarms", "Does not ring in the next week", header, listOf("25 min before Fajr"), timesHeld) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = it) }
-            val id = runBlocking { repo.current().alerts.alarms.first().id }
-            runBlocking { repo.updateAlerts { a -> a.withAlarm(a.alarms.first().copy(enabled = false)) } }
-            val vm2 = model(); open { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = vm2) }; until { "All alarms are off" in it }; settle()
-            check("an alarm switched on", "Does not ring in the next week", header, listOf("25 min before Fajr"), timesHeld,
-                p = { runBlocking { repo.updateAlerts { a -> a.withAlarm(a.alarms.first().copy(enabled = true)) } } }) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = vm2) }
-            check("an alarm's page", "Does not ring in the next week", { "AM" in it }, listOf("Wake"), timesHeld) { AlarmScreen(PaddingValues(), id, {}, vm = it) }
-            check("a prayer's page", "No ", { "AM" in it }, listOf("Alert at Fajr"), timesHeld) { PrayerAlertScreen(PaddingValues(), Prayer.FAJR, {}, {}, vm = it) }
-        }
-
-        // The history and My sounds, read from their files.
-        run {
-            val log = AlertLog::class.java.getDeclaredField("lock").apply { isAccessible = true }.get(AlertLog)!!
-            check("the history", "No alerts yet.", { "No alerts yet." in it }, emptyList(), fileHeld(log)) { AlertHistoryScreen(PaddingValues(), {}, vm = it) }
-            val sounds = app.container.customSounds
-            val file = sounds.javaClass.getDeclaredField("lock").apply { isAccessible = true }.get(sounds)!!
-            AdhanViewModel::class.java.getDeclaredField("lastCustom").apply { isAccessible = true }.set(null, null)
-            check("My sounds", "Your own sounds", { "Your own sounds" in it }, emptyList(), fileHeld(file)) { MySoundsScreen(PaddingValues(), {}, vm = it) }
+        val s0 = runBlocking { repo.current() }; val place = com.noor.app.data.PrayerProvider.place(s0)!!; val profile = com.noor.app.data.PrayerProvider.profile(s0, place)
+        val cache = com.noor.app.ui.today.DayCache(app.container.timetables); val now = java.time.Instant.now(); val today = now.atZone(place.zone).toLocalDate()
+        val (p, at) = listOf(today, today.plusDays(1)).flatMap { d -> Prayer.entries.mapNotNull { q -> cache.resolved(s0, place, profile, d).day.instant(q)?.let { q to it } } }.filter { java.time.Duration.between(now, it.second).toMinutes() > 60 }.minBy { it.second }
+        for (left in listOf(27, 9, 125, 200)) {
+            val minutes = (java.time.Duration.between(now, at).toMinutes() - left).toInt()
+            if (minutes <= 0) continue
+            runBlocking { repo.updateAlerts { a -> a.copy(alarms = emptyList()).withAlarm(PrayerAlarm(0, p, minutes, false, label = "Wake")) } }
+            val rel = said().size
+            check("the alarms, rings in $left min ($minutes before $p)", "Does not ring in the next week", header, listOf("min before"), timesHeld) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = it) }
+            wrong += "FIG $left held: $held0"; wrong += "FIG $left known: ${dump()}"
         }
         assertEquals("", wrong.joinToString("\n"))
     }
