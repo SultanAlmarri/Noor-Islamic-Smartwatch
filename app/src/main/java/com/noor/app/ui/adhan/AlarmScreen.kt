@@ -822,7 +822,8 @@ internal fun AlarmsList(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        sorted.forEach { al ->
+        // (Each card is its alarm's: what the finger just chose on one never passes to the card that takes its place.)
+        sorted.forEach { al -> androidx.compose.runtime.key(al.id) {
             val mine = al.id in picked
             AlarmCard(al, rings.next[al.id], rings.knowsAlarmsOf(a), rings.zone, f, selecting, mine,
                 onOpen = { if (selecting) choice.chosen = if (mine) picked - al.id else picked + al.id else onOpen(al.id) },
@@ -836,7 +837,7 @@ internal fun AlarmsList(
                 onUndo = { vm.unskip(al.id) },
                 snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun,
                 likely = if (rings.knowsAlarmsOf(a)) null else likelyRing(al, rings))
-        }
+        } }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
     // (26 December 2026) The suggestions not taken yet stay under a short list: they were gone with the first alarm.
