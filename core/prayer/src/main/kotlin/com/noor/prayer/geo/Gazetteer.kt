@@ -21,7 +21,21 @@ data class GazPlace(
     val neighbourhood: Boolean = false,
     /** (0.35) The region's Arabic name (GeoNames' name tagged "ar"), or null. */
     val admin1NameAr: String? = null,
+    /**
+     * (26 December 2026) What the list called it before its names were mended (tools/geo/names.py), in the place of the Latin
+     * and of the Arabic name. Never shown: a search still finds the place by it, and a place saved under it is known again.
+     */
+    val otherNames: List<String> = emptyList(),
+    val otherNamesAr: List<String> = emptyList(),
 ) {
+    /**
+     * The names [en] and [ar] a place was saved with that is this one, as the list has them today. Only the list's own names
+     * of before give way (the Arabic one to none where it was no Arabic); a name from elsewhere, the phone's place-name
+     * service say, stays. Where the Arabic name stood in the Latin one («Sidi Senoussi سيدي سنوسي»), it is one of its own now.
+     */
+    fun namesToday(en: String?, ar: String?): Pair<String?, String?> =
+        (if (en in otherNames) name else en) to (if (ar in otherNamesAr || (ar == null && en in otherNames)) nameAr else ar)
+
     /** "AE-DU"-style region code where Noor needs one (Dubai emirate for IACAD). */
     val region: String? get() = if (countryCode == "AE" && admin1Code == "03") "AE-DU" else if (countryCode == "AE") "AE-OTHER" else null
 }
@@ -29,13 +43,17 @@ data class GazPlace(
 /**
  * Offline place names for the whole world: every place with 15,000+ inhabitants, every capital and regional seat, and
  * (0.35) as many smaller towns and city districts as about 1 MB holds, shared out fairly among the regions, the Arab
- * world's first (44,167 places; tools/geo/build_gazetteer.py). Used to name a position without network, and to search places offline (the watch, and
+ * world's first (44,166 places; tools/geo/build_gazetteer.py). Used to name a position without network, and to search places offline (the watch, and
  * since 0.35 the phone, which no longer carries world.bin).
  */
 class Gazetteer(val places: List<GazPlace>) {
     private val folded: List<String> by lazy { places.map { PlaceSpellings.searchKey(it.name) } }
     /** (0.32 bug hunt) The Arabic names folded as the phone's search folds them ([WorldPlaces.fold]). */
     private val foldedAr: List<String?> by lazy { places.map { p -> p.nameAr?.let { PlaceSpellings.searchKey(it) } } }
+    /** (26 December 2026) What the list called a place before ([GazPlace.otherNames]), folded, by its row. */
+    private val before: Array<List<String>?> by lazy {
+        Array(places.size) { i -> places[i].run { if (otherNames.isEmpty() && otherNamesAr.isEmpty()) null else (otherNames + otherNamesAr).map(PlaceSpellings::searchKey) } }
+    }
     /** (25 December 2026) The other usual spellings ([PlaceSpellings]), each with its place, as on the phone. */
     private val spelled: List<Pair<String, GazPlace>> by lazy {
         val wanted = PlaceSpellings.entries.associateBy { it.countryCode to it.name }
@@ -68,6 +86,23 @@ class Gazetteer(val places: List<GazPlace>) {
         return near.filter { it.second <= closest.second + 0.5 }.minBy { it.first.population }.first
     }
 
+    /**
+     * (26 December 2026) The places of the list at the very point [p]. A place chosen from the list is saved with the
+     * list's own point (the phone's search has it to 0.0001 degree, [WorldPlaces]), which is also what its id is made of; so
+     * it is known by where it is, not by how it was written.
+     */
+    fun at(p: GeoPoint): List<GazPlace> {
+        fun q(d: Double) = Math.round(d * 1e4)
+        return places.filter { q(it.point.latitude) == q(p.latitude) && q(it.point.longitude) == q(p.longitude) }
+    }
+
+    /**
+     * (26 December 2026) The places within 30 km of [p] that the list called [en] or [ar] before its names were mended: a
+     * position is named after a place near it ([nearest]), and is not that place's point.
+     */
+    fun namedNear(p: GeoPoint, en: String?, ar: String?): List<GazPlace> =
+        places.filter { (en in it.otherNames || ar in it.otherNamesAr) && distanceKm(p, it.point) <= 30.0 }
+
     /** Places whose name starts with (then contains) [query], accent- and case-insensitive; Arabic names too. */
     fun search(query: String, limit: Int = 30): List<GazPlace> {
         val q = PlaceSpellings.searchKey(query)
@@ -80,9 +115,10 @@ class Gazetteer(val places: List<GazPlace>) {
         for (i in places.indices) {
             val g = places[i]; val f = folded[i]
             val ar = foldedAr[i]
+            val old = before[i]
             when {
-                f.startsWith(q) || (others.isNotEmpty() && g in others) || (ar != null && qa.isNotEmpty() && ar.startsWith(qa)) -> starts += g
-                f.contains(q) || (ar != null && qa.isNotEmpty() && ar.contains(qa)) -> contains += g
+                f.startsWith(q) || (others.isNotEmpty() && g in others) || (ar != null && qa.isNotEmpty() && ar.startsWith(qa)) || old?.any { it.startsWith(q) } == true -> starts += g
+                f.contains(q) || (ar != null && qa.isNotEmpty() && ar.contains(qa)) || old?.any { q in it } == true -> contains += g
             }
         }
         return (starts.sortedByDescending { it.population } + contains.sortedByDescending { it.population }).take(limit)
@@ -96,13 +132,17 @@ class Gazetteer(val places: List<GazPlace>) {
             runCatching {
                 GazPlace(
                     // (0.35) The id is left empty (nothing reads it); the kind and the region's Arabic name follow.
-                    id = f[0].toIntOrNull() ?: 0, name = f[1], nameAr = f[2].ifBlank { null },
+                    // (26 December 2026) Behind a '|' stands what the name was before ([GazPlace.otherNames]).
+                    id = f[0].toIntOrNull() ?: 0, name = f[1].substringBefore('|'), nameAr = f[2].substringBefore('|').ifBlank { null },
                     point = GeoPoint(f[3].toInt() / 1e5, f[4].toInt() / 1e5, f[10].toDouble()),
                     countryCode = f[5], admin1Code = f[6], admin1Name = f[7], population = f[8].toInt(), zoneId = f[9],
                     neighbourhood = f.getOrNull(11) == "1", admin1NameAr = f.getOrNull(12)?.ifBlank { null },
+                    otherNames = namesBefore(f[1]), otherNamesAr = namesBefore(f[2]),
                 )
             }.getOrNull()
         }.toList())
+
+        private fun namesBefore(field: String): List<String> = if ('|' in field) field.split('|').drop(1) else emptyList()
 
         /**
          * (Bug hunt, 11 December 2026) The phone's fold ([WorldPlaces.fold]), so the watch's search (WearViewModel.search)

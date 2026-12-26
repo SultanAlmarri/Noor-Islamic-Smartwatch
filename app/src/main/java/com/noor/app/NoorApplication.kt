@@ -252,6 +252,11 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         // (Testing only) A tester's demo the app was closed during gives the user's own scenery back.
         container.scope.launch { runCatching { com.noor.app.testing.Tester.restoreAfterDemo(this@NoorApplication) { container.settings.setScenery(it) } } }
         container.scope.launch { runCatching { adhanMigrations(this@NoorApplication, container.settings) } }
+        // (26 December 2026) The saved places take the names the offline list has today; clear of the first frames, and once.
+        container.scope.launch {
+            kotlinx.coroutines.delay(5_000)
+            runCatching { com.noor.app.data.namesOfToday(this@NoorApplication, container.settings, com.noor.app.weather.PlaceForecasts.of(this@NoorApplication).places) { container.gazetteer.get() } }
+        }
         // (21 December 2026) The next ring's picture drawn again when its language, scene or weather changes in its last minutes.
         runCatching { com.noor.app.adhan.RingPicture.watch(this, container.scope) }
         lastLocales = resources.configuration.locales

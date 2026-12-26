@@ -82,7 +82,7 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
             if (writing == 0 && same) _tasbih.value = it
         } }
         viewModelScope.launch { _phone.value = noor.phone.phone() }
-        viewModelScope.launch { noor.config.refreshLocal() }
+        viewModelScope.launch { noor.config.refreshLocal(); runCatching { com.noor.wear.data.namesOfToday(noor, noor.config) { noor.gazetteer.get() } } }
     }
 
     fun refreshPhone() { viewModelScope.launch { _phone.value = noor.phone.phone() } }
