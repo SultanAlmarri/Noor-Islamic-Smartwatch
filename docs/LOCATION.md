@@ -70,6 +70,11 @@ The owner, 7 December 2026: the area was shown in English in the Arabic app, and
   `|` in the same field: never shown, found by the search, and how a place saved before is known to take today's name
   (`Gazetteer.at`, `GazPlace.namesToday`, `namesOfToday` on phone and watch, once). Nine places in Belarus and North Macedonia
   are still named in Cyrillic: their Latin names are in GeoNames' files, not in the list.
+- **The region behind a comma** (26 December 2026): 161 names had it («سان فرانسيسكو، قرطبة»), and it stands under the name
+  wherever a place is chosen. It is cut from the name (15 regions' Arabic names had their country so, too), unless two rows of a
+  search would then read the same, line for line. The two typed together, with the comma or without, in either order and in
+  English or Arabic, find the place on phone and watch (`PlaceSpellings.placeAndRegion`): after the names that have it all,
+  and on the phone after the countries.
 
 ## What is saved, and how times follow
 

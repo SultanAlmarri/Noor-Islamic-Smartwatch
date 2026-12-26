@@ -103,9 +103,23 @@ class Gazetteer(val places: List<GazPlace>) {
     fun namedNear(p: GeoPoint, en: String?, ar: String?): List<GazPlace> =
         places.filter { (en in it.otherNames || ar in it.otherNamesAr) && distanceKm(p, it.point) <= 30.0 }
 
-    /** Places whose name starts with (then contains) [query], accent- and case-insensitive; Arabic names too. */
+    /**
+     * Places whose name starts with (then contains) [query], accent- and case-insensitive; Arabic names too. (26 December
+     * 2026) Where none has it all in its name, the place named with its region, as the rows of the search show the two ("San
+     * Francisco, Cordoba", with the comma or without), the ones of the whole name first.
+     */
     fun search(query: String, limit: Int = 30): List<GazPlace> {
-        val q = PlaceSpellings.searchKey(query)
+        val named = find(PlaceSpellings.searchKey(query))
+        if (named.isNotEmpty()) return named.take(limit)
+        for ((place, region) in PlaceSpellings.placeAndRegion(query)) {
+            val meant = HashMap<String, Boolean>()   // (each region looked at once, not once for every place of it)
+            val found = find(place).filter { p -> meant.getOrPut(p.countryCode + '.' + p.admin1Code) { PlaceSpellings.isRegion(region, p.admin1Name, p.admin1NameAr) } }
+            if (found.isNotEmpty()) return found.sortedBy { !PlaceSpellings.isWhole(place, it.name, it.nameAr) }.take(limit)
+        }
+        return emptyList()
+    }
+
+    private fun find(q: String): List<GazPlace> {
         if (q.length < 2) return emptyList()
         // (0.32 bug hunt) Arabic folded as on the phone: until 0.31 the watch's search compared the Arabic names as
         // typed, so «ابوظبي» did not find «أبوظبي», nor «دُبي» «دبي».
@@ -121,7 +135,7 @@ class Gazetteer(val places: List<GazPlace>) {
                 f.contains(q) || (ar != null && qa.isNotEmpty() && ar.contains(qa)) || old?.any { q in it } == true -> contains += g
             }
         }
-        return (starts.sortedByDescending { it.population } + contains.sortedByDescending { it.population }).take(limit)
+        return starts.sortedByDescending { it.population } + contains.sortedByDescending { it.population }
     }
 
     companion object {

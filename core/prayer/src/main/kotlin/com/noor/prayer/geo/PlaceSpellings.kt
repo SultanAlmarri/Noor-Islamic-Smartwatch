@@ -183,6 +183,34 @@ VN|Ho Chi Minh City|Saigon
         return entries.firstOrNull { it.countryCode == countryCode && it.name == key }?.spellings.orEmpty()
     }
 
-    /** A name as the place searches compare it: [WorldPlaces.fold], a hyphen as a space, and no apostrophes. */
-    fun searchKey(s: String): String = WorldPlaces.fold(s).replace('-', ' ').replace("'", "").trim()
+    /**
+     * A name as the place searches compare it: [WorldPlaces.fold], a hyphen as a space, and no apostrophes. (26 December 2026)
+     * A comma is a space too, and between two words there is one space: a place is found by its name and region written
+     * with a comma and without.
+     */
+    fun searchKey(s: String): String {
+        val b = StringBuilder(s.length)
+        for (ch in s) {
+            val f = WorldPlaces.searched(ch.code)
+            if (f != WorldPlaces.DROP && f != '\'' && (f != ' ' || (b.isNotEmpty() && b[b.length - 1] != ' '))) b.append(f)
+        }
+        return b.trim().toString()
+    }
+
+    /**
+     * (26 December 2026) The ways to read [query] as a place and the region it lies in, in either order, the longest name of
+     * the place first: "San Francisco, Cordoba", "Cordoba San Francisco". Both as [searchKey] writes them.
+     */
+    internal fun placeAndRegion(query: String): List<Pair<String, String>> {
+        val words = searchKey(query).split(' ')
+        fun said(w: List<String>) = w.joinToString(" ")
+        return (words.size - 1 downTo 1).flatMap { n -> listOf(said(words.take(n)) to said(words.drop(n)), said(words.takeLast(n)) to said(words.dropLast(n))) }
+    }
+
+    /** Whether [region] of [placeAndRegion] is one of that name: whole words of it are enough («بوينس آيرس», "Medina" of "Medina Region"). */
+    internal fun isRegion(region: String, name: String, nameAr: String?): Boolean =
+        " $region " in " ${searchKey(name)} " || (nameAr != null && " $region " in " ${searchKey(nameAr)} ")
+
+    /** Whether [place] of [placeAndRegion] is the whole name of a place, not the beginning or a part of it. */
+    internal fun isWhole(place: String, name: String, nameAr: String?): Boolean = searchKey(name) == place || (nameAr != null && searchKey(nameAr) == place)
 }

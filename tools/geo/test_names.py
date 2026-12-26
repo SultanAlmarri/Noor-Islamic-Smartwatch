@@ -29,8 +29,25 @@ class Names(unittest.TestCase):
     def test_a_note_that_tells_two_rows_apart_stays(self):
         self.assertEqual(['South Horizons', 'South Horizons (Estate)'], self.shortened('South Horizons', 'South Horizons (Estate)'))
         self.assertEqual(['Choi Wan (I)', 'Choi Wan (II)'], self.shortened('Choi Wan (I)', 'Choi Wan (II)'))
+        self.assertEqual(['سان خوسيه، أوكسيدينتال', 'سان خوسيه، ميندورو'], self.shortened('سان خوسيه، أوكسيدينتال', 'سان خوسيه، ميندورو'))
+        self.assertEqual(['سان خوسيه', 'سان خوسيه، ميندورو'], self.shortened('سان خوسيه', 'سان خوسيه، ميندورو'))
         # (Another region under the name tells them apart.)
         self.assertEqual(['Milford', 'Milford'], N.shortened([('US', 'Connecticut', 'Milford (balance)'), ('US', 'Ohio', 'Milford')]))
+
+    def test_what_stands_behind_a_comma_goes(self):
+        self.assertEqual(['سان فرانسيسكو', 'مورريتا', 'هايلاند', 'سان خوان'],
+                         self.shortened('سان فرانسيسكو، قرطبة', 'مورريتا، ريفيرسيدي، كاليفورنيا', 'هايلاند ،مقاطعة ليك', 'سان خوان، الأرجنتين'))
+        self.assertEqual(['Mianzhu', 'Misato'], N.shortened([('CN', 'Sichuan', 'Mianzhu, Deyang, Sichuan'), ('JP', 'Saitama', 'Misato, Saitama')]))
+        # (Not the name's own comma, and not a district's own name behind its town's.)
+        for region, n in (('Catalonia', 'Sant Pere, Santa Caterina i La Ribera'), ('Schaffhausen', 'Thayngen, Altdorf')):
+            self.assertEqual([n], N.shortened([('XX', region, n)]))
+
+    def test_a_region_without_its_country(self):
+        self.assertEqual('سانت جيمس', N.region_name('سانت جيمس، بربادوس'))
+        self.assertEqual('شان', N.region_name('شان ، ليختنشتاين'))
+        self.assertEqual('مقاطعة جليل آباد', N.region_name('مقاطعة جليل\u200c آباد'))
+        for n in ('سبانش، ويلز', 'بوينس آيرس', ''):   # (one name with a comma in it: not ours to mend)
+            self.assertEqual(n, N.region_name(n))
 
     def test_what_tells_two_places_apart_stays(self):
         for n in ('Zürich (Kreis 9)', 'Zürich (Kreis 9) / Altstetten', 'Frankfurt (Oder)', 'Kempten (Allgäu)', 'Dainava (Kaunas)', 'Miguel Alemán (La Doce)',
@@ -98,7 +115,7 @@ class Tools(unittest.TestCase):
                          [(r[0], N.keep_old(r[1], r[12]), N.keep_old(r[2], r[13])) for r in got])
 
     def test_the_list_there_is(self):
-        """mend_names: only the two name fields change, a row that is no place goes, and mending twice changes nothing more."""
+        """mend_names: only the names change, a row that is no place goes, and mending twice changes nothing more."""
         def row(name, ar, cc):
             return ['', name, ar, '100', '200', cc, '01', 'Region', '5000', 'Etc/UTC', '3', '0', 'منطقة']
         self.assertIsNone(mend_names.mend(row('Redford DUPLICATE OF https://www.geonames.org/5006917/redford.html', '', 'US')))
@@ -108,11 +125,12 @@ class Tools(unittest.TestCase):
                          (('Dubai', 'دبي', 'AE'), ('Dubai', 'دبي', 'AE'))):
             self.assertEqual(row(*new), mend_names.mend(row(*old)))
             self.assertEqual(row(*new), mend_names.mend(row(*new)))
-        rows = [row('South Horizons', '', 'HK'), row('South Horizons (Estate)', '', 'HK'), row('Choi Wan Estate (I & II)', '', 'HK')]
-        mend_names.shorten(rows)
-        self.assertEqual(['South Horizons', 'South Horizons (Estate)', 'Choi Wan Estate|Choi Wan Estate (I & II)'], [r[1] for r in rows])
-        mend_names.shorten(rows)
-        self.assertEqual('Choi Wan Estate|Choi Wan Estate (I & II)', rows[2][1])
+        rows = [row('South Horizons', '', 'HK'), row('South Horizons (Estate)', '', 'HK'), row('Choi Wan Estate (I & II)', '', 'HK'), row('San Francisco', 'سان فرانسيسكو، قرطبة', 'AR')]
+        for _ in range(2):
+            mend_names.shorten(rows)
+            self.assertEqual(['South Horizons', 'South Horizons (Estate)', 'Choi Wan Estate|Choi Wan Estate (I & II)', 'San Francisco'], [r[1] for r in rows])
+            self.assertEqual(['', '', '', 'سان فرانسيسكو|سان فرانسيسكو، قرطبة'], [r[2] for r in rows])
+        self.assertEqual('سانت جيمس', mend_names.mend(['', 'Holetown', 'هولتاون', '1', '2', 'BB', '04', 'Saint James', '5', 'Z', '3', '0', 'سانت جيمس، بربادوس'])[12])
 
 
 if __name__ == '__main__':
