@@ -1091,6 +1091,10 @@ internal fun LivingSky(
                 val dashed = Stroke(stroke * 0.8f, cap = StrokeCap.Round, pathEffect = dash)
                 // (Round 12b) The way still to go: a fine string of round dots (a dash of no length, round capped).
                 val dotted = Stroke(stroke * 1.1f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.5.dp.toPx())))
+                // (26 December 2026) Each dot of the day still to come in a small dark edge, as the marks have: on a bright cloud gold alone
+                // was not to be seen, and the path looked as if it ended at the Sun.
+                val dottedEdge = Stroke(stroke * 1.1f + 2 * DOT_EDGE_DP.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.5.dp.toPx())))
+                val overDots = Stroke(dottedEdge.width + 1.dp.toPx(), cap = StrokeCap.Butt)
                 val nightCore = Stroke(stroke * 0.9f, cap = StrokeCap.Round)
                 val nightGlow = Stroke(stroke * 3.2f, cap = StrokeCap.Round)
                 val dashShade = Stroke(stroke * 2.4f, cap = StrokeCap.Round)
@@ -1138,6 +1142,7 @@ internal fun LivingSky(
                     drawContext.canvas.saveLayer(layerBounds, Paint())
                     clipRect(0f, 0f, w, hy) {
                         // The day still to come: dots.
+                        drawPath(path, MarkRing.copy(alpha = DOT_EDGE * pathAlpha), style = dottedEdge)
                         drawPath(path, Color(0xFFFFD98A), alpha = 0.70f * pathAlpha, style = dotted)   // (plain colour: a gradient on a dashed stroke broke the emulator, 0.18)
                         // (0.23) The day so far, in gold: the path up to the Sun (not a side of the screen: the real path
                         // can turn back on itself in the tropics, and runs right to left in the southern hemisphere).
@@ -1148,16 +1153,22 @@ internal fun LivingSky(
                             // coming down from the sun and some weird colors ... like the completed section is a different
                             // color".) The light that filled the day so far down to the horizon ended in an upright edge
                             // under the Sun: gone. The way the Sun has come is told by its gold line alone.
+                            // (26 December 2026) No dots under the way the Sun has come: their dark edge would show beside its gold line.
+                            // (Taken out of this layer, not left undrawn: the dots ahead must stand still while the Sun moves.)
+                            drawPath(passed, Color.Black, style = overDots, blendMode = BlendMode.Clear)
                             drawPath(passed, shade, style = dashShade)
                             drawPath(passed, archBrush, alpha = 0.9f * pathAlpha, style = archStroke)
                             // Brightest just behind the Sun: the last hour and a half of its way, in steps that grow brighter.
-                            for (k in 0 until 4) {
+                            // (26 December 2026) With the Sun gone it goes too, over the next minutes: it had stayed all
+                            // night, a pale piece with a blunt beginning on the gold line by Maghrib's mark.
+                            val left = 1f - smoothstep(0f, TAIL_GOES, (shownF - dayTo).toFloat())
+                            if (left > 0f) for (k in 0 until 4) {
                                 val a = maxOf(dayFrom, upTo - (4 - k) * TAIL_STEP)
                                 if (a >= upTo) continue
                                 sunPath(scene, g, upTo, tail, from = a)
-                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha), style = glowStroke)
+                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha * left), style = glowStroke)
                             }
-                            drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha), style = coreStroke)
+                            if (left > 0f) drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha * left), style = coreStroke)
                         }
                     }
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
@@ -1286,6 +1297,9 @@ internal fun LivingSky(
                                 val breath = if (ambient) 0.5f + 0.5f * sin(2 * PI * nowNow.value() * 40).toFloat() else 0.5f
                                 drawCircle(Sky.GoldOnSky.copy(alpha = (0.16f + 0.16f * breath) * markAlpha * (1f - onSun) * (1f - inLand)), ((9f + 3f * breath) * NEXT_HALO).dp.toPx(), pt)
                                 if (inLand > 0.01f) drawCircle(MarkRing.copy(alpha = 0.8f * markAlpha * inLand), edgeR, pt)
+                                // (26 December 2026) On a bright cloud the gold ring has the dots' dark edge, as the other marks have theirs.
+                                drawCircle(MarkRing.copy(alpha = DOT_EDGE * markAlpha * nearSun * (1f - inLand)), PrayerMarkLook.NEXT_RING_DP.dp.toPx(),
+                                    pt, style = Stroke((1.8f + 2 * DOT_EDGE_DP).dp.toPx()))
                                 drawCircle(Sky.GoldOnSky.copy(alpha = markAlpha * nearSun * (1f - 0.25f * inLand)), PrayerMarkLook.NEXT_RING_DP.dp.toPx() - 1.2f * inLand * density,
                                     pt, style = Stroke((1.8f - 0.7f * inLand).dp.toPx()))
                                 if (onSun > 0.01f) drawCircle(dotColour.copy(alpha = onSun * markAlpha), dotR, pt)
@@ -1402,6 +1416,11 @@ internal data class PrayerMarkLook(
 private val NightSilver = Color(0xFFC9D8F2)
 /** (Round 12b) The bright tail behind the Sun: four steps of this much of the day (22 minutes each). */
 private const val TAIL_STEP = 22.0 / (24 * 60)
+/** (26 December 2026) The dark edge of the dots still to come and of the next prayer's ring: its width and strength. */
+private const val DOT_EDGE_DP = 0.6f
+private const val DOT_EDGE = 0.28f
+/** (26 December 2026) How long after the Sun its tail is gone (of the day: 12 minutes). */
+private const val TAIL_GOES = 12f / (24 * 60)
 
 /**
  * Where the Sun rises and sets, the land opens onto the true horizon (0.9.7): within about 34 dp of those points no
