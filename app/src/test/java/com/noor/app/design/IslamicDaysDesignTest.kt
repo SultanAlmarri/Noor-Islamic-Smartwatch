@@ -205,7 +205,8 @@ class IslamicDaysCalendarDesignTest {
         t.sheet {
             key(hijri, h.arabic, selected) {
                 CalendarPicker(selected, today, 0, t.f(), {}, Modifier.padding(horizontal = 12.dp, vertical = 16.dp), startHijri = hijri,
-                    onTimetable = {}, onOpenDay = { opened = it }, onComing = { coming++ })
+                    onTimetable = {}, onOpenDay = { opened = it }, onComing = { coming++ },
+                    moonAt = com.noor.prayer.GeoPoint(25.2048, 55.2708) to java.time.ZoneId.of("Asia/Dubai"))
             }
         }
         h.start()

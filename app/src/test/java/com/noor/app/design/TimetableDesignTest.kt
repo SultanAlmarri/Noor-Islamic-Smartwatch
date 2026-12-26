@@ -114,7 +114,8 @@ private class TimetableScene(val rule: ComposeRule) {
         }
         key(fresh) {
             TimetableContent(pad, s, place, profile, PrayerProvider.authority(s, place), h.clock.atZone(place.zone).toLocalDate(),
-                state.next.date to state.next.prayer, source, start, onBack = {}, onShare = { subject, text -> shared = subject to text })
+                state.next.date to state.next.prayer, source, start, onBack = {}, onShare = { subject, text -> shared = subject to text },
+                minute = h.clock.atZone(place.zone).toLocalTime().let { it.hour * 60 + it.minute })
         }
     }
 

@@ -8,7 +8,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noor.app.R
 import com.noor.app.ui.theme.NoorTheme
+import com.noor.app.ui.weather.phaseSign
 import com.noor.app.util.Formatter
 import com.noor.prayer.HijriDate
 import java.time.DayOfWeek
@@ -89,13 +91,15 @@ fun CalendarPicker(
     onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {},
     /** (0.30) The coming great days (IslamicDaysUi.ComingContent); null: no such row. */
     onComing: (() -> Unit)? = null,
+    /** Where the Hijri days' Moons are seen from ([EveningMoon]); null (no place yet): days without a Moon. */
+    moonAt: Pair<com.noor.prayer.GeoPoint, java.time.ZoneId>? = null,
 ) {
     // Gregorian or Hijri (0.9.4): browse by either; any day picked opens that day's prayer times.
     var hijri by rememberSaveable { mutableStateOf(startHijri ?: CalendarChoice.hijri) }
     Column(modifier.fillMaxWidth()) {
         CalendarSwitch(hijri, f) { hijri = it; CalendarChoice.hijri = it }
         Spacer(Modifier.height(10.dp))
-        if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable, onOpenDay) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable, onOpenDay = onOpenDay)
+        if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable, onOpenDay, moonAt) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable, onOpenDay = onOpenDay)
         // (0.30: the times of du'a are no longer here, the owner: "I don't want to see the times of dua again on the
         // bottom"; their sign is always in the sky's corner.)
         if (onComing != null) ComingEntry(today, hijriAdjust, f, onComing, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
@@ -179,19 +183,12 @@ private fun GregorianPicker(
         }
         Spacer(Modifier.height(6.dp))
 
-        // (0.36) Compose's slides are in screen pixels, not mirrored right to left: in Arabic and Urdu the next month
-        // (whose arrow is on the left there) now comes in from the left. Until 0.35 it came in from the right.
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AnimatedContent(
             targetState = Triple(mode, month, yearPage),
             transitionSpec = {
                 val (m0, mo0, y0) = initialState; val (m1, mo1, y1) = targetState
-                if (m0 != m1) fadeIn(tween(180)) togetherWith fadeOut(tween(120))
-                else {
-                    val fromRight = (if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0) != rtl
-                    (slideInHorizontally(tween(220)) { w -> if (fromRight) w / 3 else -w / 3 } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(180)) { w -> if (fromRight) -w / 3 else w / 3 } + fadeOut(tween(150)))
-                }
+                pageTurn(same = m0 == m1, later = if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0, rtl)
             },
             label = "calendar",
         ) { (m, ym, yp) ->
@@ -237,12 +234,26 @@ private fun GoToToday(there: Boolean, onClick: () -> Unit) {
 private fun yearRange(page: Int): IntRange = (DateWindow.FIRST.year + page * 12).let { it until it + 12 }
 
 /**
+ * How either calendar turns: a later page comes in from the side its arrow is on, the old one goes out on the other;
+ * between days, months and years ([same] false) they change in place.
+ *
+ * (0.36) Compose's slides are in screen pixels, not mirrored right to left: in Arabic and Urdu the next month (whose arrow
+ * is on the left there) now comes in from the left. Until 0.35 it came in from the right.
+ */
+private fun pageTurn(same: Boolean, later: Boolean, rtl: Boolean): androidx.compose.animation.ContentTransform {
+    if (!same) return fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+    val fromRight = later != rtl
+    return (slideInHorizontally(tween(220)) { w -> if (fromRight) w / 3 else -w / 3 } + fadeIn(tween(220))) togetherWith
+        (slideOutHorizontally(tween(180)) { w -> if (fromRight) -w / 3 else w / 3 } + fadeOut(tween(150)))
+}
+
+/**
  * The same calendar by Hijri month (Umm al-Qura with the user's adjustment): the Hijri day large, the Gregorian day
  * small beneath; the title opens the twelve months, then the years. Only days inside [DateWindow] can be chosen.
  */
 @Composable
 private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit, onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
-                        onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}) {
+                        onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}, moonAt: Pair<com.noor.prayer.GeoPoint, java.time.ZoneId>? = null) {
     val c = NoorTheme.colors
     val first = remember(adjust) { com.noor.prayer.HijriMonth.of(DateWindow.FIRST, adjust) }
     val last = remember(adjust) { com.noor.prayer.HijriMonth.of(DateWindow.LAST, adjust) }
@@ -251,6 +262,16 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
     var yearPage by rememberSaveable { mutableStateOf((month.year - first.year) / 12) }
     fun monthName(m: com.noor.prayer.HijriMonth) = f.hijriMonth(m.month)
     val era = f.era
+    // (26 December 2026) The Moons its days stand on, worked out off the main thread, for the month on show and for both
+    // beside it: a month that slides in brings its own.
+    val moons = remember(moonAt, adjust) { androidx.compose.runtime.mutableStateMapOf<com.noor.prayer.HijriMonth, List<EveningMoon>>() }
+    LaunchedEffect(month, moons) {
+        val (point, zone) = moonAt ?: return@LaunchedEffect
+        for (m in listOf(month, month.plus(1), month.plus(-1))) if (m !in moons && m in first..last) {
+            fun work() = EveningMoon.of(m.days(adjust), zone, point)
+            moons[m] = if (SkyCompute.synchronous) work() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { work() }
+        }
+    }
 
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 8.dp)) {
@@ -287,25 +308,36 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
             }
         }
         Spacer(Modifier.height(6.dp))
-        when (mode) {
-            PickerMode.DAYS -> HijriDaysGrid(month, selected, today, adjust, f, onPick, onOpenDay)
-            PickerMode.MONTHS -> ChoiceGrid(
-                items = (1..12).map { com.noor.prayer.HijriMonth(month.year, it) },
-                label = { monthName(it) },
-                isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust) },
-                isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust) },
-                enabled = { it in first..last },
-                onClick = { month = it; mode = PickerMode.DAYS },
-                columns = 2,
-            )
-            PickerMode.YEARS -> ChoiceGrid(
-                items = ((first.year + yearPage * 12)..minOf(first.year + yearPage * 12 + 11, last.year)).toList(),
-                label = { f.number(it) },
-                isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust).year },
-                isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust).year },
-                enabled = { it in first.year..last.year },
-                onClick = { y -> month = com.noor.prayer.HijriMonth(y, month.month).let { if (it < first) first else if (it > last) last else it }; mode = PickerMode.MONTHS },
-            )
+        // (25 December 2026) Turned as the Gregorian months are; it jumped.
+        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        AnimatedContent(
+            targetState = Triple(mode, month, yearPage),
+            transitionSpec = {
+                val (m0, mo0, y0) = initialState; val (m1, mo1, y1) = targetState
+                pageTurn(same = m0 == m1, later = if (m1 == PickerMode.YEARS) y1 > y0 else mo1 > mo0, rtl)
+            },
+            label = "hijriCalendar",
+        ) { (m, hm, yp) ->
+            when (m) {
+                PickerMode.DAYS -> HijriDaysGrid(hm, selected, today, adjust, f, onPick, onOpenDay, onMoons = moonAt != null, moons = moons[hm])
+                PickerMode.MONTHS -> ChoiceGrid(
+                    items = (1..12).map { com.noor.prayer.HijriMonth(hm.year, it) },
+                    label = { monthName(it) },
+                    isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust) },
+                    isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust) },
+                    enabled = { it in first..last },
+                    onClick = { month = it; mode = PickerMode.DAYS },
+                    columns = 2,
+                )
+                PickerMode.YEARS -> ChoiceGrid(
+                    items = ((first.year + yp * 12)..minOf(first.year + yp * 12 + 11, last.year)).toList(),
+                    label = { f.number(it) },
+                    isSelected = { it == com.noor.prayer.HijriMonth.of(selected, adjust).year },
+                    isCurrent = { it == com.noor.prayer.HijriMonth.of(today, adjust).year },
+                    enabled = { it in first.year..last.year },
+                    onClick = { y -> month = com.noor.prayer.HijriMonth(y, month.month).let { if (it < first) first else if (it > last) last else it }; mode = PickerMode.MONTHS },
+                )
+            }
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -319,10 +351,14 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
 
 @Composable
 private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit,
-                          onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}) {
+                          onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}, onMoons: Boolean = false, moons: List<EveningMoon>? = null) {
     val c = NoorTheme.colors
     val firstDow = WeekFields.of(f.locale).firstDayOfWeek
     val dates = remember(month, adjust) { month.days(adjust) }
+    // (26 December 2026) The Hijri month is the Moon's: each day stands on the Moon of its evening. Where they are not
+    // worked out yet they come up softly, and the numbers have their colours from the first frame.
+    val risen = androidx.compose.animation.core.animateFloatAsState(if (moons != null) 1f else 0f, tween(180), label = "moons")
+    val ink = if (!onMoons) null else if (c.isDark) MoonInk.Night else MoonInk.Day
     Column {
         Row(Modifier.fillMaxWidth()) {
             for (i in 0 until 7) {
@@ -349,7 +385,8 @@ private fun HijriDaysGrid(month: com.noor.prayer.HijriMonth, selected: LocalDate
                                 else -> "${f.number(date.dayOfMonth)} ${f.monthShort(date.month).take(if (f.arabic) 6 else 3)}"
                             }
                             DayCell(date, date == selected, date == today, date in DateWindow, HijriDate.of(date, adjust), f,
-                                primary = f.number(i + 1), secondary = g, secondaryAccent = date.dayOfMonth == 1) { onPick(date) }
+                                primary = f.number(i + 1), secondary = g, secondaryAccent = date.dayOfMonth == 1,
+                                moon = moons?.getOrNull(i), ink = ink, risen = { risen.value }) { onPick(date) }
                         }
                     }
                 }
@@ -404,12 +441,19 @@ private fun DaysGrid(
 @Composable
 private fun DayCell(
     date: LocalDate, isSelected: Boolean, isToday: Boolean, enabled: Boolean, hijri: HijriDate, f: Formatter,
-    primary: String? = null, secondary: String? = null, secondaryAccent: Boolean = false, onClick: () -> Unit,
+    primary: String? = null, secondary: String? = null, secondaryAccent: Boolean = false,
+    /** The day stands on the Moon ([ink] its colours; null: it does not); [moon] once it is worked out, [risen] how far it has come up. */
+    moon: EveningMoon? = null, ink: MoonInk? = null, risen: () -> Float = { 1f }, onClick: () -> Unit,
 ) {
     val c = NoorTheme.colors
+    val onMoon = ink != null && enabled
     val fg = when {
+        // (On its Moon the chosen day is a gold ring, so that the Moon stays seen.)
+        onMoon -> if (isToday) ink!!.accent else ink!!.number
         isSelected -> c.onGold
         !enabled -> c.textMuted.copy(alpha = 0.35f)
+        // (26 December 2026) Today is a gold number by either calendar (it was a thin ring): a ring is the chosen day's.
+        isToday -> c.goldText
         else -> c.textPrimary
     }
     // (0.30 review) A Hijri month's first day carries its short name, never one two months share ("Dhu", "Rabi'", "Jumad").
@@ -417,13 +461,19 @@ private fun DayCell(
     // 0.15: the year's great days (Ramadan's first, the two Eids, Arafah, the new year, Ashura) carry a gold dot.
     val occasion = occasionOf(hijri)
     Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-    // The circle (chosen, today, the touch) under the day's two numbers.
+    // The circle (chosen, the touch) under the day's two numbers.
     Box(
         Modifier
             .fillMaxSize()
             .clip(CircleShape)
-            .then(if (isSelected) Modifier.background(c.gold) else Modifier)
-            .then(if (isToday && !isSelected) Modifier.border(1.2.dp, c.gold, CircleShape) else Modifier)
+            .then(if (onMoon) Modifier.drawBehind {
+                // (A new Moon is a dark one like its neighbours, without the rim the Moon page's sign has.)
+                if (moon != null) risen().let { a ->
+                    if (moon.lit <= 0.01f) drawCircle(ink!!.dark.copy(alpha = a), 18.5.dp.toPx())
+                    else phaseSign(center, 18.5.dp.toPx(), moon.lit, moon.litRight, ink!!.lit.copy(alpha = a), ink.dark.copy(alpha = a))
+                }
+                if (isSelected) drawCircle(c.gold, size.minDimension / 2 - 1.25.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.5.dp.toPx()))
+            } else if (isSelected) Modifier.background(c.gold) else Modifier)
             .clickable(enabled = enabled, onClick = onClick)
             .semantics {
                 this.selected = isSelected
@@ -441,7 +491,7 @@ private fun DayCell(
             color = fg, fontWeight = if (isSelected || isToday) FontWeight.SemiBold else FontWeight.Normal)
         val accent = if (secondary != null) secondaryAccent else hijri.day == 1
         Text(secondary ?: hijriLabel, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.sp, letterSpacing = 0.sp),
-            color = when { isSelected -> c.onGold.copy(alpha = 0.75f); accent -> c.goldText; else -> c.textMuted },
+            color = when { onMoon -> if (accent) ink!!.accent else ink!!.small; isSelected -> c.onGold.copy(alpha = 0.75f); accent -> c.goldText; else -> c.textMuted },
             maxLines = 1, softWrap = false)
     }
     // (0.30) Each kind of day its own colour (EventLook: the colour of its sign in the line under the days and in its
@@ -452,6 +502,28 @@ private fun DayCell(
         Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 3.dp).size(if (occasion.span) 5.dp else 7.dp).clip(CircleShape).background(mark))
     }
     }
+}
+
+/**
+ * The Moon a day of the Hijri calendar stands on: the app's own Moon at nine in that evening at the user's place, as in the
+ * Moon page's calendar. [litRight]: its lit side as it is seen from there, the other way round south of the equator.
+ */
+internal class EveningMoon(val lit: Float, val litRight: Boolean) {
+    companion object {
+        fun of(dates: List<LocalDate>, zone: java.time.ZoneId, point: com.noor.prayer.GeoPoint): List<EveningMoon> = dates.map { d ->
+            val s = com.noor.prayer.astro.Moon.at(d.atTime(21, 0).atZone(zone).toInstant(), point)
+            EveningMoon(s.illuminated.toFloat(), s.waxing != (point.latitude < 0))
+        }
+    }
+}
+
+/** The colours of a day on its Moon: every number at least 4.5:1 on the lit part and on the dark one (HijriMoonsTest). */
+internal enum class MoonInk(val dark: androidx.compose.ui.graphics.Color, val lit: androidx.compose.ui.graphics.Color, val number: androidx.compose.ui.graphics.Color,
+                            val small: androidx.compose.ui.graphics.Color, val accent: androidx.compose.ui.graphics.Color) {
+    Night(androidx.compose.ui.graphics.Color(0xFF252E42), androidx.compose.ui.graphics.Color(0xFF47526B), androidx.compose.ui.graphics.Color(0xFFF5F2EA),
+        androidx.compose.ui.graphics.Color(0xFFC6CCD8), androidx.compose.ui.graphics.Color(0xFFE8CB8E)),
+    Day(androidx.compose.ui.graphics.Color(0xFFC9CEDC), androidx.compose.ui.graphics.Color(0xFFEDEFF6), androidx.compose.ui.graphics.Color(0xFF17191F),
+        androidx.compose.ui.graphics.Color(0xFF3F4552), androidx.compose.ui.graphics.Color(0xFF654A17)),
 }
 
 /** A Hijri month's short name, unambiguous (the two Rabi's, the two Jumadas, Dhu al-Qa'dah and Dhu al-Hijjah). */
@@ -488,12 +560,11 @@ private fun <T> ChoiceGrid(
                     Box(
                         Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
                             .then(if (sel) Modifier.background(c.gold) else Modifier)
-                            .then(if (isCurrent(it) && !sel) Modifier.border(1.dp, c.gold, RoundedCornerShape(14.dp)) else Modifier)
                             .clickable(enabled = on) { onClick(it) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(label(it), style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                            color = when { sel -> c.onGold; !on -> c.textMuted.copy(alpha = 0.35f); else -> c.textPrimary })
+                            color = when { sel -> c.onGold; !on -> c.textMuted.copy(alpha = 0.35f); isCurrent(it) -> c.goldText; else -> c.textPrimary })
                     }
                 }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
