@@ -131,6 +131,13 @@ class SavedPlacesStore(private val file: File) {
 
     suspend fun move(id: String, by: Int) = lock.withLock { loadLocked(); save(SavedPlacesRules.move(_places.value, id, by)) }
 
+    /** (26 December 2026) Each place with the names [change] gives it; its id, its point and its turn in the list stay. */
+    suspend fun rename(change: (SavedPlace) -> SavedPlace) = lock.withLock {
+        loadLocked()
+        val next = _places.value.map { p -> change(p).let { p.copy(nameEn = it.nameEn, nameAr = it.nameAr) } }
+        if (next != _places.value) save(next)
+    }
+
     private suspend fun save(list: List<SavedPlace>) {
         // (25 December 2026: written first. Not taken by the disk, the list on the screen is the one that stands.)
         withContext(Dispatchers.IO) {

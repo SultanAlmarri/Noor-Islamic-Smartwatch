@@ -21,7 +21,7 @@ class TimeChangeReceiver : BroadcastReceiver() {
         // (24 December 2026) Let go before the next ring, the work going on (HeldBroadcast).
         val done = com.noor.alerts.HeldBroadcast.hold(app, goAsync())
         CoroutineScope(Dispatchers.Default).launch {
-            try { app.config.refreshLocal() } finally { done() }
+            try { app.config.refreshLocal(); runCatching { namesOfToday(app, app.config) { app.gazetteer.get() } } } finally { done() }
         }
     }
 }
