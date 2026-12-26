@@ -111,6 +111,9 @@ class FogRepository(private val context: Context) {
         }
     }
 
+    /** (A wait longer than any given was set before the clock was put back.) */
+    private fun waits(now: Long, until: Long) = until - now in 1..TOO_MANY_MINUTES * 60
+
     private fun refreshMosmix(lat: Double, lon: Double, now: Long, force: Boolean) {
         val near = Stations.nearest(mosmixStations(), lat, lon)
         _stationNear.value = near.isNotEmpty()
@@ -119,8 +122,8 @@ class FogRepository(private val context: Context) {
         // (Bug hunt, 10 December 2026) Kept from any of the nearest stations (the nearest may have no file): fresh is fresh,
         // and its ETag is sent; before, a 404 at the nearest meant the full file again every 15 minutes.
         val sameStation = kept != null && near.any { it.first.id == kept.station.id }
-        if (!force && sameStation && now - kept!!.fetchedAt < MOSMIX_HOURS * 3600) return
-        if (!force && now < mosmixWait) return
+        if (!force && sameStation && recent(now, kept!!.fetchedAt, MOSMIX_HOURS * 3600)) return
+        if (!force && waits(now, mosmixWait)) return
         val etag = if (sameStation) runCatching { JSONObject(File(dir, "mosmix.json").readText()).optString("etag") }.getOrNull() else null
         for ((s, km) in near) {
             val r = get("$MOSMIX_BASE/${s.id}/kml/MOSMIX_L_LATEST_${s.id}.kmz", if (s.id == kept?.station?.id) etag else null, gzip = false)
@@ -153,8 +156,8 @@ class FogRepository(private val context: Context) {
         val ids = near.map { it.first.id }
         val kept = _metar.value
         val keptIds = runCatching { JSONObject(File(dir, "metar.json").readText()).getString("ids").split(',') }.getOrNull()
-        if (!force && kept != null && keptIds == ids && now - kept.fetchedAt < METAR_MINUTES * 60) return
-        if (!force && now < metarWait) return
+        if (!force && kept != null && keptIds == ids && recent(now, kept.fetchedAt, METAR_MINUTES * 60)) return
+        if (!force && waits(now, metarWait)) return
         val r = get("$METAR_URL?ids=${ids.joinToString(",")}&format=json", null, gzip = true)
         when (r.code) {
             in 200..299 -> {
