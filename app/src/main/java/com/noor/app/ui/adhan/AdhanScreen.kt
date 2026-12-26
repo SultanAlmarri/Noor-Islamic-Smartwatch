@@ -26,7 +26,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
@@ -307,8 +306,8 @@ fun AdhanScreen(
             val times = Prayer.entries.map { p -> rings.today[p]?.let { f.clockAt(it, rings.zone) } }
             val under = remember(names, times, nameStyle, timeStyle, markStyle, constraints.maxWidth, density) {
                 fun wide(s: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(s, style, softWrap = false, maxLines = 1).size.width
-                // (What a row holds besides them: the disc and its gaps, the arrow, the switch and its gaps.)
-                val room = constraints.maxWidth - with(density) { (14 + 38 + 12 + 24 + 4 + 6 + 52 + 14).dp.roundToPx() }
+                // (What a row holds besides them: the disc and its gaps, the fine line, the switch and its gaps.)
+                val room = constraints.maxWidth - with(density) { (14 + 38 + 12 + 4 + 15 + 6 + 52 + 14).dp.roundToPx() }
                 names.indices.any { i -> times[i]?.let { t -> wide(names[i], nameStyle) + with(density) { 8.dp.roundToPx() } + wide(t.first, timeStyle.tight(t.first, RowTight)) + (t.second?.let { wide(" $it", markStyle) } ?: 0) > room } ?: false }
             }
             LaunchedEffect(dayLight) { dayLight?.pass() }
@@ -602,21 +601,21 @@ internal fun RowDivider(start: androidx.compose.ui.unit.Dp) =
 /**
  * One prayer on the Adhan tab (0.26): the home screen's sign for it, a small window onto its own sky (the owner: "use
  * the icons you used on the home screen"; 0.25 had drawn coloured tiles); its name, and under it what it will do in a word or two ("Adhan · Makkah", "Birds", "Notification", "Off"), and its days when not every
- * day; today's time, as the home screen writes it; and its switch. Touching the row (all but the switch) opens the prayer; a chevron says so. Off, the sky is dim and
- * the words grey, so the prayers that will sound stand out.
+ * day; today's time, as the home screen writes it; and, after a fine line, its switch. Touching the row (all but the switch) opens the prayer.
  */
 @Composable
 private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, timeKnown: Boolean, timeUnder: Boolean, facts: List<String>, on: Boolean, live: Boolean, dayLight: com.noor.app.ui.components.alive.DayLight?, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
-    val ink = if (on) c.textPrimary else c.textSecondary
+    // (26 December 2026) The row speaks as clearly with its prayer off: its switch and its word say that it is off. Greyed with
+    // its picture, a list with the alerts off looked like one that cannot be used, though each prayer's switch works.
+    val ink = c.textPrimary
     val (nameStyle, timeStyle, markStyle) = rowStyles()
-    val roomy = androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.15f
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).heightIn(min = 64.dp).clickable(role = Role.Button, onClick = withTick(onOpen)).padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = !on, light = dayLight, soft = true)
+            com.noor.app.ui.today.SkyDisc(p, 38.dp, passed = false, light = dayLight, soft = true)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 // (The name and the time on one line, the time at its end; what it will do under them, with the whole
@@ -626,13 +625,12 @@ private fun PrayerRow(p: Prayer, name: String, time: Pair<String, String?>?, tim
                     // (The time as the home screen writes it: light figures, the AM or PM small beside them.)
                     if (time != null) Box(if (timeKnown) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }) { ClockText(time, timeStyle, ink, tight = RowTight, markerStyle = markStyle) }
                 }
-                FactsLine(facts, FootnoteStyle, if (on) c.textSecondary else c.textMuted)
+                FactsLine(facts, FootnoteStyle, c.textSecondary)
             }
-            // (Second review of 0.25: something must say that the row opens a page. With large text the name needs its room.)
-            // (0.26 review: kept with large text too, a little narrower, so every row says it opens.)
-            androidx.compose.material3.Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.textMuted.copy(alpha = 0.7f),
-                modifier = Modifier.padding(start = if (roomy) 4.dp else 2.dp).size(if (roomy) 20.dp else 18.dp))
         }
+        // (26 December 2026) A fine line in place of the arrow, as Android's own rows that both open and switch: left of it the
+        // row opens the prayer, right of it is the switch. (The arrow stood against the switch and pointed at it.)
+        Box(Modifier.padding(start = 8.dp, end = 6.dp).size(1.dp, 30.dp).background(c.textMuted.copy(alpha = 0.35f)))
         Box(Modifier.padding(start = 6.dp, end = 14.dp)) { NamedSwitch(name, on, onToggle) }
     }
 }
