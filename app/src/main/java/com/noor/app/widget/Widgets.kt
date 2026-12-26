@@ -611,8 +611,12 @@ object Widgets {
     /** The route a widget's tap opens in the app (MainActivity reads it): a [WidgetTap]'s name. */
     const val EXTRA_OPEN = "com.noor.app.widget.OPEN"
 
-    internal fun open(app: Context, tap: WidgetTap): PendingIntent = PendingIntent.getActivity(app, 100 + tap.ordinal,
-        Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN, tap.name),
+    /**
+     * (26 December 2026) The home screen that is there, with nothing left on it: until then a widget's own page left open stayed
+     * under a second home screen, and Back showed it. (From 200: Android keeps a tap made before, and its flags, at an update.)
+     */
+    internal fun open(app: Context, tap: WidgetTap): PendingIntent = PendingIntent.getActivity(app, 200 + tap.ordinal,
+        Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN, tap.name),
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     /**
