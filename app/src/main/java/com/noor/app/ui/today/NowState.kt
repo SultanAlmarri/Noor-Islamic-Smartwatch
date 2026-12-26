@@ -31,15 +31,16 @@ import java.time.ZoneId
  * screen after 70 seconds, the countdown read 70 seconds too much for about a tenth of a second; after a night, last
  * night's prayer and day (filmed on an Android 14 emulator).
  *
- * [now] is asked on the main thread: it looks nothing up and works out no more than a day or two of times; and it is given
- * back as it is what is of this moment already.
+ * [now] is asked on the main thread by whoever looks: it looks nothing up and works out no more than a day or two of times;
+ * and it gives back as it is what is of this moment already. What [source] gives is taken off the main thread, as before: a
+ * second passing asks nothing of it but to be drawn.
  */
 @OptIn(kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi::class)
 internal class NowState<T : Any>(scope: CoroutineScope, source: Flow<T>, private val now: (T) -> T) : StateFlow<T?> {
     private val held = MutableStateFlow<T?>(null)
 
     init {
-        scope.launch {
+        scope.launch(Dispatchers.Default) {
             held.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { looked ->
                 // (A second counted before the phone fell asleep may come after it woke: it, too, is made this moment's.)
                 if (looked) source.collect { held.value = now(it) }
