@@ -257,9 +257,10 @@ fun SettingsItem(
 fun SettingsSwitch(icon: ImageVector, title: String, value: String?, checked: Boolean, tint: Color = Color.Unspecified, onChange: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val haptics = LocalHapticFeedback.current
+    val choice = com.noor.app.ui.components.rememberChoice(checked, title, onChange)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(checked, role = Role.Switch) { haptics.feel(Feel.CLICK); onChange(it) }
+            .toggleable(choice.shown, role = Role.Switch) { haptics.feel(Feel.CLICK); choice.take(it) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -270,7 +271,7 @@ fun SettingsSwitch(icon: ImageVector, title: String, value: String?, checked: Bo
             if (value != null) Text(value, style = FootnoteStyle, color = c.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
-        NoorSwitch(checked, null)
+        NoorSwitch(choice.shown, null)
     }
 }
 
