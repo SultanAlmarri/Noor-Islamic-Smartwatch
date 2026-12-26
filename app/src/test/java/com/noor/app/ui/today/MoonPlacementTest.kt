@@ -116,10 +116,12 @@ class MoonPlacementTest {
                 if (m.apparentAltitude + m.semidiameter < 0) assertEquals("${c.name}: hidden under the horizon", 0f, look.visibility)
                 // The light vector: lit side towards the bright limb's angle from up, phase from the true phase angle.
                 val l = look.light
+                // (26 December 2026: where the person faces north the picture is the mirror image, the Moon's lit side with it.)
+                val limb = if (g.facingNorth) 360.0 - m.brightLimb else m.brightLimb
                 assertEquals(cos(Math.toRadians(m.phaseAngle)), l[2].toDouble(), 1e-4)
                 if (m.phaseAngle in 5.0..175.0) {
                     val ang = MoonLook.screenAngle(l[0].toDouble(), l[1].toDouble())
-                    assertTrue("${c.name} $f: light at $ang°, bright limb ${m.brightLimb}°", angle(ang, m.brightLimb) < 0.01)
+                    assertTrue("${c.name} $f: light at $ang°, bright limb $limb°", angle(ang, limb) < 0.01)
                 }
                 // Measured on the drawn pixels: the lit part's centroid points at the bright limb, its area is the lit fraction.
                 if (i % 6 == 0 && m.phaseAngle in 20.0..160.0) {
@@ -134,8 +136,8 @@ class MoonPlacementTest {
                         if (alpha > 0.5) { lit++; sx += dx; sy += dy }
                     }
                     val ang = MoonLook.screenAngle(sx, sy)
-                    limbWorst = maxOf(limbWorst, angle(ang, m.brightLimb))
-                    assertTrue("${c.name}: drawn lit side at $ang°, bright limb ${m.brightLimb}°", angle(ang, m.brightLimb) < 2.0)
+                    limbWorst = maxOf(limbWorst, angle(ang, limb))
+                    assertTrue("${c.name}: drawn lit side at $ang°, bright limb $limb°", angle(ang, limb) < 2.0)
                     litWorst = maxOf(litWorst, abs(lit / disc - m.illuminated))
                     assertTrue("${c.name}: drawn lit share ${lit / disc} vs ${m.illuminated}", abs(lit / disc - m.illuminated) < 0.03)
                     n++
@@ -173,6 +175,34 @@ class MoonPlacementTest {
             val expected = m.axis - Math.toDegrees(atan2(east, north))
             assertTrue("Crisium at $ang°, expected $expected° (axis ${m.axis}°)", angle(ang, expected) < 0.5)
         }
+    }
+
+    /**
+     * (26 December 2026) The picture always goes from left to right. Under a northern Sun it is the mirror image, all of it:
+     * the Moon as far from the Sun and on the same side of it (after it by day when waxing), its lit side towards the Sun,
+     * its face never a mirror image (a turn, no reflection), the lit side of it the side the Sun lights.
+     */
+    @Test fun underANorthernSunTheMoonGoesTheSunsWayAndFacesIt() {
+        val point = GeoPoint(-33.8688, 151.2093); var n = 0
+        for (date in listOf(LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 17), LocalDate.of(2027, 1, 4), LocalDate.of(2027, 6, 10))) {
+            val s = scene(Case("Sydney", point, "Australia/Sydney", date)); val g = SkyGeometry(s, w, hy, arc, ground)
+            assertTrue("the noon Sun in the north", g.facingNorth); assertEquals(1, g.travel)
+            var last: MoonLook? = null
+            for (i in 0..288) {
+                val look = MoonLook.at(s, g, i / 288.0, 1f); val m = look.state
+                // It goes from left to right, as the Sun does.
+                last?.let { if (it.visibility > 0f && look.visibility > 0f) { assertTrue("$date: it goes back at ${i / 288.0}", look.x >= it.x - 0.5f); n++ } }
+                last = look
+                // Its face is a turn (determinant 1), and its near side's east is lit on a waxing Moon, its west on a waning one.
+                val f = look.face
+                val det = f[0][0] * (f[1][1] * f[2][2] - f[1][2] * f[2][1]) - f[0][1] * (f[1][0] * f[2][2] - f[1][2] * f[2][0]) + f[0][2] * (f[1][0] * f[2][1] - f[1][1] * f[2][0])
+                assertEquals("a turn, no mirror", 1f, det, 1e-4f)
+                val litEast = (0..2).sumOf { (f[1][it] * look.light[it]).toDouble() }
+                val truly = MoonLook.faceOf(m).let { t -> val l = MoonLook.lightOf(m); (0..2).sumOf { (t[1][it] * l[it]).toDouble() } }
+                assertEquals("the side of its face that is lit", truly, litEast, 1e-4)
+            }
+        }
+        assertTrue("$n steps", n > 200)
     }
 
     @Test fun theYoungCrescentLiesOnItsBackInSpringAtDubaiAndLeansInWinterAtLondon() {

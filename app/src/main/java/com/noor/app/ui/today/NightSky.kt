@@ -62,17 +62,17 @@ internal object NightSky {
         return doubleArrayOf(right, up, fwd)
     }
 
-    private fun f(v: DoubleArray) = floatArrayOf(v[0].toFloat(), v[1].toFloat(), v[2].toFloat())
+    private fun f(v: DoubleArray, mirrored: Boolean) = floatArrayOf((if (mirrored) -v[0] else v[0]).toFloat(), v[1].toFloat(), v[2].toFloat())
 
-    /** The azimuth the middle of the screen faces: east lies on the side where the scene's Sun rises. */
+    /** The azimuth the middle of the screen faces. (26 December 2026) East lies on the left either way: facing north ([rtl]) the picture is the mirror image ([SunPanorama]). */
     fun centerAzimuth(rtl: Boolean) = if (rtl) 0.0 else 180.0
 
     fun frame(at: Instant, latDeg: Double, lonDeg: Double, rtl: Boolean = false): Frame {
         val lst = gmst(at) + lonDeg
         val a0 = centerAzimuth(rtl)
         return Frame(
-            f(view(0.0, 0.0, latDeg, lst, a0)), f(view(90.0, 0.0, latDeg, lst, a0)), f(view(0.0, 90.0, latDeg, lst, a0)),
-            f(view(192.85948, 27.12825, latDeg, lst, a0)), f(view(266.40499, -28.93617, latDeg, lst, a0)),
+            f(view(0.0, 0.0, latDeg, lst, a0), rtl), f(view(90.0, 0.0, latDeg, lst, a0), rtl), f(view(0.0, 90.0, latDeg, lst, a0), rtl),
+            f(view(192.85948, 27.12825, latDeg, lst, a0), rtl), f(view(266.40499, -28.93617, latDeg, lst, a0), rtl),
         )
     }
 
@@ -117,7 +117,7 @@ internal object NightSky {
             val v = view(s.ra, s.dec, latDeg, lst, a0)
             val alt = asin(v[1].coerceIn(-1.0, 1.0)) / DEG
             if (alt < 0.5 || alt >= altTop) continue
-            val az = atan2(v[0], v[2])
+            val az = atan2(if (rtl) -v[0] else v[0], v[2])
             if (kotlin.math.abs(az) > fov / 2 + 0.05) continue
             val x = (w * (0.5 + az / fov)).toFloat()
             val y = (horizonY - horizonY * (alt / altTop).pow(1.0 / altPow)).toFloat()

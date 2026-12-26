@@ -14,22 +14,25 @@ import kotlin.math.min
  *
  * The person faces the side of the sky the Sun is on at noon: south in the northern mid-latitudes (the Sun moves left to
  * right), north in the southern hemisphere (right to left), and in the tropics whichever side the noon Sun is on that
- * day (north of the zenith at Makkah from late May to mid July). On the day the Sun passes through the zenith its
+ * day (north of the zenith at Makkah from late May to mid July). (26 December 2026, the owner: "I don't want this changing
+ * throughout the year or changing when I'm changing my location. No, it should be constant.") The picture always goes from
+ * left to right: where the person faces north it is the mirror image of what they see, all of it, the Sun, the Moon and the
+ * stars alike ([across], [MoonLook.of], [NightSky.frame]), so the Moon keeps its place among the stars and from the Sun. On the day the Sun passes through the zenith its
  * azimuth swings across the sky in minutes: within a degree of the zenith the azimuth means nothing, and there the
  * track goes evenly in time from where it was to where it will be, along the top of the picture (which is all one
  * point, the zenith); the direction of the swing is the direction the Sun moves that day.
  *
- * The scene is never mirrored, whatever the app's language (the owner, 18 November 2026: "make sure the sunpath reflects
+ * The app's language never mirrors the scene (the owner, 18 November 2026: "make sure the sunpath reflects
  * real life exactly (regardless of app language setting)").
  */
 internal class SunPanorama private constructor(
-    /** The track: fractions of the day, true elevations (degrees), azimuths from the noon Sun's (degrees, unwrapped). */
+    /** The track: fractions of the day, true elevations (degrees), azimuths from the noon Sun's (degrees, unwrapped; positive to the right of the picture). */
     val fractions: DoubleArray,
     val elevations: DoubleArray,
     val across: DoubleArray,
-    /** The person faces north (the noon Sun is on the north side of the zenith). */
+    /** The person faces north (the noon Sun is on the north side of the zenith): the picture is then the mirror image of what they see. */
     val facingNorth: Boolean,
-    /** +1: the Sun moves from left to right across the sky that day (facing south); -1: right to left. */
+    /** The way the Sun moves across the picture: always +1, from left to right (26 December 2026; until then -1 where the person faces north). */
     val travel: Int,
     /** The part of the day the screen shows exactly: Fajr to Isha (or sunrise and sunset an hour out, or the whole day). */
     val start: Double,
@@ -69,7 +72,7 @@ internal class SunPanorama private constructor(
             }
             val facingNorth = cosd(noonAz) > 0
             val facing = if (facingNorth) 0.0 else 180.0
-            val travel = if (facingNorth) -1 else 1
+            val way = if (facingNorth) -1 else 1   // (the way the Sun truly goes, to the person's right or left)
             // Azimuth from the facing direction, positive to the right, unwrapped outward from noon. A step across the
             // zenith (more than 90 degrees between two samples) goes in the direction the Sun travels.
             val acr = DoubleArray(n) { Double.NaN }
@@ -77,9 +80,9 @@ internal class SunPanorama private constructor(
             val first = (0 until n).filter { ok[it] }.minByOrNull { abs(it - top) } ?: top
             acr[first] = wrap(az[first] - facing)
             var last = first
-            for (i in first + 1 until n) if (ok[i]) { acr[i] = acr[last] + step(wrap(az[i] - az[last]), travel); last = i }
+            for (i in first + 1 until n) if (ok[i]) { acr[i] = acr[last] + step(wrap(az[i] - az[last]), way); last = i }
             last = first
-            for (i in first - 1 downTo 0) if (ok[i]) { acr[i] = acr[last] - step(wrap(az[last] - az[i]), travel); last = i }
+            for (i in first - 1 downTo 0) if (ok[i]) { acr[i] = acr[last] - step(wrap(az[last] - az[i]), way); last = i }
             // Near the zenith: straight on in time between the samples either side.
             for (i in 0 until n) if (acr[i].isNaN()) {
                 val a = (i downTo 0).firstOrNull { !acr[it].isNaN() }; val b = (i until n).firstOrNull { !acr[it].isNaN() }
@@ -90,6 +93,7 @@ internal class SunPanorama private constructor(
                     else -> 0.0
                 }
             }
+            if (facingNorth) for (i in 0 until n) acr[i] = -acr[i]
             // What the screen shows exactly: Fajr to Isha; where one is missing, sunrise an hour before or sunset an hour
             // after; where those are missing too (polar day and night), the whole day.
             val f = scene.events.associate { (p, t) -> p to scene.path.fraction(t) }
@@ -97,7 +101,7 @@ internal class SunPanorama private constructor(
             val hour = 1.0 / 24
             val s = (f[Prayer.FAJR] ?: f[Prayer.SHURUQ]?.let { it - hour })?.takeIf { it > 0.0 && it < noonF } ?: 0.0
             val e = (f[Prayer.ISHA] ?: f[Prayer.MAGHRIB]?.let { it + hour })?.takeIf { it < 1.0 && it > noonF } ?: 1.0
-            return SunPanorama(tr.fractions, el, acr, facingNorth, travel, s, e)
+            return SunPanorama(tr.fractions, el, acr, facingNorth, 1, s, e)
         }
 
         private fun cosd(a: Double) = kotlin.math.cos(Math.toRadians(a))

@@ -266,6 +266,7 @@ internal class MoonLook(
             var across = (s.azimuth - facing) % 360.0
             if (across > 180) across -= 360.0
             if (across <= -180) across += 360.0
+            if (g.facingNorth) across = -across   // (the picture is the mirror image there: SunPanorama)
             val map = g.moonMap
             // The upper limb's apparent height: the Sun's path measures the Sun so too (0 at sunrise and sunset).
             val a = s.apparentAltitude + s.semidiameter
@@ -282,17 +283,23 @@ internal class MoonLook(
             val dark = (night / 0.35f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
             val vis = if (up) front * ((0.35f + 0.65f * dark) * (1f - 0.45f * low * low)) else 0f
             val size = (s.semidiameter / MEAN_SD).toFloat()
-            return MoonLook(x, y, vis, lightOf(s), faceOf(s), size, low, s, SkyMoon.radiusPx(w) * size)
+            return MoonLook(x, y, vis, lightOf(s, g.facingNorth), faceOf(s, g.facingNorth), size, low, s, SkyMoon.radiusPx(w) * size)
         }
 
-        /** Sunlight on the Moon in the disc's frame (x right, y down, z towards the person): from the true phase angle and bright limb. */
-        fun lightOf(s: MoonState): FloatArray {
+        /**
+         * Sunlight on the Moon in the disc's frame (x right, y down, z towards the person): from the true phase angle and
+         * bright limb. [mirrored]: in a picture that is the mirror image of the sky ([SunPanorama]), its lit side still
+         * towards the Sun there.
+         */
+        fun lightOf(s: MoonState, mirrored: Boolean = false): FloatArray {
             val th = s.brightLimb * PI / 180; val i = s.phaseAngle * PI / 180
-            return floatArrayOf((-sin(th) * sin(i)).toFloat(), (-cos(th) * sin(i)).toFloat(), cos(i).toFloat())
+            return floatArrayOf((if (mirrored) sin(th) * sin(i) else -sin(th) * sin(i)).toFloat(), (-cos(th) * sin(i)).toFloat(), cos(i).toFloat())
         }
 
         /** The rows taking the disc's frame to the Moon's own axes: its axis turned as seen ([MoonState.axis]), the libration. */
-        fun faceOf(s: MoonState): Array<FloatArray> {
+        // ([mirrored]: the face itself is never mirrored: it is turned as from the other half of the Earth, its north up where it was
+        // down, so that the side of it that is lit is the side the Sun lights.)
+        fun faceOf(s: MoonState, mirrored: Boolean = false): Array<FloatArray> {
             val ta = s.axis * PI / 180; val l = s.librationLon * PI / 180; val b = s.librationLat * PI / 180
             // Disc point n -> (towards the person, selenographic east on the disc, north on the disc).
             val p = arrayOf(doubleArrayOf(0.0, 0.0, 1.0), doubleArrayOf(cos(ta), -sin(ta), 0.0), doubleArrayOf(-sin(ta), -cos(ta), 0.0))
@@ -300,7 +307,7 @@ internal class MoonLook(
             val ry = arrayOf(doubleArrayOf(cos(b), 0.0, -sin(b)), doubleArrayOf(0.0, 1.0, 0.0), doubleArrayOf(sin(b), 0.0, cos(b)))
             val rz = arrayOf(doubleArrayOf(cos(l), -sin(l), 0.0), doubleArrayOf(sin(l), cos(l), 0.0), doubleArrayOf(0.0, 0.0, 1.0))
             val m = mul(rz, mul(ry, p))
-            return Array(3) { r -> FloatArray(3) { c -> m[r][c].toFloat() } }
+            return Array(3) { r -> FloatArray(3) { c -> (if (mirrored && (c == 0) != (r == 2)) -m[r][c] else m[r][c]).toFloat() } }
         }
 
         private fun mul(a: Array<DoubleArray>, b: Array<DoubleArray>) = Array(3) { r -> DoubleArray(3) { c -> a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c] } }

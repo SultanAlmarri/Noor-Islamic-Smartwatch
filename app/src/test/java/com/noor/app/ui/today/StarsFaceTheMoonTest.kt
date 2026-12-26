@@ -32,13 +32,16 @@ class StarsFaceTheMoonTest {
             val noon = path.azimuthAt(scene.instantAt(scene.noonFraction))
             val middle = if (abs(noon - 180.0) < 90.0) 180.0 else 0.0
             val axes = NightSky.axes(scene, view, at)
-            fun bearing(v: FloatArray) = (middle + Math.toDegrees(atan2(v[0].toDouble(), v[2].toDouble()))).mod(360.0)
+            // (26 December 2026, the picture always goes from left to right: facing north it is the mirror image, the stars with the Sun and the Moon.)
+            val side = if (middle == 0.0) -1 else 1
+            fun bearing(v: FloatArray) = (middle + side * Math.toDegrees(atan2(v[0].toDouble(), v[2].toDouble()))).mod(360.0)
+            assertEquals("$name: the Sun goes from left to right", 1, view.geometry.travel)
             // The celestial pole lies due north, as high as the latitude.
             assertTrue("$name: the celestial pole at ${bearing(axes.celZ)}", bearing(axes.celZ).let { it < 0.5 || it > 359.5 })
             assertEquals(name, point.latitude, Math.toDegrees(asin(axes.celZ[1].toDouble())), 1e-3)
             // And the heart of the Milky Way where the same sum puts it as a star of the picture of the brightest ones.
             val star = NightSky.view(266.40499, -28.93617, point.latitude, NightSky.gmst(at) + point.longitude, middle)
-            for (k in 0..2) assertEquals("$name, the Milky Way's centre", star[k], axes.galC[k].toDouble(), 1e-5)
+            for (k in 0..2) assertEquals("$name, the Milky Way's centre", if (k == 0) side * star[k] else star[k], axes.galC[k].toDouble(), 1e-5)
         }
     }
 }

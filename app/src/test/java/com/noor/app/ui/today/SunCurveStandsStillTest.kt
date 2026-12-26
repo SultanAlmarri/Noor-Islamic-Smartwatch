@@ -20,7 +20,7 @@ import kotlin.math.cos
  * So I don't want this changing throughout the year or changing when I'm changing my location. No, it should be constant."
  *
  * Every place of the app's list, every day of a year, on two phones' headers and with each level's disc: the drawn path is
- * the same points of the screen, to a twentieth of a pixel. The reference is written here on its own, not read from the app:
+ * the same points of the screen, to a twentieth of a pixel, gone through from left to right. The reference is written here on its own, not read from the app:
  * a cosine over the width, noon in the middle at the arch's top, the horizon crossed at 22 % and 78 % of the width. And the
  * day's own truth still holds on it: at the true sunrise and sunset (found by bisection) the disc is at those two places,
  * its upper edge on the horizon.
@@ -53,6 +53,7 @@ class SunCurveStandsStillTest {
                 val where = "${city.id} $date w=${s[0].toInt()} r=${"%.1f".format(r)}"
                 if (!g.wave) without++ else {
                     days++
+                    check(g.travel == 1 && g.x(sc.noonFraction - 0.1) < g.x(sc.noonFraction + 0.1)) { "$where: the Sun goes from right to left" }
                     val arch = s[1] + r - s[2]
                     var last = Float.NaN
                     // Every ten minutes from midnight to midnight: the point drawn is on the one curve.

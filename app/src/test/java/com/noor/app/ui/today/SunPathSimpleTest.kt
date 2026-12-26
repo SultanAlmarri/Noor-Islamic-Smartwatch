@@ -79,7 +79,9 @@ class SunPathSimpleTest {
             val w = sz[0] * d; val hy = sz[2] * d; val arc = sz[3] * d; val ground = sz[1] * d - 6 * d
             val g = SkyGeometry(s, w, hy, arc, ground)
             val label = "${c.name} ${c.date} ${sz[0]}dp"
-            assertEquals("$label travel", if (c.north) -1 else 1, g.travel)
+            // (26 December 2026, the owner: "I don't want this ... changing when I'm changing my location": always from left to
+            // right; until then the other way where the noon Sun stands in the north.)
+            assertEquals("$label travel", 1, g.travel); assertEquals("$label faces north", c.north, g.facingNorth)
             val rise = s.events.firstOrNull { it.first == Prayer.SHURUQ }?.second
             val set = s.events.firstOrNull { it.first == Prayer.MAGHRIB }?.second
             fun yAt(f: Double) = g.y(s.elevationAt(f), f)
