@@ -379,6 +379,10 @@ internal object Routes {
      * editor too, as Samsung's Clock has it: its Cancel and Save are at its foot, where the tab bar would be.
      */
     val withoutTabBar = setOf(ONBOARDING, CITIES, WATCH_STUDIO, WATCH_STUDIO_EDIT, ADHAN_ALARM)
+    /** (0.37) The tabs with pages inside them that are no route: Settings' and its search, Adhan's "Devices and silent mode". */
+    val withOwnPages = setOf(SETTINGS, ADHAN)
+    /** (0.37) Pages that may hold something half written, kept when another tab is opened. */
+    val unfinished = setOf(FEEDBACK, FEEDBACK_TRANSLATION, WATCH_STUDIO, WATCH_STUDIO_EDIT, ADHAN_ALARM)
 }
 
 // How pages come and go (0.25), as on an iPhone. Tabs are siblings: they cross-fade, the new one settling from a touch
@@ -471,8 +475,16 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             taps[r] = (taps[r] ?: 0) + 1
             return
         }
+        // (26 December 2026) A tab opens at its own first page, not at the page last left open in it: a first-time user tapped
+        // Today and stood on Dhuhr's page, tapped Settings and stood on Prayer times, and three times touched rows that were
+        // not there. (The owner, 0.27: "press the settings icon in the bottom right and it should just take me to the settings
+        // like home place ... I need consistency.") The first page itself is as it was left (the day on show, the calendar); Settings
+        // and Adhan, which hold pages of their own ([Routes.withOwnPages]), start afresh, at their top. A page with something half written on it
+        // ([Routes.unfinished]) is there again; so is every page when one comes back from another app.
+        val unfinished = now in Routes.unfinished
+        if (!unfinished) nav.popBackStack(tabNow, inclusive = false)
         nav.navigate(r) {
-            popUpTo(Routes.PRAYERS) { saveState = true }
+            popUpTo(Routes.PRAYERS) { saveState = unfinished || tabNow !in Routes.withOwnPages }
             launchSingleTop = true
             restoreState = true
         }

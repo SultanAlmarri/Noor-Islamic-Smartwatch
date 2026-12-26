@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.ui.opening.Opening
@@ -28,8 +29,8 @@ import org.robolectric.annotation.GraphicsMode
  * a phone starts it, driven through its real tab bar and navigation: the tab one is in, tapped, always goes back to its
  * first page, from a page of Settings' own (Prayer times, About), from two levels down (Prayer times → Calculation
  * method), from a page pushed over Settings (Galaxy Watch; About → Privacy policy: until 0.27 Settings stayed on About
- * under it), and on the Adhan tab; and a tap on another tab never sends Settings back to its first page (until 0.27 one
- * count for every tab did, so a page of Settings could be lost by touching Today twice). Robolectric, no phone.
+ * under it), and on the Adhan tab; and a tab opened from another tab stands at its first page too (26 December
+ * 2026; until then it kept the page last used there), but for a page with something half written. Robolectric, no phone.
  * One test method: DataStore is a per-process singleton.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -106,18 +107,39 @@ class TabReselectTest {
             waitFor("Design your watch face"); waitGone("Play in silent mode")
             tab("Settings"); waitGone("Design your watch face"); atRoot("from the Watch page, after its alerts page")
 
-            // Another tab, tapped while one is in it, leaves Settings where it was; Settings' own tab then takes it home.
+            // Another tab, and Settings again: its first page. (Until 26 December 2026 it stood on the page last used, and a
+            // first-time user took its rows for the wrong ones; the owner's sentence above: "press the settings icon ... and
+            // it should just take me to the settings like home place".)
             tap("About Minhad"); waitFor("Privacy policy")
             tab("Today"); tab("Today")
-            tab("Settings"); waitFor("Privacy policy")
-            assertTrue("a tap on Today sent Settings back to its first page", !seen(root))
-            tab("Settings"); atRoot("from About, after visiting Today")
+            tab("Settings"); atRoot("from About, after visiting Today"); assertTrue(!seen("Privacy policy"))
 
-            // The Adhan tab: a page of its own, then its tab.
+            // (The new user's Settings with an old word in its search: "the list seems gone".) The tab empties the search.
+            rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).onFirst().performTextInput("Theme"); waitGone("About Minhad")
+            tab("Settings"); waitFor("About Minhad"); atRoot("from its search")
+            rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).onFirst().performTextInput("Theme"); waitGone("About Minhad")
+            tab("Qibla"); tab("Settings"); waitFor("About Minhad"); atRoot("from its search, after Qibla")
+
+            // Something half written is not lost by a look at another tab.
+            rule.onAllNodes(hasText("Send feedback")).onFirst().scrollClearOfTabBar(rule).performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+            rule.waitUntil(30_000) { rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() && !seen("About Minhad") }
+            rule.onAllNodes(androidx.compose.ui.test.hasSetTextAction()).onFirst().performTextInput("half written")
+            tab("Today"); waitGone("half written"); tab("Settings"); waitFor("half written")
+            tab("Settings"); waitGone("half written"); atRoot("from the feedback page")
+
+            // Today, left on a prayer's page: the home screen itself.
+            tab("Today"); waitFor("Shuruq")
+            rule.onAllNodes(hasText("Asr", substring = true) and androidx.compose.ui.test.hasClickAction()).onFirst().performScrollTo().performClick(); rule.mainClock.advanceTimeBy(1_000); rule.waitForIdle()
+            waitGone("Shuruq")
+            tab("Qibla"); tab("Today"); waitFor("Shuruq")
+
+            // The Adhan tab: a page of its own, then its tab; and left on it for another tab.
             tab("Adhan"); waitFor("Devices and silent mode")
             tap("Devices and silent mode"); waitFor("Play in silent mode")
             tab("Adhan"); waitGone("Play in silent mode")
             assertTrue("not back on the Adhan tab's first page", seen("Alert history"))
+            tap("Devices and silent mode"); waitFor("Play in silent mode")
+            tab("Qibla"); tab("Adhan"); waitGone("Play in silent mode"); assertTrue(seen("Alert history"))
         }
     }
 }
