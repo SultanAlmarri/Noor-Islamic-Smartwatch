@@ -366,7 +366,7 @@ internal object RingPicture {
         val keep = all.filter { it.first > now - 60_000L }.sortedBy { it.first }.distinctBy { it.first }.take(24)
         ahead(context).edit().clear().apply { keep.forEach { (at, k) -> putString(at.toString(), k) } }.apply()
         armNext(context, keep)
-        if (more) rings.firstOrNull { it.atMs - now in 1L..59_999L }?.let { drawAtOnce(context, it.atMs, kind(it.prayer, it.alarm), keep.first { r -> r.first > now }.first) }
+        if (more) rings.firstOrNull { it.atMs - now in 1L..59_999L }?.let { drawAtOnce(context, it.atMs, kind(it.prayer, it.alarm), it.atMs) }
     }
 
     /** The last moments before a ring, in which nothing of a picture is drawn any more: the ring's own. */
