@@ -117,7 +117,7 @@ class NoTimeBeforeItIsKnownTest {
                 runBlocking { answer.lock() }; kept.set(DailyConfig, emptyMap<Any?, Any?>())
                 try {
                     // (As many digits in both, or their room would not be the same.)
-                    for (hour in listOf<((Prayer) -> Pair<Int, Int>)?>(null, { p -> if (p == Prayer.DHUHR) 11 to 11 else 3 to 33 })) {
+                    for (hour in listOf<((Prayer) -> Pair<Int, Int>)?>({ p -> when (p) { Prayer.FAJR -> 5 to 40; Prayer.SUNRISE -> 6 to 58; Prayer.DHUHR -> 12 to 22; Prayer.ASR -> 15 to 18; Prayer.MAGHRIB -> 17 to 40; else -> 18 to 59 } }, { p -> if (p == Prayer.DHUHR) 11 to 11 else 3 to 33 })) {
                         armed(hour); pictures += open()
                         val m = vm!!; hours += m.roomFor(s).today.values.map { it.atZone(zone).toLocalTime() }
                         if (m.rings.value.of != null || m.next.value != null) wrong += "$what: the answer was not held back"
@@ -127,6 +127,12 @@ class NoTimeBeforeItIsKnownTest {
                 if (hours[0] == hours[1]) wrong += "$what: the room's hours were the same twice: ${hours[0]}"
                 val differ = pictures[0].indices.count { pictures[0][it] != pictures[1][it] }
                 println("before it is known: $what: hours ${hours[0].distinct()} and ${hours[1].distinct()}, $differ pixels differ")
+                run {
+                    val v = rule.activity.window.decorView; val w = v.width; val ix = pictures[0].indices.filter { pictures[0][it] != pictures[1][it] }
+                    if (ix.isNotEmpty()) { println("BOX $what: x ${ix.minOf { it % w }}..${ix.maxOf { it % w }} y ${ix.minOf { it / w }}..${ix.maxOf { it / w }} of $w x ${v.height}")
+                        java.io.File("build/design/notime").mkdirs()
+                        pictures.forEachIndexed { k, q -> Bitmap.createBitmap(q, w, v.height, Bitmap.Config.ARGB_8888).let { b -> java.io.FileOutputStream("build/design/notime/${what.replace(Regex("[^A-Za-z0-9]+"), "_")}_$k.png").use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } } }
+                }
                 if (differ != 0) wrong += "$what: the room's hours are seen: $differ pixels differ"
                 // The counter-check: known, a time is heard and seen.
                 var known = false; for (i in 0 until 60) { if (heard().any { time.containsMatchIn(it) }) { known = true; break }; settle(8) }
