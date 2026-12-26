@@ -70,7 +70,11 @@ class AdbPairing(private val key: AdbKey, private val keying: KeyingMaterial, pr
         val cipher = PairingCipher(shared)
         val mine = PeerInfo(if (client) TYPE_RSA_PUB_KEY else TYPE_DEVICE_GUID, if (client) key.adbPublicKey() else "minhad-test-device\u0000".toByteArray())
         writePacket(out, PEER_INFO, cipher.encrypt(mine.bytes()))
-        val sealed = try { readPacket(inp, PEER_INFO) } catch (e: IOException) { throw WrongCode("closed before its PeerInfo: ${e.message}") }
+        // (26 December 2026) The other side sends its PeerInfo before it reads ours, so with a wrong code it comes, and
+        // cannot be opened (below). One that never comes says nothing of the code: the watch closed "Pair new device", whose
+        // next code is another one, or the connection was lost, which was told as a wrong code too until 0.37.
+        val sealed = try { readPacket(inp, PEER_INFO) } catch (e: java.io.EOFException) { throw WrongCode("closed before its PeerInfo") }
+        catch (e: IOException) { throw IOException("lost before its PeerInfo: ${e.message}", e) }
         val opened = cipher.decrypt(sealed) ?: throw WrongCode("its PeerInfo could not be opened")
         if (opened.size != PEER_INFO_SIZE) throw IOException("PeerInfo of ${opened.size} bytes")
         return PeerInfo(opened[0].toInt() and 0xff, opened.copyOfRange(1, PEER_INFO_SIZE))
