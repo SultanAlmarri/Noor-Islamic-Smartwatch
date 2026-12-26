@@ -1359,9 +1359,7 @@ private fun SkyHeader(
                             // (As wide as its half of the line: the name that goes and the one that comes both stand at its start.)
                             else Column(Modifier.fillMaxWidth()) {
                                 PrayerTitle(n.name, f.arabic, hero.titleSize, spoken = n.spoken)
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    SkyWords(n.time, style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
-                                }
+                                SkyWords(n.time, style = MaterialTheme.typography.titleMedium.merge(Tabular).copy(shadow = SkyText.Shadow), color = Sky.OnSkySecondary)
                             }
                         }
                     }
@@ -1518,10 +1516,10 @@ private fun PrayerTitle(name: String, arabic: Boolean, size: Float, time: String
             else MaterialTheme.typography.headlineMedium.copy(fontSize = size.sp, fontWeight = FontWeight.SemiBold).tight(name, (-0.4).sp)).copy(shadow = SkyText.Shadow), color = Sky.OnSky)
         if (time != null) {
             SkyWords("  ·  ", style = MaterialTheme.typography.titleMedium.copy(shadow = SkyText.Shadow), color = Sky.OnSkyMuted)
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                SkyWords(time, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = (size * 0.68f).sp, fontWeight = FontWeight.Normal, shadow = SkyText.Shadow),
-                    color = Sky.OnSkySecondary, maxLines = 1)
-            }
+            // (26 December 2026) Read the way its language is, as in the day's rows below: "3:14 م" begins with its figures at the right. In a
+            // frame of its own from the left, the م stood before them.
+            SkyWords(time, style = MaterialTheme.typography.titleLarge.merge(Tabular).copy(fontSize = (size * 0.68f).sp, fontWeight = FontWeight.Normal, shadow = SkyText.Shadow),
+                color = Sky.OnSkySecondary, maxLines = 1)
         }
     }
 }
