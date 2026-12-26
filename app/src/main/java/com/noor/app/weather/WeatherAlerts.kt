@@ -2,6 +2,8 @@ package com.noor.app.weather
 
 import com.noor.app.ui.weather.WeatherReading
 import com.noor.prayer.Prayer
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
@@ -141,7 +143,7 @@ object WeatherAlerts {
      * The quiet of the night: from 22:00 to 06:00 in [zone], a new alert waits for the morning ... (Bug hunt: the
      * notifier passes the phone's own zone, ZoneId.systemDefault(): the night of the person holding it, not the place's.)
      */
-    fun quiet(now: Instant, zone: ZoneId): Boolean = now.atZone(zone).hour.let { it >= 22 || it < 6 }
+    fun quiet(now: Instant, zone: ZoneId): Boolean = now.clockIn(zone).hour.let { it >= 22 || it < 6 }
     /** ... unless it is under way or begins within this long (the next run of the refresh may be an hour away). */
     const val IMMINENT_S = 90 * 60L
     fun imminent(a: WxAlert, now: Instant): Boolean = a.ongoing || a.from.epochSecond - now.epochSecond <= IMMINENT_S
@@ -255,8 +257,8 @@ object WeatherAlerts {
 
     /** Fog's hours: the night, and the morning until three hours after sunrise. */
     private fun dawnWindow(r: WeatherReading, t: Long): Boolean {
-        val i = r.fc.daily.indexOf(Instant.ofEpochSecond(t).atZone(r.zone).toLocalDate())
-        if (i < 0) return Instant.ofEpochSecond(t).atZone(r.zone).hour.let { it >= 19 || it < 10 }
+        val i = r.fc.daily.indexOf(Instant.ofEpochSecond(t).dayIn(r.zone))
+        if (i < 0) return Instant.ofEpochSecond(t).clockIn(r.zone).hour.let { it >= 19 || it < 10 }
         val rise = r.fc.daily.sunrise[i]; val set = r.fc.daily.sunset[i]
         return t < rise + FOG_AFTER_SUNRISE_S || t > set
     }

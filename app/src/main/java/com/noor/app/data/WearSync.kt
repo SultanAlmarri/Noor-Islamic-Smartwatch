@@ -8,6 +8,7 @@ import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
 import com.noor.prayer.PrayerEngine
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,7 +86,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
         @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
         internal fun configs(
             settings: kotlinx.coroutines.flow.Flow<AppSettings>, tables: OfficialTimetables?, every: Long = 60_000L,
-            dateAt: (java.time.ZoneId) -> java.time.LocalDate = { java.time.LocalDate.now(it) },
+            dateAt: (java.time.ZoneId) -> java.time.LocalDate = { todayIn(it) },
         ): kotlinx.coroutines.flow.Flow<WatchConfig?> = settings
             .flatMapLatest { s ->
                 kotlinx.coroutines.flow.flow {
@@ -99,7 +100,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
         /** Resolves every automatic choice on the phone so the watch calculates exactly the same times. */
         fun configFor(
             s: AppSettings, now: Long, tables: OfficialTimetables? = null,
-            dateAt: (java.time.ZoneId) -> java.time.LocalDate = { java.time.LocalDate.now(it) },
+            dateAt: (java.time.ZoneId) -> java.time.LocalDate = { todayIn(it) },
         ): WatchConfig? {
             val place = PrayerProvider.place(s) ?: return null
             val profile = PrayerProvider.profile(s, place)

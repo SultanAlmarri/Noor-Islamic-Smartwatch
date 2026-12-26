@@ -65,6 +65,10 @@ import com.noor.prayer.HijriDate
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.MoonOrbit
 import com.noor.prayer.astro.MoonState
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.momentIn
+import com.noor.prayer.geo.startIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -102,8 +106,8 @@ internal class MoonDay(
             val phases = (0..3).map { k -> k to Instant.ofEpochMilli((Moon.nextPhase(t, k) * 1000).toLong()) }.sortedBy { it.second }
             // (Each coming phase as it looks when it stands highest that day: at the phase's instant it may be below the
             // horizon and drawn lit from underneath.)
-            val phaseStates = phases.map { (_, at) -> Moon.at(MoonOrbit.highest(at.atZone(zone).toLocalDate(), zone, point).first, point) }
-            val start = day.atStartOfDay(zone).toEpochSecond(); val end = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+            val phaseStates = phases.map { (_, at) -> Moon.at(MoonOrbit.highest(at.dayIn(zone), zone, point).first, point) }
+            val start = day.startIn(zone).epochSecond; val end = day.plusDays(1).startIn(zone).epochSecond
             return MoonDay(moment, state, rise, set, age, phases, phaseStates, MoonOrbit.distanceKm(t),
                 MoonOrbit.next(t, true), MoonOrbit.next(t, false), MoonOrbit.previous(t, true), MoonOrbit.previous(t, false), chartData(sp, start, end))
         }
@@ -118,18 +122,18 @@ internal class MoonMonth(val month: YearMonth, val lit: FloatArray, val waxing: 
             val lit = FloatArray(n); val wax = BooleanArray(n)
             for (d in 1..n) {
                 // (At nine in the evening: the Moon as the night shows it.)
-                val s = Moon.at(month.atDay(d).atTime(21, 0).atZone(zone).toInstant(), point)
+                val s = Moon.at(month.atDay(d).atTime(21, 0).momentIn(zone), point)
                 lit[d - 1] = s.illuminated.toFloat(); wax[d - 1] = s.waxing
             }
             val principal = HashMap<Int, Int>()
-            val a = month.atDay(1).atStartOfDay(zone).toEpochSecond().toDouble() - 3600.0
-            val b = month.plusMonths(1).atDay(1).atStartOfDay(zone).toEpochSecond().toDouble()
+            val a = month.atDay(1).startIn(zone).epochSecond.toDouble() - 3600.0
+            val b = month.plusMonths(1).atDay(1).startIn(zone).epochSecond.toDouble()
             for (k in 0..3) {
                 var t = Moon.nextPhase(a, k)
                 // (Night hunt, 25 December 2026) Only this month's: a phase in the hour before it (looked for from there) is the
                 // month before's, and was marked on this month's day of the same number.
                 while (t < b) {
-                    val on = Instant.ofEpochSecond(t.toLong()).atZone(zone).toLocalDate()
+                    val on = Instant.ofEpochSecond(t.toLong()).dayIn(zone)
                     if (YearMonth.from(on) == month) principal[on.dayOfMonth] = k
                     t = Moon.nextPhase(t + 86400.0, k)
                 }
@@ -214,7 +218,7 @@ internal fun MoonBody(day: LocalDate, r: WeatherReading, units: WxUnits, point: 
                     Text(stringResource(PHASES[2 * k]), style = TextStyle(fontSize = (11.5f * grow).sp, lineHeight = (14 * grow).sp), color = Label, maxLines = 3, textAlign = TextAlign.Center)
                     // (Polish hunt, 16 December 2026) Two lines where one is not enough: with large text the dates and times
                     // of the four phases lost their second half ("17", "10:59").
-                    Text(f.shortDate(t.atZone(zone).toLocalDate()), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.Center)
+                    Text(f.shortDate(t.dayIn(zone)), style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold).merge(Tabular), color = Value, maxLines = 2, textAlign = TextAlign.Center)
                     Text(units.time(t, zone), style = TextStyle(fontSize = 11.5.sp).merge(Tabular), color = Label, maxLines = 2, textAlign = TextAlign.Center)
                 }
             }
@@ -234,7 +238,7 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
     val onNow = stop == null || stop.isNow || tl == null
     val s = if (onNow) info.state else tl!!.state(stop!!)
     val shownAt = if (onNow) info.moment else tl!!.moment(stop!!)
-    val shownDay = shownAt.atZone(zone).toLocalDate()
+    val shownDay = shownAt.dayIn(zone)
     // (11 December 2026) Day 0 is the Moon shown at rest, and every other moment is drawn in its sky's turn ([MoonTravel.seen]).
     travel.nowIs(info.state)
 
@@ -269,7 +273,7 @@ private fun MoonBodyHeader(travel: MoonTravel, info: MoonDay, isToday: Boolean, 
                     val t = travel.timeline ?: return@MoonScrubber ""
                     val st0 = if (st.isNow) info.state else t.state(st)
                     val at0 = if (st.isNow) info.moment else t.moment(st)
-                    at0.atZone(zone).toLocalDate().let { d -> f.shortDate(d, weekday = true) } + listComma(f) +
+                    at0.dayIn(zone).let { d -> f.shortDate(d, weekday = true) } + listComma(f) +
                         res.getString(PHASES[Moon.phaseIndex(st0.elongation)]) + listComma(f) + res.getString(R.string.moon_lit, litPercent(f, st0.illuminated))
                 }, modifier = Modifier.padding(horizontal = 8.dp))
         }
@@ -285,12 +289,12 @@ private fun MoonFacts(travel: MoonTravel, info: MoonDay, units: WxUnits, day: Lo
     // The figures.
     val next = { k: Int -> info.phases.first { it.first == k }.second }
     @Composable fun inDays(t: Instant): String {
-        val n = ChronoUnit.DAYS.between(day, t.atZone(zone).toLocalDate()).toInt()
+        val n = ChronoUnit.DAYS.between(day, t.dayIn(zone)).toInt()
         return when (n) { 0 -> stringResource(R.string.wx_today); 1 -> stringResource(R.string.wx_ins_tomorrow); else -> pluralStringResource(R.plurals.wx_moon_in_days, n, f.number(n)) }
     }
     // (The day and month large, the weekday and how far off beneath: "Thu 24 Dec" does not fit one line in Arabic.)
-    fun date(t: Instant) = t.atZone(zone).let { f.shortDate(it.toLocalDate()) }
-    fun weekday(t: Instant) = f.weekdayShort(t.atZone(zone).dayOfWeek)
+    fun date(t: Instant) = t.clockIn(zone).let { f.shortDate(it.toLocalDate()) }
+    fun weekday(t: Instant) = f.weekdayShort(t.dayIn(zone).dayOfWeek)
     val full = next(Moon.FULL); val new = next(Moon.NEW)
     Card(padding = 0.dp) {
         val facts = listOf(
@@ -429,7 +433,7 @@ private fun MoonDistance(info: MoonDay, r: WeatherReading, units: WxUnits) {
     val far = abs(info.moment.epochSecond - info.nextApogee.unixSeconds) < 2 * 86400 || abs(info.moment.epochSecond - info.prevApogee.unixSeconds) < 2 * 86400
     // The orbit's own range over the years (Meeus 50: about 356 400 to 406 700 km between the centres).
     val lo = 356_400.0; val hi = 406_700.0
-    fun date(a: MoonOrbit.Apsis) = a.instant.atZone(zone).let { f.shortDate(it.toLocalDate()) }
+    fun date(a: MoonOrbit.Apsis) = a.instant.clockIn(zone).let { f.shortDate(it.toLocalDate()) }
     DetailCard {
         CardLabel(stringResource(R.string.wx_moon_distance))
         Text(f.kilometres(d), style = TextStyle(fontFamily = Plex, fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.Medium).merge(Tabular), color = Value, modifier = Modifier.padding(top = 4.dp))

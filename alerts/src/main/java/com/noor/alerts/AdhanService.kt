@@ -17,6 +17,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -362,7 +363,7 @@ class AdhanService : Service() {
         if (result.byCall && req.alarmId != 0 && AlertClock.nowMs() < req.callSnoozeUntilMs) {
             current = null
             stopVibration(this)
-            AlertScheduler.snoozeAlarm(this, AlertScheduler.snoozeSlot(req), req.alarmId, req.alarmDate ?: java.time.LocalDate.now().toString(),
+            AlertScheduler.snoozeAlarm(this, AlertScheduler.snoozeSlot(req), req.alarmId, req.alarmDate ?: todayIn(java.time.ZoneId.systemDefault()).toString(),
                 AlertScheduler.CALL_SNOOZE_MINUTES, req.title, req.alarmText, byCall = true, count = req.snoozeCount)
             shutdown()
             return

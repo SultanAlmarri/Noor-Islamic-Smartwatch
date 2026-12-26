@@ -3,6 +3,8 @@ package com.noor.prayer
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.authority.Timetable
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.offsetAt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -76,7 +78,7 @@ data class WatchConfig(
 
     /** Every event from [from] (inclusive) for [days] days, in order. Used for complication and tile timelines. */
     fun events(from: Instant, days: Int): List<TimedEvent> {
-        val start = from.atZone(zone).toLocalDate().minusDays(1)
+        val start = from.dayIn(zone).minusDays(1)
         return (0..days + 1).flatMap { i ->
             val d = day(start.plusDays(i.toLong()))
             Prayer.entries.mapNotNull { p -> d.instant(p)?.let { TimedEvent(p, d.date, it) } }
@@ -89,7 +91,7 @@ data class WatchConfig(
         put("lat", point.latitude); put("lon", point.longitude); put("elev", point.elevationM)
         put("zone", zoneId)
         // (0.35) The zone's offset now, for a watch whose time-zone data does not know the zone's name ([knownZone]).
-        put("zoneOffset", runCatching { zone.rules.getOffset(Instant.ofEpochMilli(updatedAtEpochMs)).id }.getOrNull())
+        put("zoneOffset", runCatching { zone.offsetAt(Instant.ofEpochMilli(updatedAtEpochMs)).id }.getOrNull())
         put("placeEn", placeEn); put("placeAr", placeAr); put("gps", fromGps)
         put("profile", profileId); put("asr", asrSchool?.name); put("highLat", highLatitudeRule.name)
         put("offsets", Prayer.entries.joinToString(",") { (offsets[it] ?: 0).toString() })
@@ -122,7 +124,7 @@ data class WatchConfig(
          */
         fun knownZone(id: String?, offset: String? = null, at: Long = 0L): String {
             val sent = offset?.let { o -> runCatching { java.time.ZoneOffset.of(o) }.getOrNull() }
-            return id?.let(KnownZones::of)?.takeIf { it == id || sent == null || ZoneId.of(it).rules.getOffset(Instant.ofEpochMilli(at)) == sent }
+            return id?.let(KnownZones::of)?.takeIf { it == id || sent == null || ZoneId.of(it).offsetAt(Instant.ofEpochMilli(at)) == sent }
                 ?: sent?.id
                 ?: ZoneId.systemDefault().id
         }

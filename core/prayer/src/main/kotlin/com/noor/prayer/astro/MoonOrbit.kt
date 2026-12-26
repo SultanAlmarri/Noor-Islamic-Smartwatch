@@ -1,6 +1,7 @@
 package com.noor.prayer.astro
 
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -73,8 +74,8 @@ object MoonOrbit {
      * if the transit falls in the next day), with its altitude (deg): sampled every 20 minutes, then narrowed to a few seconds.
      */
     fun highest(date: LocalDate, zone: ZoneId, point: GeoPoint): Pair<Instant, Double> {
-        val a = date.atStartOfDay(zone).toEpochSecond().toDouble()
-        val b = date.plusDays(1).atStartOfDay(zone).toEpochSecond().toDouble()
+        val a = date.startIn(zone).epochSecond.toDouble()
+        val b = date.plusDays(1).startIn(zone).epochSecond.toDouble()
         fun alt(t: Double) = Moon.at(t, point.latitude, point.longitude, point.elevationM).altitude
         var best = a; var bestAlt = alt(a)
         var t = a

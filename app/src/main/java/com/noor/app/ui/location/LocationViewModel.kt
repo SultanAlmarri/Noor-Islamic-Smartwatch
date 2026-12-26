@@ -17,6 +17,7 @@ import com.noor.prayer.PrayerDay
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.PlaceSpellings
 import com.noor.prayer.geo.WorldPlaces
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -29,7 +30,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 import java.time.ZoneId
 
 /** What the search box finds: the offline list at once, the phone's geocoder a moment later, and typed coordinates. */
@@ -184,7 +184,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
         val place = ResolvedPlace(p.point, ZoneId.of(p.zoneId), p.nameEn, p.nameAr, false, p.countryCode, p.regionCode, null, p.contextEn, p.contextAr, true)
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
-        val day = runCatching { PrayerProvider.resolve(LocalDate.now(place.zone), place, profile, s, container.timetables) }.getOrNull()
+        val day = runCatching { PrayerProvider.resolve(todayIn(place.zone), place, profile, s, container.timetables) }.getOrNull()
         Preview(p, day?.day, day?.official == true, auth?.nameEn ?: profile.nameEn, auth?.nameAr ?: profile.nameAr, asrCalculated = day?.asrCalculated == true)
     }
 

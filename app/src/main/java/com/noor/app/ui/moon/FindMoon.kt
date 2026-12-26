@@ -75,6 +75,7 @@ import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.MoonState
+import com.noor.prayer.geo.dayIn
 import com.noor.prayer.qibla.CompassAssessment
 import com.noor.prayer.qibla.CompassIssue
 import com.noor.prayer.qibla.CompassQuality
@@ -159,14 +160,14 @@ internal fun FindMoonSection(
         when (val d = daysAhead(r, now, zone)) {
             0L -> stringResource(R.string.moon_find_rises, f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
             1L -> stringResource(R.string.moon_find_rises_tomorrow, f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
-            else -> stringResource(R.string.moon_find_rises_on, f.weekday(now.atZone(zone).toLocalDate().plusDays(d)), f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
+            else -> stringResource(R.string.moon_find_rises_on, f.weekday(now.dayIn(zone).plusDays(d)), f.timeAt(r, zone), dir(az), f.wholeDegrees(az))
         }
     } ?: stringResource(R.string.moon_find_no_rise)
     val setLine = events?.nextSet?.let { s ->
         when (val d = daysAhead(s, now, zone)) {
             0L -> stringResource(R.string.moon_find_sets, f.timeAt(s, zone))
             1L -> stringResource(R.string.moon_find_sets_tomorrow, f.timeAt(s, zone))
-            else -> stringResource(R.string.moon_find_sets_on, f.weekday(now.atZone(zone).toLocalDate().plusDays(d)), f.timeAt(s, zone))
+            else -> stringResource(R.string.moon_find_sets_on, f.weekday(now.dayIn(zone).plusDays(d)), f.timeAt(s, zone))
         }
     }
 
@@ -266,7 +267,7 @@ internal fun FindMoonSection(
 
 /** How many days after [now]'s date (at the place) [t] falls: 0 today, 1 tomorrow, 2 the day after. */
 internal fun daysAhead(t: Instant, now: Instant, zone: ZoneId): Long =
-    java.time.temporal.ChronoUnit.DAYS.between(now.atZone(zone).toLocalDate(), t.atZone(zone).toLocalDate())
+    java.time.temporal.ChronoUnit.DAYS.between(now.dayIn(zone), t.dayIn(zone))
 
 /**
  * What the card's words take from a compass reading (0.33): how far and which way to turn, in whole degrees, whether

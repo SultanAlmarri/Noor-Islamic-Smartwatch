@@ -96,6 +96,8 @@ import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.feel
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 
 /** A preview never plays on after its page is left or the app goes to the background. */
 @Composable
@@ -172,7 +174,7 @@ fun PrayerAlertScreen(
             // 5:34 AM" in the evening, when the next Fajr was tomorrow's, as the Adhan tab's own line said).
             // (25 December 2026: until it is worked out the line is empty, its place held.)
             if (rings.of == null) NBSP.toString() else (rings.upcoming[prayer] ?: rings.today[prayer])?.let { at ->
-                val tomorrow = at.atZone(rings.zone).toLocalDate() != java.time.LocalDate.now(rings.zone)
+                val tomorrow = at.dayIn(rings.zone) != todayIn(rings.zone)
                 stringResource(if (tomorrow) R.string.alarm_rings_tomorrow else R.string.a026_today_at, f.timeAt(at, rings.zone).together())
             }, on) { v ->
             if (v && !alerts.enabled) {

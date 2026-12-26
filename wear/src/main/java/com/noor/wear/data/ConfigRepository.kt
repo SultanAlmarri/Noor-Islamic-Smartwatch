@@ -20,6 +20,7 @@ import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.todayIn
 import com.noor.shared.geo.OfficialTimetables
 import com.noor.shared.settingsStore
 import com.noor.wear.NoorWearApp
@@ -223,7 +224,7 @@ class ConfigRepository(private val context: Context, private val timetables: Off
         // 0.22: the app now holds official times further ahead than the stored weeks (a newer table came with an update,
         // or a long table's window moved on). Until then only a week's age counted: a table bundled by an update
         // waited up to seven days, and in the meantime the watch calculated days the authority had published.
-        val moreOfficial = moreOfficial(old?.official?.last, built.official?.last, built.zone.let { java.time.LocalDate.now(it) })
+        val moreOfficial = moreOfficial(old?.official?.last, built.official?.last, built.zone.let { todayIn(it) })
         if (!force && old != null && ageDays < 7 && !zoneMoved && !clockMoved && !moreOfficial) return
         // 0.35 (bug hunt): written only if the setup it was built from is still the one stored. Until 0.34 a setup the user
         // saved while this was working (the time zone, the 12/24-hour setting or the weekly rebuild) was overwritten by

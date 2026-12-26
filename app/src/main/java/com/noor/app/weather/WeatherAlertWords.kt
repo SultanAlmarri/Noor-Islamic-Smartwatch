@@ -4,6 +4,7 @@ import android.content.Context
 import com.noor.app.R
 import com.noor.app.ui.weather.WxUnits
 import com.noor.app.util.hourString
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.ZoneId
 
@@ -26,7 +27,7 @@ object WeatherAlertWords {
 
     fun body(c: Context, a: WxAlert, units: WxUnits, zone: ZoneId, now: Instant): String {
         val f = units.f
-        fun day(t: Instant) = t.atZone(zone).toLocalDate()
+        fun day(t: Instant) = t.dayIn(zone)
         // (Night hunt, 25 December 2026) A day later than tomorrow by its name: rain and dust are followed to their end.
         fun at(t: Instant): String = com.noor.app.ui.weather.dayTime(units.time(t, zone), t, now, zone, { c.getString(R.string.wxa_tomorrow, it) }) { d, s -> f.weekdayShort(d) + " " + s }
         fun vis(m: Float): String? = if (m.isNaN()) null else

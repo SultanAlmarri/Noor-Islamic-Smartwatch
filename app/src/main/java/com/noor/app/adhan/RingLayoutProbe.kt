@@ -32,6 +32,7 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
+import com.noor.prayer.geo.clockIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -226,7 +227,7 @@ internal fun ProbeScreen(prayer: Prayer, atMs: Long, zone: ZoneId, place: String
     val sound = remember(shape, arabic) { ringSound(context, shape.asset, shape.file, arabic) }
     val phrases = remember(shape) { if (shape.words) AdhanPhrases.load(context, shape.asset) else null }
     val formatter = remember(arabic, uiw) { Formatter(arabic, numerals, timeFormat, uiw) }
-    val clock = remember(formatter) { Instant.ofEpochMilli(atMs).atZone(zone).let { formatter.time(it.hour * 60 + it.minute) } }
+    val clock = remember(formatter) { Instant.ofEpochMilli(atMs).clockIn(zone).let { formatter.time(it.hour * 60 + it.minute) } }
     val ui = remember(arabic, uiw, sound) {
         // (The alert's own lines: its title, and its body "time · place", whose place is the line under the clock.)
         val p = AdhanService.Playing(prayer.en, listOf(clock.first, place).filter { it.isNotBlank() }.joinToString(" · "), atMs, prayer = prayer,

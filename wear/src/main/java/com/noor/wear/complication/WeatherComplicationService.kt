@@ -18,6 +18,7 @@ import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchWeather
+import com.noor.prayer.geo.dayIn
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
 import com.noor.wear.localizedFor
@@ -123,7 +124,7 @@ internal object WeatherComplications {
         val t0 = atMs / 3_600_000L * 3600L
         return WatchWeather(true, fetchedAt = atMs / 1000L - 600L, sentAt = atMs, placeEn = "Dubai", placeAr = "دبي",
             now = WatchWeather.Hour(atMs / 1000L, 31f, 0, 0, WatchWeather.Sky.CLEAR), feelsLike = 33f,
-            day = Instant.ofEpochMilli(atMs).atZone(java.time.ZoneId.of("Asia/Dubai")).toLocalDate(), high = 34f, low = 24f,
+            day = Instant.ofEpochMilli(atMs).dayIn(java.time.ZoneId.of("Asia/Dubai")), high = 34f, low = 24f,
             hours = (0 until WatchWeather.HOURS).map { k -> WatchWeather.Hour(t0 + k * 3600L, 31f - k * 0.8f, 0, 0, WatchWeather.Sky.CLEAR, k >= 4) })
     }
 }

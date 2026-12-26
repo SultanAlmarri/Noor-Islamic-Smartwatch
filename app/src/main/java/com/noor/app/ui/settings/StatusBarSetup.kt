@@ -68,6 +68,7 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
+import com.noor.prayer.geo.clockIn
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -124,7 +125,7 @@ private fun liveCountdown(s: AppSettings): Pair<String, String>? {
     val now by produceState(StatusBarPictureClock.now()) { while (true) { delay(1000L - System.currentTimeMillis() % 1000L); value = StatusBarPictureClock.now() } }
     val cfg = config ?: return null
     val content = runCatching { StatusNotification.content(cfg, s, now, ar, uiw) }.getOrNull() ?: return null
-    val local = now.atZone(cfg.zone).toLocalTime()
+    val local = now.clockIn(cfg.zone).toLocalTime()
     // A status bar's clock: hours and minutes, no AM/PM.
     val h = if (s.timeFormat == com.noor.app.data.TimeFormat.H24) local.hour else (local.hour % 12).let { if (it == 0) 12 else it }
     val clock = f.digits("%d:%02d".format(java.util.Locale.ROOT, h, local.minute))

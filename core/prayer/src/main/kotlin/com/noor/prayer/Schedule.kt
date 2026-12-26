@@ -1,5 +1,6 @@
 package com.noor.prayer
 
+import com.noor.prayer.geo.dayIn
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -21,7 +22,7 @@ data class ScheduleState(
 /** Builds the current/next state from yesterday, today and tomorrow, so midnight never breaks it. */
 object Schedule {
     fun state(now: Instant, zone: ZoneId, compute: (LocalDate) -> PrayerDay): ScheduleState {
-        val todayDate = now.atZone(zone).toLocalDate()
+        val todayDate = now.dayIn(zone)
         val days = listOf(compute(todayDate.minusDays(1)), compute(todayDate), compute(todayDate.plusDays(1)))
         val events = days.flatMap { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { TimedEvent(p, d.date, it) } } }
             .sortedBy { it.at }

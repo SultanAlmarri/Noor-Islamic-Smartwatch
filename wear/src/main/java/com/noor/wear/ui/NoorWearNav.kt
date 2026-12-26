@@ -14,9 +14,9 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.input.RemoteInputIntentHelper
+import com.noor.prayer.geo.todayIn
 import com.noor.wear.R
 import java.time.Instant
-import java.time.LocalDate
 
 /** Screens of the watch app. Tiles and complications open some of them directly (see [MainActivity.EXTRA_DEST]). */
 object Dest {
@@ -61,7 +61,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
     // screen, the tile and the complication count the same day (until 0.34 the tile read the watch's date's total into the
     // place's day: between the two midnights it showed 0, or the day before's).
     val placeZone = config?.zone ?: java.time.ZoneId.systemDefault()
-    val today by ticking(60_000L, placeZone) { LocalDate.now(placeZone) }
+    val today by ticking(60_000L, placeZone) { todayIn(placeZone) }
 
     LaunchedEffect(pending, state != null) {
         val dest = pending ?: return@LaunchedEffect
@@ -110,7 +110,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     // and the tile kept the count from before).
                     LifecycleStartEffect(Unit) { onStopOrDispose { vm.tasbihLeft() } }
                     tasbih?.let { initial ->
-                        TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, unsaved = unsaved, today = { LocalDate.now(placeZone) }, onChange = vm::saveTasbih,
+                        TasbihScreen(initial, t, TasbihControls(vibrate = vibrate, unsaved = unsaved, today = { todayIn(placeZone) }, onChange = vm::saveTasbih,
                             onOpenPresets = { nav.navigate(Dest.TASBIH_OPTIONS) }))
                     }
                 }
@@ -128,7 +128,7 @@ fun NoorWearNav(vm: WearViewModel, pending: String?, onPendingHandled: () -> Uni
                     config?.let { c ->
                         // 0.25: the place's own date, as on the home screen and the tile (the watch's date can be another
                         // day for some hours when the place chosen is in another time zone).
-                        val placeToday by ticking(60_000L, c.zone) { LocalDate.now(c.zone) }
+                        val placeToday by ticking(60_000L, c.zone) { todayIn(c.zone) }
                         CalendarScreen(c, t, placeToday)
                     }
                 }

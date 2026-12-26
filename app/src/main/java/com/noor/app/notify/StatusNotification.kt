@@ -24,6 +24,8 @@ import com.noor.app.widget.SpareMinute
 import com.noor.prayer.Countdowns
 import com.noor.prayer.HijriDate
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -115,13 +117,13 @@ object StatusNotification {
         val f = Formatter(arabic, s.numerals, s.timeFormat, words)
         val st = config.state(now)
         val cd = Countdowns.of(st, now, s.elapsedAfterPrayer)
-        val today = now.atZone(config.zone).toLocalDate()
+        val today = now.dayIn(config.zone)
         // (0.33 design review) A typewriter apostrophe in a place's name written as the typographic one at display
         // ("Zaa’beel", as "Jumu’ah" is written).
         // (0.35) In the app's language, the nine included.
         val place = config.place(words?.lang ?: if (arabic) com.noor.prayer.text.Langs.AR else com.noor.prayer.text.Langs.EN).ifBlank { null }?.let(::curly)
         val hijri = f.hijri(HijriDate.of(today, config.hijriAdjust))
-        val midnight = today.plusDays(1).atStartOfDay(config.zone).toInstant()
+        val midnight = today.plusDays(1).startIn(config.zone)
         // Half a second after the change (the prayer's time, or the end of its "since" period), so the new display is
         // the one built; Android's countdown still reads 0:00 then, never a wrong sign. And just after midnight, for the
         // date.

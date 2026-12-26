@@ -62,6 +62,7 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.ui.weather.phaseSign
 import com.noor.app.util.Formatter
 import com.noor.prayer.HijriDate
+import com.noor.prayer.geo.momentIn
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.Month
@@ -543,7 +544,7 @@ private fun DayCell(
 internal class EveningMoon(val lit: Float, val litRight: Boolean) {
     companion object {
         fun of(dates: List<LocalDate>, zone: java.time.ZoneId, point: com.noor.prayer.GeoPoint): List<EveningMoon> = dates.map { d ->
-            val s = com.noor.prayer.astro.Moon.at(d.atTime(21, 0).atZone(zone).toInstant(), point)
+            val s = com.noor.prayer.astro.Moon.at(d.atTime(21, 0).momentIn(zone), point)
             EveningMoon(s.illuminated.toFloat(), s.waxing != (point.latitude < 0))
         }
     }

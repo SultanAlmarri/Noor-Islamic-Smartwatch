@@ -12,6 +12,8 @@ import com.noor.app.data.LocationMode
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertMode
+import com.noor.prayer.geo.momentIn
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,8 +69,8 @@ class TestHookReceiver : BroadcastReceiver() {
                         // (0.37) The ringing screen's sky at another hour of today (--es at HH:mm, the phone's zone), to
                         // see each prayer's scene at any time; --es at now: the real sky again.
                         val at = intent.getStringExtra("at") ?: "now"
-                        com.noor.app.adhan.RingDebug.skyAtMs = if (at == "now") 0L else java.time.LocalDate.now().atTime(java.time.LocalTime.parse(at))
-                            .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+                        com.noor.app.adhan.RingDebug.skyAtMs = if (at == "now") 0L else todayIn(java.time.ZoneId.systemDefault()).atTime(java.time.LocalTime.parse(at))
+                            .momentIn(java.time.ZoneId.systemDefault()).toEpochMilli()
                         // (Previews: --ez bare true, the scene alone, no words or buttons; --ei seed N, another day's weather.)
                         com.noor.app.adhan.RingDebug.bare = intent.getBooleanExtra("bare", false)
                         com.noor.app.adhan.RingDebug.seedOffset = intent.getIntExtra("seed", 0).toLong()
@@ -80,7 +82,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         // (16 December 2026) The ringing screen's scene drawn now, as it is a few minutes before a ring, for
                         // the moment --es at HH:mm (today, the phone's zone; or RING_SKY's moment), a ring of --es kind
                         // (ALARM or a prayer's name, FAJR by default). Logs RING_PICTURE done <what was done>.
-                        val at = intent.getStringExtra("at")?.let { java.time.LocalDate.now().atTime(java.time.LocalTime.parse(it)).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                        val at = intent.getStringExtra("at")?.let { todayIn(java.time.ZoneId.systemDefault()).atTime(java.time.LocalTime.parse(it)).momentIn(java.time.ZoneId.systemDefault()).toEpochMilli() }
                             ?: com.noor.app.adhan.RingDebug.skyAtMs.takeIf { it > 0 } ?: (System.currentTimeMillis() + 60_000L)
                         // (23 December 2026: --ez layoutFails true, the layout ahead fails on purpose, for this drawing only.)
                         // (24 December 2026: --ez layoutCrashes true, the hidden screen throws as it is composed, the app ends;
@@ -113,7 +115,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         val at = intent.getStringExtra("at")
                         val zone = java.time.ZoneId.of(intent.getStringExtra("zone") ?: "Asia/Dubai")
                         val ms = intent.getLongExtra("atMs", 0L).takeIf { it > 0 }
-                            ?: at?.takeIf { it != "now" }?.let { java.time.LocalDate.now(zone).atTime(java.time.LocalTime.parse(it)).atZone(zone).toInstant().toEpochMilli() }
+                            ?: at?.takeIf { it != "now" }?.let { todayIn(zone).atTime(java.time.LocalTime.parse(it)).momentIn(zone).toEpochMilli() }
                         if (ms == null) com.noor.app.ui.today.HomeClock.clear() else com.noor.app.ui.today.HomeClock.at(ms, intent.getFloatExtra("speed", 1f).toDouble())
                         Log.i(TAG, "HOME_CLOCK done at=${ms ?: "now"} speed=${com.noor.app.ui.today.HomeClock.speed}")
                     }
@@ -182,7 +184,7 @@ class TestHookReceiver : BroadcastReceiver() {
                         // (epoch ms), the place's zone and the phone's, and what the scheduler armed last: what
                         // tools/devicetest/alerts_audit.sh compares Android's armed alarms (dumpsys alarm) with.
                         val c = app.container.alertConfig() ?: error("no place chosen")
-                        val today = java.time.LocalDate.now(c.zone)
+                        val today = todayIn(c.zone)
                         Log.i(TAG, "TIMES zone=${c.zoneId} phoneZone=${java.time.ZoneId.systemDefault().id} now=${System.currentTimeMillis()} " +
                             "exact=${AlertScheduler.canScheduleExact(app)} next=${AlertScheduler.lastStatus?.next?.prayer}@${AlertScheduler.lastStatus?.next?.at?.toEpochMilli()} " +
                             "armed=${AlertScheduler.lastStatus?.count}")

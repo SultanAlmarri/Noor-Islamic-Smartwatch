@@ -13,6 +13,8 @@ import com.noor.app.widget.WidgetInk.Line
 import com.noor.app.widget.WidgetInk.Run
 import com.noor.app.widget.WidgetInk.Weight
 import com.noor.app.widget.Sheet.Align
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
 
 /**
  * The widgets' compositions (0.24), one per kind and size class, as the design's mock (its dp are the spec at the
@@ -112,7 +114,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     /** "3:14" and, in 12 hours, "PM" at 0.62 of the size in Medium. */
     fun time(at: Instant?, size: Float, weight: Weight, color: Int, suffix: Boolean = true): List<Run> {
         if (at == null) return listOf(run("—", size, weight, color))
-        val z = at.atZone(r.zone)
+        val z = at.clockIn(r.zone)
         val (t, s0) = r.f.time(z.hour * 60 + z.minute)
         val s = s0.takeIf { o.ampm }
         // The marker a thin space (U+2009) from the digits, on the reading side (an Arabic "3:14 م" has its م to the left).
@@ -417,7 +419,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 val base = y + 7f * s + 18f * lt0 * 0.86f
                 val tl = line(*time(lt, 17f * lt0, Weight.SEMIBOLD, ink, suffix = false).toTypedArray())
                 val tw = sheet.width(tl)
-                val nl = fit(line(run(name(lp, lt.atZone(r.zone).toLocalDate()), 17f * lt0, Weight.REGULAR, sec)), rightW - tw - 6f * s, 11f)
+                val nl = fit(line(run(name(lp, lt.dayIn(r.zone)), 17f * lt0, Weight.REGULAR, sec)), rightW - tw - 6f * s, 11f)
                 if (nl != null) sheet.text(nl, x0, base, rightW - tw - 6f * s, Align.START, "later_name")
                 sheet.text(tl, x0, base, rightW, Align.END, "later_time")
                 y += rowH
@@ -622,7 +624,7 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
                 val tl = line(*time(lt, ts, Weight.SEMIBOLD, ink, suffix = wide).toTypedArray())
                 val tw = sheet.width(tl)
                 val room = inner - iconSz - 12f * s - tw - 8f * s
-                val nl = fit(line(run(name(lp, lt.atZone(r.zone).toLocalDate()), ts, Weight.REGULAR, sec)), room, 11f)
+                val nl = fit(line(run(name(lp, lt.dayIn(r.zone)), ts, Weight.REGULAR, sec)), room, 11f)
                 if (nl != null) sheet.text(nl, p + iconSz + ig(12f * s), base, room, al, "later_name")
                 sheet.text(tl, p, base, inner, Align.END, "later_time")
             }

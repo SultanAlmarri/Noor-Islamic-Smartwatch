@@ -43,6 +43,9 @@ import com.noor.app.weather.Station
 import com.noor.app.weather.Stations
 import com.noor.app.weather.WxWord
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -127,7 +130,7 @@ internal fun FogAlert(r: WeatherReading, units: WxUnits, point: GeoPoint, onOpen
 /** "60% chance around 5:00 AM tomorrow", or the model's "The forecast shows fog around 5:00 AM". */
 @Composable
 private fun whenText(fog: FogOutlook.DawnFog, r: WeatherReading, units: WxUnits): String {
-    val at = fog.peakAt.atZone(r.zone); val today = r.now.atZone(r.zone).toLocalDate()
+    val at = fog.peakAt.clockIn(r.zone); val today = r.now.dayIn(r.zone)
     val time = units.time(fog.peakAt, r.zone)
     // Tonight: this evening, or after midnight before four; tomorrow: the next day's morning.
     val which = when {
@@ -180,7 +183,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
     }
     val mos = kept?.takeIf { it.near(point) } ?: return
     val m = mos.data
-    val start = day.atStartOfDay(zone).toEpochSecond(); val end = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    val start = day.startIn(zone).epochSecond; val end = day.plusDays(1).startIn(zone).epochSecond
     val chances = (0 until ((end - start) / 3600).toInt()).map { k -> m.stepOf(start + k * 3600L + 1800).let { i -> if (i < 0) Float.NaN else m.fog[i] } }
     if (chances.count { !it.isNaN() } < 6) return
     val a = Instant.ofEpochSecond(start); val b = Instant.ofEpochSecond(end)
@@ -228,7 +231,7 @@ internal fun FogDetail(r: WeatherReading, units: WxUnits, point: GeoPoint, day: 
 /** " (Tue)" when [epochSec] is not today at the place, so an old issue time is not read as today's. */
 @Composable
 private fun dayWord(epochSec: Long, r: WeatherReading, units: WxUnits): String {
-    val d = Instant.ofEpochSecond(epochSec).atZone(r.zone).toLocalDate()
+    val d = Instant.ofEpochSecond(epochSec).dayIn(r.zone)
     return if (d == r.today) "" else " (" + d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, units.f.locale) + ")"
 }
 

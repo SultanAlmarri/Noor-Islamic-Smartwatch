@@ -32,6 +32,7 @@ import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.clockIn
 import com.noor.wear.Interval
 import com.noor.wear.Intervals
 import com.noor.wear.NoorWearApp
@@ -188,7 +189,7 @@ class PrayerTileService : TileService() {
             val fit = TileFit(context, device)
             val bold = LayoutElementBuilders.FONT_WEIGHT_BOLD
             val name = t.name(iv.next); val nameSp = if (small) (if (tall) 16f else 18f) else (if (tall) 19f else 25f)
-            val time = if (tall && impliedBy(iv.next.prayer, iv.end.atZone(zone).hour)) t.timeShort(iv.end, zone) else t.time(iv.end, zone)
+            val time = if (tall && impliedBy(iv.next.prayer, iv.end.clockIn(zone).hour)) t.timeShort(iv.end, zone) else t.time(iv.end, zone)
             val timeSp = if (tall) (if (small) 23f else 28f) else (if (small) 29f else 40f)
             val afterSp = if (small) 12f else 13f
             val after = following.map { t.shortName(it.next) + " " + t.timeShort(it.end, zone) }

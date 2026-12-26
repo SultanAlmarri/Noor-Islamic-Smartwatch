@@ -62,6 +62,7 @@ import com.noor.app.util.hourString
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.SunPath
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.TextStyle as DayStyle
@@ -237,7 +238,7 @@ private fun stripDays(d: Detail, r: WeatherReading): List<LocalDate> {
             else -> {
                 val j0 = maxOf(0, r.todayIndex)
                 val days = (j0 until minOf(dl.size, j0 + 10)).map { dl.date[it] }
-                days.filter { dd -> d == Detail.SUN || hasDaily(d) || (0..23).count { covers(h, dd.atStartOfDay(zone).toEpochSecond() + it * 3600L) } >= 20 }
+                days.filter { dd -> d == Detail.SUN || hasDaily(d) || (0..23).count { covers(h, dd.startIn(zone).epochSecond + it * 3600L) } >= 20 }
             }
         }
     }
@@ -339,7 +340,7 @@ internal fun dayTitle(dd: LocalDate, r: WeatherReading, units: WxUnits): String 
 private fun GenericBody(d: Detail, day: LocalDate, r: WeatherReading, units: WxUnits, point: GeoPoint, qibla: Double, onDay: (LocalDate) -> Unit, previewSel: Float?) {
     val zone = r.zone; val dl = r.fc.daily
     val sp = specOf(d, r, units, point)
-    val start = day.atStartOfDay(zone).toEpochSecond(); val end = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    val start = day.startIn(zone).epochSecond; val end = day.plusDays(1).startIn(zone).epochSecond
     val data = remember(sp, start) { chartData(sp, start, end) }
     val hours = remember(start, end) { (0 until ((end - start) / 3600).toInt()).map { start + it * 3600L } }
     val covered = hours.count { sp.covered(it) } >= 20
@@ -588,7 +589,7 @@ private fun Compare(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
     val j = dl.indexOf(day); val jp = dl.indexOf(prev)
     class Bar(val lo: Float, val hi: Float, val text: String)
     fun hourly(dd: LocalDate): Bar? {
-        val s = dd.atStartOfDay(zone).toEpochSecond()
+        val s = dd.startIn(zone).epochSecond
         val v = (0..23).map { s + it * 3600L }.filter { sp.covered(it) }.map { sp.series[0].v(it) }.filter { !it.isNaN() }
         if (v.size < 20) return null
         return Bar(v.min(), v.max(), sp.num(v.min()) + " – " + sp.fmt(v.max()))
@@ -849,7 +850,7 @@ private fun Week(d: Detail, sp: Spec, day: LocalDate, days: List<LocalDate>, r: 
     val rows = days.mapNotNull { dd ->
         val j = dl.indexOf(dd); if (j < 0) return@mapNotNull null
         fun fromHours(share: Boolean = false): Row_? {
-            val s = dd.atStartOfDay(zone).toEpochSecond()
+            val s = dd.startIn(zone).epochSecond
             val v = (0..23).map { s + it * 3600L }.filter { sp.covered(it) }.map { sp.series[0].v(it) }.filter { !it.isNaN() }
             if (v.size < 20) return null
             fun w(x: Float) = if (share) f.percentText(sp.num(x)) else sp.num(x)
@@ -986,7 +987,7 @@ private fun heatOf(v: Float, units: WxUnits) = heat(if (units.fahrenheit) (v - 3
 @Composable
 private fun WindCard(day: LocalDate, r: WeatherReading, units: WxUnits, at: Long?) {
     val zone = r.zone; val h = r.fc.hourly
-    val start = day.atStartOfDay(zone).toEpochSecond()
+    val start = day.startIn(zone).epochSecond
     val nowT = r.now.epochSecond
     val t = at ?: if (day == r.today) nowT else start + 12 * 3600L
     // Now is the reading's own hour (as the page's words say it); another moment between its hours, the shorter way round.

@@ -59,6 +59,7 @@ import com.noor.app.ui.components.isArabicUi
 import com.noor.app.util.Formatter
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.WatchReport
+import com.noor.prayer.geo.clockIn
 import java.time.Instant
 import java.time.ZoneId
 
@@ -264,7 +265,7 @@ private fun WatchCard(
     install: Pending?, face: Pending?, syncing: Boolean, syncFailedAt: Long?, fromPlay: Boolean, f: Formatter, actions: WatchActions, now: Long,
 ) {
     val c = NoorTheme.colors
-    fun clock(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).let { f.timeText(it.hour * 60 + it.minute) }
+    fun clock(ms: Long) = Instant.ofEpochMilli(ms).clockIn(ZoneId.systemDefault()).let { f.timeText(it.hour * 60 + it.minute) }
     GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
         // Header: watch and connection (0.25: the watch's sign as in every list, white on its graphite tile; gold is
         // for what can be acted on).

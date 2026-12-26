@@ -104,10 +104,11 @@ import com.noor.prayer.alerts.PlannedAlarm
 import com.noor.prayer.alerts.PrayerAlarm
 import com.noor.prayer.alerts.PrayerAlert
 import java.time.DayOfWeek
-import java.time.LocalDate
 import java.time.ZoneId
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.feel
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 
 /**
  * One alarm, new ([id] 0) or as set, laid out as Samsung's Clock sets an alarm (0.26; the owner, who uses a Galaxy
@@ -574,8 +575,8 @@ internal fun alarmRelation(a: PrayerAlarm, f: Formatter): String {
 /** "Today at 4:27 AM", "Tomorrow at 4:27 AM", "Friday at 4:27 AM". */
 @Composable
 internal fun ringWhen(p: PlannedAlarm, zone: ZoneId, f: Formatter): String {
-    val day = p.at.atZone(zone).toLocalDate()
-    val today = LocalDate.now(zone)
+    val day = p.at.dayIn(zone)
+    val today = todayIn(zone)
     val t = f.timeAt(p.at, zone).together()
     return when (day) {
         today -> stringResource(R.string.alarm_rings_today, t)
@@ -597,7 +598,7 @@ internal fun nextHeard(alarms: List<PrayerAlarm>, next: Map<Int, PlannedAlarm>, 
         val alarm = alarms.firstOrNull { it.id == id } ?: return@mapNotNull null
         val at = java.time.Instant.ofEpochMilli(ms).takeIf { it.isAfter(now) } ?: return@mapNotNull null
         val p = next[id]
-        PlannedAlarm(alarm, p?.date ?: at.atZone(zone).toLocalDate(), p?.prayerAt ?: at, at)
+        PlannedAlarm(alarm, p?.date ?: at.dayIn(zone), p?.prayerAt ?: at, at)
     }
     return (planned + snoozes).minByOrNull { it.at }
 }
@@ -610,14 +611,14 @@ private val Unsaid = Modifier.alpha(0f).clearAndSetSemantics { }
  * only for the room of the words ([Unsaid]).
  */
 private fun likelyRing(alarm: PrayerAlarm, rings: Rings): PlannedAlarm? = rings.upcoming[alarm.prayer]?.let { at ->
-    PlannedAlarm(alarm, at.atZone(rings.zone).toLocalDate(), at, at.plusSeconds((if (alarm.after) 60L else -60L) * alarm.minutes))
+    PlannedAlarm(alarm, at.dayIn(rings.zone), at, at.plusSeconds((if (alarm.after) 60L else -60L) * alarm.minutes))
 }
 
 /** "Today", "Tomorrow", or the day's name, for when an alarm rings next. */
 @Composable
 internal fun ringDay(p: PlannedAlarm, zone: ZoneId, f: Formatter): String {
-    val day = p.at.atZone(zone).toLocalDate()
-    val today = LocalDate.now(zone)
+    val day = p.at.dayIn(zone)
+    val today = todayIn(zone)
     return when (day) {
         today -> stringResource(R.string.alarm_day_today)
         today.plusDays(1) -> stringResource(R.string.alarm_day_tomorrow)
@@ -1173,8 +1174,8 @@ private fun snoozedLine(at: Long, zone: ZoneId, f: Formatter): List<String> {
 @Composable
 private fun skippedLine(skipped: PlannedAlarm, next: PlannedAlarm?, zone: ZoneId, f: Formatter): List<String> {
     val now = minuteNow()
-    val day = skipped.at.atZone(zone).toLocalDate()
-    val today = now.atZone(zone).toLocalDate()
+    val day = skipped.at.dayIn(zone)
+    val today = now.dayIn(zone)
     val first = when (day) {
         today -> stringResource(R.string.alarm_skipped_today)
         today.plusDays(1) -> stringResource(R.string.alarm_skipped_tomorrow)
@@ -1192,8 +1193,8 @@ private fun skippedLine(skipped: PlannedAlarm, next: PlannedAlarm?, zone: ZoneId
  * argument (the app's resources, in the app's language).
  */
 internal fun ringsAgain(next: java.time.Instant, now: java.time.Instant, zone: ZoneId, f: Formatter, string: (Int, String) -> String): String {
-    val day = next.atZone(zone).toLocalDate()
-    val today = now.atZone(zone).toLocalDate()
+    val day = next.dayIn(zone)
+    val today = now.dayIn(zone)
     val time = f.timeAt(next, zone).together()
     return when (day) {
         today -> string(R.string.alarm_rings_again_today, time)

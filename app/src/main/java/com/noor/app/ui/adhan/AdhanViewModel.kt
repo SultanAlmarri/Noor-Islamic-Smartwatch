@@ -41,6 +41,10 @@ import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.PlannedAlert
 import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.momentIn
+import com.noor.prayer.geo.startIn
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -175,7 +179,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
             val r = ringsOf(s, DailyConfig.get(s, container.timetables), now)
             emit(r)
             // (Worked out again when a skipped ring's time has passed too: the card is then as before.)
-            val soonest = (r.next.values.map { it.at } + r.skipped.values.map { it.at } + r.today.values.filter { it > now } + listOfNotNull(java.time.LocalDate.now(r.zone).plusDays(1).atStartOfDay(r.zone).toInstant())).minOrNull() ?: break
+            val soonest = (r.next.values.map { it.at } + r.skipped.values.map { it.at } + r.today.values.filter { it > now } + listOfNotNull(todayIn(r.zone).plusDays(1).startIn(r.zone))).minOrNull() ?: break
             kotlinx.coroutines.delay((java.time.Duration.between(Instant.now(), soonest).toMillis() + 1_000).coerceIn(1_000, 3_600_000))
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, Rings())
@@ -186,13 +190,13 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     private fun ringsOf(s: AppSettings, c: com.noor.prayer.WatchConfig?, now: Instant): Rings {
         if (c == null) return Rings(of = s)
         fun timesOn(date: java.time.LocalDate) = c.day(date).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { p to it } }.toMap() }
-        val todayTimes = timesOn(java.time.LocalDate.now(c.zone))
+        val todayTimes = timesOn(todayIn(c.zone))
         return Rings(
             AlertScheduler.toCome(getApplication<Application>(), c, AlarmPlanner.nextOfEach(c, c.alerts?.alarms.orEmpty(), now)),
             todayTimes,
             c.zone,
             skippedRings(c, c.alerts?.alarms.orEmpty(), now),
-            upcomingTimes(todayTimes, timesOn(java.time.LocalDate.now(c.zone).plusDays(1)), now), s)
+            upcomingTimes(todayTimes, timesOn(todayIn(c.zone).plusDays(1)), now), s)
     }
 
     /**
@@ -215,8 +219,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
                 ?: s.manualCityId?.let { com.noor.prayer.Places.byId(it) }?.let { ZoneId.of(it.zoneId) }) ?: return Rings()
         val now = Instant.now()
         val armed = AlertScheduler.armedPrayers(getApplication())
-        val tomorrow = java.time.LocalDate.now(zone).plusDays(1)
-        val about = Prayer.entries.associateWith { p -> armed[p]?.takeIf { it > now } ?: tomorrow.atTime(if (p == Prayer.DHUHR) 12 else 6, 0).atZone(zone).toInstant() }
+        val tomorrow = todayIn(zone).plusDays(1)
+        val about = Prayer.entries.associateWith { p -> armed[p]?.takeIf { it > now } ?: tomorrow.atTime(if (p == Prayer.DHUHR) 12 else 6, 0).momentIn(zone) }
         return Rings(today = about, zone = zone, upcoming = about)
     }
 
@@ -300,7 +304,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         repo.updateAlerts { a ->
             val alarm = a.alarms.firstOrNull { it.id == id && it.enabled } ?: return@updateAlerts a
             val target = AlarmPlanner.skipTarget(c, alarm, now) ?: return@updateAlerts a
-            a.withSkip(id, target.date, java.time.LocalDate.now(c.zone))
+            a.withSkip(id, target.date, todayIn(c.zone))
         }
         AlertScheduler.cancelSnooze(getApplication(), id)
     }
@@ -313,7 +317,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 0.35: Undo on a skipped alarm's card: it rings as set again. */
     fun unskip(id: Int) = container.scope.launch {
-        repo.updateAlerts { a -> a.withSkip(id, null, java.time.LocalDate.now(rings.value.zone)) }
+        repo.updateAlerts { a -> a.withSkip(id, null, todayIn(rings.value.zone)) }
     }
 
     /** Deletes the alarms [ids], at once and together; the list says so, with Undo (26 December 2026: they were gone for good at one touch). */
@@ -759,7 +763,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         val a = settings.value?.alerts
         val am = ctx.getSystemService(android.media.AudioManager::class.java)
         val zone = ZoneId.systemDefault()
-        fun t(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(zone).toLocalDateTime().withNano(0).toString()
+        fun t(ms: Long) = java.time.Instant.ofEpochMilli(ms).clockIn(zone).withNano(0).toString()
         return buildString {
             appendLine("Minhad ${com.noor.app.BuildConfigInfo.versionName} alert report, ${t(System.currentTimeMillis())} ($zone)")
             appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")

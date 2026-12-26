@@ -67,6 +67,8 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.DuaWindow
 import com.noor.prayer.dua.NightMarks
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -136,7 +138,7 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
                             WholeWords(stringResource(R.string.dua_begins_in), caption, c.textMuted, asOneLine = true, least = 0.6f); Countdown(w.start, clock, f, big = true, room = d * 0.58f)
                         }
                         waitFrom != null -> {
-                            WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
+                            WholeWords(dayText(w.start.dayIn(zone), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 f.timeAt(w.start, zone).let { WholeWords(it, BigFigure(it), c.textPrimary, asOneLine = true, least = 0.5f) }
                             }
@@ -144,7 +146,7 @@ internal fun DuaDial(u: DuaUi, zone: ZoneId, f: Formatter, clock: () -> Instant,
                             WholeWords(stringResource(R.string.today_in, duaDuration(left, f)), caption.merge(Tabular), c.textSecondary, asOneLine = true, least = 0.6f)
                         }
                         else -> {
-                            WholeWords(dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
+                            WholeWords(dayText(w.start.dayIn(zone), u.today!!, f), caption, c.textMuted, asOneLine = true, least = 0.6f)
                             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                 f.timeAt(w.start, zone).let { WholeWords(it, BigFigure(it), c.textPrimary, asOneLine = true, least = 0.5f) }
                             }
@@ -237,7 +239,7 @@ private fun Mark(name: String, style: TextStyle, time: String, bead: Color, tint
 }
 
 /** The fraction of the day at [t] (0 at midnight), on the place's clock. */
-private fun frac(t: Instant, zone: ZoneId): Float = t.atZone(zone).toLocalTime().toSecondOfDay() / 86_400f
+private fun frac(t: Instant, zone: ZoneId): Float = t.clockIn(zone).toLocalTime().toSecondOfDay() / 86_400f
 
 /**
  * The sky at each hour of today, as colour stops round the day (0 = midnight), from today's prayer times (where one is

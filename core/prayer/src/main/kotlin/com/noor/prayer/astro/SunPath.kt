@@ -1,10 +1,12 @@
 package com.noor.prayer.astro
 
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.startIn
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 
 /**
  * The Sun's elevation through one civil day at one place, sampled for drawing (the Today screen's sky and sun path).
@@ -85,8 +87,8 @@ class SunPath private constructor(
 
         /** [of] without the cache (the tests compare the two). */
         internal fun make(date: LocalDate, point: GeoPoint, zone: ZoneId, stepMinutes: Int): SunPath {
-            val start = date.atStartOfDay(zone).toInstant()
-            val end = date.plusDays(1).atStartOfDay(zone).toInstant()
+            val start = date.startIn(zone)
+            val end = date.plusDays(1).startIn(zone)
             val total = Duration.between(start, end).seconds
             val n = (total / (stepMinutes * 60)).toInt()
             val secs = DoubleArray(n + 1) { i -> start.epochSecond + minOf(total, i.toLong() * stepMinutes * 60).toDouble() }
@@ -98,13 +100,13 @@ class SunPath private constructor(
         /** [elevation, azimuth] of the Sun at [t] (degrees; azimuth from north towards east). */
         fun horizontal(t: Instant, point: GeoPoint): DoubleArray {
             val s = t.epochSecond + t.nano / 1e9
-            val year = t.atZone(ZoneId.of("UTC")).year
+            val year = t.atOffset(ZoneOffset.UTC).year
             return SolarPosition.horizontal(s, point.latitude, point.longitude, point.elevationM, SolarPosition.deltaT(year))
         }
 
         fun elevation(t: Instant, point: GeoPoint): Double {
             val s = t.epochSecond + t.nano / 1e9
-            val year = t.atZone(ZoneId.of("UTC")).year
+            val year = t.atOffset(ZoneOffset.UTC).year
             return SolarPosition.elevation(s, point.latitude, point.longitude, point.elevationM, SolarPosition.deltaT(year))
         }
     }

@@ -63,6 +63,7 @@ import com.noor.app.ui.today.terrainFor
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.asin
@@ -357,7 +358,7 @@ private class SkyStrip(val picture: ImageBitmap, val stars: List<FloatArray>) {
 
         fun of(key: Any, place: RingPlace, at: Instant, sun: SunTimes?, w: Int, h: Int, density: Float, res: Resources): SkyStrip {
             kept.get(key)?.let { return it }
-            val st = Stage(AlarmSky.scene(place, at.atZone(place.zone).toLocalDate(), sun), w.toFloat(), h.toFloat(), density)
+            val st = Stage(AlarmSky.scene(place, at.dayIn(place.zone), sun), w.toFloat(), h.toFloat(), density)
             val a = Air.of(st, at.epochSecond.toDouble(), res)
             val picture = ImageBitmap(w, h); val hy = st.view.horizonY
             CanvasDrawScope().draw(Density(density), LayoutDirection.Ltr, Canvas(picture), Size(w.toFloat(), h.toFloat())) {
@@ -387,7 +388,7 @@ internal fun AlarmSkyStrip(place: RingPlace, at: Instant?, sun: SunTimes?, dark:
     BoxWithConstraints(modifier.clearAndSetSemantics { testTag = "alarm_sky" }) {
         val w = constraints.maxWidth; val h = constraints.maxHeight
         if (w <= 0 || h <= 0) return@BoxWithConstraints
-        val key = at?.let { listOf(place, it, sun?.of(it.atZone(place.zone).toLocalDate()), w, h, density) }
+        val key = at?.let { listOf(place, it, sun?.of(it.dayIn(place.zone)), w, h, density) }
         val sky by produceState(remember { key?.let { SkyStrip.ready(it) } }, key) {
             if (key != null && at != null) value = SkyStrip.ready(key) ?: withContext(Dispatchers.Default) { SkyStrip.of(key, place, at, sun, w, h, density, res) }
         }

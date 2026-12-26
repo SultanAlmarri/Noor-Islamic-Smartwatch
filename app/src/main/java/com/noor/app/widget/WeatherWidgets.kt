@@ -29,6 +29,7 @@ import com.noor.app.widget.WidgetInk.Run
 import com.noor.app.widget.WidgetInk.Weight
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchWeather
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
@@ -153,7 +154,7 @@ internal object WeatherWidgets {
         val last = fc.hourly.time[fc.hourly.size - 1]
         val cols = prayers.filter { it.second > now && it.second.epochSecond <= last }.take(5).map { (p, at) ->
             val rain = r.rainChanceAt(at).takeIf { !it.isNaN() }?.roundToInt()?.takeIf { it >= RAIN_FROM }
-            Col(p, at, f.prayerName(p, at.atZone(zone).toLocalDate()), f.timeAt(at, zone), deg(r.temperatureAt(at)), r.kindAt(at), r.isNight(at),
+            Col(p, at, f.prayerName(p, at.dayIn(zone)), f.timeAt(at, zone), deg(r.temperatureAt(at)), r.kindAt(at), r.isNight(at),
                 rain?.let { f.percent(it) })
         }
         val night = r.isNight(now)
@@ -171,8 +172,8 @@ internal object WeatherWidgets {
     fun updatedAt(f: Formatter, fetchedAt: Long, now: Instant, zone: ZoneId): String {
         val at = Instant.ofEpochSecond(fetchedAt)
         val time = f.timeAt(at, zone)
-        val day = at.atZone(zone).toLocalDate()
-        return if (day == now.atZone(zone).toLocalDate()) time else f.weekdayShort(day.dayOfWeek) + " " + time
+        val day = at.dayIn(zone)
+        return if (day == now.dayIn(zone)) time else f.weekdayShort(day.dayOfWeek) + " " + time
     }
 
     fun kindRes(k: SkyKind, night: Boolean): Int = when (k) {

@@ -12,6 +12,7 @@ import com.noor.prayer.dua.DuaTime
 import com.noor.prayer.dua.DuaTimes
 import com.noor.prayer.dua.DuaWindow
 import com.noor.prayer.dua.NightMarks
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,7 +47,7 @@ data class DuaUi(
     /** (0.35) Today's prayer times, for the colours of the day on the page's dial (the sky at each hour). */
     val day: PrayerDay? = null,
 ) {
-    val today: LocalDate? get() = zone?.let { now.atZone(it).toLocalDate() }
+    val today: LocalDate? get() = zone?.let { now.dayIn(it) }
 
     /** (0.35) The prayer of Dawud tonight, counted as the user chose (docs/DUA_TIMES.md 3.4). */
     val dawud: com.noor.prayer.dua.DawudPlan? get() = night?.dawud(if (settings.dawudFromIsha) com.noor.prayer.dua.DawudCount.ISHA else com.noor.prayer.dua.DawudCount.MAGHRIB)
@@ -66,7 +67,7 @@ data class DuaUi(
                     ?.takeIf { Duration.between(it, w.start) <= Duration.ofHours(36) }
             }
             return DuaUi(settings, zone, now, active = active, night = DuaTimes.tonight(now, zone, compute), next = next, since = since,
-                day = compute(now.atZone(zone).toLocalDate()))
+                day = compute(now.dayIn(zone)))
         }
     }
 }

@@ -13,6 +13,7 @@ import com.noor.prayer.Places
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertSettings
+import com.noor.prayer.geo.todayIn
 import com.noor.wear.NoorWearApp
 import com.noor.wear.facepush.FacePush
 import kotlinx.coroutines.CoroutineScope
@@ -67,7 +68,7 @@ class WatchTestHook : BroadcastReceiver() {
                     }
                     "com.noor.smartwatch.debug.TIMES" -> {
                         val c = app.alertConfig() ?: error("no place chosen")
-                        val today = java.time.LocalDate.now(c.zone)
+                        val today = todayIn(c.zone)
                         val st = AlertScheduler.lastStatus
                         Log.i(TAG, "TIMES zone=${c.zoneId} watchZone=${java.time.ZoneId.systemDefault().id} now=${System.currentTimeMillis()} " +
                             "exact=${AlertScheduler.canScheduleExact(app)} next=${st?.next?.prayer}@${st?.next?.at?.toEpochMilli()} armed=${st?.count}")

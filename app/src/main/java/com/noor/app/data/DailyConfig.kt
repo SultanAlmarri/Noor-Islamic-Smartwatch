@@ -1,6 +1,7 @@
 package com.noor.app.data
 
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.todayIn
 import com.noor.shared.geo.OfficialTimetables
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +38,7 @@ object DailyConfig {
 
     private fun key(s: AppSettings, tables: OfficialTimetables?): Key {
         val zone = PrayerProvider.place(s)?.zone
-        return Key(s, tables?.version ?: 0, zone, zone?.let { LocalDate.now(it) })
+        return Key(s, tables?.version ?: 0, zone, zone?.let { todayIn(it) })
     }
 
     /** The configuration for [s] as configFor(s, 0L, tables) gives it now; calculated on [Dispatchers.Default] when not kept. */

@@ -5,6 +5,9 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.qibla.Qibla
 import com.noor.prayer.astro.Moon
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -16,6 +19,8 @@ import com.noor.prayer.text.Lang
 import com.noor.prayer.text.Langs
 import com.noor.prayer.text.TextFormat
 import com.noor.prayer.text.Words
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 
 /**
  * Everything a Minhad Studio face shows, already written in the design's language and digits. Built from the same
@@ -132,23 +137,23 @@ data class FaceData(
             val h24 = when (design.clock) { FaceClock.H24 -> true; FaceClock.H12 -> false; FaceClock.FOLLOW -> config?.use24h ?: device24h }
             val t = FaceText(TextFormat(lang, digits, h24, FaceText.wordsFor(lang)))
             val w = t.words
-            val local = now.atZone(zone)
+            val local = now.clockIn(zone)
             val today = local.toLocalDate()
             // Prayer times are written in the place's zone, as everywhere in the app (a city chosen elsewhere keeps its own).
             val pz = config?.zone ?: zone
-            val placeToday = now.atZone(pz).toLocalDate()
-            val nextMinute = local.withSecond(0).withNano(0).plusMinutes(1).toInstant()
+            val placeToday = now.dayIn(pz)
+            val nextMinute = now.truncatedTo(ChronoUnit.MINUTES).plusSeconds(60)
 
             val st = config?.let { c -> runCatching { c.state(now) }.getOrNull() }
             val next = st?.let {
                 val left = Duration.between(now, it.next.at)
-                Next(it.next.prayer, t.name(it.next.prayer, it.next.date), t.clock(it.next.at.atZone(pz)), t.countdown(left), t.countdownShort(left),
+                Next(it.next.prayer, t.name(it.next.prayer, it.next.date), t.clock(it.next.at.clockIn(pz)), t.countdown(left), t.countdownShort(left),
                     it.progress.coerceIn(0f, 1f), it.current?.let { e -> t.name(e.prayer, e.date) })
             }
             val prayers = st?.let { s ->
                 Prayer.entries.mapNotNull { p ->
                     s.today.instant(p)?.let { at ->
-                        Line(p, t.name(p, s.today.date), t.clock(at.atZone(pz)), isNext = s.next.prayer == p && s.next.date == placeToday,
+                        Line(p, t.name(p, s.today.date), t.clock(at.clockIn(pz)), isNext = s.next.prayer == p && s.next.date == placeToday,
                             isCurrent = s.current?.prayer == p && s.current.date == placeToday).orShort(t.shortName(p, s.today.date))
                     }
                 }
@@ -156,14 +161,14 @@ data class FaceData(
             // (Worked out only for a design that shows the times, as the Moon below.)
             val coming = if (config == null || st == null || design.slots.values.none { it.element == Element.PRAYER_TIMES }) emptyList()
             else config.events(st.next.at, 1).filter { !it.at.isBefore(st.next.at) }.take(COMING)
-                .map { e -> Line(e.prayer, t.name(e.prayer, e.date), t.clock(e.at.atZone(pz)), isNext = e == st.next, isCurrent = false).orShort(t.shortName(e.prayer, e.date)) }
+                .map { e -> Line(e.prayer, t.name(e.prayer, e.date), t.clock(e.at.clockIn(pz)), isNext = e == st.next, isCurrent = false).orShort(t.shortName(e.prayer, e.date)) }
             // (The place's own next day, when the next time is on it.)
             val nextDay = placeToday.plusDays(1)
             val tomorrow = if (config == null || st == null || st.next.date != nextDay || design.slots.values.none { it.element == Element.PRAYER_TIMES }) emptyList()
             else config.day(nextDay).let { d -> Prayer.entries.mapNotNull { p -> d.instant(p)?.let { at ->
-                Line(p, t.name(p, nextDay), t.clock(at.atZone(pz)), isNext = p == st.next.prayer, isCurrent = false).orShort(t.shortName(p, nextDay)) } } }
+                Line(p, t.name(p, nextDay), t.clock(at.clockIn(pz)), isNext = p == st.next.prayer, isCurrent = false).orShort(t.shortName(p, nextDay)) } } }
             val sun = st?.let { s ->
-                val dayStart = placeToday.atStartOfDay(pz).toInstant()
+                val dayStart = placeToday.startIn(pz)
                 fun frac(i: Instant) = (Duration.between(dayStart, i).seconds / 86_400f).coerceIn(0f, 1f)
                 val rise = s.today.instant(Prayer.SHURUQ); val set = s.today.instant(Prayer.MAGHRIB)
                 val isDay = rise != null && set != null && !now.isBefore(rise) && now.isBefore(set)
@@ -174,7 +179,7 @@ data class FaceData(
                     (Duration.between(from, now).seconds.toFloat() / Duration.between(from, to).seconds.coerceAtLeast(1)).coerceIn(0f, 1f)
                 } else null
                 Sun(dayF?.coerceIn(0f, 1f), nightF, Prayer.entries.mapNotNull { p -> s.today.instant(p)?.let { p to frac(it) } }, frac(now), s.next.prayer,
-                    rise?.let { t.clock(it.atZone(pz)) }, set?.let { t.clock(it.atZone(pz)) })
+                    rise?.let { t.clock(it.clockIn(pz)) }, set?.let { t.clock(it.clockIn(pz)) })
             }
             val qibla = config?.let { Qibla.from(it.point) }?.takeIf { !it.veryClose }
             val validUntil = st?.next?.at?.takeIf { it.isBefore(nextMinute) } ?: nextMinute
@@ -263,6 +268,8 @@ class FaceText(val format: TextFormat) {
     fun ampm(h: Int): String = format.ampm(h)
 
     /** A prayer's time: "3:14 PM", "15:14", "٣:١٤ م". */
+    fun clock(t: LocalDateTime): String = format.clock(t)
+
     fun clock(t: ZonedDateTime): String = format.clock(t)
 
     fun name(p: Prayer): String = format.prayer(p)

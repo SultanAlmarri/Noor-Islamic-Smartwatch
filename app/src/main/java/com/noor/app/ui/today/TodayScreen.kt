@@ -175,6 +175,8 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.feel
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.startIn
 
 @Composable
 fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpenSource: () -> Unit, vm: TodayViewModel = viewModel(), onOpenPrayer: (Prayer) -> Unit = {},
@@ -231,7 +233,7 @@ internal fun SkyFollowsTheWeather(forecast: com.noor.app.weather.Forecast?, toda
     remember(forecast, today, zone) {
         val sky = com.noor.app.sky.Observed.today
         sky.value = forecast?.let {
-            val start = today.atStartOfDay(zone).toInstant(); val end = today.plusDays(1).atStartOfDay(zone).toInstant()
+            val start = today.startIn(zone); val end = today.plusDays(1).startIn(zone)
             val nowH = (java.time.Instant.now().epochSecond - start.epochSecond) / 3600f
             com.noor.app.sky.Observed.of(it, start, end)?.keeping(sky.value, nowH + 1.5f)
         }
@@ -1850,7 +1852,7 @@ private fun RollingChar(ch: Char, style: androidx.compose.ui.text.TextStyle, i: 
  */
 @Composable
 private fun SteadyTime(at: java.time.Instant, zone: java.time.ZoneId, f: Formatter, style: androidx.compose.ui.text.TextStyle, tight: androidx.compose.ui.unit.TextUnit, modifier: Modifier = Modifier) {
-    val z = at.atZone(zone)
+    val z = at.clockIn(zone)
     val (t, suffix) = f.time(z.hour * 60 + z.minute)
     val slot = digitSlot(style, t, tight)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.noor.app.R
 import com.noor.app.util.Formatter
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import kotlin.math.roundToInt
 
@@ -24,7 +25,7 @@ internal fun share(f: Formatter, v: Float): String = if (v.isNaN()) "–" else f
 @Composable
 private fun updatedAt(r: WeatherReading, units: WxUnits): String {
     val at = Instant.ofEpochSecond(r.fc.fetchedAt)
-    val day = at.atZone(r.zone).toLocalDate()
+    val day = at.dayIn(r.zone)
     val time = units.time(at, r.zone) +
         if (day == r.today) "" else " (" + day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, units.f.locale) + ")"
     return stringResource(R.string.wx_updated, time)

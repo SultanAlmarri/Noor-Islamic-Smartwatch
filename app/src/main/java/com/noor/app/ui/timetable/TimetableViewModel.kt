@@ -12,6 +12,8 @@ import com.noor.prayer.CalculationProfile
 import com.noor.prayer.Prayer
 import com.noor.prayer.Schedule
 import com.noor.prayer.authority.Authority
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
 import com.noor.shared.geo.OfficialTimetables
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -88,8 +90,8 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         val place = PrayerProvider.place(s) ?: return@combine TimetableUi(s, null, null, null, null, null, 0)
         val profile = PrayerProvider.profile(s, place)
         val state = Schedule.state(now, place.zone) { d -> days.get(s, place, profile, d) }
-        TimetableUi(s, place, profile, PrayerProvider.authority(s, place), now.atZone(place.zone).toLocalDate(),
-            state.next.date to state.next.prayer, container.timetables.version, now.atZone(place.zone).toLocalTime().let { it.hour * 60 + it.minute })
+        TimetableUi(s, place, profile, PrayerProvider.authority(s, place), now.dayIn(place.zone),
+            state.next.date to state.next.prayer, container.timetables.version, now.clockIn(place.zone).toLocalTime().let { it.hour * 60 + it.minute })
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var store: MonthStore? = null

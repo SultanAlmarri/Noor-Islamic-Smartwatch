@@ -49,6 +49,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.SunPath
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
@@ -154,7 +155,7 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
         while (true) { delay(1000 - System.currentTimeMillis() % 1000); value = System.currentTimeMillis() + shift }
     }
     val at = Instant.ofEpochMilli(nowMs)
-    val date = at.atZone(place.zone).toLocalDate()
+    val date = at.dayIn(place.zone)
     val path = remember(date, place.point, place.zone) { SunPaths.of(date, place.point, place.zone) }
     val events = remember(path) { RingSkyPlan.sunEvents(path, date, place.zone) }
     // (The view is chosen once, as the screen opens, and kept: it never swings while the screen is up.)

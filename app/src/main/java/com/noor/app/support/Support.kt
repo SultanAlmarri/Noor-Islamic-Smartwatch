@@ -5,6 +5,9 @@ import android.content.Intent
 import android.os.Build
 import com.noor.app.data.AppSettings
 import com.noor.app.data.PrayerProvider
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 import com.noor.shared.geo.OfficialTimetables
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +16,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.abs
 
@@ -52,7 +54,7 @@ object Support {
     @Volatile private var countedDay = 0L
 
     /** Replaced in tests. */
-    @Volatile internal var today: () -> Long = { LocalDate.now().toEpochDay() }
+    @Volatile internal var today: () -> Long = { todayIn(ZoneId.systemDefault()).toEpochDay() }
     @Volatile internal var now: () -> Instant = { Instant.now() }
 
     /**
@@ -132,7 +134,7 @@ object Support {
     fun installedDay(context: Context): Long {
         val probe = installedProbe
         installedKept?.takeIf { it.probe === probe }?.let { return it.value }
-        return Instant.ofEpochMilli(probe(context.applicationContext ?: context)).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay()
+        return Instant.ofEpochMilli(probe(context.applicationContext ?: context)).dayIn(ZoneId.systemDefault()).toEpochDay()
             .also { installedKept = Kept(probe, it) }
     }
 
@@ -162,7 +164,7 @@ object Support {
     /** Minutes between [now] and the nearest of today's six times at the place; null when there is no place. */
     fun minutesFromPrayer(s: AppSettings, tables: OfficialTimetables?, now: Instant): Int? = runCatching {
         val place = PrayerProvider.place(s) ?: return null
-        val local = now.atZone(place.zone)
+        val local = now.clockIn(place.zone)
         val day = PrayerProvider.resolve(local.toLocalDate(), place, PrayerProvider.profile(s, place), s, tables).day
         val minute = local.hour * 60 + local.minute
         day.minutes.values.filterNotNull().minOfOrNull { abs(it - minute) }

@@ -90,6 +90,9 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.SunPath
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.momentIn
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -309,7 +312,7 @@ private inline fun androidx.compose.ui.graphics.drawscope.DrawScope.keptAtDisc(
 @Composable
 fun WeatherHero(r: WeatherReading, units: WxUnits, at: Instant, away: Boolean, onNow: () -> Unit, modifier: Modifier = Modifier, room: Dp? = null) {
     val zone = r.zone
-    val day = at.atZone(zone).toLocalDate()
+    val day = at.dayIn(zone)
     val i = r.fc.daily.indexOf(day)
     val hi = r.fc.daily.high.getOrElse(i) { Float.NaN }; val lo = r.fc.daily.low.getOrElse(i) { Float.NaN }
     val night = r.isNight(at)
@@ -601,7 +604,7 @@ fun WeatherCards(
 }
 
 @Composable
-internal fun prayerName(f: Formatter, p: Prayer, t: Instant, zone: ZoneId) = f.prayerNameShort(p, t.atZone(zone).toLocalDate())
+internal fun prayerName(f: Formatter, p: Prayer, t: Instant, zone: ZoneId) = f.prayerNameShort(p, t.dayIn(zone))
 
 internal val RainBlue = Color(0xFF8CC8FF)
 
@@ -682,7 +685,7 @@ private fun HoursCard(r: WeatherReading, units: WxUnits, at: Instant, onOpen: (D
     val colW = remember(cols, f, nameDensity) {
         with(nameDensity) {
             maxOf(58.dp, cols.filter { it.prayer != null }.maxOfOrNull {
-                nameMeasurer.measure(f.prayerNameShort(it.prayer!!, it.at.atZone(zone).toLocalDate()), TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp() + 12.dp
+                nameMeasurer.measure(f.prayerNameShort(it.prayer!!, it.at.dayIn(zone)), TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold), maxLines = 1).size.width.toDp() + 12.dp
             } ?: 58.dp, cols.filter { it.kind == WeatherReading.Column.Kind.HOUR }.maxOfOrNull {
                 nameMeasurer.measure(hourLabel(it.at), TextStyle(fontSize = 13.sp), maxLines = 1).size.width.toDp() + 8.dp
             } ?: 58.dp)
@@ -877,9 +880,9 @@ private fun Urgent(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) 
  */
 internal fun dayTime(time: String, t: Instant, after: Instant, zone: java.time.ZoneId, tomorrow: (String) -> String, now: Instant = after,
     later: (java.time.DayOfWeek, String) -> String = { d, s -> "$d $s" }): String =
-    t.atZone(zone).toLocalDate().let { d ->
-        if (!d.isAfter(after.atZone(zone).toLocalDate())) time
-        else if (d.isAfter(now.atZone(zone).toLocalDate().plusDays(1))) later(d.dayOfWeek, time) else tomorrow(time)
+    t.dayIn(zone).let { d ->
+        if (!d.isAfter(after.dayIn(zone))) time
+        else if (d.isAfter(now.dayIn(zone).plusDays(1))) later(d.dayOfWeek, time) else tomorrow(time)
     }
 
 /** [t]'s clock time, with its day where that is not [after]'s ([dayTime]): "3:00 PM tomorrow", "Fri 3:00 PM". */
@@ -1289,8 +1292,8 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
     val f = units.f; val zone = r.zone; val h = r.fc.hourly
     val now = r.now.epochSecond; val hour0 = r.hourStart
     fun t(at: Long) = units.time(Instant.ofEpochSecond(at), zone)
-    val today = r.now.atZone(zone).toLocalDate()
-    val dayStart = today.atStartOfDay(zone).toEpochSecond(); val dayEnd = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    val today = r.now.dayIn(zone)
+    val dayStart = today.startIn(zone).epochSecond; val dayEnd = today.plusDays(1).startIn(zone).epochSecond
     // Today's lowest and highest of an hourly value (the humidity's and dew point's notes).
     fun dayRange(v: FloatArray): Pair<Float, Float>? {
         var lo = Float.POSITIVE_INFINITY; var hi = Float.NEGATIVE_INFINITY
@@ -1305,7 +1308,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 if (uv.isNaN()) "–" else f.number(uv.roundToInt()), null, m, { onOpen(Detail.UV) },
                 accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = {
                     // (10 December 2026, the owner: "more informative, not only more text") Today's UV through the day, where it is now.
-                    val from = today.atTime(6, 0).atZone(zone).toEpochSecond(); val to = today.atTime(19, 0).atZone(zone).toEpochSecond()
+                    val from = today.atTime(6, 0).momentIn(zone).epochSecond; val to = today.atTime(19, 0).momentIn(zone).epochSecond
                     val day = (0..13).map { h.at(h.uv, from + it * 3600L) }
                     if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f)
                     else Column(Modifier.fillMaxHeight().heightIn(max = 150.dp)) { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat()), Modifier.weight(1f).heightIn(min = 58.dp)); AxisLabels(t(from), t(to)) }
@@ -1378,7 +1381,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
             // Rain: when it is likely; the next day's chance hour by hour; how much the next day brings.
             val next = r.nextRain
             // (Where both times have their day, "Likely 9:00 PM tomorrow – Fri 3:00 AM", a third line: Spanish was cut in two.)
-            fun day(t: Instant) = t.atZone(r.zone).toLocalDate()
+            fun day(t: Instant) = t.dayIn(r.zone)
             val days = next != null && day(next) != r.today && r.rainUntil(next).let { it != null && day(it) != day(next) } || r.slightRain?.let { day(it.first) != r.today } == true
             Tile(stringResource(R.string.wx_layer_rain), Glyph.RAIN, rainAhead(r, units),
                 mmText(units, r.rainNext24), stringResource(if (units.fahrenheit) R.string.wx_in_unit else R.string.wx_mm_unit), m, { onOpen(Detail.RAIN) }, accent = Color(0xFF4C9BFF),

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.clockIn
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -40,15 +41,15 @@ internal class AlertText(context: Context, private val config: WatchConfig) {
     fun time(at: Instant): String {
         if (other != null) {
             // (0.34) The language's own AM/PM (from its words, not the platform's data), the digits chosen in Minhad.
-            val t = at.atZone(config.zone)
+            val t = at.clockIn(config.zone)
             val clock = if (config.use24h) String.format(Locale.ROOT, "%02d:%02d", t.hour, t.minute)
                 else String.format(Locale.ROOT, "%d:%02d", (t.hour + 11) % 12 + 1, t.minute) + " " + other.dayPeriod(t.hour)
             return if (config.arabicDigits) clock.map { c -> if (c in '0'..'9') '٠' + (c - '0') else c }.joinToString("") else clock
         }
         val pattern = if (config.use24h) "HH:mm" else "h:mm a"
-        var f = DateTimeFormatter.ofPattern(pattern, userLocale).withZone(config.zone)
+        var f = DateTimeFormatter.ofPattern(pattern, userLocale)
         f = f.withDecimalStyle(if (config.arabicDigits) DecimalStyle.STANDARD.withZeroDigit('٠') else DecimalStyle.STANDARD)
-        return f.format(at)
+        return f.format(at.clockIn(config.zone))
     }
 
     val place: String get() = config.place(lang).ifBlank { "" }

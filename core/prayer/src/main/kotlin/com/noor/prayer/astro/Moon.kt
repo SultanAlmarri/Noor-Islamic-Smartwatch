@@ -1,6 +1,7 @@
 package com.noor.prayer.astro
 
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.PI
@@ -315,8 +316,8 @@ object Moon {
 
     /** The moonrise and moonset of a local day ([date] at [zone]): the first of each that day, null where there is none. */
     fun riseSet(date: java.time.LocalDate, zone: ZoneId, point: GeoPoint): Pair<Instant?, Instant?> {
-        val a = date.atStartOfDay(zone).toInstant().epochSecond.toDouble()
-        val b = date.plusDays(1).atStartOfDay(zone).toInstant().epochSecond.toDouble()
+        val a = date.startIn(zone).epochSecond.toDouble()
+        val b = date.plusDays(1).startIn(zone).epochSecond.toDouble()
         val ev = risesAndSets(a, b, point.latitude, point.longitude, point.elevationM)
         fun inst(s: Double) = Instant.ofEpochMilli((s * 1000).toLong())
         return ev.firstOrNull { it.second }?.let { inst(it.first) } to ev.firstOrNull { !it.second }?.let { inst(it.first) }

@@ -106,6 +106,8 @@ import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.PrayerAlert
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.feel
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 
 /**
  * Something that stands between the user's choices and an alert that sounds, and the one action that fixes it.
@@ -248,7 +250,7 @@ fun AdhanScreen(
             val n = sounding?.planned?.let { Coming(it.prayer, it.date, it.at, sounding.zone) } ?: if (held) likelyNext(rings, a) else null
             // (0.27 review: "Next: Fajr 5:24 AM" over a list whose Fajr reads 5:23, today's: when the next alert is on
             // another day the line names the day, "Next: Fajr tomorrow 5:24 AM". The times are the planner's, untouched.)
-            val nextDay = n?.let { heroDay(it.date, java.time.LocalDate.now(it.zone), f) }
+            val nextDay = n?.let { heroDay(it.date, todayIn(it.zone), f) }
             val blocked = a.enabled && adhanIssues.any { it.blocking }
             val status = when {
                 !a.enabled -> stringResource(R.string.adhan_master_off)
@@ -646,7 +648,7 @@ private class Coming(val prayer: Prayer, val date: java.time.LocalDate, val at: 
  * by the times alone. Only for the room of the line, which is not shown until the planner has said it.
  */
 private fun likelyNext(rings: Rings, a: AlertSettings): Coming? =
-    rings.upcoming.filterKeys { a.alert(it).enabled }.minByOrNull { it.value }?.let { (p, at) -> Coming(p, at.atZone(rings.zone).toLocalDate(), at, rings.zone) }
+    rings.upcoming.filterKeys { a.alert(it).enabled }.minByOrNull { it.value }?.let { (p, at) -> Coming(p, at.dayIn(rings.zone), at, rings.zone) }
 
 /** How much closer together the digits of a row's time stand. */
 private val RowTight = (-0.2).sp

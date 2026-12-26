@@ -4,10 +4,12 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.calendar.IslamicEvent
+import com.noor.prayer.geo.clockIn
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.Month
 import java.time.YearMonth
 import java.time.ZoneId
@@ -82,12 +84,14 @@ class TextFormat(val lang: Lang, val digits: Digits, val h24: Boolean, val words
     fun timeText(minutes: Int): String = time(minutes).let { (t, s) -> if (s == null) t else "$t $s" }
 
     /** A time of day: "3:14 PM", "15:14", "٣:١٤ م". */
-    fun clock(t: ZonedDateTime): String = hhmm(t.hour, t.minute) + (if (h24) "" else " " + ampm(t.hour))
+    fun clock(t: LocalDateTime): String = hhmm(t.hour, t.minute) + (if (h24) "" else " " + ampm(t.hour))
 
-    fun clock(at: Instant, zone: ZoneId): String = clock(at.atZone(zone))
+    fun clock(t: ZonedDateTime): String = clock(t.toLocalDateTime())
+
+    fun clock(at: Instant, zone: ZoneId): String = clock(at.clockIn(zone))
 
     /** Without AM/PM, for tight places: "3:14", "15:14". */
-    fun clockShort(at: Instant, zone: ZoneId): String = at.atZone(zone).let { hhmm(it.hour, it.minute) }
+    fun clockShort(at: Instant, zone: ZoneId): String = at.clockIn(zone).let { hhmm(it.hour, it.minute) }
 
     // ---- Durations ----
 

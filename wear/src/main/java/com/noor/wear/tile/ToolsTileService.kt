@@ -29,6 +29,8 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import com.noor.prayer.HijriDate
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.todayIn
 import com.noor.wear.Interval
 import com.noor.wear.Intervals
 import com.noor.wear.NoorWearApp
@@ -52,7 +54,7 @@ class ToolsTileService : TileService() {
             val app = application as NoorWearApp
             val config = app.config.current()
             val zone = config?.zone ?: ZoneId.systemDefault()
-            val today = LocalDate.now(zone)
+            val today = todayIn(zone)
             // (0.35 bug hunt: the place's date, the date of the entry it is shown in, as the counter counts it; until 0.34
             // the watch's date: between the two midnights the tile showed 0, or the day before's total.)
             val count = app.tasbih.current().todayOn(today)
@@ -158,7 +160,7 @@ class ToolsTileService : TileService() {
                 val bold = LayoutElementBuilders.FONT_WEIGHT_BOLD
                 fun nextLine(time: String) = context.getString(R.string.tile_next, t.name(next!!.next), time)
                 val title = if (config == null || next == null) context.getString(R.string.app_name) else nextLine(t.time(next.end, config.zone)).let { whole ->
-                    if (fit.line(whole, 14f, fit.title, 0f, bold) >= 12.5f || !PrayerTileService.impliedBy(next.next.prayer, next.end.atZone(config.zone).hour)) whole
+                    if (fit.line(whole, 14f, fit.title, 0f, bold) >= 12.5f || !PrayerTileService.impliedBy(next.next.prayer, next.end.clockIn(config.zone).hour)) whole
                     else nextLine(t.timeShort(next.end, config.zone))
                 }
                 val titleDp = fit.line(title, 14f, fit.title, 11f, bold)

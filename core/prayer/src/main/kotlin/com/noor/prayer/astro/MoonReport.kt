@@ -1,6 +1,7 @@
 package com.noor.prayer.astro
 
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.ZoneId
 
@@ -25,7 +26,7 @@ class MoonReport(
             val s = at.epochSecond + at.nano / 1e9
             val m = Moon.at(s, point.latitude, point.longitude, point.elevationM)
             val lastNew = Moon.previousPhase(s, Moon.NEW)
-            val (rise, set) = Moon.riseSet(at.atZone(zone).toLocalDate(), zone, point)
+            val (rise, set) = Moon.riseSet(at.dayIn(zone), zone, point)
             fun inst(x: Double) = Instant.ofEpochMilli((x * 1000).toLong())
             return MoonReport(m, s - lastNew, Moon.phaseIndex(m.elongation), rise, set, inst(Moon.nextPhase(s, Moon.NEW)), inst(Moon.nextPhase(s, Moon.FULL)))
         }

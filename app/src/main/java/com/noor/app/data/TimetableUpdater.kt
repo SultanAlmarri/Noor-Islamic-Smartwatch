@@ -9,6 +9,7 @@ import com.noor.prayer.PrayerEngine
 import com.noor.prayer.Profiles
 import com.noor.prayer.authority.Authority
 import com.noor.prayer.authority.Timetable
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -55,7 +56,7 @@ class TimetableUpdater(
         val now = now()
         fun since(what: String) = now - prefs.getLong("${what}_$id", 0L)
         val current = tables.get(id)
-        val today = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).toLocalDate()
+        val today = Instant.ofEpochMilli(now).dayIn(ZoneId.systemDefault())
         val left = current?.last?.let { ChronoUnit.DAYS.between(today, it) } ?: -1L
         // Nothing to do while the table already reaches well into the future and was checked this week. (25 December 2026:
         // this day, while it has less than two weeks left or is over. It was once a week then too, and a look without a

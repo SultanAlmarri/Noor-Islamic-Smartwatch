@@ -4,6 +4,7 @@ import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.TimedEvent
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.clockIn
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -60,7 +61,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
 
     /** "3:14 PM", "15:14", "٣:١٤ م". */
     fun time(at: Instant, zone: ZoneId): String {
-        val t = at.atZone(zone)
+        val t = at.clockIn(zone)
         // (0.18: two-digit hours, as on the phone: "05:09".)
         if (h24) return digits("%02d:%02d".format(Locale.ROOT, t.hour, t.minute))
         val h = (t.hour + 11) % 12 + 1
@@ -70,7 +71,7 @@ class WearText(private val config: WatchConfig?, deviceLocale: Locale = Locale.g
 
     /** Time without the AM/PM marker, for tight places. */
     fun timeShort(at: Instant, zone: ZoneId): String {
-        val t = at.atZone(zone)
+        val t = at.clockIn(zone)
         // (0.22: two-digit hours with the 24-hour clock, as in [time]: the tile's line read "Fajr 5:12" under "05:12".)
         if (h24) return digits("%02d:%02d".format(Locale.ROOT, t.hour, t.minute))
         return digits("%d:%02d".format(Locale.ROOT, (t.hour + 11) % 12 + 1, t.minute))

@@ -23,6 +23,8 @@ import com.noor.app.data.WearSync
 import com.noor.app.notify.StatusNotification
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -485,7 +487,7 @@ object Widgets {
     internal fun nextChange(p: Prepared): Instant? {
         val c = p.content
         val nowMs = p.now.toEpochMilli()
-        val midnight = p.now.atZone(p.zone).toLocalDate().plusDays(1).atStartOfDay(p.zone).toInstant()
+        val midnight = p.now.dayIn(p.zone).plusDays(1).startIn(p.zone)
         val candidates = ArrayList<Instant>()
         if (p.dates || p.prayers) candidates += midnight
         // (0.32) A background that follows the time or the phone is redrawn every quarter of an hour. The prayers' widgets

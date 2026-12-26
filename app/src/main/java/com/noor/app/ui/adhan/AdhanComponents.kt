@@ -97,6 +97,7 @@ import com.noor.app.ui.components.alive.glideStop
 import com.noor.app.ui.components.alive.glidingPane
 import com.noor.app.ui.components.alive.rememberGlidingChoice
 import com.noor.app.ui.components.feel
+import com.noor.prayer.geo.clockIn
 
 /** The slim bar of a page pushed from a tab: a back chevron (mirrored in Arabic) and the title. */
 @Composable
@@ -348,7 +349,7 @@ fun ClockText(
 
 /** The clock time of [at] in [zone], and its AM or PM apart (null on a 24-hour clock). */
 internal fun Formatter.clockAt(at: java.time.Instant, zone: java.time.ZoneId): Pair<String, String?> =
-    at.atZone(zone).let { time(it.hour * 60 + it.minute) }
+    at.clockIn(zone).let { time(it.hour * 60 + it.minute) }
 
 /** A word in the bar of a page that acts (Cancel, Save), as on iOS: in the accent, the main one heavier; 48 dp to touch. */
 @Composable

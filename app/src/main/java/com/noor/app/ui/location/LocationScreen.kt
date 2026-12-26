@@ -114,6 +114,9 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.WorldPlaces
+import com.noor.prayer.geo.changesEveryYear
+import com.noor.prayer.geo.offsetAt
+import com.noor.prayer.geo.onSummerTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.launch
@@ -669,8 +672,8 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 val (zoneName, offset) = zoneText(p.zoneId, lang, f, now)
                 val utc = stringResource(R.string.loc_utc_offset, offset).trim()
                 Fact(stringResource(R.string.loc_time_zone), zoneName ?: utc)
-                val dst = zone.rules.isDaylightSavings(now)
-                val changes = zone.rules.nextTransition(now) != null && zone.rules.transitionRules.isNotEmpty()
+                val dst = zone.onSummerTime(now)
+                val changes = zone.changesEveryYear(now)
                 // (0.30 text pass: a line on daylight saving only where the clocks change; none where they never do.)
                 val dstLine = when { dst -> stringResource(R.string.loc_dst_now); changes -> stringResource(R.string.loc_dst_rule); else -> null }
                 val small = listOfNotNull(utc.takeIf { zoneName != null }, dstLine).joinToString("  ·  ")
@@ -946,9 +949,9 @@ internal fun zoneText(zoneId: String, ar: Boolean, f: Formatter, now: Instant = 
  */
 internal fun zoneText(zoneId: String, lang: com.noor.prayer.text.Lang, f: Formatter, now: Instant = Instant.now()): Pair<String?, String> {
     val zone = ZoneId.of(zoneId)
-    val offset = zone.rules.getOffset(now)
+    val offset = zone.offsetAt(now)
     val tz = java.util.TimeZone.getTimeZone(zone)
-    val name = tz.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, Locale.forLanguageTag(if (lang == com.noor.prayer.text.Langs.IN) "id" else lang.tag))
+    val name = tz.getDisplayName(zone.onSummerTime(now), java.util.TimeZone.LONG, Locale.forLanguageTag(if (lang == com.noor.prayer.text.Langs.IN) "id" else lang.tag))
         .takeIf { it.isNotBlank() && !it.startsWith("GMT") && (lang.script == com.noor.prayer.text.Script.LATIN || com.noor.prayer.geo.PlaceScript.fits(it, lang)) }
     return name to utcOffset(offset.totalSeconds, f)
 }

@@ -68,9 +68,10 @@ import com.noor.app.weather.WarningSeverity
 import com.noor.app.weather.WarningSource
 import com.noor.app.weather.WarningsReport
 import com.noor.app.weather.WarningsStatus
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.delay
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 
 /*
@@ -118,8 +119,8 @@ private fun minuteNow(): Long {
 private fun whenText(units: WxUnits, t: Long, zone: ZoneId, now: Long): String {
     val at = Instant.ofEpochSecond(t)
     val time = units.time(at, zone)
-    val day = at.atZone(zone).toLocalDate()
-    return if (day == Instant.ofEpochSecond(now).atZone(zone).toLocalDate()) time else units.f.weekdayShort(day.dayOfWeek) + " " + time
+    val day = at.dayIn(zone)
+    return if (day == Instant.ofEpochSecond(now).dayIn(zone)) time else units.f.weekdayShort(day.dayOfWeek) + " " + time
 }
 
 @Composable
@@ -305,7 +306,7 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
     LaunchedEffect(place.key, life) {
         life.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             while (true) {
-                fc = runCatching { OfficialForecasts.load(context, place.point, place.countryCode, place.arabic, LocalDate.now(zone)) }.getOrNull()
+                fc = runCatching { OfficialForecasts.load(context, place.point, place.countryCode, place.arabic, todayIn(zone)) }.getOrNull()
                 delay(30 * 60_000L)
             }
         }
@@ -324,7 +325,7 @@ fun OfficialForecastCard(units: WxUnits, zone: ZoneId) {
             Spacer(Modifier.weight(1f))
             Text(cityName, style = TextStyle(fontSize = 13.sp), color = Label, maxLines = 1)
         }
-        val today = LocalDate.now(zone)
+        val today = todayIn(zone)
         // (10 December 2026, seen on the emulator) A bulletin the service has not renewed for more than a day still
         // fills "Today" (issued 8 Dec: "Today: Rain", while the models said 0%): said under the title, where it is read,
         // not only in the small credit line at the bottom.

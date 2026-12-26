@@ -2,6 +2,10 @@ package com.noor.app.ui.weather
 
 import com.noor.app.weather.Forecast
 import com.noor.prayer.Prayer
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.momentIn
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -17,7 +21,7 @@ import kotlin.math.roundToInt
  */
 class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val prayers: List<Pair<Prayer, Instant>>) {
     private val h = fc.hourly
-    val today: LocalDate = now.atZone(zone).toLocalDate()
+    val today: LocalDate = now.dayIn(zone)
 
     // ---- the sky at a moment ----
 
@@ -46,8 +50,8 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
 
     /** Today's solar noon (epoch seconds): the one nearest the clock's noon where it is within three hours, else nearest now. */
     private val todayNoon: Long by lazy {
-        val clockNoon = today.atTime(12, 0).atZone(zone).toEpochSecond()
-        val base = today.atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond() + 43_200 - Math.round(fc.longitude * 240.0)
+        val clockNoon = today.atTime(12, 0).momentIn(zone).epochSecond
+        val base = today.atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC) + 43_200 - Math.round(fc.longitude * 240.0)
         val noons = (-2..2).map { base + it * 86_400L }
         val byClock = noons.minBy { abs(it - clockNoon) }
         if (abs(byClock - clockNoon) <= 3 * 3600) byClock else noons.minBy { abs(it - now.epochSecond) }
@@ -60,9 +64,9 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     fun isNight(t: Instant): Boolean {
         val s = t.epochSecond
         // (A day with no daylight at all, in the polar night.)
-        if (fc.daily.daylight.getOrElse(fc.daily.indexOf(t.atZone(zone).toLocalDate())) { Float.NaN } == 0f) return true
+        if (fc.daily.daylight.getOrElse(fc.daily.indexOf(t.dayIn(zone))) { Float.NaN } == 0f) return true
         val rise = fc.daily.sunrise.filter { it in 1..s }.maxOrNull(); val set = fc.daily.sunset.filter { it in 1..s }.maxOrNull()
-        return if (rise == null && set == null) t.atZone(zone).hour !in 6..17 else rise == null || (set != null && set > rise)
+        return if (rise == null && set == null) t.clockIn(zone).hour !in 6..17 else rise == null || (set != null && set > rise)
     }
 
     /**
@@ -154,12 +158,12 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
                      /** When it begins, where [after] is already over and says nothing of when (at 9 AM, rain from noon came "after Fajr"). */ val from: Instant? = null)
 
     fun line(): Line {
-        val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.atZone(zone).toLocalDate() == today }?.second
+        val sunset = prayers.firstOrNull { it.first == Prayer.MAGHRIB && it.second.dayIn(zone) == today }?.second
         val fajr = prayers.firstOrNull { it.first == Prayer.FAJR && it.second > now }?.second
         // (Night hunt, 25 December 2026) And from the sky's own sunset, a few minutes before Maghrib: until the prayer the sentence
         // said "Sunny, 22° around Maghrib" while the figure above it said clear and the hours below it had their Moon.
         val sunDown = isNight(now) && prayers.lastOrNull { it.second <= now }?.first == Prayer.ASR
-        val nightNow = sunset == null || now >= sunset || sunDown || (fajr != null && fajr.atZone(zone).toLocalDate() == today)
+        val nightNow = sunset == null || now >= sunset || sunDown || (fajr != null && fajr.dayIn(zone) == today)
         val until = if (nightNow) (fajr ?: now.plusSeconds(10 * 3600)) else sunset!!
         val spell = spell(now, if (nightNow) until else now.plusSeconds(14 * 3600))
         if (nightNow) return Line.Night(ruling(now, until), h.at(h.temperature, until.epochSecond), spell)
@@ -204,7 +208,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         val all = (0 until hours).map { from + it * 3600L }
         return all.firstOrNull { h.during(h.rainChance, it) >= 40f } ?: all.firstOrNull { h.during(h.rainChance, it).isNaN() && h.during(h.rain, it) >= 0.2f }
     }
-    fun prayerBefore(t: Instant): Prayer? = prayers.lastOrNull { it.first.isPrayer && it.second <= t && it.second.atZone(zone).toLocalDate() == t.atZone(zone).toLocalDate() }?.first
+    fun prayerBefore(t: Instant): Prayer? = prayers.lastOrNull { it.first.isPrayer && it.second <= t && it.second.dayIn(zone) == t.dayIn(zone) }?.first
 
     // ---- the hours ----
 
@@ -305,7 +309,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         val code = fc.daily.code[j]
         val dk = codeKind(code)
         // its night, the hours after Isha
-        val start = date.atStartOfDay(zone).toInstant()
+        val start = date.startIn(zone)
         val day = daySign(j)
         val night = if (hasHours(start)) ruling(start.plusSeconds(20 * 3600), start.plusSeconds(28 * 3600)) else if (dk in DRY) SkyKind.CLEAR else dk
         Day(date, fc.daily.low[j], fc.daily.high[j], fc.daily.rainChance[j], day, night, date == today.minusDays(1), date == today)
@@ -317,7 +321,7 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
      * list under it: those two took the bare code, so Mecca's 26 December was a Sun in the list and "Cloudy" when opened.
      */
     fun daySign(j: Int): SkyKind {
-        val k = codeKind(fc.daily.code[j]); val start = fc.daily.date[j].atStartOfDay(zone).toInstant()
+        val k = codeKind(fc.daily.code[j]); val start = fc.daily.date[j].startIn(zone)
         return if (k in DRY && hasHours(start)) ruling(start.plusSeconds(9 * 3600), start.plusSeconds(15 * 3600)) else k
     }
     /** Whether the forecast's hours reach from the morning of the day starting at [start] through its night. */

@@ -47,6 +47,7 @@ import androidx.wear.compose.material3.EdgeButtonSize
 import com.noor.alerts.AdhanService
 import com.noor.alerts.AlertScheduler
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.dayIn
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
 import com.noor.wear.WearText
@@ -151,7 +152,7 @@ internal data class WatchRing(val name: String, val time: String, val place: Str
 internal fun watchRing(p: AdhanService.Playing, config: WatchConfig?, t: WearText): WatchRing {
     val zone = config?.zone ?: ZoneId.systemDefault()
     val at = Instant.ofEpochMilli(p.atMs)
-    val name = p.prayer?.let { t.name(it, at.atZone(zone).toLocalDate()) } ?: p.title
+    val name = p.prayer?.let { t.name(it, at.dayIn(zone)) } ?: p.title
     return WatchRing(name, t.time(at, zone), config?.let { t.placeWithFlag(it) })
 }
 

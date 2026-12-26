@@ -74,6 +74,7 @@ import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
 import com.noor.prayer.HijriDate
 import com.noor.prayer.astro.MoonReport
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -193,7 +194,7 @@ private fun MoonHeader(
     val shownAt = if (onNow) now else tl!!.moment(stop!!)
     val age = if (onNow) report.ageSeconds else tl!!.ageSeconds(shownAt)
     val res = LocalContext.current.resources
-    val today = now.atZone(zone).toLocalDate()
+    val today = now.dayIn(zone)
     val phaseName = stringResource(PHASES[Moon.phaseIndex(shown.elongation)])
     val lit = percent(f, ar, shown.illuminated)
     val litLine = stringResource(R.string.moon_lit, lit)
@@ -212,7 +213,7 @@ private fun MoonHeader(
         Text("$litLine  ·  " + stringResource(R.string.moon_age_old, ageText(age, res, f)), style = MaterialTheme.typography.titleMedium.merge(Tabular),
             color = c.textSecondary, textAlign = TextAlign.Center)
         Spacer(Modifier.height(2.dp))
-        Text(whenText(res, f, shownAt, zone, today) + "  ·  " + hijriUnbroken(f, HijriDate.of(shownAt.atZone(zone).toLocalDate(), hijriAdjust)),
+        Text(whenText(res, f, shownAt, zone, today) + "  ·  " + hijriUnbroken(f, HijriDate.of(shownAt.dayIn(zone), hijriAdjust)),
             style = MaterialTheme.typography.bodyMedium.merge(Tabular), color = c.textMuted, textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         MoonScrubber(travel, stringResource(R.string.moon_scrub_label), stringResource(R.string.moon_day_today), stringResource(R.string.moon_now),
@@ -290,14 +291,14 @@ private fun arcminutes(f: Formatter, ar: Boolean, m: Double): String {
     return "$LRM$s${f.bidiJoin}′$LRM"
 }
 private fun moment(f: Formatter, t: Instant, zone: ZoneId): String {
-    val d = t.atZone(zone).toLocalDate()
+    val d = t.dayIn(zone)
     // (The time kept whole at large text: "10:59 PM" never broken before "PM".)
     return "${f.shortDate(d, weekday = true)}${f.listComma}${f.timeAt(t, zone).replace(' ', '\u00A0')}"
 }
 
 /** "Today, 6:05 PM", "Tomorrow, …", "Yesterday, …", else "Fri 18 Dec, 6:05 PM": the moment shown. */
 private fun whenText(res: android.content.res.Resources, f: Formatter, t: Instant, zone: ZoneId, today: java.time.LocalDate): String {
-    val d = t.atZone(zone).toLocalDate()
+    val d = t.dayIn(zone)
     val day = when (java.time.temporal.ChronoUnit.DAYS.between(today, d)) {
         0L -> res.getString(R.string.moon_day_today)
         1L -> res.getString(R.string.moon_day_tomorrow)

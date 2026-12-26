@@ -18,6 +18,8 @@ import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
 import com.noor.prayer.HijriDate
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.startIn
+import com.noor.prayer.geo.todayIn
 import com.noor.prayer.qibla.Qibla
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
@@ -36,7 +38,7 @@ private fun text(s: String) = PlainComplicationText.Builder(s).build()
 private fun icon(context: Context, res: Int) = MonochromaticImage.Builder(Icon.createWithResource(context, res)).build()
 
 /** The day's midnights from [today], for timelines that change with the date. */
-private fun midnights(today: LocalDate, zone: ZoneId, days: Int) = (0..days).map { today.plusDays(it.toLong()).atStartOfDay(zone).toInstant() }
+private fun midnights(today: LocalDate, zone: ZoneId, days: Int) = (0..days).map { today.plusDays(it.toLong()).startIn(zone) }
 
 /**
  * Today's Hijri date for any watch face, in the language and digits chosen for Noor, with the user's Hijri adjustment.
@@ -46,7 +48,7 @@ class HijriComplicationService : SuspendingTimelineComplicationDataSourceService
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationDataTimeline? {
         val config = (application as NoorWearApp).config.currentOrPull()
         val zone = config?.zone ?: ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
+        val today = todayIn(zone)
         val m = midnights(today, zone, 3)
         val first = HijriData.data(this, config, request.complicationType, today) ?: return null
         val entries = (1..2).mapNotNull { i ->
@@ -91,7 +93,7 @@ class TasbihComplicationService : SuspendingTimelineComplicationDataSourceServic
         val config = app.config.current()
         // (0.35: the place's date, as the counter, the tile and the home screen count the day: NoorWearNav.)
         val zone = config?.zone ?: ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
+        val today = todayIn(zone)
         val count = app.tasbih.current().todayOn(today)
         val first = data(this, config, request.complicationType, count) ?: return null
         // The day total starts again at midnight even if the app is not opened.
@@ -108,7 +110,7 @@ class TasbihComplicationService : SuspendingTimelineComplicationDataSourceServic
          * the watch face went back to the default entry and showed the count of the day it was asked, two days late.
          */
         internal fun resetInterval(today: LocalDate, zone: ZoneId): TimeInterval =
-            today.plusDays(1).atStartOfDay(zone).toInstant().let { TimeInterval(it, it.plus(java.time.Duration.ofDays(3650))) }
+            today.plusDays(1).startIn(zone).let { TimeInterval(it, it.plus(java.time.Duration.ofDays(3650))) }
 
         fun data(context: Context, config: WatchConfig?, type: ComplicationType, count: Int): ComplicationData? {
             if (type != ComplicationType.SHORT_TEXT) return null

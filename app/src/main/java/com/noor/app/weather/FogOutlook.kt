@@ -1,5 +1,7 @@
 package com.noor.app.weather
 
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.momentIn
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -46,10 +48,9 @@ object FogOutlook {
      * (so a morning that is nearly over gives way to the next night and morning).
      */
     fun window(now: Instant, zone: ZoneId): Pair<Instant, Instant> {
-        val local = now.atZone(zone)
-        var end = local.toLocalDate().atTime(MORNING_ENDS).atZone(zone)
-        if (end.toInstant().epochSecond - now.epochSecond < 3 * 3600) end = end.plusDays(1)
-        return now to end.toInstant()
+        val today = now.dayIn(zone)
+        val end = today.atTime(MORNING_ENDS).momentIn(zone)
+        return now to if (end.epochSecond - now.epochSecond < 3 * 3600) today.plusDays(1).atTime(MORNING_ENDS).momentIn(zone) else end
     }
 
     /**

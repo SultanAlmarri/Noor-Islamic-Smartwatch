@@ -62,6 +62,8 @@ import com.noor.app.weather.WeatherGrids
 import com.noor.app.weather.WorldTiles
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -779,7 +781,7 @@ fun WeatherMapScreen(
             else -> dayHour(step.time, zone, units)
         }
         val subtitle = when {
-            near != null -> f.prayerNameShort(near.first, near.second.atZone(zone).toLocalDate()) + " · " + units.time(near.second, zone)
+            near != null -> f.prayerNameShort(near.first, near.second.dayIn(zone)) + " · " + units.time(near.second, zone)
             step.seen && atNow -> seenLabel + " · " + units.time(Instant.ofEpochSecond(step.time), zone) + elsewhere
             step.seen -> seenLabel + elsewhere
             else -> forecastLabel
@@ -790,8 +792,8 @@ fun WeatherMapScreen(
         val dayMarks = remember(timeline, zone, f.locale) {
             val start = timeline.steps.first().time; val end = timeline.steps.last().time
             (0..3).mapNotNull { d ->
-                val mid = Instant.ofEpochSecond(start).atZone(zone).toLocalDate().plusDays(d.toLong()).atStartOfDay(zone).toEpochSecond()
-                if (mid <= start || mid >= end) null else mid to Instant.ofEpochSecond(mid).atZone(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale)
+                val mid = Instant.ofEpochSecond(start).dayIn(zone).plusDays(d.toLong()).startIn(zone).epochSecond
+                if (mid <= start || mid >= end) null else mid to Instant.ofEpochSecond(mid).dayIn(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, f.locale)
             }
         }
         val nowWord = stringResource(R.string.wx_now)
@@ -876,7 +878,7 @@ private fun addSeen(s: Style, r: Radar?, prefix: String) {
 
 /** A day's short name and the hour, for a forecast step. */
 private fun dayHour(t: Long, zone: ZoneId, units: WxUnits): String =
-    Instant.ofEpochSecond(t).atZone(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale) + " " + units.time(Instant.ofEpochSecond(t / 900 * 900), zone)
+    Instant.ofEpochSecond(t).dayIn(zone).dayOfWeek.getDisplayName(DayStyle.SHORT, units.f.locale) + " " + units.time(Instant.ofEpochSecond(t / 900 * 900), zone)
 
 /** A grid's picture and where it lies (a whole-world grid's picture is widened round the Earth: [WeatherGrid.widened]). */
 internal class GridPicture(val bitmap: Bitmap, val grid: WeatherGrid) {

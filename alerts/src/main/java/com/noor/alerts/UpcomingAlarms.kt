@@ -12,6 +12,7 @@ import com.noor.prayer.WatchConfig
 import com.noor.prayer.alerts.AlarmPlanner
 import com.noor.prayer.alerts.PlannedAlarm
 import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.LocalDate
 
@@ -305,7 +306,7 @@ object UpcomingAlarms {
             if (!ring.alarm.skips(a.date)) {
                 // (Said before it is written, so the history line written by the re-arming says where the skip came from.)
                 prefs(context).edit().putString("v.${a.id}", a.date.toString()).apply()
-                val ok = runCatching { host.setAlarmSkip(a.id, a.date, null, now.atZone(config.zone).toLocalDate()) }
+                val ok = runCatching { host.setAlarmSkip(a.id, a.date, null, now.dayIn(config.zone)) }
                     .onFailure { Log.e(TAG, "skip of alarm ${a.id} could not be written", it) }.getOrDefault(false)
                 if (!ok) {
                     prefs(context).edit().remove("v.${a.id}").apply(); Log.w(TAG, "alarm ${a.id}: skip not written")
@@ -342,7 +343,7 @@ object UpcomingAlarms {
                 return@exclusive
             }
             if (ring.alarm.skips(a.date)) {
-                val ok = runCatching { host.setAlarmSkip(a.id, null, a.date, now.atZone(config.zone).toLocalDate()) }
+                val ok = runCatching { host.setAlarmSkip(a.id, null, a.date, now.dayIn(config.zone)) }
                     .onFailure { Log.e(TAG, "undo of alarm ${a.id} could not be written", it) }.getOrDefault(false)
                 if (!ok) { Log.w(TAG, "alarm ${a.id}: undo not written"); return@exclusive }
             }

@@ -3,6 +3,7 @@ package com.noor.app.ui.moon
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.MoonState
+import com.noor.prayer.geo.daysOn
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.abs
@@ -46,7 +47,7 @@ class MoonTimeline private constructor(
     }
 
     /** The moment of day [n] (0 is the anchor): the same clock time at the place, n days on. */
-    fun dayMoment(n: Int): Instant = if (n == 0) anchor else anchor.atZone(zone).plusDays(n.toLong()).toInstant()
+    fun dayMoment(n: Int): Instant = if (n == 0) anchor else anchor.daysOn(n.toLong(), zone)
 
     /** Where [t] lies, in days from the anchor (fractional between two days). */
     fun positionOf(t: Instant): Double {
@@ -238,7 +239,7 @@ class MoonTimeline private constructor(
 
         /** Builds the window (about 40 ms of arithmetic on a phone for ±15 days: off the main thread). */
         fun build(anchor: Instant, zone: ZoneId, point: GeoPoint, days: Int = 15): MoonTimeline {
-            fun dm(n: Int) = if (n == 0) anchor else anchor.atZone(zone).plusDays(n.toLong()).toInstant()
+            fun dm(n: Int) = if (n == 0) anchor else anchor.daysOn(n.toLong(), zone)
             val from = sec(dm(-days)); val to = sec(dm(days))
             val states = Array(2 * days + 1) { Moon.at(dm(it - days), point) }
             val marks = ArrayList<Pair<Int, Double>>()

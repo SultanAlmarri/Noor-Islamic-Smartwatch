@@ -1,6 +1,7 @@
 package com.noor.prayer
 
 import com.noor.prayer.astro.SolarPosition
+import com.noor.prayer.geo.offsetAt
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -30,7 +31,7 @@ data class PrayerDay(
      */
     fun instant(p: Prayer): Instant? {
         val m = minutes[p] ?: return null
-        val noonOffset = zone.rules.getOffset(date.atTime(12, 0))
+        val noonOffset = zone.offsetAt(date.atTime(12, 0))
         return Instant.ofEpochSecond(date.atStartOfDay().toEpochSecond(noonOffset) + m * 60L)
     }
 
@@ -40,8 +41,8 @@ data class PrayerDay(
      * about 61 N up (Tromso, 28 March 2027: 02:58 counted on noon's clock, a time that clock skips; the moment is 01:58).
      */
     val clock: Map<Prayer, Int?> by lazy {
-        val noon = zone.rules.getOffset(date.atTime(12, 0)).totalSeconds
-        minutes.mapValues { (p, m) -> m?.plus((zone.rules.getOffset(instant(p)!!).totalSeconds - noon) / 60) }
+        val noon = zone.offsetAt(date.atTime(12, 0)).totalSeconds
+        minutes.mapValues { (p, m) -> m?.plus((zone.offsetAt(instant(p)!!).totalSeconds - noon) / 60) }
     }
 }
 
@@ -130,7 +131,7 @@ object PrayerEngine {
 
     /** Local midnight of [date] on the clock in force at its noon, in epoch seconds (the engine's reference). */
     private fun midnight(date: LocalDate, zone: ZoneId): Double {
-        val offset: ZoneOffset = zone.rules.getOffset(date.atTime(12, 0))
+        val offset: ZoneOffset = zone.offsetAt(date.atTime(12, 0))
         return date.atStartOfDay().toEpochSecond(offset).toDouble()
     }
 

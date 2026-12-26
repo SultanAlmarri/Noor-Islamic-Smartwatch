@@ -1,5 +1,6 @@
 package com.noor.app.weather
 
+import com.noor.prayer.geo.dayIn
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -120,8 +121,8 @@ class Confidence(e: Ensemble, val zone: ZoneId) {
         // the day (Open-Meteo's rain at a time fell in the hour before it). A day needs 20 hours of each.
         val byDay = LinkedHashMap<LocalDate, Pair<MutableList<Int>, MutableList<Int>>>()
         for (i in 0 until e.hours) {
-            byDay.getOrPut(Instant.ofEpochSecond(e.time[i]).atZone(zone).toLocalDate()) { mutableListOf<Int>() to mutableListOf() }.first += i
-            byDay.getOrPut(Instant.ofEpochSecond(e.time[i] - 1).atZone(zone).toLocalDate()) { mutableListOf<Int>() to mutableListOf() }.second += i
+            byDay.getOrPut(Instant.ofEpochSecond(e.time[i]).dayIn(zone)) { mutableListOf<Int>() to mutableListOf() }.first += i
+            byDay.getOrPut(Instant.ofEpochSecond(e.time[i] - 1).dayIn(zone)) { mutableListOf<Int>() to mutableListOf() }.second += i
         }
         days = byDay.mapNotNull { (date, idx) ->
             val (tIdx, rIdx) = idx

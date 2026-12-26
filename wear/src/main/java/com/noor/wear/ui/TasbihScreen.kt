@@ -70,6 +70,7 @@ import com.noor.prayer.dhikr.DhikrStep
 import com.noor.prayer.dhikr.TasbihEvent
 import com.noor.prayer.dhikr.TasbihPreset
 import com.noor.prayer.dhikr.TasbihState
+import com.noor.prayer.geo.todayIn
 import com.noor.wear.R
 import com.noor.wear.WearText
 import kotlinx.coroutines.delay
@@ -83,7 +84,7 @@ import kotlin.math.sqrt
 /** Settings the counter needs from outside; replaceable in tests. */
 data class TasbihControls(
     val vibrate: Boolean = true,
-    val today: () -> LocalDate = { LocalDate.now() },
+    val today: () -> LocalDate = { todayIn(java.time.ZoneId.systemDefault()) },
     val onChange: (TasbihState) -> Unit = {},
     val onOpenPresets: () -> Unit = {},
     /** The count shown could not be saved yet ([WearViewModel.tasbihUnsaved]). */

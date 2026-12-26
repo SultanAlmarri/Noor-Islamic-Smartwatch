@@ -106,6 +106,8 @@ import com.noor.prayer.AsrSchool
 import com.noor.prayer.HighLatitudeRule
 import com.noor.prayer.Prayer
 import com.noor.prayer.Profiles
+import com.noor.prayer.geo.startIn
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.launch
 
 private enum class Dialog { NONE, ASR, HIGH_LAT, OFFSETS, BACKGROUND, LANGUAGE }
@@ -236,13 +238,13 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     // on each return (a phone asleep holds a timer back). Until 0.35 the card was worked out for the settings only, and
     // past midnight could describe yesterday (an official day followed by a calculated one, or the other way round).
     val basisPlace = remember(s) { PrayerProvider.place(s) }
-    var basisDay by remember(basisPlace?.zone) { mutableStateOf(basisPlace?.let { java.time.LocalDate.now(it.zone) }) }
+    var basisDay by remember(basisPlace?.zone) { mutableStateOf(basisPlace?.let { todayIn(it.zone) }) }
     androidx.compose.runtime.LaunchedEffect(basisPlace?.zone, resumed) {
         val zone = basisPlace?.zone ?: return@LaunchedEffect
         while (true) {
-            val day = java.time.LocalDate.now(zone)
+            val day = todayIn(zone)
             basisDay = day
-            val untilMidnight = java.time.Duration.between(java.time.Instant.now(), day.plusDays(1).atStartOfDay(zone).toInstant()).toMillis()
+            val untilMidnight = java.time.Duration.between(java.time.Instant.now(), day.plusDays(1).startIn(zone)).toMillis()
             kotlinx.coroutines.delay(maxOf(1_000L, untilMidnight + 1_000L))
         }
     }
@@ -250,7 +252,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         val place = basisPlace ?: return@remember null
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
-        val today = runCatching { PrayerProvider.resolve(basisDay ?: java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
+        val today = runCatching { PrayerProvider.resolve(basisDay ?: todayIn(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
         Triple(auth, profile, today)
     }
     // (0.37) What the times follow, on Settings' first page, in words a person knows: "IACAD — Dubai" said nothing to most
@@ -476,7 +478,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         // (0.27 review: "Adjus / t Hijri / date" at large text, squeezed beside the stepper: the row is named "Hijri date"
         // and the stepper has a line of its own under the name, at any text size.)
         add(SettingRow(UNTITLED_6, Icons.Rounded.CalendarMonth, stringResource(R.string.hijri_adjust),
-            stringResource(R.string.hijri_today_is, f.hijri(com.noor.prayer.HijriDate.of(java.time.LocalDate.now(currentPlace?.zone ?: java.time.ZoneId.systemDefault()), s.hijriAdjust))),
+            stringResource(R.string.hijri_today_is, f.hijri(com.noor.prayer.HijriDate.of(todayIn(currentPlace?.zone ?: java.time.ZoneId.systemDefault()), s.hijriAdjust))),
             stringResource(R.string.kw_hijri) + " " + stringResource(R.string.kw_adjust), null, page = times,
             below = {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp)) {

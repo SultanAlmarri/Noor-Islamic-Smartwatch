@@ -4,6 +4,7 @@ import android.content.Context
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchWeather
 import com.noor.prayer.WatchWeather.Sky
+import com.noor.prayer.geo.dayIn
 import com.noor.wear.R
 import com.noor.wear.WearText
 import java.time.Instant
@@ -50,7 +51,7 @@ class WeatherWords(private val context: Context, val config: WatchConfig?, val w
         val hour = w.hourAt(sec)
         val sky = hour?.kind ?: w.now?.kind
         val night = hour?.night ?: w.now?.night ?: false
-        val date = Instant.ofEpochMilli(atMs).atZone(zone).toLocalDate()
+        val date = Instant.ofEpochMilli(atMs).dayIn(zone)
         val hl = w.highLow(date)
         return Moment(state, deg(w.temperatureAt(sec)), sky, night, sky(sky, night),
             hl?.let { context.getString(R.string.wxg_high_low, deg(it.first), deg(it.second)) }, w.temperatureAt(sec), hl)
@@ -76,8 +77,8 @@ class WeatherWords(private val context: Context, val config: WatchConfig?, val w
     /** When the phone fetched it: its time, or its date and time on another day. */
     fun updatedAt(atMs: Long): String {
         val fetched = Instant.ofEpochSecond(w?.fetchedAt ?: 0L)
-        val day = fetched.atZone(zone).toLocalDate()
-        val today = Instant.ofEpochMilli(atMs).atZone(zone).toLocalDate()
+        val day = fetched.dayIn(zone)
+        val today = Instant.ofEpochMilli(atMs).dayIn(zone)
         return if (day == today) t.time(fetched, zone) else t.date(day, today) + " " + t.time(fetched, zone)
     }
 

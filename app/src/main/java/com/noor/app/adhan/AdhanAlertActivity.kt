@@ -51,6 +51,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import com.noor.prayer.geo.clockIn
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -270,7 +273,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             val zone = remember(s) { s?.place?.second ?: ZoneId.systemDefault() }
             // (0.38, the owner: "Why are you displaying the phone time? ... Just display the prayer time.") A prayer's screen
             // gives the prayer's own time, never the clock's; an alarm's, the time now, which is what an alarm is for.
-            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(ringTimeMs(ring.playing, at)).atZone(zone).let { f.time(it.hour * 60 + it.minute) } } } }
+            val clock by remember(formatter, zone) { derivedStateOf { formatter?.let { f -> Instant.ofEpochMilli(ringTimeMs(ring.playing, at)).clockIn(zone).let { f.time(it.hour * 60 + it.minute) } } } }
             val remaining by remember(formatter) { derivedStateOf { ring.remainingSeconds.takeIf { it >= 0 }?.let { (formatter ?: Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, uiw)).countdown(Duration.ofSeconds(it.toLong())) } } }
 
             // What is sounding, or was: kept when the sound ends, for the screen's last state.
@@ -556,8 +559,8 @@ internal suspend fun ringWeather(context: Context, scene: RingPlace) {
     withContext(Dispatchers.IO) { repo.load() }
     val now = Instant.now()
     val fc = repo.forecast.value?.takeIf { it.isFor(scene.point, scene.zone) && it.covers(now) } ?: return
-    val day = now.atZone(scene.zone).toLocalDate()
-    val start = day.atStartOfDay(scene.zone).toInstant(); val end = day.plusDays(1).atStartOfDay(scene.zone).toInstant()
+    val day = now.dayIn(scene.zone)
+    val start = day.startIn(scene.zone); val end = day.plusDays(1).startIn(scene.zone)
     val o = withContext(Dispatchers.Default) { com.noor.app.sky.Observed.of(fc, start, end) } ?: return
     if (com.noor.app.sky.Observed.today.value == null) com.noor.app.sky.Observed.today.value = o
 }
@@ -843,7 +846,7 @@ internal fun ringUi(p: AdhanService.Playing, arabic: Boolean, zone: ZoneId, sky:
     val prayer = p.prayer
     val name = when (prayer) {
         null, Prayer.SHURUQ -> parts.firstOrNull() ?: p.title
-        else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, words).prayerName(prayer, Instant.ofEpochMilli(p.atMs).atZone(zone).toLocalDate())
+        else -> Formatter(arabic, Numerals.WESTERN, TimeFormat.H12, words).prayerName(prayer, Instant.ofEpochMilli(p.atMs).dayIn(zone))
     }
     val facts = (if (prayer == Prayer.SHURUQ || prayer == null) parts.drop(1) else emptyList()) + body.drop(1)
     // (0.37) A prayer's Adhan (one of the library's: what is known to be an Adhan) brings its du'a; Shuruq has none.

@@ -3,6 +3,7 @@ package com.noor.app.adhan
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.SunPath
+import com.noor.prayer.geo.dayIn
 import java.time.Instant
 import java.time.ZoneId
 
@@ -26,7 +27,7 @@ internal fun ringSkyAt(t: Instant, point: GeoPoint, zone: ZoneId): RingSky {
  * horizon, with the usual refraction: 0.833 degrees down). Below 0 when it cannot be said (a day without a sunset).
  */
 internal fun afternoonAt(t: Instant, point: GeoPoint, zone: ZoneId): Float {
-    val path = SunPath.of(t.atZone(zone).toLocalDate(), point, zone)
+    val path = SunPath.of(t.dayIn(zone), point, zone)
     val samples = path.samples
     if (samples.size < 2) return -1f
     val top = samples.indices.maxByOrNull { samples[it].second } ?: return -1f

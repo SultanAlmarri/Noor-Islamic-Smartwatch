@@ -98,6 +98,7 @@ import com.noor.prayer.dua.NightMarks
 import com.noor.prayer.dua.Role as TextRole
 import com.noor.prayer.dua.Scholar
 import com.noor.prayer.dua.Source
+import com.noor.prayer.geo.dayIn
 import com.noor.prayer.text.Langs
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -295,7 +296,7 @@ private fun YearTile(k: DuaTime, w: DuaWindow?, u: DuaUi, zone: ZoneId, f: Forma
     val whenText = when {
         w == null -> null
         now -> stringResource(R.string.now) + " · " + stringResource(R.string.cd_until, f.timeAt(w.end, zone))
-        else -> dayText(w.start.atZone(zone).toLocalDate(), u.today!!, f)
+        else -> dayText(w.start.dayIn(zone), u.today!!, f)
     }
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
     GlassCard(modifier.fillMaxHeight().clip(shape).clickable(role = Role.Button, onClick = withTick { open(DuaItem.of(k)) }), padding = 0.dp, corner = 22.dp,

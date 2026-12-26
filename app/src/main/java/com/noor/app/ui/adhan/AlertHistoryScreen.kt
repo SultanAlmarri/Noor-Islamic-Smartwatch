@@ -43,8 +43,9 @@ import com.noor.app.ui.components.GlassCard
 import com.noor.app.ui.components.isArabicUi
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
@@ -175,7 +176,7 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val due = Instant.ofEpochMilli(r.dueAtMs)
-            val day = due.atZone(zone).toLocalDate()
+            val day = due.dayIn(zone)
             // (0.36) One of the user's alarms (missed): its own name, as its note said it, not its prayer's.
             val name = r.alarm ?: r.prayer?.let { f.prayerName(it, day) } ?: "—"
             Text(if (r.test) "$name · ${stringResource(R.string.history_test_tag)}" else name, style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
@@ -187,7 +188,7 @@ private fun HistoryRow(r: AlertRecord, f: Formatter, zone: ZoneId, fixable: Bool
             // (0.35) Minhad sets the alarm volume itself while it sounds: a zero silenced it only where it cannot.
             val volumeZero = r.alarmVolumePercent == 0 && !com.noor.alerts.AlertPlayer.ownVolume(context)
             val extras = buildList {
-                add(if (day == LocalDate.now(zone)) stringResource(R.string.history_today) else f.gregorianDate(day)); add(f.timeAt(due, zone).together())
+                add(if (day == todayIn(zone)) stringResource(R.string.history_today) else f.gregorianDate(day)); add(f.timeAt(due, zone).together())
                 // (0.37: a skip is set before its ring: "on time" or "late" would say nothing true of it.)
                 if (r.outcome != AlertOutcome.ALARM_SKIPPED && r.outcome != AlertOutcome.ALARM_SKIP_UNDONE && r.outcome != AlertOutcome.TIME_MOVED) add(timing)
                 if (!r.exactAlarms) add(stringResource(R.string.history_exact_off))

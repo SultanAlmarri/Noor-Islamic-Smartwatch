@@ -18,6 +18,8 @@ import com.noor.app.data.WatchSoundSender
 import com.noor.app.data.WearSync
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.alerts.AlertDevice
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -144,7 +146,7 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         com.noor.app.widget.Widgets.refreshAsync(context)
         // 0.18: once a day, the watch gets the settings again, so the weeks of official times it carries never run out
         // while nothing changes on the phone.
-        val today = java.time.LocalDate.now().toEpochDay()
+        val today = todayIn(java.time.ZoneId.systemDefault()).toEpochDay()
         val prefs = getSharedPreferences("noor_watch_push", MODE_PRIVATE)
         if (prefs.getLong("day", 0L) != today) {
             prefs.edit().putLong("day", today).apply()
@@ -342,7 +344,7 @@ internal suspend fun warmFirstDay(container: AppContainer) {
     val s = container.settings.settings.first()
     val place = com.noor.app.data.PrayerProvider.place(s) ?: return
     val profile = com.noor.app.data.PrayerProvider.profile(s, place)
-    val today = java.time.Instant.now().atZone(place.zone).toLocalDate()
+    val today = java.time.Instant.now().dayIn(place.zone)
     for (d in longArrayOf(0, -1, 1)) com.noor.app.data.PrayerProvider.resolve(today.plusDays(d), place, profile, s, container.timetables)
     com.noor.app.ui.today.SunPaths.of(today, place.point, place.zone)
 }

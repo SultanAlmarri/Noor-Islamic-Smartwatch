@@ -5,6 +5,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
+import com.noor.prayer.geo.todayIn
 import org.json.JSONObject
 import java.io.File
 
@@ -120,7 +121,7 @@ class SoundLibrary(val entries: List<SoundEntry>, private val exists: (String) -
 
     /** Picks the file to play for [alert] at [prayer], falling back openly when the chosen file is unavailable. */
     fun resolve(prayer: Prayer, alert0: PrayerAlert, custom: CustomSounds?, favourites: List<String> = emptyList(),
-                date: java.time.LocalDate = java.time.LocalDate.now()): ResolvedSound? {
+                date: java.time.LocalDate = todayIn(java.time.ZoneId.systemDefault())): ResolvedSound? {
         val alert = when (alert0.soundId) {
             SoundIds.RANDOM -> alert0.copy(soundId = randomPick(favourites, prayer, date, full = alert0.mode == AlertMode.ADHAN))
             SoundIds.RANDOM_SOUND -> alert0.copy(soundId = randomSound(prayer, date))

@@ -13,10 +13,10 @@ import com.noor.prayer.alerts.PlannedAlarm
 import com.noor.prayer.alerts.PrayerAlarm
 import com.noor.prayer.alerts.PlannedAlert
 import com.noor.prayer.alerts.PlannedReminder
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
-import java.time.LocalDate
 
 /** What is armed right now, for the Adhan screen ("Next: Asr at 3:24 PM, exact"). */
 data class ScheduleStatus(val next: PlannedAlert?, val count: Int, val exact: Boolean, val updatedAtMs: Long)
@@ -329,7 +329,7 @@ object AlertScheduler {
      * 2026: one more snooze of that ring, counted for Samsung's Repeat: [PlayRequest.snoozeCount] + 1.)
      */
     internal fun snooze(context: Context, req: PlayRequest) =
-        snoozeAlarm(context, snoozeSlot(req), req.alarmId, req.alarmDate ?: LocalDate.now().toString(), req.snoozeMinutes, req.title, req.alarmText,
+        snoozeAlarm(context, snoozeSlot(req), req.alarmId, req.alarmDate ?: todayIn(java.time.ZoneId.systemDefault()).toString(), req.snoozeMinutes, req.title, req.alarmText,
             count = req.snoozeCount + 1)
 
     /**
@@ -490,7 +490,7 @@ object AlertScheduler {
         val at = AlertClock.nowMs() + seconds * 1000L
         val a = if (alarm.id in 1..PrayerAlarm.MAX) alarm else alarm.copy(id = PrayerAlarm.MAX)
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_ALARM).putExtra(EXTRA_ALARM, a.id)
-            .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at).putExtra(EXTRA_ALARM_TEXT, a.normalized().encode())
+            .putExtra(EXTRA_DATE, todayIn(java.time.ZoneId.systemDefault()).toString()).putExtra(EXTRA_AT, at).putExtra(EXTRA_ALARM_TEXT, a.normalized().encode())
         val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 60, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
     }
@@ -578,7 +578,7 @@ object AlertScheduler {
         val am = context.getSystemService(AlarmManager::class.java) ?: return false
         val at = AlertClock.nowMs() + seconds * 1000L
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_TEST).putExtra(EXTRA_PRAYER, prayer.name)
-            .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at)
+            .putExtra(EXTRA_DATE, todayIn(java.time.ZoneId.systemDefault()).toString()).putExtra(EXTRA_AT, at)
         val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 50, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         // The same kind of alarm as a real prayer, so the test goes the same way. (21 December 2026: told to the app as a
         // real prayer's ring is, so its scene's picture is drawn ahead of it too when it is minutes away: test rings had

@@ -1,5 +1,6 @@
 package com.noor.app.weather
 
+import com.noor.prayer.geo.dayIn
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -174,7 +175,7 @@ class Forecast(
                 // (Night hunt, 25 December 2026) The date at the day's middle, not at its start: Open-Meteo counts every day of
                 // an answer from midnight in one offset, so past a change of the clocks its "midnight" is 11 PM of the day
                 // before (or 1 AM), and the days were a date out for two weeks before Europe's clocks go back.
-                Array(days.size) { Instant.ofEpochSecond(days[it] + 43_200L).atZone(zone).toLocalDate() }, ints(d, "weather_code"),
+                Array(days.size) { Instant.ofEpochSecond(days[it] + 43_200L).dayIn(zone) }, ints(d, "weather_code"),
                 blend(d, "temperature_2m_max", TEMP_MODELS), blend(d, "temperature_2m_min", TEMP_MODELS), floats(d, "precipitation_probability_max"),
                 floats(d, "precipitation_sum"), floats(d, "uv_index_max"), longs(d, "sunrise").also(::noneInTheDark), longs(d, "sunset").also(::noneInTheDark), windMax,
                 floats(d, "sunshine_duration"), floats(d, "daylight_duration"),

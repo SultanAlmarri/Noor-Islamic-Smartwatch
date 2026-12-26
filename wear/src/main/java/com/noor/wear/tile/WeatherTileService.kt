@@ -26,6 +26,7 @@ import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.ListenableFuture
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchWeather
+import com.noor.prayer.geo.clockIn
 import com.noor.wear.Intervals
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
@@ -108,7 +109,7 @@ class WeatherTileService : TileService() {
             val next = Intervals.upcoming(config, Instant.ofEpochMilli(atMs)).firstOrNull() ?: return null
             val at = next.end.epochSecond
             if (at > w.hours.last().at + 3600L) return null
-            val time = if (short && PrayerTileService.impliedBy(next.next.prayer, next.end.atZone(config.zone).hour)) words.t.timeShort(next.end, config.zone)
+            val time = if (short && PrayerTileService.impliedBy(next.next.prayer, next.end.clockIn(config.zone).hour)) words.t.timeShort(next.end, config.zone)
                 else words.t.time(next.end, config.zone)
             return words.t.name(next.next) + " " + time + " · " + words.deg(w.temperatureAt(at))
         }

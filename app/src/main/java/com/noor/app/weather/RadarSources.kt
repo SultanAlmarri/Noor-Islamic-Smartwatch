@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.noor.app.ui.weather.map.MapTileLooks
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.todayIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.withLock
@@ -218,8 +219,8 @@ object RadarSources {
     }
 
     /** The credit EUMETSAT's data policy asks for: "Contains modified EUMETSAT [data/product] [year]". */
-    private val EUMETSAT get() = "Contains modified EUMETSAT H SAF data ${java.time.Year.now()}"
-    private val EUMETSAT_DATA get() = "Contains modified EUMETSAT data ${java.time.Year.now()}"
+    private val EUMETSAT get() = "Contains modified EUMETSAT H SAF data ${todayIn(java.time.ZoneId.systemDefault()).year}"
+    private val EUMETSAT_DATA get() = "Contains modified EUMETSAT data ${todayIn(java.time.ZoneId.systemDefault()).year}"
 
 
     /** At most this many pictures in an animation (every source's tiles are fetched for each). */

@@ -19,6 +19,7 @@ import com.noor.prayer.alerts.AlertPlanner
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.FireDecision
 import com.noor.prayer.alerts.PrayerAlert
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -142,7 +143,7 @@ class AlertReceiver : BroadcastReceiver() {
         }
         val planned = when {
             // (0.22: tried today at the place, not on the phone's own date.)
-            tried != null && !snoozed -> now.atZone(config.zone).toLocalDate().let { d -> PlannedAlarm(tried, d, config.day(d).instant(tried.prayer) ?: now, now) }
+            tried != null && !snoozed -> now.dayIn(config.zone).let { d -> PlannedAlarm(tried, d, config.day(d).instant(tried.prayer) ?: now, now) }
             tried != null -> PlannedAlarm(tried, date, config.day(date).instant(tried.prayer) ?: now, now)
             // (Snoozed: it rings again unless it was turned off or deleted meanwhile, or (0.35) that day's ring skipped.)
             snoozed -> alerts.alarms.firstOrNull { it.id == id && it.enabled && !it.skips(date) }?.let { a -> PlannedAlarm(a, date, config.day(date).instant(a.prayer) ?: now, now) }
@@ -184,7 +185,7 @@ class AlertReceiver : BroadcastReceiver() {
         if (intent.action == AlertScheduler.ACTION_TEST) {
             val at = Instant.ofEpochMilli(intent.getLongExtra(AlertScheduler.EXTRA_AT, firedAt))
             // (0.22: the place's date, not the phone's: Jumu'ah, and the voice of the day, are the place's.)
-            val date = at.atZone(config.zone).toLocalDate()
+            val date = at.dayIn(config.zone)
             AlertDispatcher.dispatch(context, config, alerts, prayer, date, at, alerts.alert(prayer).copy(enabled = true), test = true, firedAtMs = firedAt, remark = remark)
             return
         }

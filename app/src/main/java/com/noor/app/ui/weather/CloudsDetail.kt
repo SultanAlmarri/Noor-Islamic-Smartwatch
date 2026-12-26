@@ -39,6 +39,7 @@ import com.noor.app.R
 import com.noor.app.ui.theme.Plex
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.hourString
+import com.noor.prayer.geo.startIn
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.roundToInt
@@ -54,8 +55,8 @@ import kotlin.math.roundToInt
 /** The day's cloud in a sentence or two: "Clear skies until 3 PM, then mostly cloudy." and, when it is so, that it is thin high cloud. */
 internal fun cloudStory(day: LocalDate, r: WeatherReading, units: WxUnits, res: Resources): List<String> {
     val zone = r.zone; val h = r.fc.hourly
-    val dayStart = day.atStartOfDay(zone).toEpochSecond()
-    val dayEnd = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    val dayStart = day.startIn(zone).epochSecond
+    val dayEnd = day.plusDays(1).startIn(zone).epochSecond
     // (Round 13 critique) Today is told from this hour on: in the evening the page said "Clear skies until 3 AM, then
     // some cloud", a morning already gone. With under three hours of the day left there is nothing worth a sentence.
     val today = r.now.epochSecond in dayStart until dayEnd
@@ -175,7 +176,7 @@ internal fun CloudCrossSection(start: Long, end: Long, r: WeatherReading, units:
 @Composable
 internal fun CloudLayersCard(day: LocalDate, r: WeatherReading, units: WxUnits) {
     val zone = r.zone
-    val start = day.atStartOfDay(zone).toEpochSecond(); val end = day.plusDays(1).atStartOfDay(zone).toEpochSecond()
+    val start = day.startIn(zone).epochSecond; val end = day.plusDays(1).startIn(zone).epochSecond
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     DetailCard {
         Text(stringResource(R.string.wx_cl_layers), style = TextStyle(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Value)

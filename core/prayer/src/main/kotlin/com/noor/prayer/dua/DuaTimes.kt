@@ -4,6 +4,7 @@ import com.noor.prayer.HijriDate
 import com.noor.prayer.HijriMonth
 import com.noor.prayer.Prayer
 import com.noor.prayer.PrayerDay
+import com.noor.prayer.geo.dayIn
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
@@ -90,7 +91,7 @@ object DuaTimes {
      * [now] and what comes next. [compute] gives a civil day's prayer times; [hijriAdjust] is the user's Hijri setting.
      */
     fun windows(now: Instant, zone: ZoneId, hijriAdjust: Int, compute: (LocalDate) -> PrayerDay): List<DuaWindow> {
-        val today = now.atZone(zone).toLocalDate()
+        val today = now.dayIn(zone)
         val days = (-1..2).map { today.plusDays(it.toLong()) }.associateWith(compute)
         val out = ArrayList<DuaWindow>()
         for (d in today.minusDays(1)..today.plusDays(1)) out += on(d, days.getValue(d), days.getValue(d.plusDays(1)), hijriAdjust)
@@ -128,7 +129,7 @@ object DuaTimes {
      */
     fun next(kind: DuaTime, now: Instant, zone: ZoneId, hijriAdjust: Int, compute: (LocalDate) -> PrayerDay): DuaWindow? {
         windows(now, zone, hijriAdjust, compute).firstOrNull { it.kind == kind }?.let { return it }
-        val today = now.atZone(zone).toLocalDate()
+        val today = now.dayIn(zone)
         val year = HijriDate.of(today, hijriAdjust).year
         // The civil days on which such a window can begin, soonest first.
         val starts: List<LocalDate> = when (kind) {
@@ -150,7 +151,7 @@ object DuaTimes {
      * the coming one (this evening's Maghrib to tomorrow's Fajr).
      */
     fun tonight(now: Instant, zone: ZoneId, compute: (LocalDate) -> PrayerDay): NightMarks? {
-        val today = now.atZone(zone).toLocalDate()
+        val today = now.dayIn(zone)
         val day = compute(today)
         night(compute(today.minusDays(1)), day)?.takeIf { it.fajr.isAfter(now) }?.let { return it }
         return night(day, compute(today.plusDays(1)))

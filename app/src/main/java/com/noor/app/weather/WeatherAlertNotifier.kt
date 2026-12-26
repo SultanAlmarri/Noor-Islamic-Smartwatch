@@ -21,6 +21,7 @@ import com.noor.app.ui.weather.WeatherReading
 import com.noor.app.ui.weather.WxUnits
 import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -73,7 +74,7 @@ object WeatherAlertNotifier {
         val zone = place.zone
         val prayers = runCatching {
             val profile = PrayerProvider.profile(s, place)
-            val today = now.atZone(zone).toLocalDate()
+            val today = now.dayIn(zone)
             listOf(today, today.plusDays(1)).flatMap { d ->
                 val day = PrayerProvider.resolve(d, place, profile, s, c.timetables).day
                 Prayer.entries.mapNotNull { p -> day.instant(p)?.let { p to it } }

@@ -5,6 +5,7 @@ import com.noor.app.data.TimeFormat
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.calendar.IslamicEvent
+import com.noor.prayer.geo.clockIn
 import com.noor.prayer.text.Lang
 import com.noor.prayer.text.Langs
 import com.noor.prayer.text.Words
@@ -161,7 +162,7 @@ class Formatter(val arabic: Boolean, private val numerals: Numerals, private val
 
     /** Clock time of an instant in [zone], in the user's format. */
     fun timeAt(at: java.time.Instant, zone: java.time.ZoneId): String {
-        val z = at.atZone(zone)
+        val z = at.clockIn(zone)
         return timeText(z.hour * 60 + z.minute)
     }
 

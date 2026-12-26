@@ -8,6 +8,7 @@ import com.noor.prayer.alerts.SoundIds
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.authority.Timetable
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.dayIn
 import java.time.ZoneId
 
 /** A place chosen on the watch itself: from the watch's own location, or from the city list. */
@@ -85,7 +86,7 @@ data class LocalSetup(
         val near = Places.nearest(p.point)
         val authority = Authorities.forPlace(p.countryCode ?: near.countryCode, p.regionCode ?: near.region)
         val profile = authority.profile
-        val today = java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        val today = java.time.Instant.ofEpochMilli(nowMs).dayIn(zone)
         val official = authority.timetableId?.takeIf { PrayerEngine.referencePointFor(profile, p.point) != null }
             ?.let(timetable)?.window(today.minusDays(1), today.plusDays(56))?.takeIf { it.size > 0 }
         return WatchConfig(

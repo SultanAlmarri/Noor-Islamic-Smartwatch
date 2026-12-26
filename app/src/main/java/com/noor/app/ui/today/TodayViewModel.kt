@@ -18,6 +18,7 @@ import com.noor.prayer.CalculationProfile
 import com.noor.prayer.PrayerDay
 import com.noor.prayer.Schedule
 import com.noor.prayer.ScheduleState
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -133,7 +134,7 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
         val place = PrayerProvider.place(s) ?: return@combine TodayUi(s, null, null, null, now, null, null, r, lr, readiness = ready, watchGap = gap)
         val profile = PrayerProvider.profile(s, place)
         val state = Schedule.state(now, place.zone) { d -> cache.get(s, place, profile, d) }
-        val today = now.atZone(place.zone).toLocalDate()
+        val today = now.dayIn(place.zone)
         // (0.18) The home screen's day is worked out here, off the main thread: its sun path, and the days on either
         // side that the list of times can be swiped to.
         SunPaths.of(today, place.point, place.zone)

@@ -186,6 +186,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.time.ZoneId
 import com.noor.app.ui.components.Feel
 import com.noor.app.ui.components.feel
+import com.noor.prayer.geo.clockIn
 
 /**
  * First run (0.33: three moments on the home screen's own sky; docs/WELCOME_033_NOTES.md).
@@ -262,7 +263,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             PlaceFound(
                 name = place.name(placeLang), fromPhone = place.fromGps,
                 prayer = next?.let { f.prayerName(it.prayer, it.date) },
-                time = next?.let { n -> n.at.atZone(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
+                time = next?.let { n -> n.at.clockIn(place.zone).toLocalTime().let { f.time(it.hour * 60 + it.minute) } },
                 zone = place.zone, since = state?.current, upcoming = next,
             )
         }
@@ -291,7 +292,7 @@ fun OnboardingScreen(contentPadding: PaddingValues, onChooseCity: () -> Unit, on
             if (ambient) {
                 // (Where a place is known, from where its Sun stands: the model day is placed by its prayers.)
                 val zone = foundNow?.zone ?: ZoneId.systemDefault()
-                clock.rest(WelcomeDay.handOver(foundNow?.sky(WelcomeDay.now()) ?: (WelcomeDay.now().atZone(zone).toLocalTime().toSecondOfDay() / 86400.0)))
+                clock.rest(WelcomeDay.handOver(foundNow?.sky(WelcomeDay.now()) ?: (WelcomeDay.now().clockIn(zone).toLocalTime().toSecondOfDay() / 86400.0)))
                 out.animateTo(1f, tween(LEAVE_MS, easing = LinearEasing))
             }
             // (Not before the record is written: it is written in this page's own scope, which ends when the page

@@ -1,5 +1,7 @@
 package com.noor.wear.tile
 
+import com.noor.prayer.geo.dayIn
+import com.noor.prayer.geo.startIn
 import com.noor.wear.Interval
 import java.time.Instant
 import java.time.LocalDate
@@ -18,8 +20,8 @@ object ToolsTimeline {
      * containing [now]) cut at each midnight. Without intervals, the two days alone, as before 0.25.
      */
     fun stretches(intervals: List<Interval>, now: Instant, zone: ZoneId): List<Stretch> {
-        val today = now.atZone(zone).toLocalDate()
-        val horizon = today.plusDays(2).atStartOfDay(zone).toInstant()
+        val today = now.dayIn(zone)
+        val horizon = today.plusDays(2).startIn(zone)
         val out = ArrayList<Stretch>()
         var from = now
         for (iv in intervals) {
@@ -27,15 +29,15 @@ object ToolsTimeline {
             if (!from.isBefore(horizon)) break
             val end = if (iv.end.isBefore(horizon)) iv.end else horizon
             while (from.isBefore(end)) {
-                val date = from.atZone(zone).toLocalDate()
-                val midnight = date.plusDays(1).atStartOfDay(zone).toInstant()
+                val date = from.dayIn(zone)
+                val midnight = date.plusDays(1).startIn(zone)
                 val to = if (midnight.isBefore(end)) midnight else end
                 out += Stretch(if (out.isEmpty()) null else from.toEpochMilli(), to.toEpochMilli(), date, iv)
                 from = to
             }
         }
         if (out.isEmpty()) {
-            val midnight = today.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val midnight = today.plusDays(1).startIn(zone).toEpochMilli()
             return listOf(Stretch(null, midnight, today, null), Stretch(midnight, midnight + 86_400_000L, today.plusDays(1), null))
         }
         return out

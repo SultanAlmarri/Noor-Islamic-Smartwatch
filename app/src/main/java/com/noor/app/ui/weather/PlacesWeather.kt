@@ -102,6 +102,7 @@ import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.WorldPlaces
 import androidx.lifecycle.repeatOnLifecycle
+import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -240,7 +241,7 @@ fun rememberWxPlaces(on: Boolean, open: Boolean, place: ResolvedPlace, settings:
         extras.mapNotNull { p ->
             val fc = kept[p.id]?.takeIf { it.covers(now) } ?: return@mapNotNull null
             val zone = p.zone()
-            val today = now.atZone(zone).toLocalDate()
+            val today = now.dayIn(zone)
             val cacheKey = Triple(today, settings, p)
             val prayers = prayerCache[p.id]?.takeIf { it.first == cacheKey }?.second ?: prayersOf(p, today, settings, tables).also { prayerCache[p.id] = cacheKey to it }
             p.id to WeatherReading(fc, now, zone, prayers)

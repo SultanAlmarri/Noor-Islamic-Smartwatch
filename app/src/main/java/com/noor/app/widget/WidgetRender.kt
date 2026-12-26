@@ -18,6 +18,7 @@ import com.noor.app.ui.qibla.wholeDegrees
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.calendar.IslamicCalendar
+import com.noor.prayer.geo.dayIn
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -52,7 +53,7 @@ internal class WidgetCtx(
     val density: Float = app.resources.displayMetrics.density
     /** The text's scale: the widget's text size over the system's font size (up to 1.3; the layouts fit at 1.3). */
     val k: Float = o.textScaleFactor * ctx.resources.configuration.fontScale.coerceIn(0.85f, 1.3f)
-    val today: LocalDate get() = now.atZone(zone).toLocalDate()
+    val today: LocalDate get() = now.dayIn(zone)
     /** A line's height over its text size: Arabic's system font stands taller than Latin's. */
     /**
      * A line's height over its text size, for deciding what fits: the taller script's (Arabic's), in both languages, so
@@ -81,7 +82,7 @@ internal class WidgetCtx(
     }
 
     /** The prayer counted to or from, when it is one of today's (its mark in rows and grids). */
-    val marked: Prayer? get() = c?.takeIf { it.countAt.atZone(zone).toLocalDate() == today }?.event
+    val marked: Prayer? get() = c?.takeIf { it.countAt.dayIn(zone) == today }?.event
 
     /** 0..1 from the last prayer to the next. */
     val progress: Float get() = ws?.state?.progress ?: 0f
