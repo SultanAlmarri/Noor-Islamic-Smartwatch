@@ -77,6 +77,20 @@ jobs:
           path: out/
           retention-days: 2
 
+  # (26 December 2026) A test class that no part takes would be missed by nobody: every other test still passes. So what ran
+  # is compared with what the sources hold. (A run for some tests only, --tests above, passes: it leaves the others out on purpose.)
+  once:
+    name: Phone app tests, every class once
+    needs: phone
+    if: ${{ !cancelled() && needs.phone.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: in, pattern: 'phone-*' }
+      - run: python3 tools/ci/phone_parts.py check in
+
   watch:
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
@@ -118,7 +132,7 @@ jobs:
 
   publish:
     name: Publish rolling development build
-    needs: [engine, phone, watch, apks]
+    needs: [engine, phone, once, watch, apks]
     if: github.ref == 'refs/heads/main' && success()
     runs-on: ubuntu-latest
     timeout-minutes: 15

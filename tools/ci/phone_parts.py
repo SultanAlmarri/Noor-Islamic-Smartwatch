@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""
+(26 December 2026) The phone's tests run in parts on several machines at once (.github/workflows/android.yml).
+
+  python3 tools/ci/phone_parts.py check <folder>     every test class of the phone ran, and in one part only
+
+<folder>: a finished run's reports, one folder for each part (the artifacts phone-0, phone-1 ... of a run).
+
+`check` compares what ran (the reports) with what there is (the sources), both ways: a class that no part took, a class
+that two parts took, and a class that ran but that this script does not find in the sources all end it with 1.
+"""
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SOURCES = ("app/src/test/java", "shared/src/testSteady/java")
+WORKFLOW = ".github/workflows/android.yml"
+CLASS = re.compile(r"^(?:@.*\)\s+)?((?:(?:private|internal|public|open|abstract|sealed|final|data)\s+)*)(?:class|object)\s+(\w+)", re.M)
+TEST = re.compile(r"@(?:org\.junit\.)?Test\b")
+
+
+def parent(header):
+    """The class that a class extends: what follows the first colon outside all brackets."""
+    depth = 0
+    for i, c in enumerate(header):
+        if c in "(<[":
+            depth += 1
+        elif c in ")>]":
+            depth -= 1
+        elif c == "{" and depth == 0:
+            return None
+        elif c == ":" and depth == 0:
+            m = re.match(r"\s*([\w.]+)", header[i + 1:])
+            return m.group(1).split(".")[-1] if m else None
+        elif c == "\n" and depth == 0 and not re.match(r"\s*[:({]", header[i:]):
+            return None
+    return None
+
+
+def in_the_sources(root=ROOT):
+    """The full names of all classes that hold tests, their own or those of a class they extend."""
+    own, extends, abstract, full = {}, {}, set(), {}
+    for top in SOURCES:
+        for folder, _, files in os.walk(os.path.join(root, top)):
+            for f in files:
+                if not f.endswith((".kt", ".java")):
+                    continue
+                with open(os.path.join(folder, f), encoding="utf-8") as h:
+                    text = h.read().replace("\r\n", "\n")
+                # (What stands in a comment is no test and no class.)
+                text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group().count("\n"), text, flags=re.S)
+                package = re.search(r"^package\s+([\w.]+)", text, re.M)
+                found = list(CLASS.finditer(text))
+                for m, after in zip(found, found[1:] + [None]):
+                    name = m.group(2)
+                    key = (package.group(1) + "." if package else "") + name
+                    full.setdefault(name, []).append(key)
+                    body = text[m.end():after.start() if after else len(text)]
+                    own[key] = bool(TEST.search(body))
+                    extends[key] = parent(body)
+                    if "abstract" in m.group(1) or "sealed" in m.group(1):
+                        abstract.add(key)
+
+    def tests(key, seen=()):
+        if own.get(key):
+            return True
+        up = extends.get(key)
+        return any(tests(k, seen + (key,)) for k in full.get(up, ()) if k not in seen)
+
+    return {k for k in own if k not in abstract and tests(k)}
+
+
+def ran(folder):
+    """What the reports say: for each class the parts it ran in, how many tests it has and its seconds."""
+    classes = {}
+    if not os.path.isdir(folder):
+        return classes
+    for part in sorted(os.listdir(folder)):
+        for where, _, files in os.walk(os.path.join(folder, part)):
+            for f in files:
+                if f.startswith("TEST-") and f.endswith(".xml"):
+                    suite = ET.parse(os.path.join(where, f)).getroot()
+                    c = classes.setdefault(suite.get("name"), dict(parts=[], tests=0, seconds=0.0))
+                    c["parts"].append(part)
+                    c["tests"] += int(suite.get("tests"))
+                    c["seconds"] += float(suite.get("time"))
+    return classes
+
+
+def some_only(root=ROOT):
+    """Whether this commit's own workflow asks for some of the phone's tests by name (a helper's quick run)."""
+    with open(os.path.join(root, WORKFLOW), encoding="utf-8") as h:
+        phone = re.search(r"^  phone:\n.*?(?=^  \w+:\n)", h.read().replace("\r\n", "\n"), re.M | re.S)
+    commands = [line for line in phone.group().split("\n") if not line.lstrip().startswith("#")]
+    return any("--tests" in line for line in commands)
+
+
+def check(folder):
+    if some_only():
+        print("This run asks for some of the phone's tests only: nothing to check.")
+        return 0
+    there, done = in_the_sources(), ran(folder)
+    wrong = []
+    for c in sorted(there - done.keys()):
+        wrong.append(f"no part ran {c}")
+    for c, r in sorted(done.items()):
+        if len(r["parts"]) > 1:
+            wrong.append(f"{c} ran {len(r['parts'])} times: {', '.join(r['parts'])}")
+        if c not in there:
+            wrong.append(f"{c} ran in {r['parts'][0]}, but this check does not find it in the sources")
+    parts = sorted({p for r in done.values() for p in r["parts"]})
+    print(f"{len(there)} test classes in the sources; {len(done)} ran, with {sum(r['tests'] for r in done.values())} tests, in {len(parts)} parts")
+    if wrong:
+        print(f"\n{len(wrong)} wrong:")
+        print("\n".join("  " + w for w in wrong))
+        return 1
+    print("Each ran, and in one part only.")
+    return 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "check":
+        sys.exit(check(sys.argv[2]))
+    sys.exit(__doc__)
