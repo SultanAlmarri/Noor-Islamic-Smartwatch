@@ -2225,7 +2225,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                 listOfNotNull(
                     when {
                         isCurrent -> stringResource(R.string.now)
-                        isNext && st != null -> stringResource(R.string.today_in, durationText(timeLeft(clock(), st.next.at), f))
+                        isNext && st != null -> stringResource(R.string.today_in, durationText(rowTimeLeft(clock(), st.next.at), f))
                         else -> null
                     },
                     if (ramadan && p == Prayer.FAJR) suhoor else if (ramadan && p == Prayer.MAGHRIB) iftar else null,
@@ -2286,6 +2286,9 @@ private fun rowTimeStyle(typo: androidx.compose.material3.Typography, minor: Boo
 /** (25 December 2026) The time left to the next prayer as the countdown has it, a second at least: in the last second its row said "in 0 min". */
 internal fun timeLeft(now: java.time.Instant, at: java.time.Instant): Duration =
     com.noor.prayer.Countdowns.timeLeft(now, at).coerceAtLeast(Duration.ofSeconds(1))
+
+/** (26 December 2026) The time left as the row tells it under the countdown: the countdown's own hours and minutes (under 2:19:43 it said "in 2 h 20 min"), one minute at the least. */
+internal fun rowTimeLeft(now: java.time.Instant, at: java.time.Instant): Duration = Duration.ofMinutes(timeLeft(now, at).toMinutes().coerceAtLeast(1))
 
 @Composable
 private fun durationText(d: Duration, f: Formatter): String {
