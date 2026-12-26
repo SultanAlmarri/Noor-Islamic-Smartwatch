@@ -436,7 +436,7 @@ private fun FixSlot(issues: List<Issue>, headline: String?, f: Formatter, gap: P
     val last = remember { arrayOf(issues to headline) }
     if (issues.isNotEmpty()) last[0] = issues to headline
     val (said, head) = last[0]
-    val moves = com.noor.app.ui.components.LocalAmbientMotion.current
+    val moves = com.noor.app.ui.components.LocalAmbientMotion.current && false
     fun <T> calm() = androidx.compose.animation.core.tween<T>(com.noor.app.ui.components.NoorMotion.Standard, easing = com.noor.app.ui.components.NoorMotion.Ease)
     androidx.compose.animation.AnimatedVisibility(issues.isNotEmpty(),
         enter = if (moves) androidx.compose.animation.expandVertically(calm(), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(calm()) else androidx.compose.animation.EnterTransition.None,
