@@ -62,6 +62,26 @@ class OldPhoneLawTest {
         for (x in listOf(sent.encode(), u.forecast, u.hourlyBlend, u.dailyBlend, u.air, u.sea)) assertFalse(x, "Minhad/" in x || "Minhad%2F" in x)
     }
 
+    /**
+     * The phone itself comes to Cairo while Minhad lives, and leaves again: the place is asked for anew, by the phone's clock there and by
+     * Cairo's law from anywhere else. No Adhan and no alarm moves by it: an alarm is so many minutes from its prayer, a prayer is the Sun's.
+     */
+    @Test fun thePhoneComesToCairoAndLeaves() = kotlinx.coroutines.runBlocking {
+        val alarm = com.noor.prayer.alerts.PrayerAlarm(1, Prayer.FAJR, 30, false)
+        val here = s.copy(alerts = s.alerts.copy(alarms = listOf(alarm)))
+        suspend fun look(zone: String): Triple<ZoneId, String, List<Instant?>> {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone))
+            val c = DailyConfig.get(here, null)!!; val day = c.day(LocalDate.of(2027, 7, 1))
+            return Triple(PrayerProvider.place(here)!!.zone, c.zone.id, Prayer.entries.map { day.instant(it) } + com.noor.prayer.alerts.AlarmPlanner.next(c, alarm, july)!!.at)
+        }
+        val away = look("Asia/Dubai"); val there = look("Africa/Cairo"); val again = look("Asia/Dubai")
+        assertEquals("+03:00", away.first.rules.getOffset(july).id)
+        assertEquals("the phone's own clock, whatever it says", ZoneId.systemDefault().rules.javaClass, there.first.rules.javaClass)
+        assertFalse(there.first.id + there.second, "Minhad/" in there.first.id + there.second)
+        assertEquals(away, again)
+        assertEquals("no ring moves", away.third, there.third)
+    }
+
     /** A forecast kept for Cairo is Cairo's still, and is read by Cairo's clock. */
     @Test fun itsWeatherIsStillItsOwn() {
         val raw = org.json.JSONObject(javaClass.getResource("/weather/forecast_blend.json")!!.readText()).put("timezone", "Africa/Cairo").toString()
