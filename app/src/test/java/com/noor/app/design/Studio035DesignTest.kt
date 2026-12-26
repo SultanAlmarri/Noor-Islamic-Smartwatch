@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -16,6 +15,7 @@ import com.noor.app.ui.watch.studio.StudioTab
 import com.noor.app.ui.watch.studio.WatchLink
 import com.noor.prayer.face.FaceTemplates
 import com.noor.prayer.face.Slot
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class Studio035DesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun presetsAndOptions() {
         val b = StudioBench(rule)

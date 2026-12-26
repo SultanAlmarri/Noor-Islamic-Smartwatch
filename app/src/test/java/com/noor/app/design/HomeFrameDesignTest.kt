@@ -13,7 +13,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.Density
@@ -35,6 +34,7 @@ import com.noor.app.ui.today.TodayContent
 import com.noor.app.ui.today.TodayUi
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Schedule
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -57,7 +57,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi")
 class HomeFrameDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var theme by mutableStateOf(ThemeMode.LIGHT)
     private var arabic by mutableStateOf(false)

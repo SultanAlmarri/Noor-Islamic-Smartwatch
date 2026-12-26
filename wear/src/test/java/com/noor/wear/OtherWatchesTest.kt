@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -17,6 +16,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.dhikr.TasbihState
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.data.ConfigSource
 import com.noor.wear.data.PhoneLink
 import com.noor.wear.data.WatchState
@@ -60,7 +60,7 @@ private fun saveWhole(bmp: Bitmap, name: String) {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w201dp-h238dp-notround-watch-xhdpi")
 class SquareWatchTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun keyScreensOnASquareWatch() {
         val c = TestConfigs.dubai("en")
@@ -97,7 +97,7 @@ class SquareWatchTest {
  * the version lacks would fail here. No watch.
  */
 abstract class WatchAppRuns {
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule val rule = steadyComposeRule<MainActivity>()
 
     private fun waitFor(text: String, substring: Boolean = false) =
         rule.waitUntil(20_000) { rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }

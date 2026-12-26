@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
@@ -20,6 +19,7 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
 import com.noor.app.weather.WxFixture
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h3200dp-hdpi")
 class HighAndItsHourTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var reading by mutableStateOf<WeatherReading?>(null)
 
     private fun texts(): List<String> {

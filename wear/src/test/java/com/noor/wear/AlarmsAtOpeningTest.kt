@@ -5,7 +5,6 @@ import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
 import android.os.Looper
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.wear.watchface.complications.data.ComplicationType
@@ -14,6 +13,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.Prayer
 import com.noor.prayer.SetupPlace
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.complication.NextPrayerComplicationService
 import com.noor.wear.data.PlayServices
 import com.noor.wear.ui.MainActivity
@@ -45,7 +45,7 @@ import java.util.TimeZone
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class AlarmsAtOpeningTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private val app get() = RuntimeEnvironment.getApplication() as NoorWearApp
     private val am get() = app.getSystemService(Context.ALARM_SERVICE) as AlarmManager

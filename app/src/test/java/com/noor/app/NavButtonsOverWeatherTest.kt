@@ -2,12 +2,12 @@ package com.noor.app
 
 import android.app.Activity
 import android.content.Intent
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.opening.Opening
 import com.noor.app.ui.weather.WeatherNav
+import com.noor.testing.steadyEmptyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class NavButtonsOverWeatherTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private fun darkButtons(a: Activity) = WindowCompat.getInsetsController(a.window, a.window.decorView).isAppearanceLightNavigationBars
     private fun darkClock(a: Activity) = WindowCompat.getInsetsController(a.window, a.window.decorView).isAppearanceLightStatusBars

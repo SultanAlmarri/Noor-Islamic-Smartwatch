@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -30,6 +29,7 @@ import com.noor.app.weather.Forecast
 import com.noor.app.weather.WeatherRepository
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Schedule
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -64,7 +64,7 @@ class WeatherReachesBothEdgesTest {
         }
     }
 
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun noPageColourUnderTheClockOrBehindTheBar() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

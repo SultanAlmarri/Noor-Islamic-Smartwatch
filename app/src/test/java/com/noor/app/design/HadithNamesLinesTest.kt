@@ -19,7 +19,6 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
@@ -31,6 +30,7 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.calendar.IslamicEvent
 import com.noor.prayer.calendar.evidence
 import com.noor.prayer.dua.DuaItem
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -54,7 +54,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi")
 class HadithNamesLinesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val h = RenderHarness(rule)
     private var item by mutableStateOf<DuaItem?>(DuaItem.LAST_THIRD)
     private var day by mutableStateOf<IslamicEvent?>(null)

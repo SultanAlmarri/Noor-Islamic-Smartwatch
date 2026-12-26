@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.AppSettings
 import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
@@ -18,6 +17,7 @@ import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.qibla.CompassAssessor
 import com.noor.prayer.qibla.Qibla
 import com.noor.shared.compass.CompassReading
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class QiblaLiveDialTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun reading(heading: Double, accuracy: Double = 6.0) = CompassReading(
         trueHeadingDeg = heading, declinationDeg = 1.95, headingAccuracyDeg = accuracy, magnetometerStatus = 3,

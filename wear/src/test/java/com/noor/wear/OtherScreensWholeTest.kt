@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
@@ -34,6 +33,7 @@ import com.noor.prayer.qibla.CompassIssue
 import com.noor.prayer.qibla.CompassQuality
 import com.noor.prayer.qibla.Qibla
 import com.noor.shared.compass.CompassReading
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.data.ConfigSource
 import com.noor.wear.data.PhoneLink
 import com.noor.wear.data.WatchState
@@ -76,7 +76,7 @@ import kotlin.math.hypot
  * scroll). The findings: `build/screenshots/words_<page>_<dp>.txt`.
  */
 abstract class OtherScreensWhole(private val dp: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private class Page(val name: String, val scrolls: Boolean, val screen: @Composable (WatchConfig, WearText) -> Unit)
     private data class Case(val config: WatchConfig, val text: Float, val page: Page)
