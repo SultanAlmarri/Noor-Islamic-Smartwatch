@@ -657,7 +657,7 @@ private fun hourPairs(r: WeatherReading, units: WxUnits, t: Instant): List<Pair<
         add(stringResource(R.string.wx_humidity) to share(f, h.at(h.humidity, s)))
         // (Night hunt, 25 December 2026) As the tiles give them: the UV between the hours, the cloud as it is seen (it was the
         // model's bare total: "Clouds 100%" for thin cirrus, under a clear sky's sign and over a tile saying 40%).
-        add(stringResource(R.string.wx_uv) to pct(f, h.at(h.uv, s)))
+        add(stringResource(R.string.wx_uv) to pct(f, h.uvAt(s)))
         add(stringResource(R.string.wx_clouds) to share(f, r.coverAt(s)))
         if (air != null) add(stringResource(R.string.wx_air) to air.at(air.usAqi, s).let { if (it.isNaN()) "–" else f.number(it.roundToInt()) })
     }
@@ -1306,7 +1306,7 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
                 accent = UV_COLORS[uvBand(uv)], note = uvNote(r, dayEnd, ::t), visual = {
                     // (10 December 2026, the owner: "more informative, not only more text") Today's UV through the day, where it is now.
                     val from = today.atTime(6, 0).atZone(zone).toEpochSecond(); val to = today.atTime(19, 0).atZone(zone).toEpochSecond()
-                    val day = (0..13).map { h.at(h.uv, from + it * 3600L) }
+                    val day = (0..13).map { h.uvAt(from + it * 3600L) }
                     if (day.all { it.isNaN() }) UvArc(if (uv.isNaN()) 0f else uv / 11f)
                     else Column(Modifier.fillMaxHeight().heightIn(max = 150.dp)) { UvDay(day.map { if (it.isNaN()) 0f else it }, ((now - from) / (to - from).toFloat()), Modifier.weight(1f).heightIn(min = 58.dp)); AxisLabels(t(from), t(to)) }
                 })
@@ -1418,20 +1418,17 @@ private fun Details(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit)
 }
 
 /**
- * (10 December 2026) The UV tile's note: strong (3 and up, when sun protection is advised) until when, or from when to
- * when later today, or low for the rest of the day.
+ * (10 December 2026) The UV tile's note: until when to protect the skin, or from when to when later today, or low for the
+ * rest of the day. (26 December 2026) In the words of the page it opens, and with its hours ([WeatherReading.skinHours]):
+ * it called hours "Strong" that are moderate, and gave them an hour late. The figure over it goes from one hour's mean to
+ * the next: while that still reads 3 after the last such hour, nothing is said of the rest of the day.
  */
 @Composable
 private fun uvNote(r: WeatherReading, dayEnd: Long, t: (Long) -> String): String? {
-    val h = r.fc.hourly; if (h.size == 0) return null
-    val i0 = h.hourOf(r.now.epochSecond)
-    var first = -1; var last = -1
-    for (i in i0 until h.size) { if (h.time[i] >= dayEnd) break; if (uvBand(h.uv[i]) >= 1) { if (first < 0) first = i; last = i } }
-    return when {
-        first < 0 -> stringResource(R.string.wx_uv_rest)
-        first == i0 -> hourString(R.string.wx_uv_until, t(h.time[last] + 3600))
-        else -> stringResource(R.string.wx_uv_from_to, t(h.time[first]), t(h.time[last] + 3600))
-    }
+    if (r.uv.isNaN()) return null
+    val now = r.now.epochSecond; val on = uvBand(r.uv) >= 1
+    val (from, until) = r.skinHours(now, dayEnd) ?: return if (on) null else stringResource(R.string.wx_uv_rest)
+    return if (on && from <= now) hourString(R.string.wx_uv_until, t(until)) else hourString(R.string.wx_uv_from_to, t(from), t(until))
 }
 
 /** (10 December 2026) The next day's lowest visibility (km) and its hour, when it falls well below today's clear view. */

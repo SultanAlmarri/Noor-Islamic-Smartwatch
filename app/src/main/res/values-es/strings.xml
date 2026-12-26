@@ -1171,8 +1171,6 @@
     <string name="wx_ins_dust">Polvo</string>
     <string name="wx_ins_dust_v">En el aire %1$s – %2$s</string>
     <string name="wx_ins_dust_now">En el aire ahora, hasta las %1$s</string>
-    <string name="wx_ins_uv">Sol intenso</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s, %2$s min antes del Maghrib</string>
     <string name="wx_ins_tomorrow">Mañana</string>
     <string name="wx_ins_same">Muy parecido</string>
@@ -1267,7 +1265,6 @@
     <string name="wx_aqi_adv_4">Evita el esfuerzo al aire libre. Las personas sensibles deberían quedarse dentro.</string>
     <string name="wx_aqi_adv_5">Quédate dentro y mantén las ventanas cerradas.</string>
     <string name="wx_uv_rest">Bajo el resto del día</string>
-    <string name="wx_uv_span">%1$s, %2$s – %3$s</string>
     <string name="wx_bft_0">Calma</string>
     <string name="wx_bft_1">Ventolina</string>
     <string name="wx_bft_2">Flojito</string>
@@ -1319,7 +1316,7 @@
     <string name="wx_map_unit_aqi">US AQI</string>
     <string name="wx_map_open">Abrir el mapa del tiempo</string>
     <string name="wx_map_card">Mapa</string>
-    <string name="wx_uv_from_to">Fuerte %1$s – %2$s</string>
+    <string name="wx_uv_from_to">Protege tu piel de %1$s a %2$s</string>
     <string name="wx_back_prayers">Volver a los horarios de oración</string>
     <string name="wx_m_temp">Temperatura</string>
     <string name="wx_m_feels">Sensación térmica</string>
@@ -1345,7 +1342,7 @@
     <string name="wx_c_sun">Altura del Sol sobre el horizonte</string>
     <string name="wx_m_sunshine">Horas de sol</string>
     <string name="wx_m_sun_of">de %1$s de luz del día</string>
-    <string name="wx_uv_until">Fuerte hasta las %1$s</string>
+    <string name="wx_uv_until">Protege tu piel hasta las %1$s</string>
     <string name="wx_feels_actual">Temperatura real %1$s</string>
     <string name="wx_rain_from">Probable desde las %1$s</string>
     <string name="wx_rain_between">Probable %1$s – %2$s</string>
@@ -1401,7 +1398,7 @@
     <string name="wx_d_gusts_max">Racha más fuerte</string>
     <string name="wx_d_dew">Punto de rocío</string>
     <string name="wx_d_clouds_day">Nubes a lo largo del día</string>
-    <string name="wx_d_strong">Sol intenso</string>
+    <string name="wx_d_strong">Protege tu piel</string>
     <string name="wx_d_none">Ninguno</string>
     <string name="wx_d_pm25">Partículas finas (PM2.5)</string>
     <string name="wx_d_pm10">Partículas (PM10)</string>

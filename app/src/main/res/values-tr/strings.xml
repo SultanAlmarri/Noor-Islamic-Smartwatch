@@ -1127,8 +1127,6 @@
     <string name="wx_ins_dust">Toz</string>
     <string name="wx_ins_dust_v">Havada %1$s – %2$s</string>
     <string name="wx_ins_dust_now">Şu an havada, %1$s saatine kadar</string>
-    <string name="wx_ins_uv">Güçlü güneş</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s, Akşam vaktinden %2$s dk önce</string>
     <string name="wx_ins_tomorrow">Yarın</string>
     <string name="wx_ins_same">Hemen hemen aynı</string>
@@ -1223,7 +1221,6 @@
     <string name="wx_aqi_adv_4">Dışarıda efordan kaçının. Hassas kişiler içeride kalmalı.</string>
     <string name="wx_aqi_adv_5">İçeride kalın ve pencereleri kapalı tutun.</string>
     <string name="wx_uv_rest">Günün geri kalanında düşük</string>
-    <string name="wx_uv_span">%1$s, %2$s – %3$s</string>
     <string name="wx_bft_0">Sakin</string>
     <string name="wx_bft_1">Esinti</string>
     <string name="wx_bft_2">Hafif rüzgâr</string>
@@ -1275,7 +1272,7 @@
     <string name="wx_map_unit_aqi">US AQI</string>
     <string name="wx_map_open">Hava durumu haritasını aç</string>
     <string name="wx_map_card">Harita</string>
-    <string name="wx_uv_from_to">Güçlü: %1$s – %2$s</string>
+    <string name="wx_uv_from_to">Saat %1$s ile %2$s arasında cildinizi koruyun</string>
     <string name="wx_back_prayers">Namaz vakitlerine dön</string>
     <string name="wx_m_temp">Sıcaklık</string>
     <string name="wx_m_feels">Hissedilen</string>
@@ -1301,7 +1298,7 @@
     <string name="wx_c_sun">Güneş’in ufuktan yüksekliği</string>
     <string name="wx_m_sunshine">Güneşlenme süresi</string>
     <string name="wx_m_sun_of">gün ışığı süresi %1$s</string>
-    <string name="wx_uv_until">%1$s saatine kadar güçlü</string>
+    <string name="wx_uv_until">%1$s saatine kadar cildinizi koruyun</string>
     <string name="wx_feels_actual">Gerçek sıcaklık %1$s</string>
     <string name="wx_rain_from">%1$s itibarıyla bekleniyor</string>
     <string name="wx_rain_between">%1$s – %2$s bekleniyor</string>
@@ -1357,7 +1354,7 @@
     <string name="wx_d_gusts_max">En kuvvetli hamle</string>
     <string name="wx_d_dew">Çiy noktası</string>
     <string name="wx_d_clouds_day">Gün boyunca bulut</string>
-    <string name="wx_d_strong">Güçlü güneş</string>
+    <string name="wx_d_strong">Cildinizi koruyun</string>
     <string name="wx_d_none">Yok</string>
     <string name="wx_d_pm25">İnce partiküller (PM2.5)</string>
     <string name="wx_d_pm10">Partiküller (PM10)</string>

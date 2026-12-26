@@ -1169,8 +1169,6 @@
     <string name="wx_ins_dust">Staub</string>
     <string name="wx_ins_dust_v">In der Luft %1$s – %2$s</string>
     <string name="wx_ins_dust_now">Jetzt in der Luft, bis %1$s</string>
-    <string name="wx_ins_uv">Starke Sonne</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s, %2$s min vor dem Maghrib</string>
     <string name="wx_ins_tomorrow">Morgen</string>
     <string name="wx_ins_same">Ähnlich wie heute</string>
@@ -1265,7 +1263,6 @@
     <string name="wx_aqi_adv_4">Anstrengung draußen vermeiden. Empfindliche Menschen sollten drinnen bleiben.</string>
     <string name="wx_aqi_adv_5">Bleiben Sie drinnen und halten Sie die Fenster geschlossen.</string>
     <string name="wx_uv_rest">Niedrig für den Rest des Tages</string>
-    <string name="wx_uv_span">%1$s, %2$s – %3$s</string>
     <string name="wx_bft_0">Windstille</string>
     <string name="wx_bft_1">Leiser Zug</string>
     <string name="wx_bft_2">Leichte Brise</string>
@@ -1317,7 +1314,7 @@
     <string name="wx_map_unit_aqi">US AQI</string>
     <string name="wx_map_open">Wetterkarte öffnen</string>
     <string name="wx_map_card">Karte</string>
-    <string name="wx_uv_from_to">Stark %1$s – %2$s</string>
+    <string name="wx_uv_from_to">Schützen Sie Ihre Haut von %1$s bis %2$s</string>
     <string name="wx_back_prayers">Zurück zu den Gebetszeiten</string>
     <string name="wx_m_temp">Temperatur</string>
     <string name="wx_m_feels">Gefühlte Temperatur</string>
@@ -1343,7 +1340,7 @@
     <string name="wx_c_sun">Höhe der Sonne über dem Horizont</string>
     <string name="wx_m_sunshine">Sonnenstunden</string>
     <string name="wx_m_sun_of">von %1$s Tageslicht</string>
-    <string name="wx_uv_until">Stark bis %1$s</string>
+    <string name="wx_uv_until">Schützen Sie Ihre Haut bis %1$s</string>
     <string name="wx_feels_actual">Tatsächliche Temperatur %1$s</string>
     <string name="wx_rain_from">Wahrscheinlich ab %1$s</string>
     <string name="wx_rain_between">Erwartet %1$s – %2$s</string>
@@ -1399,7 +1396,7 @@
     <string name="wx_d_gusts_max">Stärkste Böe</string>
     <string name="wx_d_dew">Taupunkt</string>
     <string name="wx_d_clouds_day">Bewölkung im Tagesverlauf</string>
-    <string name="wx_d_strong">Starke Sonne</string>
+    <string name="wx_d_strong">Haut schützen</string>
     <string name="wx_d_none">Keine</string>
     <string name="wx_d_pm25">Feinstaub (PM2.5)</string>
     <string name="wx_d_pm10">Partikel (PM10)</string>

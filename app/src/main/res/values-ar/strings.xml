@@ -1106,8 +1106,6 @@
     <string name="wx_ins_dust">الغبار</string>
     <string name="wx_ins_dust_v">في الأجواء %1$s – %2$s</string>
     <string name="wx_ins_dust_now">في الأجواء الآن حتى %1$s</string>
-    <string name="wx_ins_uv">شمس قوية</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s، قبل المغرب بـ%2$s د</string>
     <string name="wx_ins_tomorrow">غدًا</string>
     <string name="wx_ins_same">مشابه لليوم</string>
@@ -1202,7 +1200,6 @@
     <string name="wx_aqi_adv_4">تجنّب الجهد في الخارج، وليبقَ الحساسون في الداخل.</string>
     <string name="wx_aqi_adv_5">ابقَ في الداخل وأغلق النوافذ.</string>
     <string name="wx_uv_rest">منخفض بقية اليوم</string>
-    <string name="wx_uv_span">%1$s، من %2$s إلى %3$s</string>
     <string name="wx_bft_0">ساكنة</string>
     <string name="wx_bft_1">هواء خفيف</string>
     <string name="wx_bft_2">نسيم خفيف</string>
@@ -1257,7 +1254,7 @@
     <string name="wx_map_open">افتح خريطة الطقس</string>
     <string name="wx_map_card">الخريطة</string>
     <!-- (0.36, round 8) The weather page's new tiles. -->
-    <string name="wx_uv_from_to">قوية %1$s – %2$s</string>
+    <string name="wx_uv_from_to">احمِ بشرتك من %1$s إلى %2$s</string>
     <string name="wx_back_prayers">العودة إلى مواقيت الصلاة</string>
     <string name="wx_m_temp">درجة الحرارة</string>
     <string name="wx_m_feels">الحرارة المحسوسة</string>
@@ -1283,7 +1280,7 @@
     <string name="wx_c_sun">ارتفاع الشمس فوق الأفق</string>
     <string name="wx_m_sunshine">ساعات الشمس</string>
     <string name="wx_m_sun_of">من أصل %1$s من النهار</string>
-    <string name="wx_uv_until">قوية حتى %1$s</string>
+    <string name="wx_uv_until">احمِ بشرتك حتى %1$s</string>
     <string name="wx_feels_actual">درجة الحرارة الفعلية %1$s</string>
     <string name="wx_rain_from">متوقع ابتداءً من %1$s</string>
     <string name="wx_rain_between">متوقع %1$s – %2$s</string>
@@ -1340,7 +1337,7 @@
     <string name="wx_d_gusts_max">أقوى هبّة</string>
     <string name="wx_d_dew">نقطة الندى</string>
     <string name="wx_d_clouds_day">الغيوم خلال اليوم</string>
-    <string name="wx_d_strong">شمس قوية</string>
+    <string name="wx_d_strong">احمِ بشرتك</string>
     <string name="wx_d_none">لا يوجد</string>
     <string name="wx_d_pm25">الجسيمات الدقيقة (PM2.5)</string>
     <string name="wx_d_pm10">الجسيمات (PM10)</string>
@@ -1360,7 +1357,7 @@
     <string name="wx_moon_next">الأطوار القادمة</string>
     <string name="wx_moon_km">%1$s كم</string>
     <string name="wx_about_temp">درجة الحرارة في الظل على ارتفاع مترين فوق الأرض. الخط المتقطع هو اليوم السابق للمقارنة. الأشرطة الداكنة هي الليل، والخطوط الذهبية هي أوقات الصلاة.</string>
-    <string name="wx_about_uv">مؤشر الأشعة فوق البنفسجية يقيس قوة أشعة الشمس الحارقة، من منخفض إلى معتدل ومرتفع ومرتفع جدًا ثم شديد. من المعتدل فما فوق استظل والبس قبعة واستعمل واقي الشمس، خاصة حول الظهر.</string>
+    <string name="wx_about_uv">مؤشر الأشعة فوق البنفسجية يقيس قوة أشعة الشمس الحارقة، من منخفض إلى متوسط ومرتفع ومرتفع جدًا ثم شديد. من المتوسط فما فوق استظل والبس قبعة واستعمل واقي الشمس، خاصة حول الظهر.</string>
     <string name="wx_about_wind">سرعة الرياح هي المتوسط على ارتفاع عشرة أمتار فوق الأرض، والهبّات (الخط المتقطع) أقوى الدفعات. على البوصلة يبيّن السهم اتجاه هبوب الرياح: تأتي الرياح من طرفه ذي الريش.</string>
     <string name="wx_about_feels">الحرارة المحسوسة تجمع درجة الحرارة (الخط المتقطع) مع الرطوبة والرياح والشمس. الهواء الرطب يجعل الحر أشد، والرياح تجعل الجو البارد أبرد.</string>
     <string name="wx_about_humidity">الرطوبة النسبية هي مقدار بخار الماء في الهواء. ونقطة الندى تدل على الإحساس بالرطوبة: كلما ارتفعت ثقل الهواء.</string>
@@ -1597,7 +1594,7 @@
     <string name="wx_sum_feels_warmer">في أشدّه يبدو الجو أدفأ من الهواء بـ%1$s، عند %2$s.</string>
     <string name="wx_sum_feels_cooler">في أشدّه يبدو الجو أبرد من الهواء بـ%1$s، عند %2$s.</string>
     <string name="wx_sum_uv_low">يبقى مؤشر الأشعة منخفضًا طوال اليوم.</string>
-    <string name="wx_sum_uv_strong">احمِ بشرتك من %1$s إلى %2$s، حين يكون المؤشر معتدلًا أو أعلى.</string>
+    <string name="wx_sum_uv_strong">احمِ بشرتك من %1$s إلى %2$s، حين يكون المؤشر متوسطًا أو أعلى.</string>
     <string name="wx_sum_gusts">تصل الهبّات إلى %1$s عند %2$s.</string>
     <string name="wx_sum_dew">متوسط نقطة الندى %1$s.</string>
     <string name="wx_sum_rain">يُتوقع هطول نحو %1$s إجمالًا، وأعلى احتمال عند %2$s.</string>

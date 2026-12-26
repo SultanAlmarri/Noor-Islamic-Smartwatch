@@ -40,7 +40,7 @@ class WeatherHourAgreesTest {
     @Test fun theOpenedHourSaysWhatTheTilesSay() {
         val x = WxFixture()
         x.cloud.fill(100f); x.cloudHigh.fill(100f)                 // cirrus from edge to edge: 40% as seen
-        x.set(x.uv, x.today(11), 1, 9f)                            // 3 at ten, 9 at eleven: 5 at 10:20
+        x.set(x.uv, x.today(11), 1, 5.4f)                          // 3 for the hour to ten, 5.4 for the hour to eleven, each at its hour's middle: 5 at 10:20
         val now = x.today(10, 20)
         val r = x.reading(now)
         assertEquals(40f, r.coverAt(now.epochSecond), 0.01f); assertEquals(5f, r.uv, 0.01f)

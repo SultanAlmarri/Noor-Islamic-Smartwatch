@@ -1098,8 +1098,6 @@
     <string name="wx_ins_dust">گرد</string>
     <string name="wx_ins_dust_v">فضا میں %1$s – %2$s</string>
     <string name="wx_ins_dust_now">ابھی فضا میں، %1$s تک</string>
-    <string name="wx_ins_uv">تیز دھوپ</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s، مغرب سے %2$s منٹ پہلے</string>
     <string name="wx_ins_tomorrow">کل</string>
     <string name="wx_ins_same">تقریباً آج جیسا</string>
@@ -1194,7 +1192,6 @@
     <string name="wx_aqi_adv_4">باہر مشقت سے بچیں۔ حساس افراد گھر کے اندر رہیں۔</string>
     <string name="wx_aqi_adv_5">گھر کے اندر رہیں اور کھڑکیاں بند رکھیں۔</string>
     <string name="wx_uv_rest">باقی دن کم</string>
-    <string name="wx_uv_span">%1$s، %2$s – %3$s</string>
     <string name="wx_bft_0">ساکن</string>
     <string name="wx_bft_1">ہلکی ہوا</string>
     <string name="wx_bft_2">ہلکی نسیم</string>
@@ -1246,7 +1243,7 @@
     <string name="wx_map_unit_aqi">امریکی AQI</string>
     <string name="wx_map_open">موسم کا نقشہ کھولیں</string>
     <string name="wx_map_card">نقشہ</string>
-    <string name="wx_uv_from_to">تیز %1$s – %2$s</string>
+    <string name="wx_uv_from_to">%1$s سے %2$s تک اپنی جلد کو بچائیں</string>
     <string name="wx_back_prayers">اوقاتِ نماز پر واپس</string>
     <string name="wx_m_temp">درجۂ حرارت</string>
     <string name="wx_m_feels">محسوس ہونے والا</string>
@@ -1272,7 +1269,7 @@
     <string name="wx_c_sun">افق سے سورج کی بلندی</string>
     <string name="wx_m_sunshine">دھوپ کے گھنٹے</string>
     <string name="wx_m_sun_of">دن کی روشنی کے %1$s میں سے</string>
-    <string name="wx_uv_until">%1$s تک تیز</string>
+    <string name="wx_uv_until">%1$s تک اپنی جلد کو بچائیں</string>
     <string name="wx_feels_actual">اصل درجۂ حرارت %1$s</string>
     <string name="wx_rain_from">%1$s سے امکان</string>
     <string name="wx_rain_between">%1$s – %2$s امکان</string>
@@ -1328,7 +1325,7 @@
     <string name="wx_d_gusts_max">تیز ترین جھونکا</string>
     <string name="wx_d_dew">نقطۂ شبنم</string>
     <string name="wx_d_clouds_day">دن بھر کے بادل</string>
-    <string name="wx_d_strong">تیز دھوپ</string>
+    <string name="wx_d_strong">اپنی جلد کو بچائیں</string>
     <string name="wx_d_none">کوئی نہیں</string>
     <string name="wx_d_pm25">باریک ذرات (PM2.5)</string>
     <string name="wx_d_pm10">ذرات (PM10)</string>
