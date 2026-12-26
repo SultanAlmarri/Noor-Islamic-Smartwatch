@@ -234,7 +234,9 @@ internal fun DrawScope.drawMoonOverClouds(look: MoonLook, painter: SkyMoonPainte
     MoonLook.coverForTests = c
     // (0.29) The cloud's aureole: High's halo, stronger where the cloud catches the light (and twilight's too).
     if (c > 0.004f) drawMoonGlow(look, painter, rPx, maxOf(night, 0.3f), sky, strength = 2.0f * c * (0.3f + 0.7f * n))
+    drawContext.transform.translate(0f, -3f) // PROOF: 3 px up, over the clouds only
     drawMoonDisc(look, painter, rPx, night * t, sky, through)
+    drawContext.transform.translate(0f, 3f)
 }
 
 /** (0.27) Reads the Moon's face once, off the main thread, for whatever draws the Moon on this screen. */
