@@ -119,7 +119,7 @@ internal object RingLayoutProbe {
             if (latchBlocks(app)) return@withContext none("the last try ended the app (${RingPicture.frameMeta(app).getString(LATCH, "")})")
             val alarm = kind == "ALARM"
             val prayer = runCatching { Prayer.valueOf(kind) }.getOrNull()?.takeIf { it != Prayer.SHURUQ }
-            if (prayer == null && !alarm) return@withContext none("only an Adhan or an alarm is laid out ahead ($kind)")
+            if (prayer == null) return@withContext none("only an Adhan or an alarm is laid out ahead ($kind)")
             val bars = RingPicture.bars(app) ?: RingPicture.wholeWindow(app) ?: return@withContext none("no ringing window measured yet")
             // (A wrong picture is worse than none: the screen must be the one the bars were measured on.)
             val real = android.util.DisplayMetrics().also { m ->
