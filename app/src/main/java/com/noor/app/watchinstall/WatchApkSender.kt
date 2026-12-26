@@ -25,8 +25,9 @@ class WatchApkSender(private val context: Context) {
         runCatching {
             val channels = Wearable.getChannelClient(context)
             val channel = withTimeout(OPEN_LIMIT_MS) { channels.openChannel(nodeId, WatchUpdate.channelPath(app.versionCode, app.sha256)).await() }
+            var out: java.io.OutputStream? = null
             try {
-                val out = channels.getOutputStream(channel).await()
+                out = channels.getOutputStream(channel).await()
                 // Closing the stream marks the file whole (WatchSoundSender.transfer); cut short, the channel is closed
                 // with an error code instead, and the watch throws away what it got.
                 WatchSoundSender.transfer({ Counting(app.open(context), app.size, progress) }, out, SEND_LIMIT_MS) {
@@ -34,7 +35,8 @@ class WatchApkSender(private val context: Context) {
                 }
                 Log.i(TAG, "Sent the watch app ${app.versionName} to $nodeId")
             } catch (e: Exception) {
-                runCatching { channels.close(channel, ABORTED).await() }
+                // (26 December 2026: and the stream let go of, once the channel is closed. It was left open.)
+                WatchSoundSender.releaseAfterAbort({ channels.close(channel, ABORTED).await() }, out)
                 throw e
             }
             true
