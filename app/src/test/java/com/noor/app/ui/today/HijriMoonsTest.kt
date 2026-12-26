@@ -82,11 +82,11 @@ class HijriMoonsTest {
     /** The month beside is ready before it is asked for: it slides in with its Moons, also while the phone is busy. */
     @Test fun aMonthBringsItsMoons() {
         SkyCompute.synchronous = false
-        val today = LocalDate.of(2026, 12, 25)
+        val today = LocalDate.of(2026, 12, 25); var adjust by androidx.compose.runtime.mutableIntStateOf(0)
         rule.setContent {
             NoorTheme(ThemeMode.LIGHT) {
                 Box(Modifier.fillMaxSize().background(NoorTheme.colors.surface)) {
-                    CalendarPicker(today, today, 0, Formatter(false, Numerals.WESTERN, TimeFormat.H12), {}, Modifier.padding(12.dp), startHijri = true, moonAt = dubai)
+                    CalendarPicker(today, today, adjust, Formatter(false, Numerals.WESTERN, TimeFormat.H12), {}, Modifier.padding(12.dp), startHijri = true, moonAt = dubai)
                 }
             }
         }
@@ -112,6 +112,10 @@ class HijriMoonsTest {
             rule.onNode(hasContentDescription(rule.activity.getString(com.noor.app.R.string.next_page))).performClick()
             rule.waitForIdle(); rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
             assertTrue("the next month came with its Moons", lit(next))
+            // The Hijri date a day on, by the calendar's own + : the days keep their Moons while the new ones are worked out.
+            adjust = 1
+            rule.waitForIdle(); rule.mainClock.advanceTimeByFrame(); rule.waitForIdle()
+            assertTrue("a day's correction took the Moons away", lit(next))
         } finally { go.countDown() }
     }
 
