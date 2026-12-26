@@ -119,7 +119,6 @@ fun WeatherMapScreen(
 ) {
     val context = LocalContext.current
     val f = units.f
-    val arabic = f.arabic
     val grids = remember { WeatherGrids.of(context) }
     val motion = systemAllowsAmbientMotion()
 
@@ -260,7 +259,7 @@ fun WeatherMapScreen(
                 else if (what == org.maplibre.android.tile.TileOperation.EndParse && source == "omt") GroundMap.drawn(MapPrefetch.Tile(z, x, y))
             }
             GroundMap.begins()
-            m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s ->
+            m.setStyle(Style.Builder().fromJson(MapStyle.json(f.lang))) { s ->
                 style = s; canvas = MapCanvas(s, motion); readView(); idleView = view
                 MapTrace.note("style")
                 keepPlaceClear(s, point, mapView.resources.displayMetrics.density)

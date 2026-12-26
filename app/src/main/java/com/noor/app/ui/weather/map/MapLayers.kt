@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import com.noor.app.R
 import com.noor.app.weather.WeatherGrid
 import com.noor.app.weather.WeatherGrid.Field
+import com.noor.prayer.geo.PlaceNaming
+import com.noor.prayer.text.Lang
+import com.noor.prayer.text.Langs
 import kotlin.math.PI
 import kotlin.math.atan
 import kotlin.math.exp
@@ -232,11 +235,13 @@ const val RAIN_FROM = 0.1f
 /**
  * The map under the weather: OpenFreeMap's vector tiles (OpenMapTiles' schema), drawn dark and quiet so the weather's
  * colours carry the picture: Natural Earth's relief far out, seas, rivers, the main roads close in, borders, and the
- * names in Arabic or English. The weather's own layer goes in under the roads ([BELOW]).
+ * names in Arabic, Urdu or English. The weather's own layer goes in under the roads ([BELOW]).
  */
 object MapStyle {
     const val BELOW = "roads_major"
     const val CLEAR_ID = "wx-place-clear"
+    /** How strongly the weather's picture lies over the ground in the card's still map. */
+    const val OVERLAY = 0.9f
 
     /** A picture of the weather to lay into the style itself (a file on the phone and its corners: west, north, east, south). */
     class Overlay(val fileUrl: String, val west: Double, val north: Double, val east: Double, val south: Double)
@@ -247,7 +252,13 @@ object MapStyle {
      * the dot with an empty picture ([keepPlaceClear]), which the snapshotter cannot take from code; here the same square
      * is an unseen word laid over the place, on top of every name, so the names under it make way as for any other.
      */
-    fun json(arabic: Boolean, overlay: Overlay? = null, clearAt: Pair<Double, Double>? = null): String {
+    fun json(arabic: Boolean, overlay: Overlay? = null, clearAt: Pair<Double, Double>? = null): String = json(if (arabic) Langs.AR else Langs.EN, overlay, clearAt)
+
+    /**
+     * The names in [lang]: Arabic's; in Urdu (26 December 2026: they were English) its own, and Arabic's where a place has none ([PlaceNaming.arabicStandsIn]:
+     * of the 293 cities on one tile of Asia and Africa 291 have an Urdu name, all countries and seas); English in every other language.
+     */
+    fun json(lang: Lang, overlay: Overlay? = null, clearAt: Pair<Double, Double>? = null): String {
         val clearSource = clearAt?.let { (lon, lat) ->
             String.format(java.util.Locale.ROOT, ""","$CLEAR_ID":{"type":"geojson","data":{"type":"Point","coordinates":[%.5f,%.5f]}}""", lon, lat)
         } ?: ""
@@ -257,11 +268,16 @@ object MapStyle {
             String.format(java.util.Locale.ROOT, ""","wx":{"type":"image","url":"%s","coordinates":[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]}""",
                 o.fileUrl, o.west, o.north, o.east, o.north, o.east, o.south, o.west, o.south)
         } ?: ""
-        val wxLayer = if (overlay != null) """{"id":"wx-layer","type":"raster","source":"wx","paint":{"raster-opacity":0.9,"raster-resampling":"linear","raster-fade-duration":0}},""" else ""
-        val name = if (arabic) """["coalesce",["get","name:ar"],["get","name"]]""" else """["coalesce",["get","name:en"],["get","name:latin"],["get","name"]]"""
+        val wxLayer = if (overlay != null) """{"id":"wx-layer","type":"raster","source":"wx","paint":{"raster-opacity":$OVERLAY,"raster-resampling":"linear","raster-fade-duration":0}},""" else ""
+        val name = when {
+            lang == Langs.AR -> """["coalesce",["get","name:ar"],["get","name"]]"""
+            PlaceNaming.arabicStandsIn(lang) -> """["coalesce",["get","name:${lang.tag}"],["get","name:ar"],["get","name"]]"""
+            else -> """["coalesce",["get","name:en"],["get","name:latin"],["get","name"]]"""
+        }
         // (The app's display rule, CLAUDE.md rule 9: Israel is shown as Palestine, and Palestine's own label is not
         // repeated beside it.)
-        val country = """["case",["==",["get","iso_a2"],"IL"],"${if (arabic) "فلسطين" else "Palestine"}",$name]"""
+        val palestine = when { lang == Langs.AR -> "فلسطين"; PlaceNaming.arabicStandsIn(lang) -> "فلسطین"; else -> "Palestine" }
+        val country = """["case",["==",["get","iso_a2"],"IL"],"$palestine",$name]"""
         val halo = "#0B1322"
         return """
 {"version":8,"name":"Minhad weather",
