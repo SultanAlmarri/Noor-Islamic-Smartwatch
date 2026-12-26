@@ -3,7 +3,7 @@ package com.noor.app.ui.adhan
 import android.content.res.Resources
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -300,8 +300,11 @@ internal class AlarmSkies(private val place: RingPlace, private val sun: SunTime
         const val CHANGE_MS = 350
         /** Of a sky that comes late: soft still. */
         private const val SHORTEST_MS = 150
-        /** Even: at its fastest one and a half times its mean pace. */
-        val CHANGE = CubicBezierEasing(0.35f, 0f, 0.65f, 1f)
+        /**
+         * Even: at its fastest one and a half times its mean pace. (Not Compose's cubic curve through 0.35, 0 and 0.65, 1, nearly
+         * the same: that one throws when a frame lands a few nanoseconds before the end, and the app is gone. CurvesNeverThrowTest.)
+         */
+        val CHANGE = Easing { t -> t * t * (3f - 2f * t) }
     }
 }
 

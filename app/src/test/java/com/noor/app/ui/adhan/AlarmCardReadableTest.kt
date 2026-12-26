@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -78,7 +79,9 @@ class AlarmCardContrastTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h700dp-xhdpi")
 class AlarmCardReadableTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    /** (Its effects go on, on the main thread, as on a phone; else on the thread that worked something out.) */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val zone = ZoneId.of("Asia/Dubai")
     private val place = RingPlace(GeoPoint(25.2048, 55.2708), zone, Scenery.DUNES, SkyGraphics.AUTO, 0, 7L)
 
@@ -121,6 +124,8 @@ class AlarmCardReadableTest {
         for ((name, rtl) in listOf(english to false, arabic.trim() to true)) for ((width, text) in listOf(380f to 1f, 288f to 1.3f)) for ((on, skipped) in listOf(true to false, false to false, true to true)) for (m in 0 until 1440 step 10) {
             val k = Card(day.atStartOfDay(zone).plusMinutes(m.toLong()).toInstant(), name, on, skipped, width, text, rtl, if (m % 20 == 0) ThemeMode.DARK else ThemeMode.LIGHT)
             alone = null; card = k; rule.waitForIdle()
+            // (The sky is worked out on another thread.)
+            rule.waitUntil(20_000) { rule.onAllNodesWithTag("alarm_sky", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
             val sky = rule.onNodeWithTag("alarm_sky", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val label = rule.onNode(hasText(name), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val clock = "%d:%02d".format(Locale.ROOT, (m / 60 + 11) % 12 + 1, m % 60)
