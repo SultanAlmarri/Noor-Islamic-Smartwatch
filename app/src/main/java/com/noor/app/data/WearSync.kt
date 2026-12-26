@@ -108,7 +108,7 @@ class WearSync(private val context: Context, private val settings: SettingsRepos
             val official = weeksFor(s, place, today, tables) { weeks(s, place, profile, today, tables) }
             return WatchConfig(
                 point = place.point,
-                zoneId = com.noor.prayer.geo.ZoneLaw.plain(place.zone),
+                zoneId = place.zone.id,
                 placeEn = place.nameEn,
                 placeAr = place.nameAr,
                 placeNames = place.allNames,

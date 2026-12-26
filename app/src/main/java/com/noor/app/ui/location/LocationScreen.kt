@@ -114,7 +114,6 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.Flags
 import com.noor.prayer.geo.WorldPlaces
-import com.noor.prayer.geo.ZoneLaw
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.launch
@@ -662,7 +661,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
             GlassCard(Modifier.fillMaxWidth(), padding = 18.dp) {
                 Fact(stringResource(R.string.loc_coordinates), coords(p.point))
                 Spacer(Modifier.height(12.dp))
-                val zone = ZoneLaw.of(p.zoneId)
+                val zone = ZoneId.of(p.zoneId)
                 val now = Instant.now()
                 // (0.25: the zone's name on the line, its offset with the small print under it. On one line they broke
                 // on a phone after the dot between them, which then hung at the end of the first. Second review: the
@@ -671,7 +670,7 @@ private fun ConfirmPane(contentPadding: PaddingValues, vm: LocationViewModel, on
                 val utc = stringResource(R.string.loc_utc_offset, offset).trim()
                 Fact(stringResource(R.string.loc_time_zone), zoneName ?: utc)
                 val dst = zone.rules.isDaylightSavings(now)
-                val changes = zone.rules.nextTransition(now) != null && ZoneLaw.everyYear(zone)
+                val changes = zone.rules.nextTransition(now) != null && zone.rules.transitionRules.isNotEmpty()
                 // (0.30 text pass: a line on daylight saving only where the clocks change; none where they never do.)
                 val dstLine = when { dst -> stringResource(R.string.loc_dst_now); changes -> stringResource(R.string.loc_dst_rule); else -> null }
                 val small = listOfNotNull(utc.takeIf { zoneName != null }, dstLine).joinToString("  ·  ")
@@ -946,12 +945,11 @@ internal fun zoneText(zoneId: String, ar: Boolean, f: Formatter, now: Instant = 
  * name Android has only in another script (Latin in Arabic, say) is not shown: the offset alone is.
  */
 internal fun zoneText(zoneId: String, lang: com.noor.prayer.text.Lang, f: Formatter, now: Instant = Instant.now()): Pair<String?, String> {
-    val zone = ZoneLaw.of(zoneId)
+    val zone = ZoneId.of(zoneId)
     val offset = zone.rules.getOffset(now)
-    // (Android has the names, by its own zone; none where it does not know the zone at all.)
-    val tz = com.noor.prayer.geo.KnownZones.of(zoneId)?.let { java.util.TimeZone.getTimeZone(ZoneId.of(it)) }
-    val name = tz?.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, Locale.forLanguageTag(if (lang == com.noor.prayer.text.Langs.IN) "id" else lang.tag))
-        ?.takeIf { it.isNotBlank() && !it.startsWith("GMT") && (lang.script == com.noor.prayer.text.Script.LATIN || com.noor.prayer.geo.PlaceScript.fits(it, lang)) }
+    val tz = java.util.TimeZone.getTimeZone(zone)
+    val name = tz.getDisplayName(zone.rules.isDaylightSavings(now), java.util.TimeZone.LONG, Locale.forLanguageTag(if (lang == com.noor.prayer.text.Langs.IN) "id" else lang.tag))
+        .takeIf { it.isNotBlank() && !it.startsWith("GMT") && (lang.script == com.noor.prayer.text.Script.LATIN || com.noor.prayer.geo.PlaceScript.fits(it, lang)) }
     return name to utcOffset(offset.totalSeconds, f)
 }
 
