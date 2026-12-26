@@ -235,7 +235,7 @@ internal fun DrawScope.drawMoonDisc(look: MoonLook, painter: SkyMoonPainter, rPx
     if (look.visibility <= 0f || alpha <= 0f || MoonLook.hiddenForTests) return
     val (light, shade) = painter.images(look, rPx, earthshine, sky, MoonFace.version.intValue)
     val s = light.width
-    val at = IntOffset((look.x - s / 2f).roundToInt(), (look.y - s / 2f).roundToInt())
+    val at = IntOffset((look.x - s / 2f).roundToInt(), (look.y - s / 2f).roundToInt() - 3) // PROOF: 3 px up
     val a = (look.visibility * alpha).coerceIn(0f, 1f)
     drawImage(shade, srcOffset = IntOffset.Zero, srcSize = IntSize(s, s), dstOffset = at, dstSize = IntSize(s, s), alpha = a)
     drawImage(light, srcOffset = IntOffset.Zero, srcSize = IntSize(s, s), dstOffset = at, dstSize = IntSize(s, s), alpha = a, blendMode = BlendMode.Plus)
