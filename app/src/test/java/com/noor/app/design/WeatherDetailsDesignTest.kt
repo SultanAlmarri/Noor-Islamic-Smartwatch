@@ -31,7 +31,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.data.Numerals
@@ -50,6 +49,7 @@ import com.noor.app.util.Formatter
 import com.noor.app.weather.Forecast
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -78,7 +78,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h3200dp-hdpi")
 class WeatherDetailsDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var arabic by mutableStateOf(false)
     private var page by mutableStateOf<(@Composable (WxUnits) -> Unit)?>(null)

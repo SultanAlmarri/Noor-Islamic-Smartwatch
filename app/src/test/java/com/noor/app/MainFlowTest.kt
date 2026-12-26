@@ -1,11 +1,11 @@
 package com.noor.app
 
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import com.noor.app.ui.opening.Opening
+import com.noor.testing.steadyEmptyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,7 +31,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
 class MainFlowTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theWelcomeLeadsToTheLocationPageAndBackAndEndsOnTheHomeScreen() {
         com.noor.app.sky.RealSky.forceOff = true

@@ -55,6 +55,8 @@ android {
         }
     }
     sourceSets {
+        // The tests' own Compose rule, one for the phone and the watch (its SteadyRuleTest runs in both).
+        getByName("test") { java.srcDir("../shared/src/testSteady/java") }
         getByName("bench") {
             java.srcDir("src/debug/java")
         }

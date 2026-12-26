@@ -2,7 +2,6 @@ package com.noor.app.design
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.NoorApplication
 import com.noor.app.data.AppSettings
 import com.noor.app.data.KnownLocation
@@ -10,6 +9,7 @@ import com.noor.app.data.LocationMode
 import com.noor.app.data.PrayerProvider
 import com.noor.app.data.Relocator
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +32,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi")
 class RelocateAnswersDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyAnswer() {
         File("build/design/relocate").mkdirs()
@@ -97,7 +97,7 @@ class RelocateAnswersDesignTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi")
 class RelocateAnswersSmallDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theLongestAnswersFit() {
         File("build/design/relocate").mkdirs()

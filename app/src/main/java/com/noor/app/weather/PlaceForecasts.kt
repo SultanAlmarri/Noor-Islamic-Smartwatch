@@ -64,6 +64,8 @@ class PlaceForecasts(private val context: Context) {
     /** Removes [p] from the list and deletes what was kept for it. */
     suspend fun remove(p: SavedPlace) {
         places.remove(p.id)
+        // (25 December 2026) A fetch goes on when its page is left ([WeatherRepository]): it may not write the file again.
+        synchronized(this) { repos[p.id] }?.stop()
         withContext(Dispatchers.IO) {
             File(context.filesDir, "weather/places/${p.id}.json").delete()
             File(ensembleDir, "${p.id}.json").delete()
@@ -74,6 +76,7 @@ class PlaceForecasts(private val context: Context) {
 
     /** Forgets every kept forecast and ensemble (the switch turned off). The list of places stays. */
     suspend fun clear() {
+        synchronized(this) { repos.values.toList() }.forEach { it.stop() }
         withContext(Dispatchers.IO) { File(context.filesDir, "weather/places").deleteRecursively() }
         synchronized(this) { repos.clear() }
         // (Bug hunt, 9 Dec 2026) The ensembles deleted under their lock: an ensemble fetch under way (it holds the lock)
@@ -112,8 +115,8 @@ class PlaceForecasts(private val context: Context) {
         }?.also { flow.value = it; keptFor[key] = lat to lon }
         // (The place moved and nothing is kept for where it is now: the old place's confidence is not shown for it.)
         if (kept == null && keptFor[key] != lat to lon) { flow.value = null; keptFor.remove(key) }
-        if (kept != null && now - kept.fetchedAt < ENSEMBLE_FRESH_HOURS * 3600L || !network) return@withLock kept
-        if (now - (ensembleTries[key] ?: 0L) < (ensembleWait[key] ?: ENSEMBLE_RETRY_MINUTES) * 60L) return@withLock kept
+        if (kept != null && recent(now, kept.fetchedAt, ENSEMBLE_FRESH_HOURS * 3600L) || !network) return@withLock kept
+        if (recent(now, ensembleTries[key] ?: 0L, (ensembleWait[key] ?: ENSEMBLE_RETRY_MINUTES) * 60L)) return@withLock kept
         // (12 Dec 2026) Open-Meteo refused one of the forecast's requests lately (the same IP): not asked until it may be.
         val gate = ForecastGate.of(context)
         withContext(Dispatchers.IO) { gate.warm() }

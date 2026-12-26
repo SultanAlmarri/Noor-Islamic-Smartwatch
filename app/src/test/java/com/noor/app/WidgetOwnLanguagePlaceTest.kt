@@ -9,7 +9,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -23,6 +22,7 @@ import com.noor.app.widget.WidgetOptionsStore
 import com.noor.app.widget.Widgets
 import com.noor.app.widget.editor.EditorTab
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyEmptyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,7 +46,7 @@ import java.time.Duration
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-xhdpi")
 class WidgetOwnLanguagePlaceTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun thePlaceIsNamedInTheWidgetsLanguage() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

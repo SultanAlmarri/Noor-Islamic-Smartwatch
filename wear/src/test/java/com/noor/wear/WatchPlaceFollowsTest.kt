@@ -9,7 +9,6 @@ import android.location.LocationManager
 import android.os.Looper
 import android.os.SystemClock
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -20,6 +19,7 @@ import com.noor.prayer.LocalSetup
 import com.noor.prayer.Prayer
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.WatchConfig
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.data.ConfigSource
 import com.noor.wear.data.PlayServices
 import com.noor.wear.ui.MainActivity
@@ -52,7 +52,7 @@ import java.util.TimeZone
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class WatchPlaceFollowsTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private val app get() = RuntimeEnvironment.getApplication() as NoorWearApp
     private val lm get() = shadowOf(app.getSystemService(Context.LOCATION_SERVICE) as LocationManager)

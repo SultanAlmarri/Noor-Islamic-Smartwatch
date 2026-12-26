@@ -2,7 +2,6 @@ package com.noor.app.design
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.semantics.getOrNull
@@ -22,6 +21,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.Schedule
 import com.noor.prayer.alerts.AlertMode
 import com.noor.prayer.alerts.Bell
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -55,7 +55,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
 class HomeBellDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun bells() {
         val h = RenderHarness(rule)

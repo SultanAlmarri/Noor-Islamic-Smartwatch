@@ -57,6 +57,13 @@ class WatchWeatherTest {
         assertEquals(WatchWeather.State.FRESH, snap.state(snap.staleAtMs - 1L))
     }
 
+    /** (26 December 2026) The phone's clock was five hours ahead and is right again: the hour of noon is not this morning's weather. */
+    @Test fun fetchedAheadOfNowItIsNotTheWeatherNow() {
+        assertEquals(WatchWeather.State.STALE, snap.state((t0 + 432 - 5 * 3600) * 1000L))
+        // The watch's clock a few minutes behind the phone's: fresh all the same.
+        assertEquals(WatchWeather.State.FRESH, snap.state((t0 + 432 - 10 * 60) * 1000L))
+    }
+
     @Test fun theTemperatureBetweenTheHours() {
         assertEquals(20f, snap.temperatureAt(t0 - 100), 1e-4f)
         assertEquals(20.25f, snap.temperatureAt(t0 + 1800), 1e-3f)

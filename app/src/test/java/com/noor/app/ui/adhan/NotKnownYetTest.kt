@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -41,6 +40,7 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import org.junit.Assert.assertEquals
@@ -66,7 +66,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1600dp-hdpi")
 class NotKnownYetTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var fresh by mutableIntStateOf(0)
     private var arabic by mutableStateOf(false)
@@ -166,6 +166,8 @@ class NotKnownYetTest {
             assertEquals("the next alert", vm.next.value, vm.nextIfReady(s))
             assertEquals("the times and rings", vm.rings.value, vm.ringsIfReady(s))
             // (The room is by what Android is armed with: the next alert in the head's line is the one it will be.)
+            // (Armed here: the app does so by itself 0.4 s after a change, in the background, on a busy machine after this line.)
+            runBlocking { com.noor.alerts.AlertScheduler.reschedule(app) }
             val a = s.alerts
             assertEquals("the room of the line", vm.next.value!!.alert!!.planned.let { it.prayer to it.at }, vm.roomFor(s).upcoming.filterKeys { a.alert(it).enabled }.minBy { it.value }.toPair())
             assertEquals("the room is not an answer", null, vm.roomFor(s).of)

@@ -96,10 +96,12 @@ class RateGate(
     /** Reads the wait kept on the phone, if not read yet: called off the main thread before the first request. */
     fun warm() { state }
 
+    /** Until when nothing is asked. A wait longer than any ever given was kept before the phone's clock was put back: it is over. */
+    @Synchronized private fun until(): Long { if (state.value.first - clock() > LONGEST_MS) set(0L, state.value.second); return state.value.first }
     /** Whether a request may go now. */
-    fun allowed(): Boolean = clock() >= state.value.first
+    fun allowed(): Boolean = clock() >= until()
     /** How long until a request may go (ms), 0 if now. */
-    fun waitMs(): Long = (state.value.first - clock()).coerceAtLeast(0L)
+    fun waitMs(): Long = (until() - clock()).coerceAtLeast(0L)
     /** Whether Open-Meteo is refusing now (the "busy" the weather shows). */
     fun busy(): Boolean = !allowed()
 
@@ -109,7 +111,7 @@ class RateGate(
         val strikes = state.value.second + 1
         val wait = retryAfterMs?.coerceIn(OpenMeteoLimit.MIN_WAIT_MS, OpenMeteoLimit.MAX_WAIT_MS) ?: OpenMeteoLimit.backoffMs(strikes)
         // A later refusal of a request already under way never shortens a longer wait.
-        val until = maxOf(state.value.first, now + wait + (jitter().coerceIn(0.0, 1.0) * JITTER_MS).toLong())
+        val until = maxOf(until(), now + wait + (jitter().coerceIn(0.0, 1.0) * JITTER_MS).toLong())
         set(until, strikes)
         return until
     }
@@ -127,6 +129,8 @@ class RateGate(
 
     companion object {
         const val JITTER_MS = 30_000L
+        /** No wait is longer. */
+        private const val LONGEST_MS = OpenMeteoLimit.MAX_WAIT_MS + JITTER_MS
     }
 }
 
@@ -150,12 +154,12 @@ object ForecastGate {
 /**
  * (12 Dec 2026) What the weather says over the sky while it has nothing to show for now: Open-Meteo refusing ([busy]:
  * a calm "busy, trying again shortly", not an error, also on a first install with nothing kept), the first forecast on
- * its way (none kept), or the one kept too old and no newer one fetched.
+ * its way (none kept), or none to be reached ([unreached]), or the one kept too old and no newer one fetched.
  */
 object ForecastWaitWords {
-    fun of(hasForecast: Boolean, busy: Boolean): Int = when {
+    fun of(hasForecast: Boolean, busy: Boolean, unreached: Boolean = false): Int = when {
         busy -> com.noor.app.R.string.wx_busy
-        !hasForecast -> com.noor.app.R.string.wx_waiting
+        !hasForecast && !unreached -> com.noor.app.R.string.wx_waiting
         else -> com.noor.app.R.string.wx_offline
     }
 }

@@ -87,16 +87,16 @@ object WorldTiles {
     suspend fun load(s: Set): Result = com.noor.app.ui.weather.map.MapTrace.timed("list yr ${s.name}") { loadTimed(s) }
 
     /** A set's hours if on hand (in memory, fresh), without asking. */
-    fun peek(s: Set): Frames? = kept[s]?.takeIf { Instant.now().epochSecond - it.fetchedAt < KEEP_SECONDS }
+    fun peek(s: Set): Frames? = kept[s]?.takeIf { recent(Instant.now().epochSecond, it.fetchedAt, KEEP_SECONDS) }
 
     private suspend fun loadTimed(s: Set): Result = locks.getValue(s).withLock {
         val now = Instant.now().epochSecond
-        kept[s]?.takeIf { now - it.fetchedAt < KEEP_SECONDS }?.let { return@withLock Result(it, null) }
+        kept[s]?.takeIf { recent(now, it.fetchedAt, KEEP_SECONDS) }?.let { return@withLock Result(it, null) }
         // (Map round 17) The list kept on the phone, if its run is fresh: the tiles' addresses hold their run, and a run's
         // tiles are served for hours after the next run comes.
         val file = dir?.let { java.io.File(it, "yr-${s.dataset}.json") }
         withContext(Dispatchers.IO) { file?.takeIf { it.exists() }?.let { f -> runCatching { val o = JSONObject(f.readText()); parse(o.getString("list"), o.getLong("at")) }.getOrNull() } }
-            ?.takeIf { now - it.fetchedAt < KEEP_SECONDS && it.times.last() > now }
+            ?.takeIf { recent(now, it.fetchedAt, KEEP_SECONDS) && it.times.last() > now }
             ?.let { val f = begun(s, it); kept[s] = f; return@withLock Result(f, null) }
         withContext(Dispatchers.IO) {
             val c = (URL("$BASE/${s.dataset}/available.json").openConnection() as HttpURLConnection).apply {

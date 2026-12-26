@@ -213,11 +213,7 @@ fun WeatherMapScreen(
     // ---- The map view, tied to the screen's life.
     val mapView = remember {
         MapLibre.getInstance(context)
-        MapView(context, MapLibreMapOptions.createFromAttributes(context).textureMode(true)
-            .camera(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(START_ZOOM).build())
-            .minZoomPreference(0.0).maxZoomPreference(10.5)
-            .rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false).logoEnabled(false))
-            .apply { onCreate(null) }
+        MapView(context, weatherMapOptions(context, point)).apply { onCreate(null) }
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle, mapView) {
@@ -655,6 +651,11 @@ fun WeatherMapScreen(
         val c = canvas; val v = idleView
         if (c == null || tileKey == null || v == null) kotlinx.coroutines.flow.flowOf(null) else MapTileLooks.bare(c.loaded, tileKey, tileLook!!.family, v).distinctUntilChanged()
     }.collectAsState(null)
+    // (26 December 2026) And parts of it: the loading line went with the first tile, over a map half empty still.
+    val parts by remember(canvas, tileKey, idleView) {
+        val c = canvas; val v = idleView
+        if (c == null || tileKey == null || v == null || !tileLook!!.world) kotlinx.coroutines.flow.flowOf(false) else MapTileLooks.partsMissing(c.loaded, tileKey, tileLook.family, v).distinctUntilChanged()
+    }.collectAsState(false)
     val tilesFailed = set != null && worldTried && frames == null
     val failure = when {
         !online -> MapTileLooks.Failure.OFFLINE
@@ -667,11 +668,9 @@ fun WeatherMapScreen(
     }
     // (Map round 17: not while the moment moves, Play's or a finger's: the map then shows what it has, and Play's own
     // gathering is on its button.)
-    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || bare == MapStatus.LOADING || (step.seen && seenBusy) ||
+    val loadingNow = failure == null && !inMotion && (waitingAtNow || (wantedKey != null && drawnKey != wantedKey) || bare == MapStatus.LOADING || parts || (step.seen && seenBusy) ||
         (usesGrid && gridTime != null && worldGrid == null && fineGrid == null) || (set != null && !worldTried && frames == null))
-    // (Not for the first quarter of a second: stepping through hours already loaded does not flicker.)
-    var loadingShown by remember { mutableStateOf(false) }
-    LaunchedEffect(loadingNow) { if (loadingNow) { delay(LOADING_SHOWN_MS); loadingShown = true } else loadingShown = false }
+    val loadingShown = steadyLoading(loadingNow)
     val status = when (failure) {
         MapTileLooks.Failure.OFFLINE -> MapStatus.OFFLINE
         MapTileLooks.Failure.REFUSED -> MapStatus.BUSY
@@ -713,7 +712,7 @@ fun WeatherMapScreen(
         onDispose { runCatching { context.unregisterReceiver(r) } }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF141E30)).onSizeChanged { screen = it }) {
+    Box(Modifier.fillMaxSize().background(Color(MAP_GROUND)).onSizeChanged { screen = it }) {
         AndroidView({ mapView }, Modifier.fillMaxSize())
 
         // ---- The wind's streaks (the wind layer, forecast steps), the place of the prayer times, the place touched.
@@ -1037,12 +1036,21 @@ internal fun AskAgainOnline(online: Boolean, lacking: () -> Boolean, again: () -
         if (online) for (wait in longArrayOf(1_000L, 15_000L)) { delay(wait); if (!lacking()) break; again() }
     }
 }
+/** The ground of the map's own style (its layer "bg"), under everything. */
+internal const val MAP_GROUND = 0xFF141E30.toInt()
+/**
+ * The map's settings. (26 December 2026) In its ground's colour from the first frame: MapLibre covers the view with a colour of its own until the
+ * style is there, a pale cream, a bright flash for up to three seconds on a map that is dark by day and by night.
+ */
+internal fun weatherMapOptions(context: android.content.Context, point: GeoPoint): MapLibreMapOptions =
+    MapLibreMapOptions.createFromAttributes(context).textureMode(true).foregroundLoadColor(MAP_GROUND)
+        .camera(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(START_ZOOM).build())
+        .minZoomPreference(0.0).maxZoomPreference(10.5)
+        .rotateGesturesEnabled(false).tiltGesturesEnabled(false).compassEnabled(false).logoEnabled(false)
 /** How old the last picture seen may be to stay when newer ones cannot be had, in seconds. */
 private const val SEEN_RECENT_S = 3600L
 /** (Map round 17) While the moment moves, a picture is cross-faded in once its layer has been loading this long unseen. */
 private const val READY_MS = 120L
-/** Loading shown only after this long (stepping through what is loaded does not flicker). */
-private const val LOADING_SHOWN_MS = 250L
 
 /** A place's point on the screen, for a view [v] drawn over [w]×[h] (Mercator, north up); null off the screen. */
 private fun screenOf(v: View, w: Float, h: Float, lat: Double, lon0: Double): Offset? {

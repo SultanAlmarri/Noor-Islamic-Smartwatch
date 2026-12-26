@@ -7,10 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToNode
 import com.noor.prayer.calendar.IslamicCalendar
 import com.noor.prayer.calendar.IslamicEvent
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.CalendarScreen
 import com.noor.wear.ui.NoorScaffold
 import com.noor.wear.ui.NoorWearTheme
@@ -30,7 +30,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class CalendarSpokenDaysTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theLastTenNightsEndWithTheMonth() {
         val c = TestConfigs.dubai("en").copy(hijriAdjust = 0)
