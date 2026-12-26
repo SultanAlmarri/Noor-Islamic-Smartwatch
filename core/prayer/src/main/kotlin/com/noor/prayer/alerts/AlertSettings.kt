@@ -149,6 +149,13 @@ data class AlertSettings(
      * Galaxy owners report 30 minutes, which the owner's own phone shows). Settings written before have 30.
      */
     val alarmNoticeMinutes: Int = DEFAULT_ALARM_NOTICE,
+    /**
+     * (26 December 2026) The prayers that were on while every alert was off, kept since one prayer alone was turned on from there
+     * ([onlyOne]): that prayer switched off again, everything is off as it was, and the master switch brings all of them
+     * back ([changed]). It says nothing about what sounds: the prayers' own switches do, here, in every older version and on
+     * the watch.
+     */
+    val kept: Set<Prayer> = emptySet(),
 ) {
     /** [a] added (with the first free id when its id is 0) or put in place of the alarm with its id. */
     fun withAlarm(a: PrayerAlarm): AlertSettings {
@@ -226,6 +233,28 @@ data class AlertSettings(
      */
     fun fullVolumeFromStart(): AlertSettings = copy(gradualSeconds = 0).withEach { _, a -> a.copy(gradualSeconds = 0) }
 
+    /**
+     * The alerts, all of them off, turned on from [p]'s own switch or bell (0.15): that prayer alone alerts, as it was set.
+     * (26 December 2026) Which of the prayers were on is [kept].
+     */
+    fun onlyOne(p: Prayer): AlertSettings =
+        withEach { q, a -> a.copy(enabled = q == p) }.copy(enabled = true, kept = if (enabled) kept else Prayer.entries.filter { alert(it).enabled }.toSet())
+
+    /**
+     * (26 December 2026) [p]'s alert as the user set it to [a]. The one prayer turned on while all were off ([onlyOne]), switched off
+     * again: all are off, and each has its own switch back as it was, so nothing was lost by that touch. Another prayer
+     * turned on as well: the user is choosing prayer by prayer, and nothing is [kept] any more.
+     */
+    fun changed(p: Prayer, a: PrayerAlert): AlertSettings {
+        val s = with(p, a)
+        return when {
+            !enabled || kept.isEmpty() -> s
+            Prayer.entries.none { s.alert(it).enabled } -> s.withEach { q, x -> x.copy(enabled = q in kept) }.copy(enabled = false, kept = emptySet())
+            s.alert(p).enabled && !alert(p).enabled -> s.copy(kept = emptySet())
+            else -> s
+        }
+    }
+
     /** 0.27: what [p]'s bell on the home screen shows ([Bell]). */
     fun bell(p: Prayer): Bell {
         val a = alert(p)
@@ -245,10 +274,10 @@ data class AlertSettings(
      * this prayer alone (as its switch does). Nothing else changes: volume, days, the other prayers.
      */
     fun bellNext(p: Prayer): AlertSettings {
-        if (!enabled) return Prayer.entries.fold(copy(enabled = true)) { x, q -> x.with(q, x.alert(q).copy(enabled = q == p)) }
+        if (!enabled) return onlyOne(p)
         val a = alert(p)
         return when (bell(p)) {
-            Bell.OFF -> with(p, a.copy(enabled = true))
+            Bell.OFF -> changed(p, a.copy(enabled = true))
             Bell.SOUND -> with(p, a.copy(mode = AlertMode.NOTIFICATION, soundMode = a.mode))
             Bell.NOTIFICATION -> with(p, a.copy(mode = AlertMode.SILENT))
             Bell.SILENT -> with(p, a.soundBack(p))
@@ -304,6 +333,8 @@ data class AlertSettings(
         if (alarms.isNotEmpty()) add("alarms=" + alarms.joinToString("|") { it.encode() })
         // (15 December 2026) Written only when not the default, so settings that keep it encode exactly as before.
         if (alarmNoticeMinutes != DEFAULT_ALARM_NOTICE) add("anotice=$alarmNoticeMinutes")
+        // (26 December 2026) A new field, written only when set. (Older readers ignore it: they read the prayers' own switches, off.)
+        if (kept.isNotEmpty()) add("kept=" + kept.sorted().joinToString(",") { it.name })
     }.joinToString(";")
 
     companion object {
@@ -365,6 +396,7 @@ data class AlertSettings(
                 reminderMinutes = if (Prayer.entries.any { (m[it.name]?.split(',')?.size ?: 0) > 6 }) 0 else pre,
                 alarms = m["alarms"]?.split('|')?.mapNotNull { PrayerAlarm.decode(it) }?.distinctBy { it.id }?.take(PrayerAlarm.MAX).orEmpty(),
                 alarmNoticeMinutes = m["anotice"]?.toIntOrNull()?.takeIf { it in ALARM_NOTICE_CHOICES } ?: DEFAULT_ALARM_NOTICE,
+                kept = m["kept"]?.split(',')?.mapNotNull { n -> Prayer.entries.firstOrNull { it.name == n } }?.toSet().orEmpty(),
             )
         }
     }
