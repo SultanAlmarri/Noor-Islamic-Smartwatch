@@ -290,6 +290,12 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   the Sun's light, and the path's lines and the marks are cut round the part of the disc over the land, never drawn
   across it. Locked by `SunRiseSetSmoothTest`; measured before and after by `SunRiseSetMeasureTest`; the bench
   (`tools/skybench/panorama.js`) draws the same. The Moon's map keeps the point Sun's path.
+  (26 December 2026) The Moon's whole disc stays in the picture from its rising to its setting. Its height, its times, its phase
+  and tilt are the true ones; across, beside the Sun's day, its way goes on ever slower towards the side (on the constant curve
+  London's winter Moon had gone out by the side while still 20° up), and high up it is drawn in to the middle, because close to
+  straight overhead a bearing turns right round within minutes (Dubai's Moon had gone out at the left and come in at the right).
+  The Sun is taken the same way, so they still meet exactly in an eclipse. All three levels and the ringing screen: `MoonMap`,
+  `MoonStaysInThePictureTest`.
 - **The Sun's path is one constant curve (26 December 2026).** The owner: "for the sun path shape It does not have to match
   reality 100%. It just needs to look good. So I don't want this changing throughout the year or changing when I'm changing
   my location. No, it should be constant. But it should be a good shape." And on 9 December: "like a sine wave ... a cycle
