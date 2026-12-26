@@ -237,6 +237,8 @@ const val RAIN_FROM = 0.1f
 object MapStyle {
     const val BELOW = "roads_major"
     const val CLEAR_ID = "wx-place-clear"
+    /** How strongly the weather's picture lies over the ground in the card's still map. */
+    const val OVERLAY = 0.9f
 
     /** A picture of the weather to lay into the style itself (a file on the phone and its corners: west, north, east, south). */
     class Overlay(val fileUrl: String, val west: Double, val north: Double, val east: Double, val south: Double)
@@ -257,7 +259,7 @@ object MapStyle {
             String.format(java.util.Locale.ROOT, ""","wx":{"type":"image","url":"%s","coordinates":[[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f],[%.5f,%.5f]]}""",
                 o.fileUrl, o.west, o.north, o.east, o.north, o.east, o.south, o.west, o.south)
         } ?: ""
-        val wxLayer = if (overlay != null) """{"id":"wx-layer","type":"raster","source":"wx","paint":{"raster-opacity":0.9,"raster-resampling":"linear","raster-fade-duration":0}},""" else ""
+        val wxLayer = if (overlay != null) """{"id":"wx-layer","type":"raster","source":"wx","paint":{"raster-opacity":$OVERLAY,"raster-resampling":"linear","raster-fade-duration":0}},""" else ""
         val name = if (arabic) """["coalesce",["get","name:ar"],["get","name"]]""" else """["coalesce",["get","name:en"],["get","name:latin"],["get","name"]]"""
         // (The app's display rule, CLAUDE.md rule 9: Israel is shown as Palestine, and Palestine's own label is not
         // repeated beside it.)
