@@ -267,13 +267,14 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
     fun monthName(m: com.noor.prayer.HijriMonth) = f.hijriMonth(m.month)
     val era = f.era
     // (26 December 2026) The Moons its days stand on, worked out off the main thread, for the month on show and for both
-    // beside it: a month that slides in brings its own.
-    val moons = remember(moonAt, adjust) { androidx.compose.runtime.mutableStateMapOf<com.noor.prayer.HijriMonth, List<EveningMoon>>() }
-    LaunchedEffect(month, moons) {
+    // beside it: a month that slides in brings its own. (With the correction they were worked out for: after − or + those of a day
+    // before or after stay until the new ones are there, a sliver's difference, where the days stood bare for a moment.)
+    val moons = remember(moonAt) { androidx.compose.runtime.mutableStateMapOf<com.noor.prayer.HijriMonth, Pair<Int, List<EveningMoon>>>() }
+    LaunchedEffect(month, moons, adjust) {
         val (point, zone) = moonAt ?: return@LaunchedEffect
-        for (m in listOf(month, month.plus(1), month.plus(-1))) if (m !in moons && m in first..last) {
+        for (m in listOf(month, month.plus(1), month.plus(-1))) if (moons[m]?.first != adjust && m in first..last) {
             fun work() = EveningMoon.of(m.days(adjust), zone, point)
-            moons[m] = if (SkyCompute.synchronous) work() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { work() }
+            moons[m] = adjust to (if (SkyCompute.synchronous) work() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { work() })
         }
     }
 
@@ -323,7 +324,7 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
             label = "hijriCalendar",
         ) { (m, hm, yp) ->
             when (m) {
-                PickerMode.DAYS -> HijriDaysGrid(hm, selected, today, adjust, f, onPick, onOpenDay, onMoons = moonAt != null, moons = moons[hm])
+                PickerMode.DAYS -> HijriDaysGrid(hm, selected, today, adjust, f, onPick, onOpenDay, onMoons = moonAt != null, moons = moons[hm]?.second)
                 PickerMode.MONTHS -> ChoiceGrid(
                     items = (1..12).map { com.noor.prayer.HijriMonth(hm.year, it) },
                     label = { monthName(it) },
