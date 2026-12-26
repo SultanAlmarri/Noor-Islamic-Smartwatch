@@ -4,7 +4,7 @@
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">ওয়াচ ফেস</string>
     <string name="settings_times">নামাজের সময়</string>
-    <string name="settings_display">ভাষা</string>
+    <string name="settings_display">ভাষা ও সংখ্যা</string>
     <string name="settings_alerts_phone">ফোনে Minhad-এ সেট করুন।</string>
     <string name="settings_alerts_off">বন্ধ</string>
     <string name="settings_alerts_on">চালু · %1$s</string>

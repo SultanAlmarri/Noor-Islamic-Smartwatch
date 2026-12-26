@@ -11,8 +11,10 @@ import androidx.lifecycle.viewModelScope
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
 import com.noor.prayer.dhikr.TasbihState
+import com.noor.prayer.geo.CountryNames
 import com.noor.prayer.geo.GazPlace
 import com.noor.wear.NoorWearApp
+import com.noor.wear.WearText
 import com.noor.wear.R
 import com.noor.wear.data.PhoneItems
 import com.noor.wear.data.PhoneLink
@@ -193,9 +195,10 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
         val q = query.trim()
         searchJob?.cancel()
         if (q.length < 2) { _results.value = emptyList(); _searching.value = false; return }
+        val lang = WearText(state.value?.config).lang
         searchJob = viewModelScope.launch {
             _searching.value = true
-            val found = try { withContext(Dispatchers.Default) { noor.gazetteer.get().search(q, limit = 12) } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
+            val found = try { withContext(Dispatchers.Default) { noor.gazetteer.get().let { list -> list.search(q, limit = 12) { CountryNames.forSearch(list.places.mapTo(HashSet()) { it.countryCode }, lang) } } } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
             _results.value = found
             _searching.value = false
         }

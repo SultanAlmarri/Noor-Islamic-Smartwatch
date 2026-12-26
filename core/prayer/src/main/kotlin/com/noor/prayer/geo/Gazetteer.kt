@@ -106,11 +106,19 @@ class Gazetteer(val places: List<GazPlace>) {
     /**
      * Places whose name starts with (then contains) [query], accent- and case-insensitive; Arabic names too. (26 December
      * 2026) Where none has it all in its name, the place named with its region, as the rows of the search show the two ("San
-     * Francisco, Cordoba", with the comma or without), the ones of the whole name first.
+     * Francisco, Cordoba", with the comma or without), the ones of the whole name first. Before the regions the countries, as on
+     * the phone ([WorldPlaces.search]): "Birmingham UK". [countries]: their names for a search ([CountryNames.forSearch]), asked for
+     * only where no name has it all.
      */
-    fun search(query: String, limit: Int = 30): List<GazPlace> {
+    fun search(query: String, limit: Int = 30, countries: () -> Map<String, Set<String>> = { emptyMap() }): List<GazPlace> {
         val named = find(PlaceSpellings.searchKey(query))
         if (named.isNotEmpty()) return named.take(limit)
+        val codes = countries()
+        for ((place, country) in PlaceSpellings.placeAndRegion(query)) {
+            val meant = codes[WorldPlaces.countryKey(country)] ?: continue
+            val found = find(place).filter { it.countryCode in meant }
+            if (found.isNotEmpty()) return found.take(limit)
+        }
         for ((place, region) in PlaceSpellings.placeAndRegion(query)) {
             val meant = HashMap<String, Boolean>()   // (each region looked at once, not once for every place of it)
             val found = find(place).filter { p -> meant.getOrPut(p.countryCode + '.' + p.admin1Code) { PlaceSpellings.isRegion(region, p.admin1Name, p.admin1NameAr) } }

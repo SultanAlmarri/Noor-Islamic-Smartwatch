@@ -4,7 +4,7 @@
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Watch face</string>
     <string name="settings_times">Prayer times</string>
-    <string name="settings_display">Language</string>
+    <string name="settings_display">Language &amp; numerals</string>
     <string name="settings_alerts_phone">Set in Minhad on your phone.</string>
     <string name="settings_alerts_off">Off</string>
     <string name="settings_alerts_on">On · %1$s</string>

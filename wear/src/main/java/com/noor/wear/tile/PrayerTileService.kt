@@ -226,6 +226,8 @@ class PrayerTileService : TileService() {
                         val all = context.getString(R.string.tile_all_times)
                         textEdgeButton(onClick = openApp(context)) { fit.button(all, 15f).let { (sp, lines) -> label(all, sp, ON_GOLD, bold, lines) } }
                     },
+                    // (26 December 2026) A touch on the large time does what the button does, as on the weather's tile. It did nothing.
+                    onClick = openApp(context),
                 )
             }
         }
@@ -293,6 +295,7 @@ class PrayerTileService : TileService() {
                 bottomSlot = {
                     textEdgeButton(onClick = openApp(context)) { label(context.getString(R.string.open), 15f, ON_GOLD, LayoutElementBuilders.FONT_WEIGHT_BOLD) }
                 },
+                onClick = openApp(context),
             )
         }
     }

@@ -191,6 +191,8 @@ class ToolsTileService : TileService() {
                             fit.button(all, 15f).let { (sp, lines) -> PrayerTileService.label(all, sp, PrayerTileService.ON_GOLD, bold, lines) }
                         }
                     },
+                    // (26 December 2026) A touch beside the three tools does what the button does. It did nothing.
+                    onClick = open(context, Dest.HOME),
                 )
             }
         }

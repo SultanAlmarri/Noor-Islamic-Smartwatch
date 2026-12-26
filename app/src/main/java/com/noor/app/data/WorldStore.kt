@@ -9,6 +9,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.geo.AddressParts
 import com.noor.prayer.geo.Coordinates
+import com.noor.prayer.geo.CountryNames
 import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.KnownZones
 import com.noor.prayer.geo.PlaceNaming
@@ -99,10 +100,7 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
      * English and in Arabic, and the usual short ones ("UK"). The names are the ones the app shows ([countryName]).
      */
     suspend fun countryNames(lang: Lang): Map<String, Set<String>> = named?.takeIf { it.first == lang }?.second ?: withContext(Dispatchers.Default) {
-        val m = HashMap<String, MutableSet<String>>()
-        for (cc in places().countries()) for (name in setOf(lang, Langs.EN, Langs.AR).map { countryName(cc, it) } + WorldPlaces.COUNTRY_SHORT[cc].orEmpty())
-            m.getOrPut(WorldPlaces.countryKey(name)) { LinkedHashSet() } += cc
-        m.also { named = lang to it }
+        CountryNames.forSearch(places().countries(), lang).also { named = lang to it }
     }
 
     /** A place from the offline list, chosen in the browser or the search. */
@@ -268,17 +266,7 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
          * (0.35, bug hunt E12) The country's name in any of the app's languages, from Android's own locale data (until
          * 0.34 English for every language but Arabic); Palestine as above, in each language's own word.
          */
-        fun countryName(code: String, lang: Lang): String {
-            val cc = com.noor.prayer.geo.Flags.displayCountry(code) ?: code
-            if (cc == "PS") return PALESTINE[lang.tag] ?: "Palestine"
-            return Locale("", cc).getDisplayCountry(Locale.forLanguageTag(if (lang == Langs.IN) "id" else lang.tag)).ifBlank { code }
-        }
-
-        /** "Palestine" in each language (Android's own data says "Palestinian Territories"). */
-        private val PALESTINE = mapOf(
-            "en" to "Palestine", "ar" to "فلسطين", "in" to "Palestina", "ms" to "Palestin", "tr" to "Filistin", "fr" to "Palestine",
-            "de" to "Palästina", "es" to "Palestina", "ru" to "Палестина", "ur" to "فلسطین", "bn" to "ফিলিস্তিন",
-        )
+        fun countryName(code: String, lang: Lang): String = CountryNames.of(code, lang)
 
         /** A geocoder's country name, under the same rule as [countryName]. */
         fun countryName(a: Address): String? =

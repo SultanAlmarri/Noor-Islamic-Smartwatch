@@ -4,7 +4,7 @@
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Zifferblatt</string>
     <string name="settings_times">Gebets&#173;zeiten</string>
-    <string name="settings_display">Sprache</string>
+    <string name="settings_display">Sprache &amp; Ziffern</string>
     <!-- long -->
     <string name="settings_alerts_phone">In Minhad auf Ihrem Telefon eingestellt.</string>
     <string name="settings_alerts_off">Aus</string>

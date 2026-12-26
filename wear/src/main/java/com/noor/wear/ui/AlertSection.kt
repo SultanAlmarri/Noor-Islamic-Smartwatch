@@ -31,6 +31,7 @@ import com.noor.alerts.AlertScheduler
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.AlertPlanner
+import com.noor.prayer.alerts.AlertSettings
 import com.noor.wear.NoorWearApp
 import com.noor.wear.R
 import com.noor.wear.WearText
@@ -41,14 +42,16 @@ import kotlinx.coroutines.launch
 import java.time.Duration
 import java.time.Instant
 
+/** Whether the prayer alerts are for this watch at all (set up from the phone they are for the phone only, until it is told otherwise there). */
+internal fun AlertSettings.onThisWatch(): Boolean = enabled && device.includes(AlertDevice.WATCH)
+
 /**
  * Shown when the user chose to get prayer alerts on the watch. Asks for what the watch needs (notifications,
  * exact alarms) in plain words, and otherwise shows the next alert.
  */
 @Composable
 fun AlertSection(c: WatchConfig, t: WearText, clock: () -> Instant = Instant::now) {
-    val alerts = c.alerts ?: return
-    if (!alerts.enabled || !alerts.device.includes(AlertDevice.WATCH)) return
+    val alerts = c.alerts?.takeIf { it.onThisWatch() } ?: return
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }

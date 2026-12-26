@@ -4,7 +4,7 @@
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Saat kadranı</string>
     <string name="settings_times">Namaz vakitleri</string>
-    <string name="settings_display">Dil</string>
+    <string name="settings_display">Dil ve rakamlar</string>
     <string name="settings_alerts_phone">Telefonunuzdaki Minhad’da ayarlanır.</string>
     <!-- long -->
     <string name="settings_alerts_off">Kapalı</string>

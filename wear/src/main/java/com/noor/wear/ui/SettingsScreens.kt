@@ -16,6 +16,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -246,6 +251,8 @@ fun AlertSettingsScreen(ui: SettingsUi, t: WearText, a: SettingsActions) {
                     s.config?.let { c -> item { AlertSection(c, t) } }
                 }
             } else {
+                // (26 December 2026) Said where the watch gives no sign at a prayer: who read only where the alerts are set thought it would.
+                if (s.config?.alerts?.onThisWatch() != true) item { Footnote(stringResource(R.string.alerts_none)) }
                 item { Footnote(stringResource(R.string.settings_alerts_phone)) }
                 s.config?.takeIf { it.alerts != null }?.let { c -> item { AlertSection(c, t) } }
             }
@@ -371,10 +378,21 @@ internal fun LocateChip(status: LocateStatus, onClick: () -> Unit) {
     )
 }
 
+/** The row of [LocationScreen] where a search's answer begins: after the title, "Use my location" and "Search for a city". */
+private const val ANSWER = 3
+
 /** Set the place on the watch: its own position, a search, or one of the cities Noor knows best. */
 @Composable
 fun LocationScreen(t: WearText, locate: LocateStatus, results: List<GazPlace>?, searching: Boolean, onLocate: () -> Unit, onSearch: () -> Unit, onPick: (SetupPlace) -> Unit) {
     val list = rememberScalingLazyListState(initialCenterItemIndex = 0)
+    // (26 December 2026) What a search finds, and that it found nothing, stands under the two rows that ask, below the edge of the
+    // screen: the search seemed to have done nothing. From the first search of this visit on, the page goes to its answer.
+    val before = remember { results }
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(searching, results) {
+        if (searching || results !== before) asked = true
+        if (asked) list.animateScrollToItem(ANSWER)
+    }
     PageScaffold(list) {
         NoorList(list) {
             item { Header(stringResource(R.string.location)) }

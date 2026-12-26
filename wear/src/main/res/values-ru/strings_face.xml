@@ -4,7 +4,7 @@
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Циферблат</string>
     <string name="settings_times">Время намаза</string>
-    <string name="settings_display">Язык</string>
+    <string name="settings_display">Язык и цифры</string>
     <string name="settings_alerts_phone">Задаётся в Minhad на телефоне.</string>
     <!-- long -->
     <string name="settings_alerts_off">Выкл.</string>

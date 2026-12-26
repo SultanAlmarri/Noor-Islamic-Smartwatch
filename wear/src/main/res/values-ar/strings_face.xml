@@ -3,7 +3,7 @@
     <string name="studio_face_name">استوديو منهاد</string>
     <string name="settings_face">واجهة الساعة</string>
     <string name="settings_times">مواقيت الصلاة</string>
-    <string name="settings_display">اللغة</string>
+    <string name="settings_display">اللغة والأرقام</string>
     <string name="settings_alerts_phone">تُضبط في منهاد على هاتفك.</string>
     <string name="settings_alerts_off">متوقفة</string>
     <string name="settings_alerts_on">مفعّلة · %1$s</string>

@@ -4,7 +4,7 @@
     <string name="studio_face_name">Minhad Studio</string>
     <string name="settings_face">Muka jam</string>
     <string name="settings_times">Waktu solat</string>
-    <string name="settings_display">Bahasa</string>
+    <string name="settings_display">Bahasa &amp; angka</string>
     <!-- long -->
     <string name="settings_alerts_phone">Ditetapkan dalam Minhad pada telefon anda.</string>
     <string name="settings_alerts_off">Mati</string>

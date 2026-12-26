@@ -5,7 +5,7 @@
     <string name="settings_face">Esfera</string>
     <!-- long -->
     <string name="settings_times">Horarios de oración</string>
-    <string name="settings_display">Idioma</string>
+    <string name="settings_display">Idioma y números</string>
     <string name="settings_alerts_phone">Se configuran en Minhad en tu teléfono.</string>
     <!-- long -->
     <string name="settings_alerts_off">Desactivados</string>
