@@ -1,7 +1,6 @@
 package com.noor.wear
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.wear.watchface.complications.data.ComplicationText
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
@@ -9,6 +8,7 @@ import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import com.noor.prayer.WatchWeather
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.complication.WeatherComplications
 import com.noor.wear.tile.WeatherTileService
 import com.noor.wear.weather.WatchWeatherStore
@@ -38,7 +38,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class WeatherGlanceWearTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val zone = ZoneId.of("Asia/Dubai")
     /** 4 Nov 2026, 14:51 in Dubai (Asr at 15:14 is next): the snapshot was made at 14:40, fetched at 14:10. */

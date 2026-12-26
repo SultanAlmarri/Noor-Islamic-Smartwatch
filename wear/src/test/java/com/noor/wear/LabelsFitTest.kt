@@ -16,12 +16,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.text.Langs
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.NoorChip
 import com.noor.wear.ui.NoorWearTheme
 import com.noor.wear.ui.PrimaryButton
@@ -42,7 +42,7 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class LabelsFitTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private data class Case(val config: WatchConfig, val screen: Int, val text: Float)
 

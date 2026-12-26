@@ -6,13 +6,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.Numerals
 import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
 import com.noor.app.ui.adhan.untilRing
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +29,7 @@ import java.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class DuaCountdownTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun itIsTheMomentLessTheClock() {
         val f = Formatter(false, Numerals.WESTERN, TimeFormat.H12)

@@ -15,12 +15,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performRotaryScrollInput
 import androidx.compose.ui.test.performTouchInput
 import com.noor.prayer.Prayer
 import com.noor.prayer.dhikr.TasbihState
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.Alive
 import com.noor.wear.ui.HomeExtras
 import com.noor.wear.ui.HomeScreen
@@ -47,7 +47,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class AliveTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val config = TestConfigs.dubai()
     private val day = LocalDate.of(2026, 12, 25)
     private var now by mutableStateOf(TestConfigs.afternoon)

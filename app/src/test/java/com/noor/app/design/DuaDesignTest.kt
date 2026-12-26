@@ -18,7 +18,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.noor.app.NoorApplication
@@ -37,6 +36,7 @@ import com.noor.prayer.Schedule
 import com.noor.prayer.calendar.IslamicCalendar
 import com.noor.prayer.dua.DuaItem
 import com.noor.prayer.dua.DuaTimes
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -115,7 +115,7 @@ private class DuaScene(val rule: DuaRule) {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
 class DuaDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun page() {
         val t = DuaScene(rule)
@@ -169,7 +169,7 @@ class DuaDesignTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1640dp-xhdpi")
 class DuaWholeDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun whole() {
         val t = DuaScene(rule)
@@ -202,7 +202,7 @@ class DuaWholeDesignTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1400dp-xhdpi")
 class DuaEvidenceDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun evidence() {
         val t = DuaScene(rule)
@@ -237,7 +237,7 @@ class DuaEvidenceDesignTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h780dp-xhdpi")
 class DuaSignDesignTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun sign() {
         val t = DuaScene(rule)

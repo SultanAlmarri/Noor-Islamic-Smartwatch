@@ -17,7 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
@@ -30,6 +29,7 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.ui.components.LocalAmbientMotion
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -53,7 +53,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h400dp-xhdpi")
 class AlarmSkyReadableTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private class Town(val name: String, val lat: Double, val lon: Double, val zone: String, val date: LocalDate)
     private val towns = listOf(

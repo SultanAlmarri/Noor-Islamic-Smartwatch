@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -27,6 +26,7 @@ import com.noor.app.ui.settings.WidgetsScreen
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.widget.WidgetKind
 import com.noor.prayer.text.Langs
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -57,7 +57,7 @@ class WidgetsPageWordsTest {
     // machines "performMeasureAndLayout called during measure layout" (51758471276). [settle] runs it on the main thread.
     private val effects = kotlinx.coroutines.test.StandardTestDispatcher()
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effects)
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(effects)
 
     @After fun restore() { ShadowAlarmManager.setCanScheduleExactAlarms(true) }
 

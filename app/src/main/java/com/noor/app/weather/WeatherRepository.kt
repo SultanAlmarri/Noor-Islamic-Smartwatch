@@ -129,11 +129,11 @@ class WeatherRepository(
             // (Bug hunt) The place and the time zone both: a forecast asked in another zone has its days and hours there.
             val samePlace = kept != null && !kept.askedLat.isNaN() && kept.askedZone != null && kept.isFor(point, zone)
             val keptHere = kept?.takeIf { samePlace }
-            val fresh = keptHere != null && keptHere.ageMinutes(now) < FRESH_MINUTES && keptHere.covers(now)
+            val fresh = keptHere != null && recent(now.epochSecond, keptHere.fetchedAt, FRESH_MINUTES * 60) && keptHere.covers(now)
             if (!force && fresh && !keptHere!!.partial) return keptHere
             // (The wait after a failure is for the place tried: a new place is tried at once. Asked again at once ([force]
             // included), the same place waits: one try per place per [GAP_MINUTES] at most.)
-            if (key == lastTryFor && clock() - lastTry < waitMinutes * 60_000L) return keptHere
+            if (key == lastTryFor && recent(clock(), lastTry, waitMinutes * 60_000L, 60_000L)) return keptHere
             // (12 Dec 2026) Open-Meteo refused lately: nothing is asked until the time it gave; the forecast kept is shown.
             if (!gate.allowed()) return keptHere
             if (!switchedOn()) return null
@@ -232,7 +232,7 @@ class WeatherRepository(
     fun nextAskInMs(usual: Long): Long {
         val now = clock()
         val gateEnds = gate.waitMs()
-        val tryEnds = (lastTry + waitMinutes * 60_000L - now).coerceAtLeast(0L)
+        val tryEnds = if (recent(now, lastTry, waitMinutes * 60_000L, 60_000L)) lastTry + waitMinutes * 60_000L - now else 0L
         val ends = maxOf(gateEnds, tryEnds)
         return if (ends in 1 until usual) (ends + 2_000L).coerceAtMost(usual) else usual
     }

@@ -4,9 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.noor.prayer.WatchConfig
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.NoorScaffold
 import com.noor.wear.ui.NoorWearTheme
 import com.noor.wear.update.UpdateScreen
@@ -26,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class UpdateScreenTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun everyStateInEnglishAndArabic() {
         var config by mutableStateOf<WatchConfig?>(TestConfigs.dubai("en"))

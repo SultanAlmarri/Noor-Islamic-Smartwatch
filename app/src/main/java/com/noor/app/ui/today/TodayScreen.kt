@@ -1927,7 +1927,7 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
         // (10 December 2026) Seen as tall as every control on the sky line (SkyBar.FACE, was 44 dp), in their glass and
         // edge; touched in the line's 48 dp box.
         Box {
-        // (10 December 2026, the owner: "not much consistency with the way that Madinat al Matar looks" on the two
+        // (10 December 2026, the owner: "not much consistency with the way that [a place's name] looks" on the two
         // pages.) The very words the weather shows (PlaceWords): no capsule of glass, no flag, no chevron; its pin turns
         // into a spinner while the phone's position is looked for.
         val placeName = place.name(com.noor.app.ui.components.uiLang())
