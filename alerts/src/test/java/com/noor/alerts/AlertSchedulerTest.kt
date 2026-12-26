@@ -57,6 +57,9 @@ class TestHostApp : Application(), AlertHost {
         return true
     }
     override fun alarmsIntent(context: Context): Intent = Intent("com.noor.test.ALARMS").setPackage(context.packageName)
+    /** (26 December 2026) The rings told to the app ([onRingsArmed]), as they came. */
+    val told = mutableListOf<Pair<RingAhead, Boolean>>()
+    override fun onRingsArmed(context: Context, rings: List<RingAhead>, more: Boolean) { rings.forEach { told += it to more } }
     // (As the phone's: it differs from [launchIntent] only in the page it asks for.)
     override fun todayIntent(context: Context): Intent = launchIntent(context).putExtra("open", "today")
 }
