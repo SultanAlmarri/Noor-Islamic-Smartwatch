@@ -120,13 +120,29 @@ def digest(c):
     return crc
 
 
-def gzip_best(raw):
-    """gzip of the bytes, by zopfli when it is installed (pip install zopfli: about 4% smaller, same contents), else level 9."""
+def gzip_best(raw, zipalign=None):
+    """gzip of the bytes, by zopfli when it is installed (pip install zopfli: about 4% smaller, same contents), else by the
+    zopfli in the Android SDK's [zipalign] (its path, 26 December 2026: the same bytes, nothing to install), else level 9."""
     try:
         import zopfli.gzip
         return zopfli.gzip.compress(raw, numiterations=15, blocksplitting=True)
     except ImportError:
-        return gzip.compress(raw, compresslevel=9, mtime=0)
+        return _by_zipalign(raw, zipalign) if zipalign else gzip.compress(raw, compresslevel=9, mtime=0)
+
+
+def _by_zipalign(raw, zipalign):
+    """The deflate stream zipalign -z makes of [raw] in a zip, in gzip's own head and tail."""
+    import os, subprocess, tempfile, zipfile
+    with tempfile.TemporaryDirectory() as d:
+        a, b = os.path.join(d, 'a.zip'), os.path.join(d, 'b.zip')
+        with zipfile.ZipFile(a, 'w') as z:
+            z.writestr(zipfile.ZipInfo('x'), raw, zipfile.ZIP_DEFLATED)
+        subprocess.run([zipalign, '-z', '4', a, b], check=True)
+        with zipfile.ZipFile(b) as z:
+            i = z.getinfo('x')
+        data = open(b, 'rb').read()
+        start = i.header_offset + 30 + sum(struct.unpack_from('<HH', data, i.header_offset + 26))
+        return b'\x1f\x8b\x08\0\0\0\0\0\x02\x03' + data[start:start + i.compress_size] + struct.pack('<II', zlib.crc32(raw), len(raw) & 0xffffffff)
 
 
 def main(argv):

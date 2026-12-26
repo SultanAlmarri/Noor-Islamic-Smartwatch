@@ -57,6 +57,8 @@ class PlaceNamingPlainTest {
      * Every name of the list, in every language: outside the 25 countries whose names are romanised none changes; in
      * them no letter is lost, nothing but plain letters is left (and French ones in French), and as many change as were
      * looked through by eye on 25 December 2026. (The list was built anew? Look through the names that change, then count.)
+     * (26 December 2026, the list's names mended: Milēhah near Sharjah, whose e was a Cyrillic one, is written plainly now
+     * too, and "Al bathnah" and "Al Taif", in Saudi Arabia and the Sudan, no longer have a mark to lose.)
      */
     @Test fun theWholeList() {
         val list = GZIPInputStream(File("../../shared/src/main/assets/gazetteer.bin").inputStream()).bufferedReader().useLines { Gazetteer.parse(it.toList().asSequence()).places }
@@ -84,9 +86,9 @@ class PlaceNamingPlainTest {
 
     /** Names of the list that are shown otherwise than written, by country: in English (and every other language), in French. */
     private val COUNTED = mapOf(
-        "AE" to (86 to 86), "AF" to (71 to 71), "BH" to (28 to 28), "DJ" to (19 to 8), "DZ" to (139 to 24), "EG" to (604 to 604), "IL" to (40 to 40),
+        "AE" to (87 to 87), "AF" to (71 to 71), "BH" to (28 to 28), "DJ" to (19 to 8), "DZ" to (139 to 24), "EG" to (604 to 604), "IL" to (40 to 40),
         "IQ" to (509 to 509), "IR" to (319 to 319), "JO" to (286 to 286), "KM" to (12 to 0), "KW" to (61 to 61), "LB" to (155 to 5), "LY" to (319 to 319),
-        "MA" to (31 to 3), "MR" to (92 to 12), "OM" to (305 to 305), "PS" to (51 to 51), "QA" to (125 to 125), "SA" to (260 to 260), "SD" to (168 to 168),
+        "MA" to (31 to 3), "MR" to (92 to 12), "OM" to (305 to 305), "PS" to (51 to 51), "QA" to (125 to 125), "SA" to (259 to 259), "SD" to (167 to 167),
         "SO" to (2 to 2), "SY" to (375 to 375), "TN" to (88 to 6), "YE" to (607 to 607),
     )
 }
