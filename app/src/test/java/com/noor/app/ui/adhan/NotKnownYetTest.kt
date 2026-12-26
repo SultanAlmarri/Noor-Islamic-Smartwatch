@@ -183,6 +183,10 @@ class NotKnownYetTest {
         // The alarms, their list and one's page.
         run {
             check("the alarms", "Does not ring in the next week", header, listOf("25 min before Fajr"), timesHeld) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = it) }
+            // (On a narrow phone with large text the heading "Alarm in 22 h 31 min" takes two lines: the place of both is held.)
+            wide = 320; large = 1.3f; settle()
+            check("the alarms, 320 dp, text 1.3", "Does not ring in the next week", header, listOf("25 min before Fajr"), timesHeld) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = it) }
+            wide = 360; large = 1f; settle()
             val id = runBlocking { repo.current().alerts.alarms.first().id }
             runBlocking { repo.updateAlerts { a -> a.withAlarm(a.alarms.first().copy(enabled = false)) } }
             val vm2 = model(); open { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = vm2) }; until { "All alarms are off" in it }; settle()
