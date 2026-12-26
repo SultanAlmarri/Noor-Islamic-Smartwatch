@@ -58,14 +58,16 @@ class WatchUpdateNotifier : WearableListenerService() {
             installer == "com.android.vending"
         }.getOrDefault(false)
 
-        private fun notify(context: Context, watchVersion: String, newVersion: String): Boolean {
+        internal fun notify(context: Context, watchVersion: String, newVersion: String): Boolean {
             if (android.os.Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
             val nm = context.getSystemService(NotificationManager::class.java) ?: return false
             if (android.os.Build.VERSION.SDK_INT >= 26)
                 nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.wi_note_channel), NotificationManager.IMPORTANCE_DEFAULT))
-            val open = PendingIntent.getActivity(context, ID,
-                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(Widgets.EXTRA_OPEN, "WATCH"),
+            // (The flags and the number: see AlertNotifications.contentIntent.)
+            val open = PendingIntent.getActivity(context, ID + 1000,
+                Intent(context, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(Widgets.EXTRA_OPEN, "WATCH"),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             nm.notify(ID, NotificationCompat.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)

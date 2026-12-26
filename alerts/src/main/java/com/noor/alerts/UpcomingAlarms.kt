@@ -202,7 +202,9 @@ object UpcomingAlarms {
 
     private fun builder(context: Context, title: String, body: String, ring: PlannedAlarm): NotificationCompat.Builder {
         val open = (context.alertHost?.alarmsIntent(context))?.let { i ->
-            PendingIntent.getActivity(context, 5, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            // (The flags and the number: see [AlertNotifications.contentIntent].)
+            PendingIntent.getActivity(context, 305,
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         } ?: AlertNotifications.contentIntent(context)
         return NotificationCompat.Builder(context, AlertNotifications.CHANNEL_UPCOMING)
