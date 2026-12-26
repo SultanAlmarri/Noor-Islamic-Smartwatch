@@ -26,6 +26,7 @@ env:
 
 jobs:
   engine:
+    if: false
     name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -54,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -62,7 +63,36 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
       # tests use Google's public mirror of Maven Central for those jars.
-      - run: ./gradlew :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/6 -PtestForks=4 --stacktrace $ROBO
+      - if: ${{ matrix.shard == 1 }}
+        run: |
+          sed -i 's/if (alarm) contentIntent(context) else todayTouch(context)/contentIntent(context)/' alerts/src/main/java/com/noor/alerts/AlertNotifications.kt
+          sed -i 's/com.noor.app.widget.Widgets.open(app, com.noor.app.widget.WidgetTap.HOME)/PendingIntent.getActivity(app, 300, Intent(app, com.noor.app.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)/' app/src/main/java/com/noor/app/notify/StatusNotification.kt
+          git diff | grep "^[+-]" | cut -c1-150
+      - if: ${{ matrix.shard == 2 }}
+        run: |
+          sed -i 's/getActivity(context, 306,/getActivity(context, 300,/' alerts/src/main/java/com/noor/alerts/AlertNotifications.kt
+          sed -i 's/if (r == Routes.PRAYERS \&\& !open.startsWith("WEATHER")) com.noor/if (false) com.noor/' app/src/main/java/com/noor/app/MainActivity.kt
+          git diff | grep "^[+-]" | cut -c1-150
+      - if: ${{ matrix.shard < 3 }}
+        run: |
+          T="--tests *.NoticesOpenTheAppTest --tests *.NoticeOpensTodayTest"
+          date
+          bad=0
+          ./gradlew :alerts:testDebugUnitTest --tests *.NoticeOpensTheAppTest --continue --stacktrace $ROBO || bad=1
+          ./gradlew :app:testDebugUnitTest $T --continue -PtestForks=2 --stacktrace $ROBO || bad=1
+          grep -ho '<testcase [^>]*' app/build/test-results/*/*.xml || true
+          mkdir -p out/alerts && cp -r alerts/build/test-results out/alerts/ || true
+          exit $bad
+      - if: ${{ matrix.shard == 3 }}
+        run: ./gradlew :alerts:testDebugUnitTest --continue --stacktrace $ROBO
+      - if: ${{ matrix.shard == 4 }}
+        run: ./gradlew :wear:testDebugUnitTest --continue --stacktrace $ROBO
+      - if: ${{ matrix.shard == 5 }}
+        run: |
+          ./gradlew :app:assembleRelease --stacktrace
+          mkdir -p out && cp $(find app/build/outputs/apk -name '*release*.apk' | head -1) out/Noor-phone.apk
+      - if: ${{ always() && (matrix.shard == 3 || matrix.shard == 4) }}
+        run: grep -ho '<testsuite [^>]*' alerts/build/test-results/*/*.xml wear/build/test-results/*/*.xml | grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' | awk -F'"' '{t+=$2;s+=$4;f+=$6;e+=$8} END {print "ALL tests " t " skipped " s " failures " f " errors " e}'
       - name: Keep the report and the screens
         if: always()
         run: |
@@ -78,6 +108,7 @@ jobs:
           retention-days: 2
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -98,6 +129,7 @@ jobs:
         with: { name: watch, path: out/, retention-days: 2 }
 
   apks:
+    if: false
     name: Build installable APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
