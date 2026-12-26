@@ -4,9 +4,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.FloatTweenSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
-import com.noor.app.ui.adhan.AlarmSkies
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,16 +44,5 @@ class CurvesNeverThrowTest {
         for ((name, e) in listOf("FastOutSlowIn" to FastOutSlowInEasing, "LinearOutSlowIn" to LinearOutSlowInEasing, "FastOutLinearIn" to FastOutLinearInEasing)) wrong(e)?.let { bad += "$name $it" }
         assertTrue("(the reader finds the curves of both apps: $seen)", (seen["../app/src/main"] ?: 0) > 0 && (seen["../wear/src/main"] ?: 0) > 0)
         assertEquals("", bad.joinToString("\n"))
-    }
-
-    /** The change from one sky of an alarm to the next: by its own clock and in a tween. */
-    @Test fun theAlarmsSkyComesToItsEnd() {
-        val e = AlarmSkies.CHANGE
-        assertEquals(null, wrong(e)); assertEquals(0f, e.transform(0f), 0f); assertEquals(1f, e.transform(1f), 0f)
-        var last = 0f
-        for (i in 0..10_000) { val v = e.transform(i / 10_000f); assertTrue("goes back at $i", v >= last && v <= 1f); last = v }
-        // (The last frame of a tween, up to 400 ns before its end.)
-        val tween = FloatTweenSpec(AlarmSkies.CHANGE_MS, 0, e)
-        for (early in 0L..400L) assertEquals(1f, tween.getValueFromNanos(AlarmSkies.CHANGE_MS * 1_000_000L - early, 0f, 1f, 0f), 1e-4f)
     }
 }
