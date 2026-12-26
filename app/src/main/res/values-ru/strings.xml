@@ -702,9 +702,8 @@
     </plurals>
     <string name="alarm_snoozed">Отложен</string>
     <string name="alarm_snooze_dismiss">Закрыть</string>
-    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <!-- (15 December 2026) The Alarms tab's ⋮: Samsung's "Upcoming alarm notification". -->
     <string name="alarms_more">Другие параметры</string>
-    <string name="alarms_settings">Настройки</string>
     <string name="alarm_notice_title">Уведомление о предстоящем будильнике</string>
     <string name="alarm_notice_footer">Уведомление приходит за это время до каждого вашего будильника, с кнопкой «Закрыть», чтобы пропустить этот звонок. Чтобы отключить эти уведомления, выключите «Предстоящие будильники» в настройках уведомлений Minhad.</string>
     <string name="alarm_notice_channel">Настройки уведомлений</string>
@@ -712,6 +711,15 @@
     <string name="alarm_save">Сохранить</string>
     <!-- long -->
     <string name="alarm_delete">Удалить будильник</string>
+    <string name="alarm_deleted">Будильник удалён</string>
+    <plurals name="alarms_deleted">
+        <item quantity="one">Удалён %1$s будильник</item>
+        <item quantity="few">Удалено %1$s будильника</item>
+        <item quantity="many">Удалено %1$s будильников</item>
+        <item quantity="other">Удалено %1$s будильника</item>
+    </plurals>
+    <string name="alarm_leave_title">Сохранить изменения?</string>
+    <string name="alarm_leave_drop">Не сохранять</string>
     <string name="alarm_try_sent">Будильник зазвонит через %1$s с.</string>
     <plurals name="alarm_minutes">
         <item quantity="one">%s мин</item>

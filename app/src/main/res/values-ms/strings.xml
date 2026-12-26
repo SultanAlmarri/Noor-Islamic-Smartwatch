@@ -678,14 +678,19 @@
     </plurals>
     <string name="alarm_snoozed">Ditunda</string>
     <string name="alarm_snooze_dismiss">Ketepikan</string>
-    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <!-- (15 December 2026) The Alarms tab's ⋮: Samsung's "Upcoming alarm notification". -->
     <string name="alarms_more">Lagi pilihan</string>
-    <string name="alarms_settings">Tetapan</string>
     <string name="alarm_notice_title">Pemberitahuan penggera akan datang</string>
     <string name="alarm_notice_footer">Notis datang selama ini sebelum setiap penggera anda berbunyi, dengan pilihan Ketepikan untuk melangkau deringan itu. Untuk mematikan notis ini, matikan “Penggera akan datang” dalam tetapan pemberitahuan Minhad.</string>
     <string name="alarm_notice_channel">Tetapan pemberitahuan</string>
     <string name="alarm_save">Simpan</string>
     <string name="alarm_delete">Padam penggera</string>
+    <string name="alarm_deleted">Penggera dipadam</string>
+    <plurals name="alarms_deleted">
+        <item quantity="other">%1$s penggera dipadam</item>
+    </plurals>
+    <string name="alarm_leave_title">Simpan perubahan?</string>
+    <string name="alarm_leave_drop">Jangan simpan</string>
     <string name="alarm_try_sent">Penggera berbunyi dalam %1$s saat.</string>
     <plurals name="alarm_minutes">
         <item quantity="other">%s min</item>
