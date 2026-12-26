@@ -26,6 +26,7 @@ env:
 
 jobs:
   engine:
+    if: false
     name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -54,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -62,7 +63,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
       # tests use Google's public mirror of Maven Central for those jars.
-      - run: ./gradlew :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/6 -PtestForks=4 --stacktrace $ROBO
+      - run: |
+          python3 ci-old/gauge.py $PWD/gauge.csv &
+          set +e; set -o pipefail; T=""; while read c; do T="$T --tests $c"; done < ci-old/mixed.txt; cp app/build.gradle.kts B.kts
+          sets() { cp B.kts app/build.gradle.kts; [ "$1" = asis ] || { python3 -c "import sys; p='app/build.gradle.kts'; s=open(p).read(); a='t.jvmArgs(\"-XX:TieredStopAtLevel=1\", \"-XX:+UseSerialGC\")'; assert s.count(a)==1; open(p,'w').write(s.replace(a, 't.jvmArgs('+', '.join('\"'+x+'\"' for x in sys.argv[1].split())+')' if sys.argv[1]!='none' else ''))" "$1"; grep -n "t.jvmArgs" app/build.gradle.kts; }; }
+          go() { echo "GO $1 $(date +%T)"; ./gradlew -I ci-old/who.gradle :app:testDebugUnitTest --rerun $T -PtestForks=4 $ROBO "-PtryName=$1" > g.txt 2>&1; cat g.txt >> gradle.out; grep -aE "FAILED|^e: |went wrong" g.txt | grep -v "Task :" ; echo "END $1 $(date +%T)"; for x in $(grep -l "<failure" app/build/test-results/testDebugUnitTest/*.xml); do grep -a -m1 -A9 "<failure" $x | cut -c1-200 | sed "s/^/WHY $1 /"; done; }
+          ./gradlew :app:compileDebugUnitTestKotlin $ROBO | tail -2
+          if [ ${{ matrix.shard }} = 0 ]; then sets asis; go c1_first; sets "-XX:Tier4InvocationThreshold=50000 -XX:Tier4MinInvocationThreshold=6000 -XX:Tier4CompileThreshold=150000 -XX:Tier4BackEdgeThreshold=400000 -XX:+UseSerialGC"; go c2_later_x10; sets "-XX:Tier4InvocationThreshold=200000 -XX:Tier4MinInvocationThreshold=24000 -XX:Tier4CompileThreshold=600000 -XX:Tier4BackEdgeThreshold=1600000 -XX:+UseSerialGC"; go c2_later_x40; sets asis; go c1_last
+          else sets none; go before_first; sets asis; go c1; sets "-XX:Tier4InvocationThreshold=50000 -XX:Tier4MinInvocationThreshold=6000 -XX:Tier4CompileThreshold=150000 -XX:Tier4BackEdgeThreshold=400000 -XX:+UseSerialGC"; go c2_later_x10; sets none; go before_last; fi
+          touch gauge.csv.stop; wait; grep -a '^SUITE' gradle.out > suites.txt; python3 ci-old/gaugeread.py gauge.csv suites.txt
+          awk -F'|' '{t[$2]+=$7; f[$2]+=$8} END {for (k in t) print "RESULT", k, t[k], "tests,", f[k], "failed"}' suites.txt
       - name: Keep the report and the screens
         if: always()
         run: |
@@ -92,6 +102,7 @@ jobs:
       - run: python3 tools/ci/phone_parts.py check in
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -112,6 +123,7 @@ jobs:
         with: { name: watch, path: out/, retention-days: 2 }
 
   apks:
+    if: false
     name: Build installable APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45

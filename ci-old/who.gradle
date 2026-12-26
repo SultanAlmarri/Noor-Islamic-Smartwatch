@@ -1,0 +1,11 @@
+// Which class ran in which test JVM, and when; and the settings to try (only for the measuring run; the project's own files are not changed)
+allprojects {
+    tasks.withType(Test).configureEach { t ->
+        def p = gradle.startParameter.projectProperties
+        if (p['tryArgs']) t.jvmArgs(p['tryArgs'].split(' ') as List)
+        if (p['tryHeap']) t.maxHeapSize = p['tryHeap']
+        def label = p['tryName'] ?: 'as it is'
+        t.afterSuite { d, r -> if (d.className != null && d.parent != null) println("SUITE|${label}|${d.parent.name}|${d.className}|${r.startTime}|${r.endTime}|${r.testCount}|${r.failedTestCount}") }
+        t.doFirst { println("TRY ${label}: heap ${t.maxHeapSize}, ${t.allJvmArgs}") }
+    }
+}
