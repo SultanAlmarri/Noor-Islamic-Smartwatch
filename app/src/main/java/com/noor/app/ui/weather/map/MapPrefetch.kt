@@ -42,7 +42,7 @@ internal object MapPrefetch {
     /** Asks for every list the map may need at [point] (once each; a list on hand is not asked again). */
     fun lists(context: Context, point: GeoPoint) {
         val app = context.applicationContext
-        MapTileLooks.install(app)
+        val t = System.nanoTime(); MapTileLooks.install(app); android.util.Log.i("NoorCard", "MapLibre and its client set up on the main thread: ${(System.nanoTime() - t) / 1000} us")
         WorldTiles.Set.entries.forEach { s -> scope.launch { WorldTiles.load(s) } }
         if (RadarSources.covers(point)) scope.launch { RadarSources.load(app, point) }
         scope.launch { RadarSources.clouds(point) }

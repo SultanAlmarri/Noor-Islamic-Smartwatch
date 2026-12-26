@@ -30,7 +30,7 @@ internal object GroundMap {
 
     /** Asks for something of it, and remembers how that went. */
     fun ask(chain: Interceptor.Chain): Response {
-        val r = try { chain.proceed(chain.request()) } catch (e: IOException) {
+        val r = try { if (java.io.File("/data/data/com.noor.smartwatch/cache/noground").exists()) throw java.net.SocketException("switched off for a look"); chain.proceed(chain.request()) } catch (e: IOException) {
             // (A piece no longer wanted, the map having moved on, is no failure.)
             if (!chain.call().isCanceled()) lost.value = true
             throw e
