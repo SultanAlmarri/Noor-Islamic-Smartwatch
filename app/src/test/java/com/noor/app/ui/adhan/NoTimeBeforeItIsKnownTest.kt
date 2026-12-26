@@ -99,6 +99,8 @@ class NoTimeBeforeItIsKnownTest {
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
         fun picture(): IntArray { val v = rule.activity.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); return IntArray(v.width * v.height).also { b.getPixels(it, 0, v.width, 0, 0, v.width, v.height) } }
+        /** Where two pictures differ, in bands of 24 px: from x to x, and the first two colours. */
+        fun where(a: IntArray, b: IntArray): String { val w = rule.activity.window.decorView.width; return a.indices.filter { a[it] != b[it] }.groupBy { it / w / 24 }.entries.joinToString("; ") { (k, v) -> "y ${k * 24}: x ${v.minOf { it % w }}..${v.maxOf { it % w }}, ${v.size} px, %08x and %08x".format(a[v[0]], b[v[0]]) } }
         /** Whatever words are in the tree TalkBack reads, of every kind (a text, a name, a state, what a touch does). */
         fun heard(): List<String> = rule.onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes().flatMap { n: SemanticsNode -> n.config.map { (_, v) -> v.toString() } }
         val time = Regex("\\p{Nd}{1,2}[:.٫]\\p{Nd}{2}")
@@ -112,14 +114,21 @@ class NoTimeBeforeItIsKnownTest {
                 "the Adhan page" to { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0, vm = it) }, "the alarms" to { AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = it) },
                 "an alarm's page" to { AlarmScreen(PaddingValues(), id, {}, vm = it) }, "a prayer's page" to { PrayerAlertScreen(PaddingValues(), Prayer.DHUHR, {}, {}, vm = it) })) {
                 val what = "$name, ${if (ar) "Arabic" else "English"}, $numerals, $format"
-                fun open(): IntArray { val m = AdhanViewModel(app); vm = m; rule.runOnUiThread { arabic = ar; page = { show(m) }; fresh++ }; settle(); return picture() }
+                var opens = 0
+                fun open(): IntArray { if (opens++ == 1) { val d = LocalDate.now(zone); arm.invoke(store.getField("INSTANCE").get(null), app, Prayer.entries.map { q -> val at = if (q == Prayer.SHURUQ) java.time.Instant.now().plusSeconds(2400) else d.plusDays(1).atTime(12, 22).atZone(zone).toInstant(); PlannedAlert(q, d, at, s.alerts.alert(q)) }) }; val m = AdhanViewModel(app); vm = m; rule.runOnUiThread { arabic = ar; page = { show(m) }; fresh++ }; settle(); return picture() }
                 val hours = mutableListOf<List<Any>>(); val pictures = mutableListOf<IntArray>()
                 runBlocking { answer.lock() }; kept.set(DailyConfig, emptyMap<Any?, Any?>())
                 try {
                     // (As many digits in both, or their room would not be the same.)
                     for (hour in listOf<((Prayer) -> Pair<Int, Int>)?>(null, { p -> if (p == Prayer.DHUHR) 11 to 11 else 3 to 33 })) {
-                        armed(hour); pictures += open()
-                        val m = vm!!; hours += m.roomFor(s).today.values.map { it.atZone(zone).toLocalTime() }
+                        // (The app arms its real alerts 400 ms after a setting changed: should it do so in between, the room has their hours,
+                        // and from Fajr to Shuruq the head's bell is Shuruq's, a notification's. That picture is not the one asked for.)
+                        fun room() = vm!!.roomFor(s).today.mapValues { (_, at) -> at.atZone(zone).toLocalTime() }
+                        val mine = Prayer.entries.associateWith { p -> (hour?.invoke(p) ?: if (p == Prayer.DHUHR) 12 to 0 else 6 to 0).let { (h, m) -> java.time.LocalTime.of(h, m) } }
+                        var seen: IntArray; var tries = 0
+                        do { armed(hour); seen = open() } while (room() != mine && ++tries < 5)
+                        if (room() != mine) wrong += "$what: the room has other hours than it was given: ${room()}"
+                        pictures += seen; val m = vm!!; hours += room().values.toList()
                         if (m.rings.value.of != null || m.next.value != null) wrong += "$what: the answer was not held back"
                         heard().filter { time.containsMatchIn(it) }.let { if (it.isNotEmpty()) wrong += "$what: heard before it is known: $it" }
                     }
@@ -127,7 +136,7 @@ class NoTimeBeforeItIsKnownTest {
                 if (hours[0] == hours[1]) wrong += "$what: the room's hours were the same twice: ${hours[0]}"
                 val differ = pictures[0].indices.count { pictures[0][it] != pictures[1][it] }
                 println("before it is known: $what: hours ${hours[0].distinct()} and ${hours[1].distinct()}, $differ pixels differ")
-                if (differ != 0) wrong += "$what: the room's hours are seen: $differ pixels differ"
+                if (differ != 0) wrong += "$what: the room's hours are seen: $differ pixels differ, ${where(pictures[0], pictures[1])}, with ${hours[0].distinct()} and ${hours[1].distinct()}"
                 // The counter-check: known, a time is heard and seen.
                 var known = false; for (i in 0 until 60) { if (heard().any { time.containsMatchIn(it) }) { known = true; break }; settle(8) }
                 if (!known) wrong += "$what: no time is heard once it is known: ${heard().take(12)}"
