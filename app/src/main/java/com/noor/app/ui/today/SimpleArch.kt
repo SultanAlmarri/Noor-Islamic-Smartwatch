@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -106,21 +107,28 @@ internal class SimpleArch(
      * (22 December 2026) The true sunrise and sunset of the wave's day (fractions of the day; outside 0..1 past a
      * midnight): where the Sun's upper edge is on the horizon (its apparent height 0).
      */
-    private val trueRise: Double by lazy { crossing(rising = true) }
-    private val trueSet: Double by lazy { crossing(rising = false) }
+    internal val trueRise: Double by lazy { crossing(rising = true) }
+    internal val trueSet: Double by lazy { crossing(rising = false) }
     private fun curveWith(lead: Double) = DayCurve(trueRise.coerceIn(noon - 0.5 + 1e-4, noon - 1e-4), noon, trueSet.coerceIn(noon + 1e-4, noon + 0.5 - 1e-4), 1.0, lead)
     /**
-     * (26 December 2026) The day's pace along the constant curve, with the disc's lead by the horizon: of its even pace only
-     * half a sixth of the disc would still show three minutes before the true sunset (SunSinksTest: a sixth, the Maghrib mark
-     * stands over it), so in the last minutes it runs a little ahead along the curve (some 1 dp in all; the first after the
-     * sunrise the same way back), never off it.
+     * (26 December 2026) The day's pace along the constant curve, with the disc's lead by the horizon ([DayCurve.lead]). Evenly,
+     * the low graphics' disc would lie in the land for over 40 minutes in June, and its last sliver not be seen at all; so
+     * by the horizon the disc goes a [PACE]th of its radius a minute (0.58 dp on medium graphics) where the even pace is slower.
+     * That is slower everywhere than the fastest minute of the path before it (0.69 dp; the owner, 16 December: "the sun is just
+     * very fast and it sets extremely quickly"). Where the land would still cover it for longer than [COVER_MINUTES] (the green
+     * hills' raised horizon, a very low arch) it goes quicker, up to that old pace ([PACE_MOST]) and never over it.
      */
     private val curve: DayCurve by lazy { curveFor(pathR) }
     private fun curveFor(r: Float): DayCurve = curves.getOrPut(r) { curveWith(if (r <= 0f) 0.0 else {
-        val half = max(noon - trueRise, trueSet - noon); val three = 3.0 / 1440.0
-        val slope = DayCurve.SLOPE * archOf(r)
-        val need = 1.06 * 2.0 * r / 6.0 - slope * (0.5 - DayCurve.CROSSING) * min(three / half, 1.0)
-        (max(0.0, need) / (slope * tanh(three * 1440.0 / DayCurve.LEAD_MINUTES))).coerceAtMost(MOST_LEAD)
+        val half = max(noon - trueRise, trueSet - noon) * 1440; val day = 0.5 - DayCurve.CROSSING
+        val over = DayCurve.LEAD_MINUTES; val whole = tanh(half / over)
+        // The lead with which the disc goes [v] px a minute along the curve at the horizon.
+        val step = hypot(w.toDouble(), DayCurve.SLOPE * archOf(r))
+        fun forPace(v: Double) = max(0.0, (v / step - day / half) / (1 / over - whole / half))
+        // The lead with which its lower edge is clear of the horizon in time.
+        val forCover = if (half < 2 * COVER_MINUTES) 0.0 else
+            (DayCurve.acrossAt(min(1.0, 2 * r / archOf(r))) - DayCurve.CROSSING - day * COVER_MINUTES / half) / (tanh(COVER_MINUTES / over) - whole * COVER_MINUTES / half)
+        max(forPace(r * PACE), min(forCover, forPace(r * PACE_MOST)))
     }) }
     /** The curve's pace for each radius asked: the path's own, and those the tests draw on it (the sky is worked out on more than one thread). */
     private val curves = java.util.concurrent.ConcurrentHashMap<Float, DayCurve>()
@@ -799,8 +807,12 @@ internal class SimpleArch(
         const val LIFT_M_MAX = 60.0
         /** (Design sheets) false: the wave of the Sun's height (until 22 December 2026) instead of the wave in time. */
         var timeWaveForTests: Boolean by androidx.compose.runtime.mutableStateOf(true)
-        /** (26 December 2026) The most a disc runs ahead along the constant curve by the horizon, a share of the width: only an arch far too low for its disc comes near it. */
-        const val MOST_LEAD = 0.05
+        /** (26 December 2026) The disc's pace along the curve by the horizon, in its radii a minute, where its even pace is slower. */
+        const val PACE = 1.0 / 9
+        /** And at most, where the land would cover it for longer than [COVER_MINUTES]: the fastest minute of the path before (22 to 26 December). */
+        const val PACE_MOST = 0.131
+        /** The minutes in which the horizon covers the disc, at most, but where that asks for more than [PACE_MOST] (SunRiseSetSmoothTest: 40). */
+        const val COVER_MINUTES = 39.5
         const val MARGIN = 0.03f
         const val EDGE = 0.04f
         const val GAP = 0.03f

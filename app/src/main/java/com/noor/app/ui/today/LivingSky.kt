@@ -276,7 +276,7 @@ internal object SunLift {
  * sky); the owner did not like it and it was removed with its code in 0.27.
  */
 internal class SkyGeometry(
-    private val scene: SkyScene, private val w: Float, val horizonY: Float, val arcTopY: Float, val groundY: Float,
+    private val scene: SkyScene, val w: Float, val horizonY: Float, val arcTopY: Float, val groundY: Float,
     /**
      * (16 December 2026) The radius (px) of the Sun's disc as the level drawing it shows it ([SunSink], [SunDisc.radius]):
      * the path is where that disc's centre goes, so the disc, the path and its marks are one point ([SimpleArch.sunR]).
@@ -369,9 +369,9 @@ internal class SkyGeometry(
         // (16 December 2026) And where a disc's path crosses the horizon ([dayFrom], [dayTo]), where its day part ends.
         if (simple.dayFrom in 0.0..1.0) fs += simple.dayFrom
         if (simple.dayTo in 0.0..1.0) fs += simple.dayTo
-        // (26 December 2026) By the horizon every half minute: there the disc's pace along the curve changes within minutes, and between
+        // (26 December 2026) By the horizon every minute: there the disc's pace along the curve changes within minutes, and between
         // two of these the finger's axis is straight (every three minutes, a dragged disc stood up to 0.1 px beside the finger).
-        if (simple.wave) for (c in listOf(simple.dayFrom, simple.dayTo)) for (i in -40..40) (c + i / 2880.0).let { if (it > 0.0 && it < 1.0) fs += it }
+        if (simple.wave) for (c in listOf(simple.trueRise, simple.trueSet)) for (i in -50..50) (c + i / 1440.0).let { if (it > 0.0 && it < 1.0) fs += it }
         fs.sort()
         fs.distinct().toDoubleArray()
     }
@@ -1030,7 +1030,7 @@ internal fun LivingSky(
             // (0.20: every skyline natural; the land no longer opens where the Sun rises and sets. 22 December 2026: the
             // far land meets the true horizon there, SunMeet.)
             val g = SkyGeometry.of(scene, w, h * layout.horizon, h * layout.arcTop, h * layout.ground, sunRadius(w))
-            val meet = SunMeet.x(scene, g)
+            val meet = SunMeet.x(scene, g, density)
             val shapes = land.paths(w, h * layout.horizon, h, density, meet.first, meet.second)
 
             onDrawBehind {
@@ -1487,11 +1487,22 @@ internal object SunMeet {
      * ([SkyGeometry.dayFrom], [SkyGeometry.dayTo]; on a day of the wave half the disc is hidden there). Not the marks'
      * x ([sunriseSunsetX]): a calculation's minutes of caution put Maghrib up to 7 minutes after the true sunset, 4 dp
      * on. Far off screen where the Sun does not rise or set.
+     *
+     * (26 December 2026) A little further in, towards noon: the disc's bloom ([BLOOM_DP]) leaves the horizon there the later the
+     * flatter the path crosses it, so that the lifted land lies evenly under all of the way it touches (on the lowest arches a
+     * pixel of sky showed under the bloom's inner edge).
      */
-    fun x(scene: SkyScene, g: SkyGeometry): Pair<Float, Float> {
+    fun x(scene: SkyScene, g: SkyGeometry, density: Float): Pair<Float, Float> {
         val rises = scene.events.any { it.first == Prayer.SHURUQ }; val sets = scene.events.any { it.first == Prayer.MAGHRIB }
-        return (if (rises) g.discX(g.dayFrom, g.sunR) else -1e5f) to (if (sets) g.discX(g.dayTo, g.sunR) else -1e5f)
+        fun at(f: Double, noonward: Double): Float {
+            val x = g.discX(f, g.sunR); val dx = g.discX(f + noonward, g.sunR) - x; val dy = g.discY(f, g.sunR) - g.discY(f + noonward, g.sunR)
+            if (abs(dx) < 1e-3f || dy <= 0f) return x
+            return x + kotlin.math.sign(dx) * BLOOM_DP * density * ((kotlin.math.hypot(dx, dy) / dy - 1f) / 2f).coerceAtMost(1f)
+        }
+        return (if (rises) at(g.dayFrom, 1.0 / 1440) else -1e5f) to (if (sets) at(g.dayTo, -1.0 / 1440) else -1e5f)
     }
+    /** How far the low Sun's bloom reaches from the disc's centre (dp, the widest of the levels'). */
+    private const val BLOOM_DP = 19f
 }
 
 /** Where on screen the Sun rises and sets today (far off screen when it does not, as in polar day or night). */

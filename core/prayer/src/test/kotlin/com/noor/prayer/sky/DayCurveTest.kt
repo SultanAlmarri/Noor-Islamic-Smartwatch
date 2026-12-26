@@ -45,6 +45,20 @@ class DayCurveTest {
         assertTrue(abs(d.across(d.end + 1e-7) - d.across(d.end - 1e-7)) < 1e-6)
     }
 
+    @Test fun `the Sun never turns back, however short the day or the night`() {
+        // From a day of two minutes (by the polar night) to a night of two minutes (by the midnight Sun).
+        for (half in listOf(1, 2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 300, 420, 540, 600, 660, 690, 705, 715, 718, 719)) for (lead in listOf(0.0, 0.03)) {
+            if (lead > 0 && half < 120) continue   // (a short day is quicker by the horizon than any lead asks)
+            val c = DayCurve(0.5 - half / 1440.0, 0.5, 0.5 + half / 1440.0, 1.0, lead); var before = c.across(0.0)
+            for (i in 1..17280) { val u = c.across(i / 17280.0); assertTrue(u > before, "half a day of $half min, lead $lead: back at ${i / 12.0} min"); before = u }
+            assertEquals(1.0, before, 1e-9)
+        }
+    }
+
+    @Test fun `where it stands a given height is found again`() {
+        for (i in 0..100) { val h = DayCurve.LOWEST + (1 - DayCurve.LOWEST) * i / 100; assertEquals(h, DayCurve.heightAt(DayCurve.acrossAt(h)), 1e-9); assertEquals(h, DayCurve.heightAt(1 - DayCurve.acrossAt(h)), 1e-9) }
+    }
+
     @Test fun `the pace does not change at a stroke at the horizon`() {
         // The night, longer or shorter than the day, takes up the day's pace at the sunset (and gives it back at the sunrise) and has its own a quarter of an hour on.
         val s = 1.0 / 86400

@@ -15,13 +15,15 @@ import kotlin.math.tanh
  * the edges, cut by the horizon at 22 % and 78 % of the width. The centre of a disc of radius r stands at
  * `base + r − A·(cos(2π(u − ½)) − c) / (1 − c)`, c = cos(2π·0.28), A the arch for that disc (noon's centre at the arch's top).
  * Along it, u is even in time over the morning, over the afternoon and over each half of the night, between the true sunrise
- * and sunset (found here by bisection on the Sun's height), but for the first minutes on either side of the horizon (tanh, 5
- * minutes): there the disc runs ahead by as much as a sixth of it (and 6 % of that more) three minutes before the true sunset
- * asks, and the night takes up the day's pace. From the geometry only the horizon under the path.
+ * and sunset (found here by bisection on the Sun's height), but for the minutes on either side of the horizon. By day (tanh, 25
+ * minutes) the disc goes a ninth of its radius a minute there where the even pace is slower, and up to 0.131 of it where its
+ * lower edge would else be longer than 39.5 minutes in the land; by night (tanh, 10 minutes) it takes up the day's pace, by at
+ * most half of the night's side. From the geometry only its width and the horizon under the path.
  */
 internal object TimeWaveSpec {
     private const val CUT = 0.22
-    private const val TAU = 5.0 / 1440
+    private const val TAU = 25.0 / 1440
+    private const val DUSK = 10.0 / 1440
     private val c = cos(2 * PI * (0.5 - CUT))
 
     /** The curve's height at [u] of the width, in shares of the arch. */
@@ -62,17 +64,27 @@ internal object TimeWaveSpec {
         val half = if (evening) ts - noon else noon - tr
         val night = 0.5 - half
         val day = 0.5 - CUT
-        // How far ahead by day: what is missing of 1.06 sixths of the disc, on the longer half's own pace, three minutes away.
-        val three = 3.0 / 1440
-        val px = arch(g, tr, ts, r, arcTop) * 2 * PI * kotlin.math.sin(2 * PI * day) / (1 - c)
-        val ahead = if (r <= 0f) 0.0 else (max(0.0, 1.06 * 2 * r / 6 - px * day * three / max(ts - noon, noon - tr)) / (px * tanh(three / TAU))).coerceAtMost(0.05)
+        // How far ahead by day: from the longer half's own pace to the pace asked at the horizon, in shares of the width a day.
+        val long = max(ts - noon, noon - tr); val a = arch(g, tr, ts, r, arcTop)
+        val px = kotlin.math.hypot(g.w.toDouble(), a * 2 * PI * kotlin.math.sin(2 * PI * day) / (1 - c))
+        fun paced(radii: Double) = max(0.0, (radii * r * 1440 / px - day / long) / (1 / TAU - tanh(long / TAU) / long))
+        fun gone(far: Double, whole: Double, width: Double, ahead: Double, tau: Double) = width * far / whole + ahead * (tanh(far / tau) - tanh(whole / tau) * far / whole)
+        var ahead = if (r <= 0f) 0.0 else paced(1.0 / 9)
+        // (Its lower edge clear of the horizon in 39.5 minutes: the lead for it by bisection, held to 0.131 of the radius a minute.)
+        val clear = 39.5 / 1440
+        if (r > 0f && long >= 2 * clear) {
+            var lo = ahead; var hi = max(ahead, paced(0.131))
+            if (a * height(CUT + gone(clear, long, day, lo, TAU)) < 2 * r) {
+                repeat(50) { val m = (lo + hi) / 2; if (a * height(CUT + gone(clear, long, day, m, TAU)) < 2 * r) lo = m else hi = m }
+                ahead = (lo + hi) / 2
+            }
+        }
         // By night: so far ahead (or behind) that the pace at the horizon is the day's.
         val pace = day / half + ahead * (1 / TAU - tanh(half / TAU) / half)
-        val aheadNight = (pace - CUT / night) / (1 / TAU - tanh(night / TAU) / night)
-        fun gone(far: Double, whole: Double, width: Double, a: Double) = width * far / whole + a * (tanh(far / TAU) - tanh(whole / TAU) * far / whole)
+        val aheadNight = minOf((pace - CUT / night) / (1 / DUSK - tanh(night / DUSK) / night), CUT / 2)
         // From noon's side, the same either way: u = 1 − CUT at the sunset, CUT at the sunrise.
         val far = if (evening) t - ts else tr - t
-        val v = if (far <= 0) CUT + gone(-far, half, day, ahead) else CUT - gone(far, night, CUT, aheadNight)
+        val v = if (far <= 0) CUT + gone(-far, half, day, ahead, TAU) else CUT - gone(far, night, CUT, aheadNight, DUSK)
         return if (evening) 1 - v else v
     }
 
