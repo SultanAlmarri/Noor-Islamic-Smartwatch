@@ -117,7 +117,7 @@ class SunMeetsTheLandTest {
         val lut = BitmapShader(Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF8090A0.toInt()) }, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
         val bitmaps = HashMap<String, Bitmap>()
         // The land program without the meeting (sunMeet 0: the land as it was until 22 December), to show the lock bites.
-        val meetLine = "    return 1.0 - smoothstep(30.0, 56.0, d);"
+        val meetLine = "    return 1.0 - smoothstep(34.0, 60.0, d);"
         val dunesSource = SkyShaders.landSource(res, Terrain.DUNES)
         assertTrue("land_layer.agsl: sunMeet's line is missing", dunesSource.contains(meetLine))
         var beforeGpu = 0f; var beforeCanvas = 0f

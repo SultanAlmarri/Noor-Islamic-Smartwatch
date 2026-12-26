@@ -274,7 +274,7 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   radii, brighter than the air behind it, gone with the last sliver at the true sunset and never by day: scene.frag's
   `HOT_GAIN` and `BLOOM_*`, sky_layer.agsl's `hot` and `bloom`, `SunDisc.lowBloom` and `SunDisc.hot` for the Canvas and
   low Suns.) Where the disc meets the horizon as it rises and sets, the farthest land is lifted to the true horizon
-  across the disc and its bloom (full within 30 dp, back to its own skyline by 56 dp; only ever lifted, so a range or a
+  across the disc and its bloom (full within 34 dp, back to its own skyline by 60 dp; only ever lifted, so a range or a
   treeline over the horizon stays as it is): the medium and Canvas levels cut the disc at the true horizon and the low
   level draws it whole behind the land, and where the far dunes lay a few dp under the horizon a strip of sky showed
   between the disc's cut edge and the land, its last sliver floating in the air (22 December 2026). `SunMeet`,
@@ -285,27 +285,34 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   the Sun's light, and the path's lines and the marks are cut round the part of the disc over the land, never drawn
   across it. Locked by `SunRiseSetSmoothTest`; measured before and after by `SunRiseSetMeasureTest`; the bench
   (`tools/skybench/panorama.js`) draws the same. The Moon's map keeps the point Sun's path.
-- **The day as one wave in time, with room for it (22 December 2026).** The owner, of the sunset video: "Why is the sun
-  path so weird?" On the 28 dp arch the bent foot shot up from the horizon, turned at a shoulder some 9° up and ran on
-  nearly flat, bent again under the horizon (the 1° ease), and where the noon Sun stands nearly overhead (Dubai's June)
-  its height on one scale fell away from noon in straight lines: a tent. Now the header gives the arch room (the words
-  raised up to 16 dp into the empty band under a tall status bar, never nearer than 30 dp to the top; the horizon 18 dp
-  lower, 10 in a compact sky; where the arch would still be under 60 dp, the horizon up to 8 dp lower again, the land
-  never under 56 dp, and the noon Sun 12 dp under the words instead of 16: `HeroTuning`, `HeroGeometry.horizonFor`), and
-  the day is drawn in time (`SimpleArch.timeWaveY`): u from the true sunrise (0) to the true sunset (1), noon at ½, the
-  disc's centre at `base + r − H·sin(π·u + k·sin 2π·u)`, k = 0.18 (`WAVE_K`: a little fuller than a sine, a rounded dome,
-  no corner anywhere), raised up to 0.30 only where the arch is low against a level's disc so that the land covers it
-  within 36 minutes (`kFor`). The upper edge meets the horizon at the true times by construction. So that a sixth of the
-  disc still shows three minutes before the true sunset, the last minutes by the land are steeper by at most some 2 dp in
-  all, fading over 5 minutes (`sinkBoost`, `SINK_TAU_MIN`), under the Maghrib and Shuruq marks. The night carries the
-  same slope on from the horizon down to the true midnights at the screen's edges, in quarter sines raised to the power
-  that keeps that slope in the room under the horizon (`nightHalf`): a long night against a shallow land (Dubai's
-  December: a power of about 3) lies nearly level for the outer fifth of the screen, which no curve with that slope and
-  depth avoids. The seen horizon under the path passes from the sunrise's height to the sunset's level at noon
-  (`baseStep`), so the crown is the top. One geometry draws one curve: its fullness is taken when it is made, and the
-  dots, the travelled line, the marks, the disc and the drag agree within half a pixel all day and night
-  (`SunOneCurveTest`). The tests that spelled out the Sun's height on one scale now check this formula, worked out on
-  its own (`TimeWaveSpec`). Design sheets: `TodayArchCandidatesDesignTest`.
+- **The Sun's path is one constant curve (26 December 2026).** The owner: "for the sun path shape It does not have to match
+  reality 100%. It just needs to look good. So I don't want this changing throughout the year or changing when I'm changing
+  my location. No, it should be constant. But it should be a good shape." And on 9 December: "like a sine wave ... a cycle
+  that starts from the bottom ... the very top would be noon and the very bottom would be midnight." So: a pure cosine over
+  the whole width, noon at the top in the middle, the true midnights at the bottom at the two edges, the horizon at 22 % and
+  78 % of the width. That share is the one number of the shape (`DayCurve.CROSSING`, core/prayer, for every screen that
+  draws the day). No corner, no shoulder, no level stretch, the same points of the screen every day and in every place
+  (`SunCurveStandsStillTest`: every place of the list, every day of a year, a twentieth of a pixel).
+  The day's own truth is the pace along it: the morning from the true sunrise to noon evenly over its side of the arch, the
+  afternoon over the other, each half of the night under the horizon. The marks slide along the curve through the year, the
+  curve stands still; the disc's upper edge meets the horizon exactly at the true sunrise and sunset, always at the same two
+  places. By the horizon the disc goes a ninth of its radius a minute along the curve where the day's even pace is slower (0.58 dp
+  on medium graphics), and up to 0.131 of it where the land would else cover it for over 40 minutes (the green hills, a very low
+  arch): never quicker than the fastest minute of the path before (0.69 dp), because the owner's oldest complaint is a Sun that
+  is "very fast". What that costs: a ninth of the disc, not a sixth, still shows three minutes before the true sunset
+  (`SunSinksTest`). The night takes up the day's pace there, so the pace never
+  changes at a stroke. The line, the dots, the marks, the disc, the finger, the welcome and the ringing screens read one
+  geometry (`SimpleArch`; `SunOneCurveTest`; the tests' own account of it: `TimeWaveSpec`).
+  The night needs 0.68 of the arch's height under the horizon, so the header lays the horizon as high as that asks (7 dp
+  higher on a 411 x 914 dp phone, nothing on a small one: `HeroGeometry.horizonFor`). The prayers' marks are cut to the
+  disc itself, so Maghrib's comes out whole from under it, and by night a small quiet point says where the Sun is on its
+  path. A day without a sunrise or a sunset keeps the earlier drawing.
+  What it replaced (22 December: the day a sine made fuller by its length, k 0.18 to 0.30, the night flattened into the room
+  under the horizon): narrow in December, wide in June, and level over a third of the width by night, a hat's brim. From that
+  round stays the room the header gives the arch (the words raised up to 16 dp into the band under a tall status bar, never
+  nearer than 30 dp to the top; the horizon 18 dp lower, 10 in a compact sky; where the arch would be under 60 dp up to 8 dp
+  lower again, the land never under 56 dp, the noon Sun 12 dp under the words instead of 16: `HeroTuning`), and the seen
+  horizon passing from the sunrise's height to the sunset's level at noon (`baseStep`), so the crown is the top.
 - **Clouds as real skies have them (0.12).** Seventeen skies, each a path-traced set of volumes (`skybake.py`,
   `sky_lo.py`, `sky_mh.py`): eight low (a few isolated cumulus; scattered; scattered with towers; a broken sky; a
   bank thickening to one side; a thunderhead; an overcast with breaks; a full overcast), four middle (altocumulus in
