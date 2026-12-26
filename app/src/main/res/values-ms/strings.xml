@@ -803,7 +803,7 @@
     <string name="a026_fajr_adhan">Azan Subuh</string>
     <!-- 0.26 review -->
     <string name="r026_test_in">Ujian dalam %1$s&#160;saat</string>
-    <string name="r026_set_for_all">Tetapkan untuk setiap solat</string>
+    <string name="r026_set_for_all">Telah ditetapkan untuk setiap solat</string>
     <!-- long -->
     <string name="r026_undo">Buat asal</string>
     <!-- 0.27 widgets -->

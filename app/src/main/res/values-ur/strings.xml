@@ -758,7 +758,7 @@
     <string name="a026_silent">خاموش اطلاع</string>
     <string name="a026_fajr_adhan">فجر کی اذان</string>
     <string name="r026_test_in">%1$s&#160;سیکنڈ میں آزمائش</string>
-    <string name="r026_set_for_all">ہر نماز کے لیے مقرر کریں</string>
+    <string name="r026_set_for_all">ہر نماز کے لیے مقرر کر دیا گیا</string>
     <!-- long -->
     <string name="r026_undo">واپس لیں</string>
     <string name="w027_add_title">ویجیٹ شامل کریں</string>
