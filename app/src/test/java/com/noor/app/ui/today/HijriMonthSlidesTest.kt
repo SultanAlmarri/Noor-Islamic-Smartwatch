@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.LayoutDirection
@@ -17,6 +16,7 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.data.TimeFormat
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.app.util.Formatter
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +32,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
 class HijriMonthSlidesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var shown by mutableStateOf(Triple(true, false, 0))
 
     private fun left(day: String): Float? = rule.onAllNodes(hasContentDescription(day, substring = true)).fetchSemanticsNodes().firstOrNull()?.positionInRoot?.x

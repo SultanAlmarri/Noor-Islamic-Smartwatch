@@ -11,7 +11,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.AppSettings
 import com.noor.app.data.LocationMode
 import com.noor.app.data.Numerals
@@ -29,6 +28,7 @@ import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
 import com.noor.prayer.text.Langs
 import com.noor.shared.CoreWords
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -50,7 +50,7 @@ import kotlin.math.abs
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xhdpi")
 class TimetableDayLineTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val times = mapOf(Prayer.FAJR to 339, Prayer.SHURUQ to 419, Prayer.DHUHR to 743, Prayer.ASR to 919, Prayer.MAGHRIB to 1061, Prayer.ISHA to 1140)
     private var minute by mutableStateOf<Int?>(null)
 
