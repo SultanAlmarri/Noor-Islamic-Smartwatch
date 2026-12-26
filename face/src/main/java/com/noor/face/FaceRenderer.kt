@@ -802,6 +802,7 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
     }
 
     private fun sunArc(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int) {
+        if (ArcDraft.kind > 0) return sunArcDraft(canvas, x, y, w, h, k, color)
         val sun = data.sun
         val half = min(w * 0.42f, h * 1.1f) * k.coerceAtMost(1.15f)
         val horizon = y + h * 0.36f
@@ -832,6 +833,43 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
             val base = horizon + h * 0.08f - fm.ascent
             drawWords(canvas, rise, x - half * 0.75f, base, text)
             drawWords(canvas, set, x + half * 0.75f, base, text)
+        }
+    }
+
+    private fun sunArcDraft(canvas: Canvas, x: Float, y: Float, w: Float, h: Float, k: Float, color: Int) {
+        val sun = data.sun; val whole = ArcDraft.kind == 2
+        val half = min(w * 0.42f, h * 1.1f) * k.coerceAtMost(1.15f)
+        val cross = com.noor.prayer.sky.DayCurve.CROSSING
+        val horizon = y + h * (if (whole) 0.2f else 0.36f)
+        val arcH = h * (if (whole) 0.62f else 0.78f)
+        val reach = half * (if (whole) 1.15f else 1f)
+        // [a]: the share of the whole curve's width; the day alone runs from horizon to horizon.
+        fun px(a: Double) = if (whole) x - reach + 2 * reach * a.toFloat() else x - reach + 2 * reach * ((a - cross) / (1 - 2 * cross)).toFloat()
+        fun py(a: Double) = horizon - arcH * com.noor.prayer.sky.DayCurve.heightAt(a).toFloat()
+        stroke.shader = null; stroke.strokeWidth = r * 0.008f
+        stroke.color = lit(design.theme.soft, 0.4f)
+        canvas.drawLine(x - half * 1.15f, horizon, x + half * 1.15f, horizon, stroke)
+        stroke.color = lit(color, 0.45f)
+        val from = if (whole) 0.0 else cross; val to = 1 - from
+        val path = Path(); for (i in 0..60) { val a = from + (to - from) * i / 60; if (i == 0) path.moveTo(px(a), py(a)) else path.lineTo(px(a), py(a)) }
+        canvas.drawPath(path, stroke)
+        val day = sun?.dayFraction?.toDouble(); val night = sun?.nightFraction?.toDouble()
+        if (day != null) {
+            val a = cross + (1 - 2 * cross) * day
+            fill.shader = null; fill.color = lit(color); canvas.drawCircle(px(a), py(a), r * 0.032f, fill)
+        } else if (night != null) {
+            val a = if (!whole) cross + (1 - 2 * cross) * night else if (night <= 0.5) 1 - cross + 2 * cross * night else cross * (2 * night - 1)
+            fill.shader = null; fill.color = lit(design.theme.text, 0.9f)
+            canvas.save(); canvas.translate(px(a), py(a)); canvas.scale(r * 0.03f, r * 0.03f); canvas.drawPath(moon, fill); canvas.restore()
+        }
+        val rise = sun?.sunriseTime; val set = sun?.sunsetTime
+        if (rise != null && set != null && !ambient) {
+            textPaint(fonts.body(design.theme.font), design.theme.soft)
+            text.textSize = h * 0.24f * k.coerceAtMost(1.1f)
+            text.getFontMetrics(fm)
+            val base = horizon + h * 0.08f - fm.ascent
+            val at = half * (if (whole) 0.34f else 0.75f)
+            drawWords(canvas, rise, x - at, base, text); drawWords(canvas, set, x + at, base, text)
         }
     }
 
@@ -1006,3 +1044,6 @@ class FaceRenderer(context: Context, private val fonts: FaceFonts) {
         val AMBIENT_TIME = Placement(Element.TIME, color = ColorRole.TEXT)
     }
 }
+
+/** DRAFT, never to be committed: 0 as it is, 1 the day part of the constant curve, 2 the whole curve. */
+object ArcDraft { @JvmField var kind = 0 }
