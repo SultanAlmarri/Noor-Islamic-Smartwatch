@@ -245,12 +245,17 @@ internal fun BoxScope.MapLoading(status: MapStatus?, motion: Boolean, topPad: an
         exit = fadeOut(tween(300))) {
         val s = said[0]
         val text = stringResource(when (s) { MapStatus.BUSY -> R.string.wx_busy; MapStatus.GROUND -> R.string.wx_map_no_ground; else -> R.string.wx_map_offline })
-        Row(Modifier.testTag(MapTags.STATUS).padding(horizontal = 24.dp).mapGlass(CircleShape).semantics { contentDescription = text }
-            .padding(start = 14.dp, end = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-            Canvas(Modifier.size(14.dp)) { drawCloudOff(Color.White) }
-            Spacer(Modifier.width(8.dp))
-            Text(text, style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = Color.White, maxLines = 2)
-        }
+        MapWord(text, CircleShape, Modifier.testTag(MapTags.STATUS).padding(horizontal = 24.dp).semantics { contentDescription = text })
+    }
+}
+
+/** What the map has to say, in its dark glass; [k]: its size against the big map's (the weather page's card says it smaller, in as many [lines] as it takes). */
+@Composable
+internal fun MapWord(text: String, shape: androidx.compose.ui.graphics.Shape, modifier: Modifier = Modifier, k: Float = 1f, lines: Int = 2) {
+    Row(modifier.mapGlass(shape).padding(start = 14.dp * k, end = 16.dp * k, top = 9.dp * k, bottom = 9.dp * k), verticalAlignment = Alignment.CenterVertically) {
+        Canvas(Modifier.size(14.dp * k)) { drawCloudOff(Color.White) }
+        Spacer(Modifier.width(8.dp * k))
+        Text(text, style = TextStyle(fontSize = 14.sp * k, fontWeight = FontWeight.Medium), color = Color.White, maxLines = lines)
     }
 }
 
