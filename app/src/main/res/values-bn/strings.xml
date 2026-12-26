@@ -1090,8 +1090,6 @@
     <string name="wx_ins_dust">ধুলো</string>
     <string name="wx_ins_dust_v">বাতাসে %1$s – %2$s</string>
     <string name="wx_ins_dust_now">এখন বাতাসে, %1$s পর্যন্ত</string>
-    <string name="wx_ins_uv">কড়া রোদ</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s, মাগরিবের %2$s মিনিট আগে</string>
     <string name="wx_ins_tomorrow">আগামীকাল</string>
     <string name="wx_ins_same">প্রায় আজকের মতোই</string>
@@ -1186,7 +1184,6 @@
     <string name="wx_aqi_adv_4">বাইরে পরিশ্রম এড়িয়ে চলুন। সংবেদনশীলরা ঘরে থাকুন।</string>
     <string name="wx_aqi_adv_5">ঘরের ভেতরে থাকুন এবং জানালা বন্ধ রাখুন।</string>
     <string name="wx_uv_rest">দিনের বাকি সময় কম</string>
-    <string name="wx_uv_span">%1$s, %2$s – %3$s</string>
     <string name="wx_bft_0">শান্ত</string>
     <string name="wx_bft_1">মৃদু বাতাস</string>
     <string name="wx_bft_2">হালকা হাওয়া</string>
@@ -1238,7 +1235,7 @@
     <string name="wx_map_unit_aqi">US AQI</string>
     <string name="wx_map_open">আবহাওয়ার মানচিত্র খুলুন</string>
     <string name="wx_map_card">মানচিত্র</string>
-    <string name="wx_uv_from_to">কড়া %1$s – %2$s</string>
+    <string name="wx_uv_from_to">%1$s থেকে %2$s পর্যন্ত ত্বক রক্ষা করুন</string>
     <string name="wx_back_prayers">নামাজের সময়ে ফিরে যান</string>
     <string name="wx_m_temp">তাপমাত্রা</string>
     <string name="wx_m_feels">অনুভূত তাপমাত্রা</string>
@@ -1264,7 +1261,7 @@
     <string name="wx_c_sun">দিগন্তের উপরে সূর্যের উচ্চতা</string>
     <string name="wx_m_sunshine">রোদের ঘণ্টা</string>
     <string name="wx_m_sun_of">দিনের আলোর %1$s-এর মধ্যে</string>
-    <string name="wx_uv_until">%1$s পর্যন্ত কড়া</string>
+    <string name="wx_uv_until">%1$s পর্যন্ত ত্বক রক্ষা করুন</string>
     <string name="wx_feels_actual">আসল তাপমাত্রা %1$s</string>
     <string name="wx_rain_from">%1$s থেকে সম্ভাবনা</string>
     <string name="wx_rain_between">%1$s – %2$s সম্ভাবনা</string>
@@ -1320,7 +1317,7 @@
     <string name="wx_d_gusts_max">সবচেয়ে জোরালো দমকা</string>
     <string name="wx_d_dew">শিশিরাঙ্ক</string>
     <string name="wx_d_clouds_day">সারা দিনের মেঘ</string>
-    <string name="wx_d_strong">কড়া রোদ</string>
+    <string name="wx_d_strong">ত্বক রক্ষা করুন</string>
     <string name="wx_d_none">নেই</string>
     <string name="wx_d_pm25">সূক্ষ্ম কণা (PM2.5)</string>
     <string name="wx_d_pm10">কণা (PM10)</string>

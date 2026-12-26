@@ -31,11 +31,12 @@ class HalfHourZoneTest {
     @Test fun theNotesKeepToTheForecastsHours() {
         for (id in ZONES) {
             val x = WxFixture(ZoneId.of(id))
-            x.set(x.uv, x.today(11), 4, 7f); x.set(x.dust, x.today(16), 3, 100f)
+            x.uv.fill(0f); x.set(x.uv, x.today(11), 4, 7f); x.set(x.dust, x.today(16), 3, 100f)
             x.set(x.visibility, x.today(19), 1, 900f)              // (dim in the hour after the dust: not the dust's)
             val r = x.reading(x.today(9, 10))
-            val sun = r.insights().filterIsInstance<WeatherReading.Insight.Uv>().single()
-            assertEquals("$id, strong sun", x.today(11) to x.today(15), sun.from to sun.until)
+            // (26 December 2026) The UV index written at 11 AM is that of the hour from 10 to 11 AM: Open-Meteo's documentation (https://open-meteo.com/en/docs,
+            // "Hourly Parameter Definition", uv_index, "Valid time") says "Preceding hour mean". Here stood 11 AM to 3 PM, an hour late.
+            assertEquals("$id, the skin's hours", x.today(10).epochSecond to x.today(14).epochSecond, r.skinHours(x.today(0).epochSecond, x.tomorrow(0).epochSecond))
             val dust = r.insights().filterIsInstance<WeatherReading.Insight.Dust>().single()
             assertEquals("$id, dust", x.today(16) to x.today(19), dust.from to dust.until)
             assertEquals("$id, dust rises", x.today(16), r.dustRises)
@@ -48,6 +49,25 @@ class HalfHourZoneTest {
     }
 
     /**
+     * (26 December 2026) Dubai's own row of that day as Open-Meteo gave it, sunset at 5:36 PM: 0.1 written at 6 PM, after the sunset, is the last
+     * light of the hour from 5 to 6. An index of 3 and more (2.65 is shown as 3) from 9 AM to 3 PM; what is left of it, seen from an hour of the day.
+     */
+    @Test fun dubaisSkinHoursOf26December() {
+        val x = WxFixture(); x.uv.fill(0f)
+        listOf(0.0f, 0.25f, 1.3f, 2.65f, 3.95f, 4.8f, 5.0f, 4.55f, 3.55f, 2.15f, 0.85f, 0.1f).forEachIndexed { i, v -> x.set(x.uv, x.today(7 + i), 1, v) }
+        val r = x.reading(x.today(9, 10)); val night = x.tomorrow(0).epochSecond
+        fun from(h: Int, m: Int = 0) = r.skinHours(x.today(h, m).epochSecond, night)
+        assertEquals("the day's", x.today(9).epochSecond to x.today(15).epochSecond, from(0))
+        assertEquals("from ten to one on", x.today(12).epochSecond to x.today(15).epochSecond, from(12, 50))
+        assertEquals("a minute to three", x.today(14).epochSecond to x.today(15).epochSecond, from(14, 59))
+        assertEquals("from three on there is none", null, from(15))
+        assertEquals("nor on a day without its figures", null, r.skinHours(x.today(0).epochSecond + 30 * 86_400L, night + 30 * 86_400L))
+        fun uv(h: Int, m: Int) = r.fc.hourly.uvAt(x.today(h, m).epochSecond)
+        assertEquals("at half past, the hour's own mean", 0.1f, uv(17, 30), 0.001f); assertEquals(5.0f, uv(12, 30), 0.001f)
+        assertEquals("between two, both", 2.85f, uv(15, 0), 0.001f)
+    }
+
+    /**
      * (Night hunt, 25 December 2026) Whatever in the weather names an hour names one of the forecast's own, which begin on the
      * place's whole hours: the notes, the alerts and their notification, the hours, the next rain, the watch's hours. A day
      * with rain, thunder, dust, strong sun, gusts and a morning's fog, looked at from ten past nine.
@@ -55,16 +75,16 @@ class HalfHourZoneTest {
     @Test fun everyHourNamedIsAWholeHourOfThePlace() {
         for (id in ZONES) {
             val x = WxFixture(ZoneId.of(id)); val now = x.today(9, 10)
-            x.set(x.uv, x.today(11), 4, 7f); x.set(x.dust, x.today(12), 3, 250f)
+            x.uv.fill(0f); x.set(x.uv, x.today(11), 4, 7f); x.set(x.dust, x.today(12), 3, 250f)
             x.set(x.rainChance, x.today(17), 3, 80f); x.set(x.code, x.today(18), 1, 95); x.set(x.gusts, x.today(21), 2, 75f)
             x.set(x.visibility, x.tomorrow(4), 3, 400f); x.set(x.code, x.tomorrow(4), 3, 45)
             val r = x.reading(now); val said = mutableListOf<Pair<String, Instant>>()
             for (i in r.insights()) when (i) {
                 is WeatherReading.Insight.Rain -> said += "rain note" to i.from
                 is WeatherReading.Insight.Dust -> { said += "dust note" to i.from; said += "dust note's end" to i.until }
-                is WeatherReading.Insight.Uv -> { said += "sun note" to i.from; said += "sun note's end" to i.until }
                 else -> {}
             }
+            r.skinHours(now.epochSecond, x.tomorrow(0).epochSecond)!!.let { (from, until) -> said += "the skin's hours" to Instant.ofEpochSecond(from); said += "the skin's hours' end" to Instant.ofEpochSecond(until) }
             for (a in WeatherAlerts.find(r)) { said += "${a.kind} alert" to a.from; said += "${a.kind} alert's end" to a.until }
             r.columns().filter { it.kind == WeatherReading.Column.Kind.HOUR }.forEach { said += "the hours" to it.at }
             said += "next rain" to r.nextRain!!; said += "dust rises" to r.dustRises!!

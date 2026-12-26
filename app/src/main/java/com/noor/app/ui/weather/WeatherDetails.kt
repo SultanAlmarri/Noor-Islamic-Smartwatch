@@ -121,7 +121,7 @@ internal fun specOf(d: Detail, r: WeatherReading, units: WxUnits, point: GeoPoin
             Detail.TEMP -> Spec(listOf(Ser({ tU(h.at(h.temperature, it)) }, Look.HEAT),
                 Ser({ if (covers(h, it - 86400)) tU(h.at(h.temperature, it - 86400)) else Float.NaN }, Look.SOFT, dashed = true, name = before)), deg, null, hourly, minSpan = 4f)
             Detail.FEELS -> Spec(listOf(Ser({ tU(h.at(h.feelsLike, it)) }, Look.HEAT), Ser({ tU(h.at(h.temperature, it)) }, Look.SOFT, dashed = true, name = actual)), deg, null, hourly, minSpan = 4f)
-            Detail.UV -> Spec(listOf(Ser({ h.at(h.uv, it) }, Look.UV)), whole, null, hourly, lo = 0f, hi = { maxOf(8f, it + 1f) })
+            Detail.UV -> Spec(listOf(Ser({ h.uvAt(it) }, Look.UV)), whole, null, hourly, lo = 0f, hi = { maxOf(8f, it + 1f) })
             Detail.WIND -> Spec(listOf(Ser({ sU(h.at(h.wind, it)) }, Look.WHITE), Ser({ sU(h.during(h.gusts, it)) }, Look.SOFT, dashed = true, name = gusts)),
                 whole, kmh, hourly, lo = 0f, minSpan = 10f)
             Detail.HUMIDITY -> Spec(listOf(Ser({ h.at(h.humidity, it) }, Look.CYAN)), whole, "%", hourly, lo = 0f, hi = { 100f }, pctSign = f.percentSign)
@@ -517,9 +517,8 @@ private fun Summary(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, unit
             }
         }
         Detail.UV -> if (full) {
-            val strong = pts.filter { uvBand(it.second) >= 1 }
-            out += if (strong.isEmpty()) res.getString(R.string.wx_sum_uv_low)
-                else res.getString(R.string.wx_sum_uv_strong, at(strong.first().first - 1800), at(strong.last().first + 1800))
+            out += r.skinHours(hours.first(), hours.last() + 3600)?.let { (from, until) -> res.hourString(R.string.wx_sum_uv_strong, at(from), at(until)) }
+                ?: res.getString(R.string.wx_sum_uv_low)
         }
         Detail.WIND -> if (full) {
             range()
@@ -710,12 +709,13 @@ private fun Stats(d: Detail, sp: Spec, day: LocalDate, r: WeatherReading, units:
                 Triple(stringResource(R.string.wx_d_peak), peak?.let { sp.fmt(sp.series[0].v(it)) } ?: stringResource(R.string.wx_d_none), peak?.let { at(it) } ?: ""))
         }
         Detail.UV -> {
-            val pts = hours.filter { sp.covered(it) }.map { it to sp.series[0].v(it) }.filter { !it.second.isNaN() }
-            val mx = pts.maxByOrNull { it.second }
-            val strong = pts.filter { uvBand(it.second) >= 1 }
-            listOf(Triple(stringResource(R.string.wx_d_high), mx?.let { sp.fmt(it.second) } ?: "–", mx?.let { at(it.first) } ?: ""),
-                Triple(stringResource(R.string.wx_d_strong), if (strong.isEmpty()) stringResource(R.string.wx_d_none)
-                    else units.time(Instant.ofEpochSecond(strong.first().first - 1800), zone) + " – " + units.time(Instant.ofEpochSecond(strong.last().first + 1800), zone), ""))
+            // (26 December 2026) The highest of the day's hours, as the list of days gives it, at that hour's middle; and the hours of the sentence above.
+            val end = hours.last() + 3600
+            val mx = (0 until h.size).filter { h.time[it] > hours.first() && h.time[it] <= end && !h.uv[it].isNaN() }.maxByOrNull { h.uv[it] }
+            val skin = r.skinHours(hours.first(), end)
+            listOf(Triple(stringResource(R.string.wx_d_high), mx?.let { sp.fmt(h.uv[it]) } ?: "–", mx?.takeIf { h.uv[it] >= 0.5f }?.let { at(h.time[it] - 1800) } ?: ""),
+                Triple(stringResource(R.string.wx_d_strong), skin?.let { (a, b) -> units.time(Instant.ofEpochSecond(a), zone) + " – " + units.time(Instant.ofEpochSecond(b), zone) }
+                    ?: stringResource(R.string.wx_d_none), ""))
         }
         Detail.SUNSHINE -> {
             val sun = dl.sunshine.getOrElse(j) { Float.NaN }; val light = dl.daylight.getOrElse(j) { Float.NaN }

@@ -1161,8 +1161,6 @@
     <string name="wx_ins_dust">Debu</string>
     <string name="wx_ins_dust_v">Di udara %1$s – %2$s</string>
     <string name="wx_ins_dust_now">Di udara sekarang, hingga %1$s</string>
-    <string name="wx_ins_uv">Matahari terik</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s, %2$s min sebelum Maghrib</string>
     <string name="wx_ins_tomorrow">Esok</string>
     <string name="wx_ins_same">Lebih kurang sama</string>
@@ -1257,7 +1255,6 @@
     <string name="wx_aqi_adv_4">Elakkan aktiviti fizikal di luar. Mereka yang sensitif patut kekal di dalam.</string>
     <string name="wx_aqi_adv_5">Kekal di dalam rumah dan tutup tingkap.</string>
     <string name="wx_uv_rest">Rendah sepanjang baki hari</string>
-    <string name="wx_uv_span">%1$s, %2$s – %3$s</string>
     <string name="wx_bft_0">Tenang</string>
     <string name="wx_bft_1">Hampir tenang</string>
     <string name="wx_bft_2">Bayu sepoi-sepoi</string>
@@ -1309,7 +1306,7 @@
     <string name="wx_map_unit_aqi">US AQI</string>
     <string name="wx_map_open">Buka peta cuaca</string>
     <string name="wx_map_card">Peta</string>
-    <string name="wx_uv_from_to">Terik %1$s – %2$s</string>
+    <string name="wx_uv_from_to">Lindungi kulit anda dari %1$s hingga %2$s</string>
     <string name="wx_back_prayers">Kembali ke waktu solat</string>
     <string name="wx_m_temp">Suhu</string>
     <string name="wx_m_feels">Terasa seperti</string>
@@ -1335,7 +1332,7 @@
     <string name="wx_c_sun">Ketinggian Matahari di atas ufuk</string>
     <string name="wx_m_sunshine">Jam cahaya matahari</string>
     <string name="wx_m_sun_of">daripada %1$s waktu siang</string>
-    <string name="wx_uv_until">Terik hingga %1$s</string>
+    <string name="wx_uv_until">Lindungi kulit anda hingga %1$s</string>
     <string name="wx_feels_actual">Suhu sebenar %1$s</string>
     <string name="wx_rain_from">Mungkin mulai %1$s</string>
     <string name="wx_rain_between">Mungkin %1$s – %2$s</string>
@@ -1391,7 +1388,7 @@
     <string name="wx_d_gusts_max">Tiupan paling kencang</string>
     <string name="wx_d_dew">Takat embun</string>
     <string name="wx_d_clouds_day">Awan sepanjang hari</string>
-    <string name="wx_d_strong">Matahari terik</string>
+    <string name="wx_d_strong">Lindungi kulit anda</string>
     <string name="wx_d_none">Tiada</string>
     <string name="wx_d_pm25">Zarah halus (PM2.5)</string>
     <string name="wx_d_pm10">Zarah (PM10)</string>
