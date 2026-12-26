@@ -187,7 +187,7 @@ fun AdhanScreen(
     val choosing = section == 1 && alarmChoice.selecting && a.alarms.isNotEmpty()
     // (0.26 review) "Set for every prayer · Undo", when a change for every prayer overwrote prayers that differed.
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
-    EveryPrayerUndo(vm, snackbar)
+    EveryPrayerUndo(vm, snackbar) { f.prayerName(it) }
     androidx.activity.compose.BackHandler(enabled = page != 0 && onLeave == null) { page = 0 }
     val reselect = com.noor.app.LocalTabReselect.current
     var seenReselect by rememberSaveable { mutableStateOf(0) }

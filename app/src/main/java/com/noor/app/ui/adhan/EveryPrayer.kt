@@ -60,8 +60,14 @@ internal fun AlertSettings.differIn(what: EverySetting, lib: SoundLibrary, custo
     EverySetting.VIBRATE -> sharedVibrate() == Shared.MIXED
 }
 
-/** A change for every prayer that overwrote prayers that differed: what it set, and the settings just before it. */
-internal data class EveryUndo(val what: EverySetting, val before: AlertSettings)
+/**
+ * A change for every prayer that overwrote prayers that differed: what it set, and the settings just before it.
+ * [heard]: of a sound, the prayers that sound with it now; the others were silent, or a notification, and stay so.
+ */
+internal data class EveryUndo(val what: EverySetting, val before: AlertSettings, val heard: List<Prayer> = emptyList()) {
+    /** The prayers to name in the line that says it is set, where it is not every one of them; else null. */
+    val some: List<Prayer>? get() = heard.takeIf { it.isNotEmpty() && it.size < everyTargets(what).size }
+}
 
 /**
  * [this] with what [u] changed given back to every prayer it set, as it was before, and nothing else touched (a prayer

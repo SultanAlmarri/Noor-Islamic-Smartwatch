@@ -106,9 +106,11 @@ internal fun StopPreviewOnLeave(vm: AdhanViewModel) {
 /**
  * (0.26 review) When a change for every prayer has overwritten prayers that differed, one calm line says so, "Set for
  * every prayer", with Undo, which gives each prayer back what it had. Shown once for each such change, for ten seconds.
+ * (26 December 2026) A sound leaves the prayers that are silent as they are: then the line names those that have it ("Dhuhr ·
+ * Asr · Maghrib · Isha"). It said "Set for every prayer" with Fajr silent.
  */
 @Composable
-internal fun EveryPrayerUndo(vm: AdhanViewModel, host: SnackbarHostState) {
+internal fun EveryPrayerUndo(vm: AdhanViewModel, host: SnackbarHostState, name: (Prayer) -> String) {
     val offer by vm.undo.collectAsStateWithLifecycle()
     val text = stringResource(R.string.r026_set_for_all)
     val action = stringResource(R.string.r026_undo)
