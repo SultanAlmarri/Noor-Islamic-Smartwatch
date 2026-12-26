@@ -595,6 +595,7 @@
     <string name="settings_language">Bahasa &amp; angka</string>
     <!-- long -->
     <string name="today_row_alert">Peringatan: %1$s</string>
+    <string name="today_adhan_off">Azan nonaktif</string>
     <string name="today_row_open">Setelan peringatan</string>
     <string name="opening_skip">Lewati</string>
     <string name="size_megabytes">%1$s MB</string>
