@@ -1306,6 +1306,7 @@
     <string name="wx_map_clouds_by">Erfasste Wolken: %1$s.</string>
     <string name="wx_map_base_credit">Karte: OpenFreeMap, © OpenMapTiles, © OpenStreetMap-Mitwirkende.</string>
     <string name="wx_map_offline">Keine Verbindung. Die Karte zeigt, was sie hat.</string>
+    <string name="wx_map_no_ground">Küsten und Ortsnamen konnten nicht geladen werden.</string>
     <string name="wx_map_world_credit">Temperatur, Regen und Wind: MET Norway.</string>
     <string name="wx_map_forecast_elsewhere">anderswo Vorhersage</string>
     <string name="wx_map_sources">Quellen</string>

@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -85,9 +87,12 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
     val shape = RoundedCornerShape(26.dp)
     // (Map round 17) The map's lists (the world forecast's hours, the pictures seen of rain and clouds) asked for now, so
     // that the map, opened from here, has them at once. The same services the map asks; each list kept a while.
-    LaunchedEffect(point) { MapPrefetch.lists(context, point) }
+    // (26 December 2026) Once the card is seen, not before: most openings of the page never come down to it, and each of them asked
+    // OpenFreeMap for its map and the forecast's services for theirs.
+    var seen by remember(point) { mutableStateOf(false) }
+    LaunchedEffect(point, seen) { if (seen) MapPrefetch.lists(context, point) }
     // (The same lit glass as the page's other cards.)
-    Column(modifier.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x14FFFFFF))))
+    Column(modifier.onGloballyPositioned { c -> if (!seen && !c.boundsInWindow().isEmpty) seen = true }.fillMaxWidth().clip(shape).background(Brush.verticalGradient(listOf(Color(0x30FFFFFF), Color(0x14FFFFFF))))
         .border(0.75.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x0FFFFFFF))), shape)
         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.wx_map_open), onClick = onOpen)) {
         // (Polish hunt, emulator, 21 December 2026) The link goes under the card's name where the two do not fit one line:
@@ -111,7 +116,8 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
             val hour = rememberMapNow(moving = false) / 3600
             var tries by remember { androidx.compose.runtime.mutableIntStateOf(0) }
             val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-            LaunchedEffect(point, wDp, hDp, arabic, hour, tries) {
+            LaunchedEffect(point, wDp, hDp, arabic, hour, tries, seen) {
+                if (!seen) return@LaunchedEffect
                 // (The view's edges at the card's zoom: the world is 512 × 2^zoom dp across.)
                 val world = 512.0 * 2.0.pow(CARD_ZOOM)
                 val lonSpan = wDp / world * 360.0
