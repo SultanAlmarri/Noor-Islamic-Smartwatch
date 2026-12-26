@@ -237,10 +237,13 @@ enum class MapStatus { LOADING, OFFLINE, BUSY }
 @Composable
 internal fun BoxScope.MapLoading(status: MapStatus?, motion: Boolean, topPad: androidx.compose.ui.unit.Dp) {
     val problem = status?.takeIf { it != MapStatus.LOADING }
+    // (26 December 2026) The words stay as they are while they fade: "The weather service is busy" went out as "No connection".
+    val said = remember { arrayOf(MapStatus.OFFLINE) }
+    if (problem != null) said[0] = problem
     AnimatedVisibility(problem != null, Modifier.align(Alignment.TopCenter).padding(top = topPad),
         enter = fadeIn(tween(300)) + slideInVertically(if (motion) spring(dampingRatio = 0.9f, stiffness = 300f) else snap()) { -it / 3 },
         exit = fadeOut(tween(300))) {
-        val s = problem ?: MapStatus.OFFLINE
+        val s = said[0]
         val text = stringResource(if (s == MapStatus.OFFLINE) R.string.wx_map_offline else R.string.wx_busy)
         Row(Modifier.testTag(MapTags.STATUS).padding(horizontal = 24.dp).mapGlass(CircleShape).semantics { contentDescription = text }
             .padding(start = 14.dp, end = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
