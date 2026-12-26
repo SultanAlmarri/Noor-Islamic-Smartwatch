@@ -572,10 +572,13 @@ fun WeatherCards(
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(CardGap)) {
         OfficialWarningsCard(units, r.zone)   // (0.36 official warnings: OfficialCards.kt) Life safety: always first.
-        HoursCard(r, units, at) { open(it, r.today) }
         // Samsung's highlight slot, right after the hours: rain or dust coming; the alerts (thunder, fog, heat and wind, as
         // the notifications say them; a notification's tap opens its detail); fog.
-        Urgent(r, units) { open(it, r.today) }
+        // (One piece with the hours, the gap in it: a part of its own on the page would leave a second gap with nothing to say.)
+        Column {
+            HoursCard(r, units, at) { open(it, r.today) }
+            androidx.compose.runtime.key(point) { UrgentSlot(r, units) { open(it, r.today) } }
+        }
         WeatherAlertNotes(r, units) { open(it, r.today) }
         FogAlert(r, units, point) { open(Detail.VISIBILITY, r.today) }   // (0.36 fog: FogViews.kt)
         DaysCard(r, units) { open(Detail.TEMP, it) }
@@ -825,6 +828,26 @@ private fun lineText(r: WeatherReading, units: WxUnits): String {
         stringResource(if (s.kind == SkyKind.RAIN) R.string.wx_line_rain else R.string.wx_line_dust, whenText).replace("..", ".")
     }
     return if (more == null) main else "$main $more"
+}
+
+/**
+ * (26 December 2026) Where [Urgent] stands. The air's answer comes last, on a slow line seconds after the page: the dust's card pushed
+ * all under it down at one stroke. It opens there now and the page gives way, as the Adhan page's does for what is to be fixed; and it
+ * closes so. Known already, or in another place (the caller's key), it stands from the first frame.
+ */
+@Composable
+private fun UrgentSlot(r: WeatherReading, units: WxUnits, onOpen: (Detail) -> Unit) {
+    val any = remember(r) { r.insights().any { it.urgent() } }
+    // (What it said, for as long as it is closing.)
+    val last = remember { arrayOf(r) }
+    if (any) last[0] = r
+    val moves = com.noor.app.ui.components.LocalAmbientMotion.current
+    fun <T> calm() = androidx.compose.animation.core.tween<T>(com.noor.app.ui.components.NoorMotion.Standard, easing = com.noor.app.ui.components.NoorMotion.Ease)
+    AnimatedVisibility(any,
+        enter = if (moves) androidx.compose.animation.expandVertically(calm(), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(calm()) else androidx.compose.animation.EnterTransition.None,
+        exit = if (moves) androidx.compose.animation.shrinkVertically(calm(), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(calm()) else androidx.compose.animation.ExitTransition.None) {
+        Box(Modifier.padding(top = CardGap)) { Urgent(last[0], units, onOpen) }
+    }
 }
 
 private fun WeatherReading.Insight.urgent() = this is WeatherReading.Insight.Rain || this is WeatherReading.Insight.Dust
