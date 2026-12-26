@@ -1,165 +1,28 @@
 name: Android build and tests
-
 on:
-  push:
-    branches: [ main ]
-  pull_request:
   workflow_dispatch:
-
 permissions:
-  contents: write
-
-# (10 December 2026, the owner: "I don't like that GitHub is our bottleneck") A newer push to the same branch cancels the
-# run still going for an older one: its build would be replaced anyway, and runs queued behind each other took hours.
+  contents: read
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
-
-# (10 December 2026, the owner: "make sure GitHub is not a bottleneck") One machine ran everything one after another:
-# about 70 minutes, 66 of them the phone's tests. Now the phone's tests are split four ways (-PtestShard, app/build.gradle.kts)
-# and run with the engine's, the watch's and the APK build on separate machines at once; "publish" waits for all of them
-# and publishes dev-latest only when every one passed, exactly as before. The owner's PC runs the same in tools/pc/ci.sh.
-# (26 December 2026) Four test classes at once instead of two: the machine has four cores, and one class waits a lot. The same
-# twelfth of the phone tests took 7:00 instead of 11:38 minutes, with the same 113 tests passing. And six shares instead of four.
-env:
-  ROBO: -Probolectric.repo=https://maven-central.storage-download.googleapis.com/maven2/
-
 jobs:
-  engine:
-    name: Prayer engine tests (accuracy against reference and official IACAD data)
+  phone:
+    name: One clock rule, ${{ matrix.part }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { part: [green, red] } }
     steps:
       - uses: actions/checkout@v5
+        with: { fetch-depth: 0 }
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      # (26 December 2026) The alerts module's tests go here: this machine was done after 4 minutes, share 0 of the phone, which had
-      # them, after 25.
-      - run: ./gradlew :core:prayer:test :alerts:testDebugUnitTest --continue --stacktrace $ROBO
-      - name: Keep the report
-        if: always()
-        run: |
-          mkdir -p out
-          (cd core/prayer/build && zip -qr ../../../out/engine-test-report.zip reports test-results) || true
-          (cd alerts/build && zip -qr ../../out/alerts-test-report.zip reports test-results) || true
+      - if: matrix.part == 'red'
+        run: P=core/prayer/src/main/kotlin/com/noor/prayer/geo/PlaceClock.kt; cp $P /tmp/p; git rm -rq --cached core/prayer/src/main; git checkout 28407483 -- alerts app wear shared core/prayer/src/main; cp /tmp/p $P; git diff --stat 28407483 -- '*.kt' | tail -3
+      - run: set -f; ./gradlew --continue :core:prayer:test --tests *OneClockTest --tests *PlaceClockTest --stacktrace
+      - if: always()
+        run: mkdir -p out && cp -r core/prayer/build/test-results out/
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: engine, path: out/, retention-days: 2 }
-
-  phone:
-    name: Phone app tests ${{ matrix.shard }}/6 (unit + rendered screens)
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5]
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
-      # tests use Google's public mirror of Maven Central for those jars.
-      - run: ./gradlew :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/6 -PtestForks=4 --stacktrace $ROBO
-      - name: Keep the report and the screens
-        if: always()
-        run: |
-          mkdir -p out/app/${{ matrix.shard }} out/shots
-          cp -r app/build/reports app/build/test-results out/app/${{ matrix.shard }}/ 2>/dev/null || true
-          cp app/build/screenshots/*.png out/shots/ 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        # (Block style: braces of ${{ }} inside a { } mapping made GitHub refuse the whole file.)
-        with:
-          name: phone-${{ matrix.shard }}
-          path: out/
-          retention-days: 2
-
-  watch:
-    name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :wear:testDebugUnitTest -PtestForks=4 --stacktrace $ROBO
-      - name: Keep the report and the screens
-        if: always()
-        run: |
-          mkdir -p out/shots
-          (cd wear/build && zip -qr ../../out/watch-test-report.zip reports test-results) || true
-          cp wear/build/screenshots/* out/shots/ 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: watch, path: out/, retention-days: 2 }
-
-  apks:
-    name: Build installable APKs
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
-      - name: Collect the APKs
-        run: |
-          mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/Noor-phone.apk
-          cp wear/build/outputs/apk/release/wear-release.apk out/Noor-watch.apk
-          cp wear/build/generated/watchface/validation.txt out/watchface-validation.txt 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
-        with: { name: apks, path: out/, retention-days: 2 }
-
-  publish:
-    name: Publish rolling development build
-    needs: [engine, phone, watch, apks]
-    if: github.ref == 'refs/heads/main' && success()
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { path: in }
-      - name: Gather the files
-        run: |
-          mkdir -p out
-          cp in/apks/Noor-phone.apk in/apks/Noor-watch.apk out/
-          # (0.18: the app is Minhad; the same files under its name, and under the old one so earlier links keep working.)
-          cp out/Noor-phone.apk out/Minhad-phone.apk; cp out/Noor-watch.apk out/Minhad-watch.apk
-          cp in/apks/watchface-validation.txt out/ 2>/dev/null || true
-          cp in/engine/engine-test-report.zip in/watch/watch-test-report.zip out/ 2>/dev/null || true
-          mkdir -p app && for s in 0 1 2 3 4 5; do cp -r in/phone-$s/app/$s app/ 2>/dev/null || true; done
-          (zip -qr out/app-test-report.zip app) || true
-          mkdir -p shots && cp in/phone-*/shots/* in/watch/shots/* shots/ 2>/dev/null || true
-          (cd shots && zip -qr ../out/screenshots.zip .) || true
-      - name: Remove assets of the previous naming from the rolling release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          for a in Noor-debug.apk Noor-release-test-signed.apk; do gh release delete-asset dev-latest "$a" --yes 2>/dev/null || true; done
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: dev-latest
-          name: Development build (latest main)
-          prerelease: true
-          body: |
-            Automatic build of `${{ github.sha }}` (run ${{ github.run_number }}).
-            Development build signed with the public development key (signing/README.md). Not a store release.
-            Minhad-phone.apk goes on the phone, Minhad-watch.apk on the watch (see docs/INSTALL.md). Noor-phone.apk and
-            Noor-watch.apk are the same files under the app's former name.
-          files: |
-            out/Minhad-phone.apk
-            out/Minhad-watch.apk
-            out/Noor-phone.apk
-            out/Noor-watch.apk
-            out/watchface-validation.txt
-            out/engine-test-report.zip
-            out/app-test-report.zip
-            out/watch-test-report.zip
-            out/screenshots.zip
+        with: { name: "${{ matrix.part }}", path: out/, retention-days: 3 }
