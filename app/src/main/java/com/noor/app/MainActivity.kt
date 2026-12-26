@@ -497,6 +497,8 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             // (0.37: "ALARMS", an alarm's notice before it rings: the Alarms tab.)
             val r = when (open) { "QIBLA" -> Routes.QIBLA; "ADHAN" -> Routes.ADHAN; "WATCH" -> Routes.SETTINGS; "ALARMS" -> Routes.ALARMS; else -> Routes.PRAYERS }
             runCatching { openTab(r) }
+            // (26 December 2026) Today is the prayers, as when its tab is tapped: the weather left open there closes.
+            if (r == Routes.PRAYERS && !open.startsWith("WEATHER")) com.noor.app.ui.weather.WeatherNav.requestClose()
             // (0.35) "Update Minhad on your watch" (watchinstall/WatchUpdateNotifier.kt): the Watch page.
             if (open == "WATCH") runCatching { nav.navigate(Routes.WATCH) }
             // (0.36, weather alerts) A weather alert's tap ("WEATHER:RAIN"): the weather page, at its detail. (0.36 glance)

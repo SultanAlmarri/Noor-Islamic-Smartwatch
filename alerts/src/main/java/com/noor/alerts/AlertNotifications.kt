@@ -175,7 +175,7 @@ object AlertNotifications {
         // (A reminder before goes when the prayer begins; one after it, in a quarter of an hour.)
         val untilPrayer = if (due.after) 15 * 60_000L else (due.at.toEpochMilli() - AlertClock.nowMs()).coerceAtLeast(60_000L)
         val title = if (due.after) text.afterTitle(due.prayer, due.date, due.minutesLeft) else text.reminderTitle(due.prayer, due.date, due.minutesLeft)
-        val n = base(context, CHANNEL_REMIND, title, text.body(due.prayer, due.at), due.at)
+        val n = base(context, CHANNEL_REMIND, title, text.body(due.prayer, due.at), due.at, alarm = false)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -253,7 +253,19 @@ object AlertNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    private fun base(context: Context, channel: String, title: String, body: String, at: Instant): NotificationCompat.Builder =
+    /**
+     * (26 December 2026) A prayer's notice opens the home screen itself, not the page left open in the app. (Its number is
+     * not [contentIntent]'s: the two differ only in the page they ask for, and with one number Android takes them for one.)
+     */
+    private fun todayTouch(context: Context): PendingIntent? {
+        val intent = context.alertHost?.todayIntent(context) ?: return contentIntent(context)
+        return PendingIntent.getActivity(context, 306,
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    /** [alarm]: one of the user's alarms, whose notice opens the app as it was left; a prayer's opens the home screen. */
+    private fun base(context: Context, channel: String, title: String, body: String, at: Instant, alarm: Boolean): NotificationCompat.Builder =
         NotificationCompat.Builder(context, channel)
             .setSmallIcon(context.alertHost?.notificationIcon ?: android.R.drawable.ic_lock_idle_alarm)
             .setColor(GOLD)
@@ -261,16 +273,17 @@ object AlertNotifications {
             .setContentText(body)
             .setWhen(at.toEpochMilli()).setShowWhen(true)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setContentIntent(contentIntent(context))
+            .setContentIntent(if (alarm) contentIntent(context) else todayTouch(context))
             // The phone and the watch alert independently (the user chooses which); never mirror one to the other.
             .setLocalOnly(true)
 
     /** The ongoing notification while a sound plays, with Stop. */
     internal fun playing(context: Context, title: String, body: String, at: Instant, detail: String?, stopLabel: String, snoozeLabel: String? = null,
-                         alertAgain: Boolean = false, id: Int = ID_PLAYING, buzz: Boolean = false, test: Boolean = false): Notification {
+                         alertAgain: Boolean = false, id: Int = ID_PLAYING, buzz: Boolean = false, test: Boolean = false,
+                         alarm: Boolean = snoozeLabel != null): Notification {
         val stop = PendingIntent.getService(context, 1, Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return base(context, if (buzz) CHANNEL_ADHAN_BUZZ else CHANNEL_ADHAN, title, body, at)
+        return base(context, if (buzz) CHANNEL_ADHAN_BUZZ else CHANNEL_ADHAN, title, body, at, alarm)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
@@ -328,7 +341,7 @@ object AlertNotifications {
      * (a request it cannot read): quiet, no screen, gone at once.
      */
     internal fun placeholder(context: Context): Notification =
-        base(context, CHANNEL_SILENT, context.applicationInfo.loadLabel(context.packageManager).toString(), "", Instant.ofEpochMilli(AlertClock.nowMs())).build()
+        base(context, CHANNEL_SILENT, context.applicationInfo.loadLabel(context.packageManager).toString(), "", Instant.ofEpochMilli(AlertClock.nowMs()), alarm = false).build()
 
     /** The Adhan screen, shown over the lock screen while the Adhan plays (Android shows a heads-up instead if in use). */
     private fun fullScreen(context: Context): PendingIntent? {
@@ -346,7 +359,7 @@ object AlertNotifications {
                       timeoutMs: Long = PRAYER_NOTE_MS) {
         ensureChannels(context)
         if (!canPost(context, channel)) return
-        val n = base(context, channel, title, body, at)
+        val n = base(context, channel, title, body, at, alarm = id >= ID_ALARM_BASE)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(if (channel == CHANNEL_NOTIFY) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -391,7 +404,7 @@ object AlertNotifications {
     internal fun postAlarmNote(context: Context, id: Int, title: String, body: String, at: Instant, timeoutMs: Long = NOTE_STAYS_MS) {
         ensureChannels(context)
         if (!canPost(context, CHANNEL_REMIND)) return
-        val n = base(context, CHANNEL_REMIND, title, body, at)
+        val n = base(context, CHANNEL_REMIND, title, body, at, alarm = true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
@@ -421,7 +434,7 @@ object AlertNotifications {
         val dismiss = PendingIntent.getBroadcast(context, 7400 + id,
             Intent(context, AlertReceiver::class.java).setAction(AlertScheduler.ACTION_ALARM_DISMISS).putExtra(AlertScheduler.EXTRA_ALARM, id),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        return base(context, CHANNEL_SILENT, title, text, until)
+        return base(context, CHANNEL_SILENT, title, text, until, alarm = true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             // The countdown is Android's, written in the phone's digits: only where those are the ones Minhad writes in.
@@ -463,7 +476,7 @@ object AlertNotifications {
     internal fun postAlarmBackup(context: Context, id: Int, title: String, body: String, at: Instant, note: String?) {
         ensureChannels(context)
         if (!canPost(context, CHANNEL_ALARM_BACKUP)) { post(context, id, CHANNEL_NOTIFY, title, body, at, note, NOTE_STAYS_MS); return }
-        val n = base(context, CHANNEL_ALARM_BACKUP, title, body, at)
+        val n = base(context, CHANNEL_ALARM_BACKUP, title, body, at, alarm = true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
@@ -478,7 +491,7 @@ object AlertNotifications {
     internal fun postBackup(context: Context, id: Int, title: String, body: String, at: Instant, note: String?, timeoutMs: Long = PRAYER_NOTE_MS) {
         ensureChannels(context)
         if (!canPost(context, CHANNEL_BACKUP)) { post(context, id, CHANNEL_NOTIFY, title, body, at, note, timeoutMs); return }
-        val n = base(context, CHANNEL_BACKUP, title, body, at)
+        val n = base(context, CHANNEL_BACKUP, title, body, at, alarm = false)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

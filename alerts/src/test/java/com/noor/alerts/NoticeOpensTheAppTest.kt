@@ -56,6 +56,38 @@ class NoticeOpensTheAppTest {
         assertEquals(old, shadowOf(before).savedIntent.flags and want)
     }
 
+    /**
+     * (The same day) A prayer's notice opens Today, not the page left open in the app; an alarm's opens the app as it was left. All made
+     * before any is looked at: Android takes two touches with one number for the same one, and the last made would speak for both.
+     */
+    @Test fun aPrayersOpensTodayAnAlarmsTheAppAsItIs() {
+        AlertNotifications.ensureChannels(app)
+        val now = Instant.now(); val day = LocalDate.of(2026, 12, 26)
+        val posted = listOf("the prayer's note" to AlertNotifications.idFor(Prayer.ASR), "the reminder" to AlertNotifications.reminderId(Prayer.ASR), "the prayer's backup" to AlertNotifications.idFor(Prayer.ISHA),
+            "the alarm's note" to AlertNotifications.alarmId(1), "the alarm's own note" to AlertNotifications.alarmId(2), "the alarm's backup" to AlertNotifications.alarmId(3), "the snoozed alarm" to AlertNotifications.snoozedId(4))
+        AlertNotifications.post(app, posted[0].second, AlertNotifications.CHANNEL_SILENT, "Asr", "3:18 PM", now)
+        AlertNotifications.postReminder(app, SimPhone.DUBAI, com.noor.prayer.alerts.DueReminder(Prayer.ASR, day, now.plusSeconds(900), 15))
+        AlertNotifications.postBackup(app, posted[2].second, "Isha", "6:59 PM", now, null)
+        AlertNotifications.post(app, posted[3].second, AlertNotifications.CHANNEL_SILENT, "Wake", "5:10 AM", now)
+        AlertNotifications.postAlarmNote(app, 2, "Wake", "5:10 AM", now)
+        AlertNotifications.postAlarmBackup(app, posted[5].second, "Wake", "5:10 AM", now, null)
+        AlertNotifications.postSnoozed(app, 4, "Wake", "Snoozed until 5:20 AM", now.plusSeconds(600), "Dismiss")
+        val there = app.getSystemService(NotificationManager::class.java).activeNotifications.associate { it.id to it.notification }
+        val adhan = AlertNotifications.playing(app, "Dhuhr", "12:18 PM", now, null, "Stop")
+        val alarm = AlertNotifications.playing(app, "Wake", "5:10 AM", now, null, "Stop", alarm = true)
+        val seen = (posted.map { (name, id) -> name to there[id] } + ("the Adhan" to adhan) + ("the alarm" to alarm))
+            .joinToString("\n") { (name, n) -> "$name: ${if (n == null) "not there" else shadowOf(n.contentIntent).savedIntent.getStringExtra("open")}" }
+        assertEquals("""the prayer's note: today
+the reminder: today
+the prayer's backup: today
+the alarm's note: null
+the alarm's own note: null
+the alarm's backup: null
+the snoozed alarm: null
+the Adhan: today
+the alarm: null""", seen)
+    }
+
     @Test fun anUpcomingAlarm() {
         val before = PendingIntent.getActivity(app, 5, app.alarmsIntent(app).addFlags(old), how)
         val day = LocalDate.of(2027, 3, 1)
