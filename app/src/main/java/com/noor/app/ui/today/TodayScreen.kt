@@ -1459,7 +1459,7 @@ private fun SkyHeader(
                 Spacer(Modifier.width(8.dp))
             }
             androidx.compose.foundation.text.BasicText(hintText, style = hintStyle, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = hintStyle.fontSize * 0.75f, maxFontSize = hintStyle.fontSize, stepSize = 0.5.sp))
+                autoSize = com.noor.app.ui.components.FullSizeFirst(least = hintStyle.fontSize * 0.75f, most = hintStyle.fontSize, step = 0.5.sp))
         } }
     }
 }
@@ -2427,7 +2427,7 @@ private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @
             Box { status()?.let {
                 val st = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp, color = color)
                 androidx.compose.foundation.text.BasicText(it, style = st, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = st.fontSize * 0.75f, maxFontSize = st.fontSize, stepSize = 0.5.sp))
+                    autoSize = com.noor.app.ui.components.FullSizeFirst(least = st.fontSize * 0.75f, most = st.fontSize, step = 0.5.sp))
             } }
             Box {
                 // One answer to the next: the word changes in place.

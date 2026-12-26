@@ -445,7 +445,7 @@ internal fun PlaceWords(name: String, pinned: () -> Float = { 0f }, busy: Boolea
             if (two) androidx.compose.foundation.text.BasicText(name, style = style.copy(fontSize = least.sp, lineHeight = (least + 3f).sp),
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             else androidx.compose.foundation.text.BasicText(name, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = least.sp, maxFontSize = most.sp, stepSize = 0.5.sp))
+                autoSize = com.noor.app.ui.components.FullSizeFirst(least = least.sp, most = most.sp, step = 0.5.sp))
         }
     }
 }

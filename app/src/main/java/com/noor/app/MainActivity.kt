@@ -819,8 +819,8 @@ private fun RowScope.Tab(selected: Boolean, icon: Painter, label: String, width:
             androidx.compose.foundation.text.BasicText(label, Modifier.padding(horizontal = side),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = TabLabel.LINE, letterSpacing = 0.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
                 color = { text.value }, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(
-                    minFontSize = (TabLabel.MIN_DP / fs).sp, maxFontSize = (10.5f * minOf(fs, TabLabel.MOST_GROWTH) / fs).sp, stepSize = (0.25f / fs).sp))
+                autoSize = com.noor.app.ui.components.FullSizeFirst(
+                    least = (TabLabel.MIN_DP / fs).sp, most = (10.5f * minOf(fs, TabLabel.MOST_GROWTH) / fs).sp, step = (0.25f / fs).sp))
         }
     }
 }
