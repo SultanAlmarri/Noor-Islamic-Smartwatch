@@ -46,13 +46,13 @@ object Authorities {
     const val DUBAI_REGION = "AE-DU"
 
     val IACAD = Authority(
-        "iacad", "IACAD — Dubai (Dulook DXB)", "دائرة الشؤون الإسلامية والعمل الخيري — دبي (دلوك دبي)", setOf("AE"), DUBAI_REGION,
+        "iacad", "Islamic Affairs, Dubai (IACAD, Dulook DXB)", "دائرة الشؤون الإسلامية والعمل الخيري — دبي (دلوك دبي)", setOf("AE"), DUBAI_REGION,
         Profiles.DUBAI_IACAD, SourceKind.VALIDATED_CALCULATION, timetableId = "iacad_dubai",
         sourceUrl = "https://www.iacad.gov.ae/en/prayer-times",
         sourceNoteEn = "Conventions inferred from 588 official IACAD times (Aug 2020 – Nov 2026): 89.6% exact, the rest within 1 minute. Official month Nov 2026 carried as published.",
     )
     val AWQAF = Authority(
-        "awqaf", "Awqaf — UAE", "الهيئة العامة للشؤون الإسلامية والأوقاف", setOf("AE"), null,
+        "awqaf", "Awqaf — UAE", "الهيئة العامة للشؤون الإسلامية والأوقاف — الإمارات", setOf("AE"), null,
         Profiles.UAE_AWQAF, SourceKind.VALIDATED_CALCULATION,
         sourceUrl = "https://www.awqaf.gov.ae",
         sourceNoteEn = "Conventions fitted to the official UAE Hijri Calendar for Abu Dhabi (353 days, 2023–2024): 96.2% exact, the rest within 1 minute; all 12 times checked on Awqaf's website (Nov 2026) exact. Other regions calculated at your position, not yet checked.",
@@ -100,7 +100,7 @@ object Authorities {
         sourceNoteEn = "Fajr 18°, Isha 90 minutes after Maghrib (parameters as documented; not checked against an official Qatari timetable).",
     )
     val KARACHI = Authority(
-        "kar_hanafi", "University of Islamic Sciences, Karachi (Hanafi Asr)", "جامعة العلوم الإسلامية بكراتشي (العصر الحنفي)", setOf("PK", "IN", "BD", "AF"), null,
+        "kar_hanafi", "University of Islamic Sciences, Karachi — Hanafi Asr", "جامعة العلوم الإسلامية بكراتشي — العصر الحنفي", setOf("PK", "IN", "BD", "AF"), null,
         Profiles.KARACHI_HANAFI, SourceKind.RECOGNISED_METHOD,
         sourceUrl = "https://praytimes.org/docs/methods",
         sourceNoteEn = "Fajr 18°, Isha 18°: the method most used in South Asia, with the Hanafi Asr that most mosques there keep (the standard Asr can be chosen in Settings).",
@@ -125,7 +125,7 @@ object Authorities {
         sourceNoteEn = "Fajr 17.7°, Isha 14°, Maghrib 4.5° (parameters as documented).",
     )
     val ISNA = Authority(
-        "isna", "ISNA — North America", "الجمعية الإسلامية لأمريكا الشمالية", setOf("US", "CA"), null,
+        "isna", "Islamic Society of North America (ISNA)", "الجمعية الإسلامية لأمريكا الشمالية", setOf("US", "CA"), null,
         Profiles.ISNA, SourceKind.RECOGNISED_METHOD,
         sourceUrl = "https://praytimes.org/docs/methods",
         sourceNoteEn = "Fajr 15°, Isha 15°: widely used in North America; local mosques often publish their own timetables.",
@@ -206,7 +206,7 @@ object Authorities {
         sourceNoteEn = "Fajr and Isha 18° within the committee's seasonal limits: a method widely used in the UK and designed for its long summer twilight. UK mosques publish their own timetables; none is implied.",
     )
     val UOIF = Authority(
-        "uoif", "UOIF (Musulmans de France)", "اتحاد المنظمات الإسلامية في فرنسا", setOf("FR"), null,
+        "uoif", "Musulmans de France (UOIF)", "مسلمو فرنسا (اتحاد المنظمات الإسلامية في فرنسا)", setOf("FR"), null,
         Profiles.FRANCE_UOIF, SourceKind.RECOGNISED_METHOD,
         sourceUrl = PRAYTIMES,
         sourceNoteEn = "Fajr 12°, Isha 12°: the UOIF's method, widely used in France. France has no single official authority; many mosques use 15° or 18° instead.",

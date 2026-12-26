@@ -214,10 +214,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
     val autoAuthority = currentPlace?.let { PrayerProvider.authority(s.copy(profileId = null), it) }
     val autoName = stringResource(R.string.authority_auto) + (autoAuthority?.let { ": " + authorityName(it.nameEn, it.nameAr) } ?: "")
     val context = androidx.compose.ui.platform.LocalContext.current
-    val profileName = s.profileId?.let { Profiles.byId(it) }?.let { authorityName(it.nameEn, it.nameAr) } ?: autoName
     // The name of what the times follow, short: the chosen method, or the authority chosen for the place.
-    // (0.25: without what stands in brackets after it: "IACAD — Dubai (Dulook DXB)" broke over two lines on the page's
-    // card and left "DXB)" alone on the second; the full name is in the method's own row and in its list.)
+    // (0.25: without what stands in brackets after it, which broke over two lines on the page's card; the full name is in the
+    // list of methods.)
     val timesName = (s.profileId?.let { Profiles.byId(it) }?.let { authorityName(it.nameEn, it.nameAr) }
         ?: autoAuthority?.let { authorityName(it.nameEn, it.nameAr) } ?: stringResource(R.string.authority_auto)).substringBefore(" (").trim()
 
@@ -253,9 +252,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         val today = runCatching { PrayerProvider.resolve(basisDay ?: java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
         Triple(auth, profile, today)
     }
-    // (0.37) What the times follow, on Settings' first page, in words a person knows: "IACAD — Dubai" said nothing to most
+    // (0.37) What the times follow, on Settings' first page, as its card names it: "IACAD — Dubai" said nothing to most
     // people there. On a day the authority has published itself: "Official times" (never of a day Minhad works out).
-    val timesSource = if (basis?.third?.official == true) stringResource(R.string.times_official) else sourceInWords(timesName)
+    val timesSource = if (basis?.third?.official == true) stringResource(R.string.times_official) else timesName
     val basisShort = basis?.let { (auth, _, today) ->
         val official = today?.official == true
         // (0.35) Published times, with Asr calculated for the school the user chose: said, so Asr is not called published.
@@ -464,7 +463,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         // Set once by most people, so a page of its own (progressive disclosure), opened from the first page.
         val times = SettingsPage.TIMES
         // (0.27: "Automatic for my location" alone when it is: the card above names the authority.)
-        add(SettingRow(0, Icons.Rounded.Public, stringResource(R.string.authority), if (s.profileId == null) stringResource(R.string.authority_auto) else profileName,
+        add(SettingRow(0, Icons.Rounded.Public, stringResource(R.string.authority), if (s.profileId == null) stringResource(R.string.authority_auto) else timesName,
             stringResource(R.string.kw_authority), { page = SettingsPage.METHOD }, page = times))
         add(SettingRow(0, Icons.Rounded.Schedule, stringResource(R.string.asr_method), null, stringResource(R.string.kw_asr) + " " + asrName(s.asrSchool ?: methodAsr),
             { dialog = Dialog.ASR }, page = times, detail = asrShort))
@@ -838,17 +837,6 @@ private fun highLatLabelStatic(r: HighLatitudeRule): Int = when (r) {
     Language.ENGLISH -> stringResource(R.string.lang_en)
     Language.ARABIC -> stringResource(R.string.lang_ar)
     else -> l.lang?.autonym ?: l.tag
-}
-
-/**
- * (0.37) An authority known to few by its letters, in words: IACAD is Dubai's Islamic Affairs and Charitable Activities
- * Department, ISNA the Islamic Society of North America. Those known at home by the name they carry (JAKIM, MUIS, Diyanet,
- * Kemenag) keep it. The letters stand on the page behind the row and in the list of methods.
- */
-internal fun sourceInWords(name: String): String = when {
-    "IACAD" in name -> "Islamic Affairs, Dubai"
-    "ISNA" in name -> "Islamic Society of North America"
-    else -> name
 }
 
 @Composable private fun themeLabel(t: ThemeMode) = stringResource(

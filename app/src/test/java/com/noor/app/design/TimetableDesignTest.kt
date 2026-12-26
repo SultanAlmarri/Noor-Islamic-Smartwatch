@@ -202,7 +202,7 @@ class TimetableDesignTest {
         t.click("Share this month")
         val (subject, text) = t.shared!!
         assertEquals("Prayer times · November 2026", subject)
-        assertTrue(text, text.lines()[2].startsWith("Dubai · IACAD"))
+        assertTrue(text, text.lines()[2].startsWith("Dubai · Islamic Affairs, Dubai (IACAD, Dulook DXB)"))
         java.io.File("build/design/timetable_share_en.txt").writeText(text)
         assertTrue(text, Prayer.entries.all { en.time(home.day.minutes[it]!!).first in text.lines().first { l -> l.startsWith("\u20074  ") } })
 

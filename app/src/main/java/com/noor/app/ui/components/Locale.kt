@@ -15,7 +15,7 @@ fun isArabicUi(): Boolean = LocalConfiguration.current.locales[0].language == "a
  * (21 December 2026) An authority's or a method's name in the screen's language: Arabic in Arabic; in Urdu (an
  * Arabic-script language with no name of its own for it, as places: [com.noor.prayer.geo.PlaceNaming.arabicStandsIn])
  * the authority's own Arabic name with the places in it in Urdu ([com.noor.prayer.Places.placeWordsIn]: «دبئی», not
- * «دبي»), never the English ("IACAD — Dubai" on an Urdu page); English in the others.
+ * «دبي»), never the English on an Urdu page; English in the others.
  */
 @Composable
 fun authorityNames(): (en: String, ar: String) -> String {
