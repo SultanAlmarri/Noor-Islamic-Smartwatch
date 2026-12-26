@@ -152,7 +152,9 @@ abstract class AdhanDesignTest(part: Int) {
                 alarmVolume = volume, fullScreenAllowed = lockScreen)
             vm.refresh(); settle(); answer()
         }
-        val adhan: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
+        // (The two tabs as the app opens them since 10 December 2026; until the 26th these pictures showed the one page before them.)
+        val adhan: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 0) }
+        val alarmsPage: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 1) }
         fun each(langs: List<String>, shots: (String) -> Unit) {
             for (tag in langs) {
                 if (!cases.mine()) continue
@@ -169,7 +171,7 @@ abstract class AdhanDesignTest(part: Int) {
         each(all) { tag ->
             open(adhan); save("off_adhan_$tag")
             if (tag == "en" || tag == "ar") {
-                click("Alarms", "المنبهات"); save("off_alarms_$tag")
+                open(alarmsPage); save("off_alarms_$tag")
                 open { com.noor.app.ui.adhan.PrayerAlertScreen(it, Prayer.FAJR, {}, {}) }; save("off_prayer_fajr_$tag")
             }
         }
@@ -184,7 +186,7 @@ abstract class AdhanDesignTest(part: Int) {
         allow(notifications = false, lockScreen = false, exact = false, volume = 0f)
         each(all) { tag ->
             open(adhan); save("blocked_adhan_$tag")
-            click("Alarms", "المنبهات"); save("blocked_alarms_$tag")
+            open(alarmsPage); save("blocked_alarms_$tag")
         }
         // The things to fix, as the sheet lists them (a sheet is a window of its own, which these renders do not see).
         each(listOf("en", "ar", "en_light")) { tag ->
@@ -207,7 +209,7 @@ abstract class AdhanDesignTest(part: Int) {
 
         // 3. One thing in the way: the alarm volume at zero. Then one that only delays: exact alarms.
         allow(notifications = true, lockScreen = true, exact = true, volume = 0f)
-        each(listOf("en", "ar")) { tag -> open(adhan); save("one_adhan_$tag"); click("Alarms", "المنبهات"); save("one_alarms_$tag") }
+        each(listOf("en", "ar")) { tag -> open(adhan); save("one_adhan_$tag"); open(alarmsPage); save("one_alarms_$tag") }
         allow(notifications = true, lockScreen = true, exact = false, volume = 0.7f)
         each(listOf("en")) { tag -> open(adhan); save("late_adhan_$tag") }
 
@@ -228,7 +230,7 @@ abstract class AdhanDesignTest(part: Int) {
         allow(notifications = true, lockScreen = true, exact = true, volume = 0.7f)
         each(all) { tag ->
             open(adhan); save("on_adhan_$tag")
-            click("Alarms", "المنبهات"); save("on_alarms_$tag")
+            open(alarmsPage); save("on_alarms_$tag")
             open { com.noor.app.ui.adhan.PrayerAlertScreen(it, Prayer.FAJR, {}, {}) }; save("on_prayer_fajr_$tag")
             open { com.noor.app.ui.adhan.AlarmScreen(it, fajrAlarm, {}) }; save("on_alarm_edit_$tag")
             open { com.noor.app.ui.adhan.VoiceScreen(it, null, {}) }; save("on_voice_all_$tag")

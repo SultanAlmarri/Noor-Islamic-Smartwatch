@@ -92,7 +92,7 @@ import java.util.Locale
 class ScreenshotTest {
     @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
-    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, ADHAN_RING, PRIVACY, ADHAN_DEVICES }
+    private enum class Screen { TODAY, TODAY_OTHER_DATE, CALENDAR, SETTINGS, WATCH, QIBLA, CALIBRATION, WATCH_STATE, ADHAN, ALARMS, ADHAN_FAJR, ADHAN_SHURUQ, ADHAN_LIBRARY, ADHAN_SOUNDS, ONBOARDING, CITIES, SHELL, ADHAN_HISTORY, SCENERY, ADHAN_VOICE, ALARM_EDIT, ALARM_RING, ADHAN_RING, PRIVACY, ADHAN_DEVICES }
 
     /** Wednesday 4 November 2026, 15:29:21 in Dubai: Asr is in progress, Maghrib is next. */
     private val now = ZonedDateTime.of(2026, 11, 4, 15, 29, 21, 0, ZoneId.of("Asia/Dubai")).toInstant()
@@ -206,7 +206,8 @@ class ScreenshotTest {
                             Screen.SETTINGS -> SettingsScreen(pad, {})
                             Screen.WATCH -> WatchScreen(pad, onBack = {})
                             Screen.PRIVACY -> com.noor.app.ui.settings.PrivacyScreen(pad, {})
-                            Screen.ADHAN -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {})
+                            Screen.ADHAN -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {}, only = 0)
+                            Screen.ALARMS -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {}, only = 1)
                             Screen.ADHAN_FAJR -> com.noor.app.ui.adhan.PrayerAlertScreen(pad, com.noor.prayer.Prayer.FAJR, {}, {})
                             Screen.ADHAN_SHURUQ -> com.noor.app.ui.adhan.PrayerAlertScreen(pad, com.noor.prayer.Prayer.SHURUQ, {}, {})
                             Screen.ADHAN_LIBRARY -> com.noor.app.ui.adhan.SoundLibraryScreen(pad, {})
@@ -441,10 +442,8 @@ class ScreenshotTest {
         runBlocking { app.container.settings.updateAlerts { it.withAlarm(com.noor.prayer.alerts.PrayerAlarm(0, com.noor.prayer.Prayer.FAJR, 25, after = false))
             .withAlarm(com.noor.prayer.alerts.PrayerAlarm(0, com.noor.prayer.Prayer.DHUHR, 10, after = true, days = 0b0011111, snoozeMinutes = 5)) } }
         val fajrAlarm = runBlocking { app.container.settings.current().alerts.alarms.first { it.prayer == com.noor.prayer.Prayer.FAJR }.id }
-        // (0.17.1: the alarms are a page of their own under the Adhan tab's switch.)
-        screen = Screen.ADHAN; rule.waitUntil(20_000) { rule.onAllNodesWithText("Alarms").fetchSemanticsNodes().isNotEmpty() }
-        rule.onAllNodes(androidx.compose.ui.test.hasText("Alarms")).onFirst().performClick()
-        shot("87_adhan_alarms_night_en", "25 min before Fajr")
+        // (The alarms have a tab of their own since 10 December 2026.)
+        screen = Screen.ALARMS; shot("87_adhan_alarms_night_en", "25 min before Fajr")
         arabic = true; shot("88_adhan_alarms_night_ar", "قبل الفجر")
         // 0.35: "Skip" on an alarm's card: its next ring is off, the card says so, with Undo; Undo gives it back.
         arabic = false; rule.waitUntil(20_000) { rule.onAllNodesWithText("Skip").fetchSemanticsNodes().isNotEmpty() }
@@ -455,7 +454,7 @@ class ScreenshotTest {
         rule.onAllNodes(androidx.compose.ui.test.hasText("تراجع")).onFirst().performClick()
         rule.waitUntil(20_000) { rule.onAllNodesWithText("تراجع").fetchSemanticsNodes().isEmpty() }
         assertTrue("Undo: nothing skipped", runBlocking { app.container.settings.current().alerts.alarms.all { it.skipDate == null } })
-        rule.onAllNodes(androidx.compose.ui.test.hasText("الصلوات")).onFirst().performClick(); rule.waitForIdle(); arabic = false
+        rule.waitForIdle(); arabic = false
         // (When it rings is worked out off the main thread: wait for it in place of the "–" shown until then.)
         fun ringShown() { rule.waitForIdle(); rule.waitUntil(20_000) { rule.onAllNodesWithText("–").fetchSemanticsNodes().isEmpty() } }
         alarmEdit = 0; screen = Screen.ALARM_EDIT; ringShown(); shot("89_alarm_new_night_en", "New alarm")
