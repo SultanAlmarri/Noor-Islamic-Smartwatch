@@ -540,6 +540,9 @@ fun weatherMood(r: WeatherReading, at: Instant): List<Color> {
  */
 val LocalWxSettled = androidx.compose.runtime.staticCompositionLocalOf<() -> Boolean> { { true } }
 
+/** (26 December 2026) How far down the weather's page has been scrolled, in pixels: what stands far below asks for its own only once someone comes down. */
+val LocalWxScroll = androidx.compose.runtime.staticCompositionLocalOf<() -> Int> { { 0 } }
+
 /**
  * The weather page under the sky, in Samsung Weather's order (the owner, 10 December 2026: "the order of things, the
  * order of data, how it's presented"): the official warnings first (life safety); the day in a sentence over its hours
