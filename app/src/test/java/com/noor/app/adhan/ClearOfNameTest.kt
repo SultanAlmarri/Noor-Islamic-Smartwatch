@@ -41,7 +41,7 @@ class ClearOfNameTest {
     @Test fun throughTwoMonthsNoMoonAndNoSunOnTheWords() {
         // An alarm's words (its sign, a name, the time, a line) and an Adhan's (a name and a line; the Adhan's words under them).
         val kinds = listOf(Triple("alarm", RingWordsBox(0.20f, 0.462f, 0.5f), 0f), Triple("adhan", RingWordsBox(0.075f, 0.135f, 0.3f), 0.40f))
-        var worst = 0L
+        var worst = 0L; var say = ""
         for ((kind, box, words) in kinds) for (pl in places) {
             var seen = 0; var was = 0; var left = 0; val still = ArrayList<String>()
             val zone = ZoneId.of(pl.zone)
@@ -64,9 +64,9 @@ class ClearOfNameTest {
                 assertTrue("the arch within its bounds ($top)", top >= RingSkyPlan.HIGHEST_TOP - 1e-6f && horizon - top >= RingSkyPlan.ARCH_LEAST - 1e-6f)
                 if (after > 0f) { left++; val m = MoonLook.at(scene, geometry(top), display, 1f); still += "$at ${"%.3f".format(after)} (moon ${m.y / h}, ${"%.0f".format(m.state.apparentAltitude)} deg)" }
             }
-            println("CLEAR $kind ${pl.name}: of $seen moments $was had the Moon or the Sun on words, $left still: ${still.take(12)}")
-            assertTrue("$kind ${pl.name}: most of them clear ($left of $was still)", left * 4 <= was)
+            say += "\n   CLEAR $kind ${pl.name}: of $seen moments $was had the Moon or the Sun on words, $left still: ${still.take(12)}"
+
         }
-        println("CLEAR longest search ${worst / 1_000_000.0} ms")
+        throw AssertionError(say + "\n   longest ${worst / 1_000_000.0} ms")
     }
 }
