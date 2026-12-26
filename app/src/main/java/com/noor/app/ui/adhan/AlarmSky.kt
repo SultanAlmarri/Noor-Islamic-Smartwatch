@@ -347,7 +347,7 @@ private fun DrawScope.drawStars(stars: List<FloatArray>, dots: Paint, light: Flo
 }
 
 /** The sky of one card of the list, whole in one picture, drawn once; its [stars] shine again over an alarm that is off. */
-private class SkyStrip(val picture: ImageBitmap, val stars: List<FloatArray>) {
+internal class SkyStrip(val picture: ImageBitmap, val stars: List<FloatArray>) {
     companion object {
         /** Kept while the app runs, some eight million bytes of them: a card back in sight has its sky in its first frame. */
         private val kept = object : android.util.LruCache<Any, SkyStrip>(8 shl 20) {
