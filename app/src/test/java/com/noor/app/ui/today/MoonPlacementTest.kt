@@ -70,7 +70,7 @@ class MoonPlacementTest {
                 if (f < g.rise || f > g.set) continue
                 val a = SkyGeometry.apparent(s.elevationAt(f))
                 if (a <= 0.05) continue
-                val x = map.x(s.panorama.acrossAt(f)); val y = map.y(x, a)
+                val x = map.x(s.panorama.acrossAt(f), a); val y = map.y(x, a)
                 val e = maxOf(abs(x - g.x(f)), abs(y - g.y(0.0, f))).toDouble()
                 // (In the tropics' summer the Sun's azimuth turns back for hours after sunrise while the arch moves it
                 // on: there the map cannot follow it (MoonMap); everywhere else it is exact.)
