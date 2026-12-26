@@ -575,6 +575,7 @@
     <string name="settings_appearance">Görünüm</string>
     <string name="settings_language">Dil ve rakamlar</string>
     <string name="today_row_alert">Uyarı: %1$s</string>
+    <string name="today_adhan_off">Ezan kapalı</string>
     <string name="today_row_open">Uyarı ayarları</string>
     <string name="opening_skip">Atla</string>
     <string name="size_megabytes">%1$s MB</string>
