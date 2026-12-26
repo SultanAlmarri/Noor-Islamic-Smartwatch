@@ -83,6 +83,13 @@ android {
                 // (0.31) On a machine with many cores, -PtestForks=N runs N test classes at once (the owner's PC:
                 // tools/pc/gradle.sh). Unset, as on GitHub's small machines, one at a time.
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
+                // (26 December 2026) The drawings of ideas never built and of rules the app no longer has (test-drawings.txt) run only with
+                // -Pdrawings: nobody looks at them after each change. All that asserts anything runs always.
+                if (!providers.gradleProperty("drawings").isPresent) {
+                    val old = file("test-drawings.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.replace('.', '/') }.toSet()
+                    t.exclude { e -> e.path.substringBefore('$').removeSuffix(".class") in old }
+                    t.doFirst { logger.lifecycle("${old.size} drawings of old ideas left out (-Pdrawings runs them)") }
+                }
                 // (10 December 2026, the owner: "make sure GitHub is not a bottleneck") -PtestShard=i/n runs only the test
                 // classes that fall in share i of n (GitHub runs the n shares on n machines at once). Every class falls in
                 // exactly one share (testShare below); a class's inner classes go with it.

@@ -273,7 +273,6 @@ com.noor.app.design.QiblaCalibrateDesignTest 23
 com.noor.app.design.QiblaFitDesignTest 29
 com.noor.app.design.RelocateAnswersDesignTest 35
 com.noor.app.design.RelocateAnswersSmallDesignTest 38
-com.noor.app.design.RelocateGlyphConceptsTest 20
 com.noor.app.design.RelocateLandscapeDesignTest 18
 com.noor.app.design.RelocatePhoneDesignTest 33
 com.noor.app.design.RelocateSmallPhoneDesignTest 24
@@ -285,7 +284,6 @@ com.noor.app.design.RingDesignTest 50
 com.noor.app.design.SoftSkySwitchTest 24
 com.noor.app.design.StatusBarSetupDesignTest 31
 com.noor.app.design.Studio035DesignTest 130
-com.noor.app.design.StudioConceptsTest 27
 com.noor.app.design.StudioDesignTest 48
 com.noor.app.design.StudioFitTest 87
 com.noor.app.design.StudioMotionTest 36
@@ -296,8 +294,6 @@ com.noor.app.design.TimetableNamesSizeTest 13
 com.noor.app.design.TimetableSharedPlaceTest 26
 com.noor.app.design.TimetableSmallDesignTest 28
 com.noor.app.design.TimetableWideDesignTest 16
-com.noor.app.design.TodayArchCandidates360DesignTest 30
-com.noor.app.design.TodayArchCandidates411DesignTest 41
 com.noor.app.design.TodayArchSamsung360DesignTest 24
 com.noor.app.design.TodayArchSamsung411DesignTest 38
 com.noor.app.design.TodayArchSamsungButtons360DesignTest 35
@@ -315,16 +311,12 @@ com.noor.app.design.TodaySunsetDesignTest4 87
 com.noor.app.design.TodaySunsetDesignTest5 70
 com.noor.app.design.TodaySunsetDesignTest6 81
 com.noor.app.design.TodaySunsetStripDesignTest1 155
-com.noor.app.design.TodaySunsetStripDesignTest2 187
-com.noor.app.design.TodaySunsetStripDesignTest3 271
 com.noor.app.design.TodayTinyDesignTest 26
 com.noor.app.design.WatchInstallDesignTest 18
 com.noor.app.design.WeatherDetailsDesignTest 42
 com.noor.app.design.WeatherReachesBothEdgesTest 31
-com.noor.app.design.WelcomeConceptsTest 23
 com.noor.app.design.WelcomeDesignTest 101
 com.noor.app.design.WhatsNewDesignTest 23
-com.noor.app.design.WidgetEditorConceptsDesignTest 48
 com.noor.app.design.WidgetEditorDesignTest 138
 com.noor.app.design.WidgetSettingsDesignTest1 9
 com.noor.app.design.WidgetSettingsDesignTest2 18
@@ -456,7 +448,6 @@ com.noor.app.ui.settings.StatusBarPictureTest 19
 com.noor.app.ui.settings.TimesInSightTest 15
 com.noor.app.ui.settings.WholeWordsTest 27
 com.noor.app.ui.support.BannerSkyTest 1
-com.noor.app.ui.support.SupportConceptsDesignTest 24
 com.noor.app.ui.support.SupportDesignTest 47
 com.noor.app.ui.support.SupportInSettingsTest 17
 com.noor.app.ui.support.SupportLookTest 1

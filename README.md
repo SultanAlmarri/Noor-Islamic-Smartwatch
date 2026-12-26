@@ -106,3 +106,7 @@ Requires JDK 17 and the Android SDK (compileSdk 35 for the phone, 36 for the wat
 
 GitHub Actions runs the same on every push to `main` and publishes `Noor-phone.apk` and `Noor-watch.apk` as the
 `dev-latest` pre-release, with test reports and rendered screenshots.
+
+A few of the phone's tests only draw: ideas that were never built, and rules and signs the app no longer has. They check
+nothing, so they are left out unless asked for: `./gradlew :app:testDebugUnitTest -Pdrawings` runs them with all the others
+(add `--tests com.noor.app.design.WelcomeConceptsTest`, for example, for one alone). Which they are: `app/test-drawings.txt`.

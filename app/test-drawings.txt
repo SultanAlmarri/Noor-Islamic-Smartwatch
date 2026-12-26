@@ -1,0 +1,14 @@
+# Drawings of ideas that were never built and of rules and signs the app no longer has. They run only when asked for, all of them
+# together: ./gradlew :app:testDebugUnitTest -Pdrawings (read in app/build.gradle.kts). A test that asserts anything must not
+# stand here: tools/ci/phone_parts.py check looks after that, and counts what was left out.
+com.noor.app.design.Icons035BeforeDesignTest
+com.noor.app.design.RelocateGlyphConceptsTest
+com.noor.app.design.StudioConceptsTest
+com.noor.app.design.TodayArchCandidates360DesignTest
+com.noor.app.design.TodayArchCandidates411DesignTest
+com.noor.app.design.TodaySunsetOldStripsDesignTest1
+com.noor.app.design.TodaySunsetOldStripsDesignTest2
+com.noor.app.design.TodaySunsetOldStripsDesignTest3
+com.noor.app.design.WelcomeConceptsTest
+com.noor.app.design.WidgetEditorConceptsDesignTest
+com.noor.app.ui.support.SupportConceptsDesignTest
