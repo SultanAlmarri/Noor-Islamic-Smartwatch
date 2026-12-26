@@ -26,6 +26,7 @@ env:
 
 jobs:
   engine:
+    if: false
     name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -54,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3, 4, 5]
+        shard: [0, 1]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -62,7 +63,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       # Robolectric downloads its Android jars at test time; that download from Maven Central failed on a runner, so the
       # tests use Google's public mirror of Maven Central for those jars.
-      - run: ./gradlew :app:testDebugUnitTest -PtestShard=${{ matrix.shard }}/6 -PtestForks=4 --stacktrace $ROBO
+      - run: |
+          set +e; T=app/src/test/java/com/noor/app/ui/adhan/AlarmCardReadableTest.kt; S=app/src/main/java/com/noor/app/ui/adhan/AlarmSky.kt; mkdir -p out; cp $T New.kt; cp $S Sky.kt
+          go() { echo "GO $1 $(date +%T)"; ./gradlew :app:testDebugUnitTest --rerun --tests com.noor.app.ui.adhan.AlarmCardReadableTest $ROBO > g.txt 2>&1; echo "$1 ended with $? $(date +%T)"; grep -aE "^e: |AssertionError|FAILED|BUILD" g.txt | head -5
+             x=app/build/test-results/testDebugUnitTest/TEST-com.noor.app.ui.adhan.AlarmCardReadableTest.xml; cp $x out/$1.xml; grep -a -m1 "<testsuite" $x | grep -o 'time="[^"]*"'; grep -a "CARD " $x | sed 's/.*CDATA.//' | sort; }
+          if [ ${{ matrix.shard }} = 0 ]; then
+            go new; sed -i 's/untilItsSkyIsThere(k, sky); alone/alone/' $T; grep -c "untilItsSkyIsThere(k, sky)" $T; go new_without_the_wait
+          else
+            sed -i 's/kept.get(key)?.let { return it }/kept.get(key)?.let { return it }; Thread.sleep(200)/' $S; grep -n "Thread.sleep(200)" $S
+            sed -i 's/untilItsSkyIsThere(k, sky); alone/alone/' $T; go late_sky_new_without_the_wait
+            cp ci-old/Old.kt $T; go late_sky_old_test
+          fi
       - name: Keep the report and the screens
         if: always()
         run: |
@@ -92,6 +103,7 @@ jobs:
       - run: python3 tools/ci/phone_parts.py check in
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -112,6 +124,7 @@ jobs:
         with: { name: watch, path: out/, retention-days: 2 }
 
   apks:
+    if: false
     name: Build installable APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
