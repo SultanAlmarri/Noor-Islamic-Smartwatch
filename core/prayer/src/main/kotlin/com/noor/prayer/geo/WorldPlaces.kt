@@ -4,7 +4,7 @@ import com.noor.prayer.GeoPoint
 import kotlin.math.pow
 
 /**
- * The phone's offline places (GeoNames, CC BY 4.0). Since 0.35 the offline gazetteer's ([of]: 44,167 towns, cities and
+ * The phone's offline places (GeoNames, CC BY 4.0). Since 0.35 the offline gazetteer's ([of]: 44,166 towns, cities and
  * districts, tools/geo/build_gazetteer.py); from 0.9.7 to 0.34 world.bin's 839,301 (7.8 MB, removed: the owner finds
  * the app large enough). The online search finds the places it does not hold.
  *
@@ -52,13 +52,14 @@ class WorldPlaces private constructor(
         val a = admin[row].toInt()
         val key = adminKeys[a]
         val dot = key.indexOf('.')
-        // The Arabic name shown is the first; the others (after '|') are other spellings, for search.
-        return Place(row, text(names, nameStart, row), text(namesAr, nameArStart, row).substringBefore('|').ifEmpty { null },
+        // The name shown is the first; the others (after '|') are other spellings, for search ([GazPlace.otherNames]).
+        return Place(row, name(row), text(namesAr, nameArStart, row).substringBefore('|').ifEmpty { null },
             GeoPoint(lat[row] / Q, lon[row] / Q, elev[row].toDouble()), key.substring(0, dot), key.substring(dot + 1),
             adminNames[a], adminNamesAr[a].ifEmpty { null }, pop[row], zones[zone[row].toInt()], kind[row].toInt() == 1)
     }
 
     private fun text(b: ByteArray, st: IntArray, row: Int) = String(b, st[row], st[row + 1] - 1 - st[row], Charsets.UTF_8)
+    private fun name(row: Int) = text(names, nameStart, row).substringBefore('|')
 
     private fun cc(row: Int): String = adminKeys[admin[row].toInt()].substring(0, 2)
 
@@ -272,7 +273,7 @@ class WorldPlaces private constructor(
             val wanted = entries.associateBy { it.name }
             val row = HashMap<String, Int>()
             for (i in countryRanges[cc] ?: IntRange.EMPTY) {
-                val key = PlaceSpellings.searchKey(text(names, nameStart, i))
+                val key = PlaceSpellings.searchKey(name(i))
                 if (key in wanted && row[key].let { it == null || pop[i] > pop[it] }) row[key] = i
             }
             entries.flatMap { e -> row[e.name]?.let { r -> e.spellings.map { it to r } }.orEmpty() }
@@ -280,7 +281,7 @@ class WorldPlaces private constructor(
             // The town of that name there ("Al Ain" is the list's "Al Ain City"); a district of Dubai has none.
             val key = PlaceSpellings.searchKey(city.nameEn)
             (countryRanges[city.countryCode] ?: IntRange.EMPTY).filter { i ->
-                kind[i].toInt() == 0 && PlaceSpellings.searchKey(text(names, nameStart, i)).let { it == key || it.startsWith("$key ") } &&
+                kind[i].toInt() == 0 && PlaceSpellings.searchKey(name(i)).let { it == key || it.startsWith("$key ") } &&
                     Gazetteer.distanceKm(GeoPoint(lat[i] / Q, lon[i] / Q), city.point) < 25.0
             }.maxByOrNull { pop[it] }?.let { r -> city.names.values.map(PlaceSpellings::searchKey).distinct().map { it to r } }.orEmpty()
         }
@@ -364,7 +365,7 @@ class WorldPlaces private constructor(
          * (0.35) The places of the offline gazetteer (assets/gazetteer.bin, [Gazetteer]), in the order the list needs:
          * by country, region, kind (towns first), then population, largest first. world.bin (7.8 MB, 839,301 places),
          * read here until 0.34, was removed from the phone (the owner: the app is large enough); the gazetteer, about
-         * 1 MB and 44,167 places, is what is left offline, and the online search finds the rest.
+         * 1 MB and 44,166 places, is what is left offline, and the online search finds the rest.
          */
         fun of(gazetteer: List<GazPlace>): WorldPlaces {
             val rows = gazetteer.sortedWith(compareBy<GazPlace>({ it.countryCode }, { it.admin1Code }, { if (it.neighbourhood) 1 else 0 })
@@ -389,8 +390,9 @@ class WorldPlaces private constructor(
                 st[n] = out.size()
                 return out.toByteArray() to st
             }
-            val (names, nameStart) = column { it.name }
-            val (namesAr, nameArStart) = column { it.nameAr.orEmpty() }
+            fun all(shown: String, others: List<String>) = if (others.isEmpty()) shown else (listOf(shown) + others).joinToString("|")
+            val (names, nameStart) = column { all(it.name, it.otherNames) }
+            val (namesAr, nameArStart) = column { all(it.nameAr.orEmpty(), it.otherNamesAr) }
             return WorldPlaces(zones.toTypedArray(), keys.toTypedArray(), keyNames.toTypedArray(), keyNamesAr.toTypedArray(),
                 names, nameStart, namesAr, nameArStart,
                 IntArray(n) { Math.round(rows[it].point.latitude * Q).toInt() }, IntArray(n) { Math.round(rows[it].point.longitude * Q).toInt() },
