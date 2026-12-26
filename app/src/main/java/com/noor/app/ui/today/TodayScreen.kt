@@ -480,11 +480,13 @@ fun TodayContent(
     if (wxOn) LaunchedEffect(u.place.point, u.place.zone, wxLife) {
         wxLife.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             // (12 Dec 2026) Sooner than ten minutes when Open-Meteo's refusal ends sooner: the weather comes as soon as it may.
-            while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; kotlinx.coroutines.delay(wxRepo!!.nextAskInMs(10 * 60_000L)) }
+            while (true) { runCatching { wxRepo!!.refresh(u.place.point, u.place.zone) }; wxRepo!!.nextAsk(10 * 60_000L) }
         }
     }
     // (12 Dec 2026) Open-Meteo refusing for now (too many requests from this network): the weather says it is busy.
     val wxBusy = (wxRepo?.busyUntil?.collectAsStateWithLifecycle()?.value ?: 0L) > u.now.toEpochMilli()
+    // (26 December 2026) No connection: it is said, not "Fetching the weather…".
+    val wxUnreached = wxRepo?.unreached?.collectAsStateWithLifecycle()?.value == true
     val wxDays = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { listOfNotNull(dayFor(today)?.day, dayFor(today.plusDays(1))?.day) }
     // (Bug hunt) Only a forecast asked for this place and time zone: after a move, the last place's is not shown.
     val forecast = forecastKept?.takeIf { it.isFor(u.place.point, u.place.zone) }
@@ -704,7 +706,7 @@ fun TodayContent(
             wxVeil = if (wxVisible) ({ com.noor.app.ui.weather.PlacesVeil(wxPlaces, { wxOpenState.value }, wxAt ?: u.now) }) else null,
             wxHero = if (wxVisible) { at, away, onNow -> com.noor.app.ui.weather.PlacesHero(wxPlaces, units, at, away, onNow) {
                 if (reading != null) com.noor.app.ui.weather.WeatherHero(reading, units, at, away, onNow)
-                else com.noor.app.ui.weather.HeroWait { Text(stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky) }
+                else com.noor.app.ui.weather.HeroWait { Text(stringResource(com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy, wxUnreached)), style = MaterialTheme.typography.titleMedium, color = Sky.OnSky) }
             } } else null)
         }
         // (0.36) The degrees, top start (the du'a sign's mirror): only with real weather on and a forecast for now.
@@ -964,7 +966,7 @@ fun TodayContent(
             degrees = told?.let { r -> units.temp(wxAt?.let { r.temperatureAt(it) } ?: r.temperature) } ?: "",
             sign = { s -> if (told != null) { val at = wxAt; if (at != null) com.noor.app.ui.weather.WeatherSign(told.kindAt(at), told.isNight(at), s) else com.noor.app.ui.weather.WeatherSign(told.kindNow, told.isNight(told.now), s) }
                 else Icon(Icons.Rounded.Cloud, null, tint = Sky.OnSky, modifier = Modifier.size(s)) },
-            waiting = stringResource(R.string.tab_weather) + f.listComma + stringResource(if (reading != null && !wxBusy) R.string.wx_stale else com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy)),
+            waiting = stringResource(R.string.tab_weather) + f.listComma + stringResource(if (reading != null && !wxBusy) R.string.wx_stale else com.noor.app.weather.ForecastWaitWords.of(forecast != null, wxBusy, wxUnreached)),
             // (10 December 2026) The next prayer's name alone on the way back (its time is on the prayers it leads to): the
             // place's capsule keeps the middle of the line beside it.
             prayer = nextP?.let { (p, _, date) -> f.prayerName(p, date) } ?: stringResource(R.string.tab_today),
@@ -1925,7 +1927,7 @@ private fun PlaceRow(u: TodayUi, f: Formatter, onOpenLocation: () -> Unit, onRef
         // (10 December 2026) Seen as tall as every control on the sky line (SkyBar.FACE, was 44 dp), in their glass and
         // edge; touched in the line's 48 dp box.
         Box {
-        // (10 December 2026, the owner: "not much consistency with the way that Madinat al Matar looks" on the two
+        // (10 December 2026, the owner: "not much consistency with the way that [a place's name] looks" on the two
         // pages.) The very words the weather shows (PlaceWords): no capsule of glass, no flag, no chevron; its pin turns
         // into a spinner while the phone's position is looked for.
         val placeName = place.name(com.noor.app.ui.components.uiLang())
