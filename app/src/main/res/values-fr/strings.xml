@@ -37,7 +37,7 @@
     <string name="hl_seventh">Un septième de la nuit</string>
     <!-- long -->
     <string name="hl_none">Aucune</string>
-    <string name="adjustments">Ajustements personnels</string>
+    <string name="adjustments">Ajuster les horaires de prière</string>
     <string name="adjustments_body">En minutes</string>
     <string name="language">Langue</string>
     <string name="lang_system">Langue du téléphone</string>
@@ -60,7 +60,6 @@
     <string name="about_version_row">Version</string>
     <string name="status_chip_group">Barre d’état</string>
     <string name="face_choose_ready">Choisir plutôt un cadran Minhad</string>
-    <string name="scenery_group">Paysage</string>
     <!-- long -->
     <string name="privacy_title">Politique de confidentialité</string>
     <string name="privacy_english_only">Cette politique de confidentialité n’est disponible qu’en anglais.</string>
@@ -373,17 +372,19 @@
     <string name="kw_asr">hanafite chaféite malékite hanbalite Hanafi Shafi Maliki Hanbali ombre après-midi Asr</string>
     <string name="kw_high_latitude">nord latitude élevée été nuit soleil de minuit</string>
     <!-- long -->
-    <string name="kw_adjust">minutes décalage modifier plus tôt plus tard corriger ajustement</string>
-    <string name="kw_alerts">adhan azan athan son alarme alerte notification historique test</string>
+    <string name="kw_adjust">minutes décalage modifier plus tôt plus tard corriger ajustement Ajustements personnels</string>
+    <string name="kw_alerts">adhan azan athan son alarme alerte notification historique test notifier avertir rappel rappeler volume silencieux</string>
+    <string name="kw_alarms">alarme réveil rappel rappeler avant après prière minutes</string>
+    <string name="kw_weather">météo temps prévisions pluie température degrés vent nuages orage chaud froid</string>
     <string name="kw_status">permanente en cours compte à rebours notification barre état volet</string>
     <string name="kw_hijri">hégire hégirien hijri date lune observation calendrier mois ajustement</string>
     <string name="kw_language">arabe anglais français langue</string>
     <string name="kw_numerals">chiffres nombres arabes indiens</string>
     <!-- long -->
     <string name="kw_time">horloge 12 24 heures AM PM format</string>
-    <string name="kw_theme">sombre clair nuit jour thème apparence système</string>
+    <string name="kw_theme">sombre clair nuit jour thème apparence système mode noir blanc</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">Vibration</string>
+    <string name="vibration_setting">Vibration au toucher</string>
     <string name="kw_vibration">vibration vibrer haptique toucher retour</string>
     <string name="kw_watch">Wear OS montre connectée cadran vignette complication Galaxy Pixel</string>
     <string name="lib_region_haramain">La Mecque et Médine</string>
@@ -467,7 +468,7 @@
     <string name="loc_region_sub">Principales&#160;: %1$s · %2$s</string>
     <string name="loc_villages">Villages et petits lieux (%1$s)</string>
     <string name="loc_find_in">Trouver un lieu&#160;: %1$s</string>
-    <string name="scenery_title">Écran d’accueil</string>
+    <string name="scenery_title">Paysage</string>
     <string name="scenery_dunes">Dunes</string>
     <string name="scenery_rainforest">Lac de montagne</string>
     <string name="scenery_arctic">Arctique</string>
@@ -490,7 +491,7 @@
     <string name="sky_graphics_low">Faibles</string>
     <!-- long -->
     <string name="sky_graphics_low_desc">Le plus léger, pour tous les téléphones.</string>
-    <string name="kw_scenery">paysage décor fond dunes forêt pluviale forêt arctique glace océan mer savane canyon roche rouge désert accueil ciel qualité graphismes nuages</string>
+    <string name="kw_scenery">paysage décor fond dunes forêt pluviale forêt arctique glace océan mer savane canyon roche rouge désert accueil ciel qualité graphismes nuages Écran d’accueil</string>
     <string name="face_preview_desc">Le cadran Minhad&#160;: %1$s</string>
     <string name="face_design_horizon">Horizon</string>
     <!-- long -->
@@ -653,6 +654,7 @@
     <string name="adhan_turn_on">Activer les alertes de prière</string>
     <string name="settings_group_prayer">Prière</string>
     <string name="times_follow">Horaires selon</string>
+    <string name="times_official">Horaires officiels</string>
     <string name="settings_found_in">Dans %s</string>
     <!-- long -->
     <string name="sky_scrub_hint_short">Faites glisser le ciel pour suivre le Soleil</string>
@@ -1161,7 +1163,7 @@
     <string name="feedback_how">Votre app d’e-mail s’ouvre avec le message prêt pour %1$s : appuyez sur Envoyer. Minhad n’envoie rien lui-même.</string>
     <string name="feedback_no_mail">Aucune app d’e-mail sur ce téléphone. Écrivez-nous à %1$s</string>
     <string name="feedback_copy">Copier l’adresse</string>
-    <string name="language_suggest">Suggérer une correction</string>
+    <string name="language_suggest">Suggérer une meilleure traduction</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Commence dans</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

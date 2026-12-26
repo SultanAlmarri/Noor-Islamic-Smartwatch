@@ -31,7 +31,7 @@
     <string name="hl_middle">Gece yarısı</string>
     <string name="hl_seventh">Gecenin yedide biri</string>
     <string name="hl_none">Yok</string>
-    <string name="adjustments">Kişisel düzeltmeler</string>
+    <string name="adjustments">Namaz vakitlerini ayarla</string>
     <string name="adjustments_body">Dakika olarak</string>
     <string name="language">Dil</string>
     <string name="lang_system">Telefonun dili</string>
@@ -52,7 +52,6 @@
     <string name="about_version_row">Sürüm</string>
     <string name="status_chip_group">Durum çubuğu</string>
     <string name="face_choose_ready">Bunun yerine bir Minhad kadranı seçin</string>
-    <string name="scenery_group">Manzara</string>
     <string name="privacy_title">Gizlilik politikası</string>
     <string name="privacy_english_only">Bu gizlilik politikası yalnızca İngilizce olarak sunulmaktadır.</string>
     <string name="kw_privacy">gizlilik veri konum politika privacy</string>
@@ -321,17 +320,19 @@
     <string name="kw_authority">yöntem hesaplama kurum açı İmsak Yatsı Fajr Isha Dulook IACAD Awqaf BAE Dubai Muslim World League Rabıta Umm al-Qura Mısır Karaçi ISNA Kuveyt Katar Singapur MUIS Malezya JAKIM Endonezya Türkiye Diyanet Tahran resmî takvim kaynak</string>
     <string name="kw_asr">İkindi Hanefi Şafii Maliki Hanbeli gölge öğleden sonra asr</string>
     <string name="kw_high_latitude">kuzey uzak enlem yaz gece gece yarısı güneşi</string>
-    <string name="kw_adjust">dakika düzeltme değiştir erken geç temkin</string>
-    <string name="kw_alerts">ezan adhan ses alarm bildirim uyarı geçmiş deneme</string>
+    <string name="kw_adjust">dakika düzeltme değiştir erken geç temkin Kişisel düzeltmeler</string>
+    <string name="kw_alerts">ezan adhan ses alarm bildirim uyarı geçmiş deneme bildir hatırlatıcı hatırlat ses düzeyi sessiz</string>
+    <string name="kw_alarms">alarm çalar saat hatırlatıcı hatırlat önce sonra namaz dakika uyandır</string>
+    <string name="kw_weather">hava durumu tahmin yağmur sıcaklık derece rüzgâr bulut fırtına sıcak soğuk</string>
     <string name="kw_status">kalıcı sürekli geri sayım bildirim çubuk durum panel</string>
     <string name="kw_hijri">hicri tarih ay hilal gözlem takvim düzeltme</string>
     <!-- long -->
     <string name="kw_language">dil Türkçe Arapça İngilizce Arabic English</string>
     <string name="kw_numerals">rakam sayı Arap-Hint</string>
     <string name="kw_time">saat 12 24 ÖÖ ÖS AM PM biçim</string>
-    <string name="kw_theme">koyu açık gece gündüz tema görünüm sistem</string>
+    <string name="kw_theme">koyu açık gece gündüz tema görünüm sistem mod karanlık modu siyah beyaz</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">Titreşim</string>
+    <string name="vibration_setting">Dokunma titreşimi</string>
     <string name="kw_vibration">titreşim titret dokunsal dokunma geri bildirim</string>
     <string name="kw_watch">Wear OS akıllı saat kadran kutucuk komplikasyon Galaxy Pixel</string>
     <string name="lib_region_haramain">Mekke ve Medine</string>
@@ -412,7 +413,7 @@
     <string name="loc_region_sub">En büyüğü: %1$s · %2$s</string>
     <string name="loc_villages">Köyler ve küçük yerler (%1$s)</string>
     <string name="loc_find_in">%1$s içinde yer bulun</string>
-    <string name="scenery_title">Ana ekran</string>
+    <string name="scenery_title">Manzara</string>
     <!-- long -->
     <string name="scenery_dunes">Kum tepeleri</string>
     <!-- 0.10: the real sky's six sceneries -->
@@ -583,6 +584,7 @@
     <string name="settings_group_prayer">Namaz</string>
     <!-- long -->
     <string name="times_follow">Vakitlerin kaynağı</string>
+    <string name="times_official">Resmî vakitler</string>
     <!-- long -->
     <string name="settings_found_in">%s içinde</string>
     <string name="sky_scrub_hint_short">Güneş’i izlemek için gökyüzünü sürükleyin</string>
@@ -616,7 +618,7 @@
     <string name="voice_alquds">Kudüs</string>
     <string name="voice_egypt">Mısır</string>
     <string name="voice_random">Rastgele</string>
-    <string name="voice_mixed">Karışık</string>
+    <string name="voice_mixed">Farklı</string>
     <string name="days_every">Her gün</string>
     <string name="minutes_short">%s dk</string>
     <!-- 0.17: alarms before and after a prayer -->
@@ -1062,7 +1064,7 @@
     <string name="feedback_how">E-posta uygulamanız mesaj %1$s adresine hazır olarak açılır: oradan Gönder’e dokunun. Minhad kendisi hiçbir şey göndermez.</string>
     <string name="feedback_no_mail">Bu telefonda e-posta uygulaması yok. Bize %1$s adresine yazın</string>
     <string name="feedback_copy">Adresi kopyala</string>
-    <string name="language_suggest">Düzeltme öner</string>
+    <string name="language_suggest">Çeviri düzeltmesi öner</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Başlamasına</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

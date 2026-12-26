@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- (0.37) The theme that follows the phone: the sun and the moon together, beside the sun and the moon alone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4.8,8a3.2,3.2 0,1 0,6.4 0a3.2,3.2 0,1 0,-6.4 0z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round"
+        android:pathData="M4.25,11.75L3.33,12.67M2.7,8L1.4,8M4.25,4.25L3.33,3.33M8,2.7L8,1.4M11.75,4.25L12.67,3.33" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M15.23,10.92A5.6,5.6 0,1 0,21.78 17.97A4.9,4.9 0,0 1,15.23 10.92z" />
+</vector>

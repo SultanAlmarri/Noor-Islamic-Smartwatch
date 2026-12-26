@@ -390,6 +390,8 @@ internal fun RingScreen(
     // (0.38) Where the words over the scene end (a part of the screen's height; 0 until measured): the Sun's highest
     // point stands under it ([RingSkyPlan.arcTop]).
     val wordsFoot = remember { mutableFloatStateOf(0f) }
+    // (26 December 2026) And the whole of them, for the Moon to stand clear of ([RingSkyPlan.clearOfName]).
+    val wordsBox = remember { mutableStateOf<RingWordsBox?>(null) }
     val liveMid = remember { mutableFloatStateOf(0f) }
     // (0.35) The buttons take no touch that begins in the first moments they are in sight ([TAP_GUARD_MS], counted from
     // the first frame), nor in the first moments after the screen changes ([PHASE_GUARD_MS]: Done coming in where Stop
@@ -469,7 +471,7 @@ internal fun RingScreen(
                 val l = size.height * horizon.floatValue
                 onDrawBehind { if (base != null) drawRingBase(base, l) else drawRingSky(sky, l, lit, stars = true) }
             })
-            SceneryHost(scenery, horizon, wordsFoot, liveMid)
+            SceneryHost(scenery, horizon, wordsFoot, liveMid, wordsBox)
             // (T.html, the approved preview) A soft shade where the words and the buttons are, so they read over the brightest
             // sky and the busiest land: at the top, round the Adhan's words while they show, and over the foot.
             if (!RingDebug.bare) Spacer(Modifier.fillMaxSize().drawWithCache {
@@ -646,6 +648,9 @@ internal fun RingScreen(
             }
             wordsMid.floatValue = y + tall / 2f
             if (scene) wordsFoot.floatValue = (y + tall) / constraints.maxHeight
+            // (An alarm's with "Snoozed until" open, as they are placed: the sky stands still when it is snoozed.)
+            if (scene) wordsBox.value = RingWordsBox(y.toFloat() / constraints.maxHeight, (y + tall + unopened * fit) / constraints.maxHeight,
+                words.width * fit / 2f / constraints.maxWidth)
             // (0.37) The du'a's card: in the sky between the words and the Earth's edge; where that leaves it too little room
             // (a small phone, a phone lying down), from under the status bar to the edge, the words giving way to it.
             val duaM = measurables.firstOrNull { it.layoutId == "dua" }
@@ -982,13 +987,16 @@ private fun GlassChoice(label: String, onClick: () -> Unit, armed: () -> Boolean
             fun wide(size: Float) = measurer.measure(label, base.copy(fontSize = size.sp, lineHeight = (size * 1.26f).sp), maxLines = 1, softWrap = false).size.width
             val full = base.fontSize.value
             val sign = with(density) { (SNOOZE_SIGN + SNOOZE_SIGN_GAP).roundToPx() }
+            // (26 December 2026: the least size is measured as [grown] measures, in dp. It was 14 sp: at a text size of 1.4 and more
+            // larger than the words' own, so words too long for one line were set larger, and cut: "Hide and kee…".)
+            val least = minOf(full, with(density) { SNOOZE_LEAST.toSp() }.value)
             when {
                 icon && wide(full) + sign <= room -> SnoozeFit(true, full, 1)
                 wide(full) <= room -> SnoozeFit(false, full, 1)
                 else -> {
                     var v = full
-                    while (v > SNOOZE_LEAST_SP && wide(v) > room) v -= 1f
-                    if (wide(v) <= room) SnoozeFit(false, v, 1) else SnoozeFit(false, SNOOZE_LEAST_SP, 2)
+                    while (v > least && wide(v) > room) v = (v - 0.5f).coerceAtLeast(least)
+                    if (wide(v) <= room) SnoozeFit(false, v, 1) else SnoozeFit(false, least, 2)
                 }
             }
         }
@@ -1003,7 +1011,7 @@ private fun GlassChoice(label: String, onClick: () -> Unit, armed: () -> Boolean
 private data class SnoozeFit(val sign: Boolean, val size: Float, val lines: Int)
 private val SNOOZE_SIGN = 22.dp
 private val SNOOZE_SIGN_GAP = 10.dp
-private const val SNOOZE_LEAST_SP = 14f
+private val SNOOZE_LEAST = 14.dp
 
 /**
  * (0.35) The large gold button: Stop (an alarm that has Snooze: Snooze), the whole width of the foot ([round]: a round
@@ -1125,9 +1133,10 @@ private fun Modifier.earlyPress(e: EarlyPress, armed: () -> Boolean): Modifier =
 /** (0.37) The user's scene, composed again only when where its land's edge stands moves. */
 @Composable
 private fun SceneryHost(scenery: @Composable (Float, Float, () -> Unit) -> Unit, horizon: androidx.compose.runtime.MutableFloatState,
-                        wordsFoot: androidx.compose.runtime.MutableFloatState, words: androidx.compose.runtime.MutableFloatState) {
+                        wordsFoot: androidx.compose.runtime.MutableFloatState, words: androidx.compose.runtime.MutableFloatState,
+                        box: androidx.compose.runtime.State<RingWordsBox?>) {
     // (16 December 2026) Where the Adhan's words stand, so the sky eases its light behind them (RingScenery, LocalRingWords).
-    androidx.compose.runtime.CompositionLocalProvider(LocalRingWords provides words) { scenery(horizon.floatValue, wordsFoot.floatValue) { } }
+    androidx.compose.runtime.CompositionLocalProvider(LocalRingWords provides words, LocalRingWordsBox provides box) { scenery(horizon.floatValue, wordsFoot.floatValue) { } }
 }
 
 /**

@@ -241,9 +241,15 @@ object AlertNotifications {
         return ch.importance != NotificationManager.IMPORTANCE_NONE
     }
 
+    /**
+     * What a touch on a notice opens: the home screen that is there, and what stands on it closed. (Until 26 December 2026
+     * a second one was put on top of a page left open there, and Back then showed that old page.) The ringing screen has a
+     * task of its own: this never closes it. Numbered anew, 300: Android keeps an old one's flags through an update.
+     */
     internal fun contentIntent(context: Context): PendingIntent? {
         val intent = context.alertHost?.launchIntent(context) ?: context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        return PendingIntent.getActivity(context, 0, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        return PendingIntent.getActivity(context, 300,
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 

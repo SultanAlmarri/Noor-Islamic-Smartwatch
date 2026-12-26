@@ -69,6 +69,15 @@ import kotlin.math.sin
  */
 internal val LocalRingWords = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.FloatState?> { null }
 
+/**
+ * (26 December 2026) The words of what rings (its sign, its name, the time, the line under it): their top and foot, parts of the
+ * screen's height, and half their width, a part of its width (they stand in the middle).
+ */
+internal data class RingWordsBox(val top: Float, val foot: Float, val half: Float)
+
+/** (26 December 2026) Where those words stand, given by RingScreen as [LocalRingWords] is; null until they are first laid out. */
+internal val LocalRingWordsBox = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<RingWordsBox?>?> { null }
+
 internal data class RingPlace(
     val point: GeoPoint, val zone: ZoneId, val scenery: Scenery, val graphics: SkyGraphics, val hijriAdjust: Int, val landSeed: Long,
     val seasons: Boolean = false, val trueStars: Boolean = false,
@@ -164,6 +173,8 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
     }
     val liveWords = LocalRingWords.current?.floatValue ?: 0f
     val wordsAt = kept?.wordsAt ?: liveWords
+    val liveBox = LocalRingWordsBox.current?.value
+    val wordsBox = if (kept != null) kept.box else liveBox
     val bridge = remember { RealSkyBridge() }
     val density = LocalDensity.current
     // (The scene comes in over the screen's own sky once it is there: at once for the drawn skies, which are ready on
@@ -185,15 +196,19 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // (16 December 2026, the coordinator: at Asr the Sun's disc stood right behind the Adhan's words) The arch is
             // chosen once, when the words are first laid out (before the scene is shown), so that the Sun of that moment
             // stands clear of them ([RingSkyPlan.clearOfWords]); it is then kept while the screen is up.
-            val laid = remember(layout, wordsAt, h, w) {
-                if (wordsAt <= 0f || h <= 0f) layout
+            // (26 December 2026) Then so that the Moon stands clear of the name and the time, and on an alarm the Sun ([RingSkyPlan.clearOfName]):
+            // once too, when they are first laid out, so that the sky never moves because a minute's figures are wider.
+            val laid = remember(layout, wordsAt, h, w, wordsBox != null) {
+                if (h <= 0f || w <= 0f) layout
                 else {
-                    val top = RingSkyPlan.clearOfWords(layout.arcTop, layout.horizon, wordsAt / h, wordsFoot) { t ->
-                        // (16 December 2026: the path of the disc this level draws, as LivingSky works it out: SunDisc.)
-                        SkyGeometry(scene, w, h * layout.horizon, h * t, h * layout.ground,
-                            com.noor.app.ui.today.SunDisc.radius(real, simple, android.os.Build.VERSION.SDK_INT >= 33, w, density.density)).y(0.0, display) / h
-                    }
-                    layout.copy(words = wordsAt / h, arcTop = top)
+                    // (16 December 2026: the path of the disc this level draws, as LivingSky works it out: SunDisc.)
+                    val geometry = { t: Float -> SkyGeometry(scene, w, h * layout.horizon, h * t, h * layout.ground,
+                        com.noor.app.ui.today.SunDisc.radius(real, simple, android.os.Build.VERSION.SDK_INT >= 33, w, density.density)) }
+                    val words = if (wordsAt > 0f) wordsAt / h else 0f
+                    val top = if (words <= 0f) layout.arcTop else RingSkyPlan.clearOfWords(layout.arcTop, layout.horizon, words, wordsFoot) { t -> geometry(t).y(0.0, display) / h }
+                    val clear = if (wordsBox == null) top
+                        else RingSkyPlan.clearOfName(top, layout.horizon, RingSkyPlan.covered(scene, display, w, h, wordsBox, words, geometry))
+                    if (words <= 0f && clear == layout.arcTop) layout else layout.copy(words = words, arcTop = clear)
                 }
             }
             val radius = with(density) { 28.dp.toPx() }
@@ -215,7 +230,7 @@ internal fun RingScenery(place: RingPlace, horizon: Float, modifier: Modifier = 
             // (23 December 2026) With the window's own bars and density, read where the screen reads them (its insets).
             val safe = androidx.compose.foundation.layout.WindowInsets.safeDrawing
             if (frameKey != null && fixed == null) LaunchedEffect(ready) {
-                if (ready && w > 0f && h > 0f) RingPicture.record(context, frameKey, RingPicture.Frame(w.toInt(), h.toInt(), liveHorizon, liveFoot, liveWords, rtl),
+                if (ready && w > 0f && h > 0f) RingPicture.record(context, frameKey, RingPicture.Frame(w.toInt(), h.toInt(), liveHorizon, liveFoot, liveWords, rtl, liveBox),
                     RingPicture.Bars(w.toInt(), h.toInt(), context.resources.displayMetrics.densityDpi, safe.getLeft(density, androidx.compose.ui.unit.LayoutDirection.Ltr),
                         safe.getTop(density), safe.getRight(density, androidx.compose.ui.unit.LayoutDirection.Ltr), safe.getBottom(density)), shape)
             }
@@ -381,6 +396,65 @@ internal object RingSkyPlan {
         val far = tops.maxByOrNull { t -> sunAt(t).let { if (it.isNaN()) -1f else abs(it - words) } } ?: return top
         return if (abs(sunAt(far) - words) > abs(y0 - words)) far else top
     }
+
+    /**
+     * (26 December 2026, seen on a real ringing screen: the Moon lay on the title of an alarm, "25 minutes before Fajr", and the F could
+     * not be read) The arch's top for a screen where [covered] says how much of a name the Moon or the Sun lies on for a given
+     * top (0: none): [top] itself where that is nothing (most moments); otherwise the nearest one, within [HIGHEST_TOP] and the
+     * arch's least height over [horizon], where it is nothing; where there is none, the one where it is least. The whole sky
+     * keeps to its one map (`MoonMap`): the Moon is never put anywhere on its own.
+     */
+    fun clearOfName(top: Float, horizon: Float, covered: (Float) -> Float): Float {
+        var least = covered(top)
+        if (least <= 0f) return top
+        val lowest = horizon - ARCH_LEAST
+        val tops = (generateSequence(HIGHEST_TOP) { it + TOP_STEP }.takeWhile { it < lowest } + lowest).sortedBy { abs(it - top) }
+        var best = top
+        for (t in tops) {
+            val c = covered(t)
+            if (c <= 0f) return t
+            if (c < least - 1e-3f) { least = c; best = t }
+        }
+        return best
+    }
+
+    /**
+     * (26 December 2026) How deep (parts of the screen's height) the Moon and the Sun of the moment [display] stand in the words of
+     * what rings ([box]), the Moon also in the Adhan's words ([words], their middle; 0: none) and in the status bar, on the arch
+     * with a given top ([geometry]). By day the pale Moon does not count.
+     */
+    fun covered(scene: SkyScene, display: Double, w: Float, h: Float, box: RingWordsBox, words: Float, geometry: (Float) -> SkyGeometry): (Float) -> Float {
+        val at = scene.instantAt(display)
+        val moon = runCatching { com.noor.prayer.astro.Moon.at(at.epochSecond + at.nano / 1e9, scene.latitude, scene.longitude) }.getOrNull()
+        val el = scene.elevationAt(display)
+        val night = com.noor.app.ui.today.Atmosphere.night(el).toFloat()
+        fun into(y: Float, r: Float, top: Float, foot: Float): Float = minOf(y + r - top, foot - (y - r)).coerceAtLeast(0f)
+        fun beside(x: Float, r: Float) = abs(x / w - 0.5f) > box.half + r / w
+        return { t ->
+            val g = geometry(t)
+            var c = 0f
+            if (el > 0.0 && !beside(g.x(display), g.sunR)) c += 2f * into(g.y(el, display) / h, SUN_BY_NAME, box.top, box.foot)
+            val m = moon?.let { com.noor.app.ui.today.MoonLook.of(it, g, night) }
+            if (m != null && m.visibility > MOON_COUNTS) {
+                val r = m.radius * MOON_ROOM
+                if (!beside(m.x, r)) c += into(m.y / h, r / h, box.top, box.foot)
+                if (words > 0f) c += 0.5f * into(m.y / h, r / h, words - WORDS_HALF, words + WORDS_HALF)
+                c += 0.5f * into(m.y / h, r / h, 0f, BAR)
+            }
+            c
+        }
+    }
+
+    /** The steps in which another top is looked for. */
+    private const val TOP_STEP = 0.02f
+    /** The Sun's middle is kept this far from a name, as [clearOfWords] keeps it. */
+    private const val SUN_BY_NAME = 0.03f
+    /** The Moon's disc with a little air round it; it counts from this visibility (`MoonLook`: paler by day). */
+    private const val MOON_ROOM = 1.3f
+    private const val MOON_COUNTS = 0.5f
+    /** Half the height of the Adhan's words, and the status bar's height. */
+    private const val WORDS_HALF = 0.06f
+    private const val BAR = 0.04f
 
     /** The Sun's disc, with the brightest of its glare, kept this far above the middle of the Adhan's words, and below it. */
     const val CLEAR_ABOVE = 0.085f

@@ -1,24 +1,36 @@
 package com.noor.app.ui.today
 
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.sin
 import kotlin.math.tanh
 
 /**
- * (22 December 2026) The Sun's path as the lead specified it that day, worked out here on its own, for the tests that
- * until then spelled out the path of the Sun's height (the height on one scale, bent at its foot). The day is one wave in
- * time: u from the true sunrise (0) to the true sunset (1), both found here by bisection on the Sun's height, the centre
- * of a disc of radius r at `base + r − H·S(u) − B·tanh(τ/τ0)` (u = ½ at noon, the morning and the afternoon each over its own half), `S(u) = sin(π·u + k·sin(2π·u))`, H the arch's height for
- * that disc less B, the few tenths of a px by which the last minutes by the land are steeper (τ the time to the nearer
- * true moment, τ0 = SINK_TAU_MIN). The night carries on with the same slope at the horizon, deepest at the true midnights
- * (the screen's edges), in quarter sines raised to the power that keeps that slope where the night is long against the
- * room under the horizon. From the geometry only its inputs ([SkyGeometry.waveSpec]): k, the arch's foot, the room's
- * cap, B.
+ * The Sun's path as it was asked for, worked out here on its own, for the tests that measure the drawn one against it.
+ * (Until 22 December 2026 they spelled out the path of the Sun's height; until 26 December a sine made fuller by the day's
+ * length. The owner, 26 December: "I don't want this changing throughout the year or changing when I'm changing my location.
+ * No, it should be constant.")
+ *
+ * One curve for every day: a cosine over the whole width, noon at its top in the middle, the true midnights at its bottom at
+ * the edges, cut by the horizon at 22 % and 78 % of the width. The centre of a disc of radius r stands at
+ * `base + r − A·(cos(2π(u − ½)) − c) / (1 − c)`, c = cos(2π·0.28), A the arch for that disc (noon's centre at the arch's top).
+ * Along it, u is even in time over the morning, over the afternoon and over each half of the night, between the true sunrise
+ * and sunset (found here by bisection on the Sun's height), but for the minutes on either side of the horizon. By day (tanh, 25
+ * minutes) the disc goes a ninth of its radius a minute there where the even pace is slower, and up to 0.131 of it where its
+ * lower edge would else be longer than 39.5 minutes in the land; by night (tanh, 10 minutes) it takes up the day's pace, by at
+ * most half of the night's side. From the geometry only its width and the horizon under the path.
  */
 internal object TimeWaveSpec {
+    private const val CUT = 0.22
+    private const val TAU = 25.0 / 1440
+    private const val DUSK = 10.0 / 1440
+    private val c = cos(2 * PI * (0.5 - CUT))
+
+    /** The curve's height at [u] of the width, in shares of the arch. */
+    fun height(u: Double): Double = (cos(2 * PI * (u - 0.5)) - c) / (1 - c)
+    /** Its steepest (shares of the arch for the whole width), at a quarter of the width. */
+    val steepest: Double = 2 * PI / (1 - c)
+
     /** The true sunrise and sunset (the upper edge on the horizon, apparent height 0) round [noon], by bisection. */
     fun truth(sc: SkyScene, noon: Double, evening: Boolean): Double {
         var lo = if (evening) noon else noon - 0.5; var hi = if (evening) noon + 0.5 else noon
@@ -41,33 +53,45 @@ internal object TimeWaveSpec {
         return v
     }
 
+    /** The arch for a disc of radius [r] on [g], whose top is [arcTop]: from the horizon's middle height, a radius under it, up. */
+    private fun arch(g: SkyGeometry, tr: Double, ts: Double, r: Float, arcTop: Float): Double =
+        max((g.horizonUnder(tr.coerceIn(0.0, 1.0))!! + g.horizonUnder(ts.coerceIn(0.0, 1.0))!!) / 2.0 + r - arcTop, 1.0)
+
+    /** Where along the width (0 midnight, ½ noon, 1 midnight) a disc of radius [r] is at [t]. */
+    fun across(g: SkyGeometry, sc: SkyScene, t: Double, r: Float, arcTop: Float): Double {
+        val (tr, ts) = truths(sc); val noon = sc.noonFraction
+        val evening = t >= noon
+        val half = if (evening) ts - noon else noon - tr
+        val night = 0.5 - half
+        val day = 0.5 - CUT
+        // How far ahead by day: from the longer half's own pace to the pace asked at the horizon, in shares of the width a day.
+        val long = max(ts - noon, noon - tr); val a = arch(g, tr, ts, r, arcTop)
+        val px = kotlin.math.hypot(g.w.toDouble(), a * 2 * PI * kotlin.math.sin(2 * PI * day) / (1 - c))
+        fun paced(radii: Double) = max(0.0, (radii * r * 1440 / px - day / long) / (1 / TAU - tanh(long / TAU) / long))
+        fun gone(far: Double, whole: Double, width: Double, ahead: Double, tau: Double) = width * far / whole + ahead * (tanh(far / tau) - tanh(whole / tau) * far / whole)
+        var ahead = if (r <= 0f) 0.0 else paced(1.0 / 9)
+        // (Its lower edge clear of the horizon in 39.5 minutes: the lead for it by bisection, held to 0.131 of the radius a minute.)
+        val clear = 39.5 / 1440
+        if (r > 0f && long >= 2 * clear) {
+            var lo = ahead; var hi = max(ahead, paced(0.131))
+            if (a * height(CUT + gone(clear, long, day, lo, TAU)) < 2 * r) {
+                repeat(50) { val m = (lo + hi) / 2; if (a * height(CUT + gone(clear, long, day, m, TAU)) < 2 * r) lo = m else hi = m }
+                ahead = (lo + hi) / 2
+            }
+        }
+        // By night: so far ahead (or behind) that the pace at the horizon is the day's.
+        val pace = day / half + ahead * (1 / TAU - tanh(half / TAU) / half)
+        val aheadNight = minOf((pace - CUT / night) / (1 / DUSK - tanh(night / DUSK) / night), CUT / 2)
+        // From noon's side, the same either way: u = 1 − CUT at the sunset, CUT at the sunrise.
+        val far = if (evening) t - ts else tr - t
+        val v = if (far <= 0) CUT + gone(-far, half, day, ahead, TAU) else CUT - gone(far, night, CUT, aheadNight, DUSK)
+        return if (evening) 1 - v else v
+    }
+
     /** The centre's y at [t] for a disc of radius [r] on [g] (a geometry made for that radius), whose arch's top is [arcTop]. */
     fun y(g: SkyGeometry, sc: SkyScene, t: Double, r: Float, arcTop: Float): Float {
-        val spec = g.waveSpec
         val (tr, ts) = truths(sc)
-        val noon = sc.noonFraction
-        val am = noon - tr; val pm = ts - noon
-        val tau0 = SimpleArch.SINK_TAU_MIN / 1440.0
-        val b = spec.sinkPx
-        val h = max(spec.archBase + r - arcTop - b, 1.0)
-        val k = spec.k
         val base = g.horizonUnder(t.coerceIn(0.0, 1.0))!!.toDouble()
-        if (t in tr..ts) {
-            // (Noon at u = ½: the morning and the afternoon each over its own half.)
-            val u = if (t <= noon) 0.5 * (t - tr) / am else 0.5 + 0.5 * (t - noon) / pm
-            return (base + r - h * sin(PI * u + k * sin(2 * PI * u)) - b * tanh(min(t - tr, ts - t) / tau0)).toFloat()
-        }
-        val evening = g.edgeEnd - ts; val morning = tr - g.edgeStart
-        val (x, half, near) = when {
-            t > ts && t <= g.edgeEnd -> Triple((t - ts) / evening, evening, t - ts)
-            t > g.edgeEnd -> Triple((tr + 1 - t) / morning, morning, tr + 1 - t)
-            t >= g.edgeStart -> Triple((tr - t) / morning, morning, tr - t)
-            else -> Triple((t - (ts - 1)) / evening, evening, t - (ts - 1))
-        }
-        val slopeSet = h * PI * (1 + 2 * k) / (2 * pm); val slopeRise = h * PI * (1 + 2 * k) / (2 * am)
-        val slope = if (half == evening) slopeSet else slopeRise
-        val depth = min(max(spec.cap - r - b, 1.0), 2 * min(evening * slopeSet, morning * slopeRise) / PI)
-        val p = max(1.0, 2 * half * slope / (PI * depth))
-        return (base + r + depth * sin(PI / 2 * (1 - (1 - x.coerceIn(0.0, 1.0)).pow(p))) + b * tanh(max(0.0, near) / tau0)).toFloat()
+        return (base + r - arch(g, tr, ts, r, arcTop) * height(across(g, sc, t, r, arcTop))).toFloat()
     }
 }

@@ -92,11 +92,13 @@ class HorizonRimTest {
             for ((f, rising) in listOf(r to true, s to false)) {
                 val x = g.x(f)
                 assertEquals(g0.x(f), x, 0.01f)
-                val crest = hy - minOf(HorizonRim.at(rim, x / w) * w, SimpleArch.MAX_RIM * (hy - arc))
-                crests += crest
-                assertTrue("over the true horizon", crest < hy)
                 var lo = f - 30.0 / 1440; var hi = f + 30.0 / 1440
                 repeat(60) { val m = (lo + hi) / 2; if ((scene.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
+                // (26 December 2026: the crest where the Sun truly rises and sets, always the same two places; until then at the marks'
+                // x, a minute's way beside them.)
+                val crest = hy - minOf(HorizonRim.at(rim, g.x((lo + hi) / 2) / w) * w, SimpleArch.MAX_RIM * (hy - arc))
+                crests += crest
+                assertTrue("over the true horizon", crest < hy)
                 assertEquals("on the crest at the true ${if (rising) "sunrise" else "sunset"}", crest, g.y(0.0, (lo + hi) / 2), 0.01f)
                 val app = SkyGeometry.apparent(scene.elevationAt(f)).toFloat()
                 // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)

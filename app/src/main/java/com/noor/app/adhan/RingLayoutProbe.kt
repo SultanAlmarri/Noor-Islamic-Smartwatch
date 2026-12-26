@@ -136,7 +136,7 @@ internal object RingLayoutProbe {
             val frame = latched(app, key) {
                 val laid = layOut(ctx, bars, rtl) { onLaid -> ProbeScreen(prayer, atMs, zone, place, s.numerals, s.timeFormat, shape, bars, onLaid) }
                     ?: return@latched null
-                RingPicture.Frame(bars.w, bars.h, laid.horizon, laid.foot, laid.words, rtl).also { RingPicture.record(app, key, it, bars, shape) }
+                RingPicture.Frame(bars.w, bars.h, laid.horizon, laid.foot, laid.words, rtl, laid.box).also { RingPicture.record(app, key, it, bars, shape) }
             } ?: return@withContext none(if (AdhanService.nowPlaying.value != null) "a ring began meanwhile" else "not laid out in time")
             lastWhy = ""
             Log.i(TAG, "Laid out ahead: $key ${frame.encode()} in ${SystemClock.uptimeMillis() - began} ms")
@@ -144,14 +144,15 @@ internal object RingLayoutProbe {
         }
 
     /** Where the screen laid its scene out: the land's edge and the words' foot (parts of the height), the Adhan's words' middle (px). */
-    class Laid(val horizon: Float, val foot: Float, val words: Float)
+    class Laid(val horizon: Float, val foot: Float, val words: Float, val box: RingWordsBox?)
 
     /** What the screen tells its scene as it lays itself out ([RingScreen]'s `scenery`), read once it has settled. */
     class Holder {
         @Volatile var horizon = 0f
         @Volatile var foot = 0f
         @Volatile var words: FloatState? = null
-        fun read() = Laid(horizon, foot, words?.floatValue ?: 0f)
+        @Volatile var box: androidx.compose.runtime.State<RingWordsBox?>? = null
+        fun read() = Laid(horizon, foot, words?.floatValue ?: 0f, box?.value)
     }
 
     /** [content] composed on a display of the window's size and density only Minhad draws on, until its layout settles. */
@@ -236,7 +237,7 @@ internal fun ProbeScreen(prayer: Prayer, atMs: Long, zone: ZoneId, place: String
         CompositionLocalProvider(LocalAmbientMotion provides motion) {
             RingScreen(ui, RingPhase.RINGING, clock = { clock }, onStop = {}, onSnooze = {}, onHide = {}, onDone = {}, numerals = numerals,
                 insets = WindowInsets(bars.left, bars.top, bars.right, bars.bottom),
-                scenery = { horizon, foot, _ -> holder.horizon = horizon; holder.foot = foot; holder.words = LocalRingWords.current },
+                scenery = { horizon, foot, _ -> holder.horizon = horizon; holder.foot = foot; holder.words = LocalRingWords.current; holder.box = LocalRingWordsBox.current },
                 live = phrases?.let { w -> { LiveAdhanWords(w, { -1L }, lang) } })
         }
     }

@@ -3085,6 +3085,6 @@ Also his: "go through the whole app and make it more alive" (21:10; the plan and
 place is not in the phone's own zone; where the phone's own clock is wrong in its own country, the figure would differ from the
 status bar, and he hears of it first.
 
-**Known and open:** the soft shade behind the weather header's words greys the Sun where it passes under them (since 10
-December; being mended). Android 12 and older was never run on a device; nothing of this night was run on a real phone or
-watch, only on Android 14 emulators and in tests.
+**Known and open:** Android 12 and older was never run on a device; nothing of this night was run on a real phone or
+watch, only on Android 14 emulators and in tests. (The soft shade behind the weather header's words, which greyed the Sun
+where it passed under them since 10 December, is mended in version eight: 5e745175, HeroLeavesTheDiscsAloneTest.)

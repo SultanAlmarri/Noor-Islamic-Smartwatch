@@ -39,7 +39,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowAlarmManager
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.TimeZone
 
 /**
@@ -272,17 +274,48 @@ class WatchPlaceFollowsTest {
         assertEquals("nothing to say in Dubai", false, said)
     }
 
+    /** A place at [lon] with the clock of its own meridian, and the day it is there. */
+    private inner class Noon(val lon: Double, now: Long) {
+        // (Etc/GMT+3 is three hours BEHIND: the names count the other way.)
+        val zone: ZoneId = Math.round(lon / 15).toInt().let { h -> ZoneId.of(if (h == 0) "UTC" else "Etc/GMT%+d".format(java.util.Locale.ROOT, -h)) }
+        val date: LocalDate = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        fun setup(now: Long) = LocalSetup(SetupPlace(GeoPoint(10.0, lon), zone.id, "Here", null, null, null, fromGps = true, fixedAtEpochMs = now - 25 * hour), alertsOn = true)
+        fun dhuhr(now: Long): Long = setup(now).toConfig(now, zone, true) { null }!!.day(date).instant(Prayer.DHUHR)!!.toEpochMilli()
+    }
+
+    /**
+     * Where Dhuhr is about ten minutes from [now]: a minute or two more or less, for the times are whole minutes and the
+     * way they are calculated is the nearest country's. The place's own clock stands near noon, so no day turns while the
+     * test runs, at whatever minute that is. (On UTC's clock, until 26 December 2026, the place wanted from 23:51 to
+     * midnight lay over the date line, and its Dhuhr nearly a day back.)
+     */
+    private fun tenMinutesBeforeDhuhr(now: Long): Noon {
+        fun round(lon: Double) = if (lon < -180) lon + 360 else if (lon >= 180) lon - 360 else lon
+        val near = Noon(round((720 - 10 - now / 60_000 % 1440) / 4.0), now)
+        return Noon(round(near.lon + (near.dhuhr(now) - now - 10 * 60_000L) / 240_000.0), now)
+    }
+
+    /** The sum the next test stands on, at every minute of the day and through the year. */
+    @Test fun thePlaceIsFoundAtEveryMinute() {
+        val wrong = mutableListOf<String>(); var n = 0; var least = Long.MAX_VALUE; var most = Long.MIN_VALUE
+        for (month in 1..12) for (day in listOf(1, 11, 21)) for (minute in 0 until 1440 step (if (day == 1) 1 else 13)) {
+            val now = LocalDate.of(2026, month, day).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() + minute * 60_000L + 41_000L
+            val noon = tenMinutesBeforeDhuhr(now); n++
+            val away = noon.dhuhr(now) - now; val clock = Instant.ofEpochMilli(now).atZone(noon.zone).toLocalTime()
+            least = minOf(least, away); most = maxOf(most, away)
+            if (away !in 5 * 60_000L..15 * 60_000L || clock.hour !in 10..13) wrong += "$month/$day %02d:%02d UTC: Dhuhr in ${away / 1000} s, the clock there $clock".format(java.util.Locale.ROOT, minute / 60, minute % 60)
+        }
+        println("a place ten minutes before its Dhuhr: $n moments, ${wrong.size} wrong, ${least / 1000} to ${most / 1000} s before it")
+        assertTrue("${wrong.size} of $n:\n" + wrong.take(30).joinToString("\n"), wrong.isEmpty())
+    }
+
     /** A prayer that has rung does not ring again a few kilometres on, its time a few seconds later (alerts' rule). */
     @Test fun aPrayerThatHasRungDoesNotRingAgain() {
-        zone("UTC")
-        // The place where Dhuhr is ten minutes from now, by the day of this test (the watch's own clock runs in it).
-        val now = System.currentTimeMillis(); val today = LocalDate.now(java.time.ZoneOffset.UTC)
-        fun at(lon: Double) = LocalSetup(SetupPlace(GeoPoint(10.0, lon), "UTC", "Here", null, null, null, fromGps = true, fixedAtEpochMs = now - 25 * hour), alertsOn = true)
-        fun dhuhr() = config().day(today).instant(Prayer.DHUHR)!!.toEpochMilli()
-        runBlocking { app.config.saveSetup(at(0.0)) }
-        val lon = ((dhuhr() - now - 10 * 60_000L) / 240_000.0).let { if (it > 180) it - 360 else if (it < -180) it + 360 else it }
-        runBlocking { app.config.saveSetup(at(lon)) }
-        val rang = dhuhr()
+        // The place where Dhuhr is ten minutes from now, on that place's own clock (the watch's runs in it).
+        val now = System.currentTimeMillis(); val noon = tenMinutesBeforeDhuhr(now); val lon = noon.lon; val today = noon.date
+        zone(noon.zone.id)
+        runBlocking { app.config.saveSetup(noon.setup(now)) }
+        val rang = config().day(today).instant(Prayer.DHUHR)!!.toEpochMilli()
         assertTrue("(the test's own sum: Dhuhr in ${(rang - now) / 60_000} min)", rang - now in 5 * 60_000L..15 * 60_000L)
         waitFor { armedFor(config(), today, Prayer.DHUHR) > 0 }
         assertEquals("(armed before it has rung)", 1, armedFor(config(), today, Prayer.DHUHR))

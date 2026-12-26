@@ -60,7 +60,7 @@ There is no tasbih counter on the phone (the watch has its own).
 
 ## How the user turns it off
 
-- **Minhad**: Settings → Appearance → **Vibration** (on by default; `AppSettings.vibration`, key `vibration`). It is
+- **Minhad**: Settings → Appearance → **Vibrate on touch** ("Vibration" until 0.36; on by default; `AppSettings.vibration`, key `vibration`). It is
   mirrored into `Haptics.inApp` by `NoorApplication` so a touch never waits for the disk. Turned on, it is felt at once.
 - **The phone**: Android's touch feedback (`Settings.System.HAPTIC_FEEDBACK_ENABLED`; on a Galaxy, Settings → Sounds
   and vibration → System sound/vibration control → "Touch interactions"): off there, Minhad plays nothing.
