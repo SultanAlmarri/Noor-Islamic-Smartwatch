@@ -454,7 +454,7 @@ fun FactsLine(facts: List<String>, style: TextStyle, color: Color, modifier: Mod
     val align = if (center) TextAlign.Center else TextAlign.Start
     androidx.compose.ui.layout.Layout(
         content = {
-            parts.forEach { Text(it, style = style, color = color, textAlign = align) }
+            parts.forEach { Text(com.noor.prayer.text.Joined.of(it), style = style, color = color, textAlign = align) }
             repeat(parts.size - 1) { Text(separator, style = style, color = color, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { }) }
         },
         modifier = modifier.semantics(mergeDescendants = true) { },
