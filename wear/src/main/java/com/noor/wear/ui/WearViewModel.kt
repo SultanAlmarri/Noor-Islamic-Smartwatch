@@ -184,14 +184,18 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
     fun useWatchSettings(watch: Boolean) = change { noor.config.useWatchSettings(watch) }
 
     private var searchJob: Job? = null
-    /** (25 December 2026) A new search gives up the one before it, which else wrote its places over the newer answer. */
+    /**
+     * (25 December 2026) A new search gives up the one before it, which else wrote its places over the newer answer.
+     * (26 December 2026) The list's 44,000 places are gone through off the main thread: until then the circle that says
+     * "searching" stood still, and no touch was taken, until the answer was there.
+     */
     fun search(query: String) {
         val q = query.trim()
         searchJob?.cancel()
         if (q.length < 2) { _results.value = emptyList(); _searching.value = false; return }
         searchJob = viewModelScope.launch {
             _searching.value = true
-            val found = try { noor.gazetteer.get().search(q, limit = 12) } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
+            val found = try { withContext(Dispatchers.Default) { noor.gazetteer.get().search(q, limit = 12) } } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Throwable) { emptyList() }
             _results.value = found
             _searching.value = false
         }
