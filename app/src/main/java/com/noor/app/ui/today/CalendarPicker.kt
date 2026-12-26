@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
@@ -89,13 +90,15 @@ fun CalendarPicker(
     onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {},
     /** (0.30) The coming great days (IslamicDaysUi.ComingContent); null: no such row. */
     onComing: (() -> Unit)? = null,
+    /** (0.37) The Hijri date a day earlier or later, as in Settings; null: no such buttons. */
+    onHijriStep: ((Int) -> Unit)? = null,
 ) {
     // Gregorian or Hijri (0.9.4): browse by either; any day picked opens that day's prayer times.
     var hijri by rememberSaveable { mutableStateOf(startHijri ?: CalendarChoice.hijri) }
     Column(modifier.fillMaxWidth()) {
         CalendarSwitch(hijri, f) { hijri = it; CalendarChoice.hijri = it }
         Spacer(Modifier.height(10.dp))
-        if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable, onOpenDay) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable, onOpenDay = onOpenDay)
+        if (hijri) HijriPicker(selected, today, hijriAdjust, f, onPick, onTimetable, onOpenDay, onHijriStep) else GregorianPicker(selected, today, hijriAdjust, f, onPick, onTimetable = onTimetable, onOpenDay = onOpenDay)
         // (0.30: the times of du'a are no longer here, the owner: "I don't want to see the times of dua again on the
         // bottom"; their sign is always in the sky's corner.)
         if (onComing != null) ComingEntry(today, hijriAdjust, f, onComing, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
@@ -242,7 +245,7 @@ private fun yearRange(page: Int): IntRange = (DateWindow.FIRST.year + page * 12)
  */
 @Composable
 private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: Formatter, onPick: (LocalDate) -> Unit, onTimetable: ((com.noor.app.ui.timetable.TableMonth) -> Unit)? = null,
-                        onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}) {
+                        onOpenDay: (com.noor.prayer.calendar.IslamicEvent) -> Unit = {}, onHijriStep: ((Int) -> Unit)? = null) {
     val c = NoorTheme.colors
     val first = remember(adjust) { com.noor.prayer.HijriMonth.of(DateWindow.FIRST, adjust) }
     val last = remember(adjust) { com.noor.prayer.HijriMonth.of(DateWindow.LAST, adjust) }
@@ -308,12 +311,39 @@ private fun HijriPicker(selected: LocalDate, today: LocalDate, adjust: Int, f: F
             )
         }
         Spacer(Modifier.height(4.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val there = mode == PickerMode.DAYS && selected == today && month == com.noor.prayer.HijriMonth.of(today, adjust)
+        if (onHijriStep == null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.calendar_hijri_note), style = MaterialTheme.typography.bodySmall, color = c.textMuted,
                 modifier = Modifier.weight(1f).padding(start = 12.dp))
-            GoToToday(there = mode == PickerMode.DAYS && selected == today && month == com.noor.prayer.HijriMonth.of(today, adjust)) { onPick(today) }
-        }
+            GoToToday(there) { onPick(today) }
+        } else HijriNote(there, adjust, f, onHijriStep) { onPick(today) }
         if (onTimetable != null) com.noor.app.ui.timetable.TimetableEntry({ onTimetable(com.noor.app.ui.timetable.TableMonth.Hijri(month)) }, Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp))
+    }
+}
+
+/**
+ * (0.37) "A month may start a day apart by local moon sighting", and beside it the − and + that put it right, the same as in
+ * Settings → Prayer times (a first-time user read the sentence, touched it, and took it that nothing could be done). The
+ * buttons stand still: while another month is on show "Go to today" takes the sentence's place, not theirs.
+ */
+@Composable
+private fun HijriNote(there: Boolean, adjust: Int, f: Formatter, onStep: (Int) -> Unit, onToday: () -> Unit) {
+    val c = NoorTheme.colors
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    val note = @Composable { m: Modifier ->
+        Box(m, contentAlignment = Alignment.CenterStart) {
+            Text(stringResource(R.string.calendar_hijri_note), style = MaterialTheme.typography.bodySmall, color = c.textMuted,
+                modifier = (if (there) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }).padding(horizontal = 12.dp))
+            if (!there) GoToToday(false, onToday)
+        }
+    }
+    @Composable fun days(d: Int) = androidx.compose.ui.res.pluralStringResource(R.plurals.days_signed, kotlin.math.abs(d), f.signed(d))
+    val stepper = @Composable {
+        com.noor.app.ui.settings.Stepper(stringResource(R.string.hijri_adjust), days(adjust), { onStep(-1) }, { onStep(+1) }, widest = (-2..2).map { days(it) })
+    }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 6.dp).testTag("hijri_note")) {
+        if (maxWidth / scale >= 300.dp) Row(verticalAlignment = Alignment.CenterVertically) { note(Modifier.weight(1f)); stepper() }
+        else Column { note(Modifier.fillMaxWidth()); Box(Modifier.padding(start = 12.dp, top = 4.dp)) { stepper() } }
     }
 }
 

@@ -215,7 +215,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
-        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua)
+        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua, onHijriStep = vm::stepHijri)
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
@@ -435,6 +435,8 @@ fun TodayContent(
     comingOpenInitially: Boolean = false,
     /** (0.34) The locate button's answer "Location is off": its "Turn on" (the phone's location settings). */
     onLocateTurnOn: () -> Unit = {},
+    /** (0.37) The calendar's Hijri date a day earlier or later; null: the calendar has no such buttons. */
+    onHijriStep: ((Int) -> Unit)? = null,
 ) {
     val ar = isArabicUi()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
