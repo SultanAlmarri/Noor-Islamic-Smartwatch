@@ -78,7 +78,9 @@ class AlarmCardContrastTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h700dp-xhdpi")
 class AlarmCardReadableTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    /** (Its effects go on, on the main thread, as on a phone; else on the thread that worked something out.) */
+    @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val zone = ZoneId.of("Asia/Dubai")
     private val place = RingPlace(GeoPoint(25.2048, 55.2708), zone, Scenery.DUNES, SkyGraphics.AUTO, 0, 7L)
 
