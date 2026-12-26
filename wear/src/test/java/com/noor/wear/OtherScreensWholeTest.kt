@@ -155,6 +155,7 @@ abstract class OtherScreensWhole(private val dp: Int) {
                     val s = r.layoutInput.text.text
                     if (s.isBlank()) continue
                     seen++
+                    Names.numberBreaks(n, r)?.let { wrong += "broken for a number: $where: $it" }
                     val lines = (0 until r.lineCount).map { s.substring(r.getLineStart(it), r.getLineEnd(it)) }
                     val shown = lines.joinToString(" | ") + if (r.getLineEnd(r.lineCount - 1) < s.length) " (of \"$s\")" else ""
                     when {
