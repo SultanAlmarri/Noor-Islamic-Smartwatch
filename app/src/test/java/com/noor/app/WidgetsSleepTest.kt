@@ -52,7 +52,7 @@ class WidgetsSleepTest {
         val shadow = shadowOf(AppWidgetManager.getInstance(app))
         val next = shadow.createWidget(NextPrayerWidget::class.java, R.layout.widget_v3)
         val today = shadow.createWidget(TodayWidget::class.java, R.layout.widget_v3)
-        Thread.sleep(1500)   // Noor's own update after the settings above is done first
+        app.onlyTheTestFromHere()
 
         fun alarm() = shadowOf(app.getSystemService(AlarmManager::class.java)).scheduledAlarms
             .single { shadowOf(it.operation).savedIntent.component?.className == WidgetRefreshReceiver::class.java.name }

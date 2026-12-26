@@ -55,7 +55,7 @@ class WidgetsChangeTest {
         val next = shadow.createWidget(NextPrayerWidget::class.java, R.layout.widget_v3)
         val today = shadow.createWidget(TodayWidget::class.java, R.layout.widget_v3)
         val date = shadow.createWidget(DateWidget::class.java, R.layout.widget_v3)
-        Thread.sleep(1500)   // Noor's own update after the settings above is done first
+        app.onlyTheTestFromHere()
 
         // What the widgets say, from the model of what they drew.
         fun drawn(id: Int) = Widgets.builtFor(id)!!.design.drawn
@@ -104,7 +104,7 @@ class WidgetsChangeTest {
             .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
         com.noor.app.widget.WidgetOptionsStore.save(app, today, com.noor.app.widget.WidgetOptionsStore.load(app, today, com.noor.app.widget.WidgetKind.TODAY)
             .copy(after = com.noor.app.widget.AfterAdhan.NEXT))
-        Thread.sleep(1500)
+        Widgets.quiet()
         Widgets.refresh(app, moment)
         assertTrue(title(next).startsWith("Maghrib "))
         runUntil(maghrib.plusSeconds(60))

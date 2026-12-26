@@ -70,6 +70,7 @@ class WidgetsTest {
         val next = shadow.createWidget(NextPrayerWidget::class.java, R.layout.widget_v3)
         val today = shadow.createWidget(TodayWidget::class.java, R.layout.widget_v3)
         val sky = shadow.createWidget(SkyWidget::class.java, R.layout.widget_v3)
+        app.onlyTheTestFromHere()
         // Wednesday 4 November 2026 in Istanbul, 15:50: Asr (15:37) has passed and its "+" time is running.
         Widgets.refresh(app, at)
 
@@ -233,12 +234,10 @@ class WidgetsTest {
         Widgets.refresh(app, at)
         assertTrue(said(next, "name").startsWith(com.noor.prayer.Prayer.ASR.ar))
         assertEquals(com.noor.prayer.Prayer.FAJR.ar, drawn(today).first { it.role.startsWith("col_name") }.text)
-        Thread.sleep(1500)   // Noor's own update after the settings above (half a second later) is done first
 
         // Arabic-Indic digits chosen in Noor on a phone that writes Western ones: Noor's digits, hours, minutes and seconds.
         repo.setLanguage(com.noor.app.data.Language.ENGLISH)
         repo.setNumerals(Numerals.ARABIC_INDIC)
-        Thread.sleep(1500)
         Widgets.refresh(app, at)
         assertEquals("+١٣", count(next))
         checkSeconds(today, true, content(at))
@@ -248,7 +247,6 @@ class WidgetsTest {
         val before = ZonedDateTime.of(2026, 11, 4, 14, 10, 0, 0, istanbul).toInstant()
         moment = before; since = System.currentTimeMillis()
         repo.setNumerals(Numerals.WESTERN)
-        Thread.sleep(1500)
         moment = before; since = System.currentTimeMillis()
         Widgets.refresh(app, before)
         assertTrue(said(next, "name").startsWith("Asr "))

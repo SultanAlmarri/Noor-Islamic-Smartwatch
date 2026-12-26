@@ -69,7 +69,7 @@ class MinutesUnderBatterySaverTest {
         fun alarms() = shadowOf(am).scheduledAlarms.filter { a -> a.type == AlarmManager.RTC && a.operation != null &&
             shadowOf(a.operation).savedIntent.component?.className.orEmpty().let { it.contains(".widget.") || it.contains(".notify.") } }
         suspend fun settle() { Widgets.quiet(); kotlinx.coroutines.delay(100); Widgets.quiet() }
-        kotlinx.coroutines.delay(1500)
+        app.onlyTheTestFromHere()
         Widgets.refresh(app); StatusNotification.refresh(app); settle()
 
         /** Delivers what Android would for [minutes]; how many were counted, and the longest either one stood still (ms). */

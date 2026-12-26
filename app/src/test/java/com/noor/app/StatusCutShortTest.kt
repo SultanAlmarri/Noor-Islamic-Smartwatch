@@ -4,10 +4,7 @@ import android.app.AlarmManager
 import com.noor.app.data.LocationMode
 import com.noor.app.notify.StatusNotification
 import com.noor.app.notify.StatusRefreshReceiver
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -38,10 +35,9 @@ class StatusCutShortTest {
         repo.setManualCity("dxb"); repo.setLocationMode(LocationMode.MANUAL); repo.setOnboardingDone(); repo.setStatusNotification(true)
         val am = app.getSystemService(AlarmManager::class.java)
         fun alarm() = shadowOf(am).scheduledAlarms.singleOrNull { a -> a.operation?.let { shadowOf(it).savedIntent.component?.className } == StatusRefreshReceiver::class.java.name }
-        // From here on only this test rebuilds it: the app's own followers of the settings end, and what they had begun is done.
-        // (Until 26 December 2026 a wait of 1.5 s. On a busy machine their rebuild came later, after the alarm below was spent,
-        // and armed the next Adhan's.)
-        withTimeout(20_000) { app.container.scope.coroutineContext.job.children.forEach { it.cancelAndJoin() } }
+        // (Until 26 December 2026 a wait of 1.5 s for the app's own rebuild. On a busy machine it came later, after the alarm below was
+        // spent, and armed the next Adhan's.)
+        app.onlyTheTestFromHere()
         StatusNotification.refresh(app)
         // Its alarm is delivered at its time, and so spent; the rebuild it brings fails.
         am.cancel(alarm()!!.operation!!); StatusNotification.armedFor = System.currentTimeMillis()

@@ -68,7 +68,7 @@ class WidgetsHandOverTest {
         val shadow = shadowOf(manager)
         val next = shadow.createWidget(NextPrayerWidget::class.java, R.layout.widget_v3)
         val date = shadow.createWidget(DateWidget::class.java, R.layout.widget_v3)
-        Thread.sleep(1500)   // (the app's own update after the settings above is done first)
+        app.onlyTheTestFromHere()
 
         // The Date widget says its date: Wednesday, 24 Jumada al-Ula 1448, 4 November 2026.
         val dateSaid = said(Widgets.previewBuilt(app, WidgetKind.DATE, WidgetKind.DATE.defaults, 176, 84, moment)!!)!!
