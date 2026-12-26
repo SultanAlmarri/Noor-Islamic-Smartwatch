@@ -2,9 +2,12 @@ package com.noor.app.ui.today
 
 import com.noor.prayer.astro.Moon
 import com.noor.prayer.astro.MoonState
+import com.noor.prayer.sky.DayCurve
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -23,9 +26,10 @@ import kotlin.math.sin
  * - **the Sun is exactly on it**: a point of the sky where the Sun is at some moment of the day is drawn exactly where the
  *   Sun is drawn at that moment (so the Moon over the Sun in an eclipse is drawn over the drawn Sun);
  * - **across, azimuth**: inside the azimuths the Sun crosses that day, the time warp of the arch (the azimuth the Sun has
- *   at a moment goes where the Sun is drawn at that moment); outside them, the arch's own fixed scale on from its ends;
- *   facing the noon Sun, never mirrored, as the Sun is. Beyond ±[SimpleArch.HALF_SPAN] of the noon Sun's bearing a point
- *   is off the screen (behind the person);
+ *   at a moment goes where the Sun is drawn at that moment); outside them, the arch's own fixed scale on from its ends,
+ *   ever slower towards the side, so that the disc never leaves the picture (26 December 2026: with the Sun's constant curve
+ *   London's winter Moon went out by the side up to 111 minutes before it set, still 20° up); facing the noon Sun, never
+ *   mirrored, as the Sun is. High up, and behind the person, a bearing is taken on round the front ([seen]);
  * - **up, altitude** of the upper limb with refraction (the Sun's own "apparent" height, [SkyGeometry.apparent]): 0 on the
  *   horizon that is seen there ([SimpleArch.rimAt]); up to the noon Sun's height, the arch's own scale ([SimpleArch.kArch],
  *   px per degree); above it (heights the Sun does not reach that day) the same scale while it fits, else evenly squeezed
@@ -73,9 +77,9 @@ internal class MoonMap(private val scene: SkyScene, private val arch: SimpleArch
         day = arch.arch && t1 - t0 > 1e-3
         if (day) for (j in 0 until n) {
             val t = t0 + (t1 - t0) * j / (n - 1)
-            sA[j] = p.acrossAt(t)
-            sX[j] = arch.x(t).toDouble()
             val a = max(0.0, SkyGeometry.apparent(scene.elevationAt(t)))
+            sA[j] = seen(p.acrossAt(t), a)
+            sX[j] = arch.x(t).toDouble()
             sAlt[j] = a
             val base = horizonY - arch.rimAt(sX[j].toFloat())
             val g = lift(a)
@@ -119,23 +123,64 @@ internal class MoonMap(private val scene: SkyScene, private val arch: SimpleArch
     /** The middle of the Sun's day across (deg): a bearing is taken within half a turn of it. */
     private val centre = if (day) (sA[0] + sA[n - 1]) / 2 else 0.0
 
-    /** Screen x (px) of a point at azimuth [across] from the noon Sun's (deg, positive to the right). */
-    fun x(across: Double): Float {
+    /**
+     * (26 December 2026) The bearing [across] of a point at the apparent height [a] (deg) as the picture takes it. A bearing says
+     * little near the point straight overhead: Dubai's Moon passing a degree north of it went out of the picture by its left
+     * side and came in again by its right, within minutes. So high up (from 50°, wholly from 85°) every point is drawn in to
+     * the middle, and a point behind the person (from the horizon to 60° up, more and more) is taken forward: such a Moon goes
+     * over from side to side through the middle, over hours. On the horizon nothing changes. The Sun's own bearings are taken so
+     * too, so the Sun stays exactly on the map and the Moon exactly over it in an eclipse.
+     */
+    private fun seen(across: Double, a: Double): Double {
+        if (a <= 0.0) return across
+        val h = min(a, 90.0) * PI / 180; val b = across * PI / 180
+        val right = cos(h) * sin(b); var front = cos(h) * cos(b)
+        front += ease(-0.25, 0.25, -front) * ease(0.0, 60.0, a) * (0.6 - front) + ease(50.0, 85.0, a)
+        var turn = atan2(right, front) * 180 / PI - across
+        while (turn > 180) turn -= 360.0
+        while (turn <= -180) turn += 360.0
+        return across + turn
+    }
+    private fun ease(from: Double, to: Double, v: Double): Double = ((v - from) / (to - from)).coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+
+    /** (26 December 2026) Beside the Sun's day, from [edge] on by [along] px: at the arch's scale first, then ever slower, never nearer the side than [SIDE]. */
+    private fun beside(edge: Double, along: Double): Float {
+        val room = max(if (along > 0) (1 - SIDE) * w - edge else edge - SIDE * w, 0.005 * w)
+        val go = room * (1 - exp(-abs(along) / room))
+        return (if (along > 0) edge + go else edge - go).toFloat()
+    }
+
+    /** The bearing within half a turn of the middle of the Sun's day. */
+    private fun near(across: Double): Double {
         var a = across
         while (a > centre + 180) a -= 360.0
         while (a <= centre - 180) a += 360.0
-        if (!day) return (w / 2 + kA * a).toFloat()
+        return a
+    }
+
+    /** (26 December 2026) 1 in front of the person .. 0 straight behind, where the way goes on at the picture's other side (far north only). */
+    fun inFront(across: Double, height: Double): Double = 1 - ease(165.0, 178.0, abs(near(seen(across, height)) - centre))
+
+    /** Screen x (px) of a point at azimuth [across] from the noon Sun's (deg, positive to the right) and the apparent height [height] (deg). */
+    fun x(across: Double, height: Double = 0.0): Float {
+        val a = near(seen(across, height))
+        if (!day) return (0.5 - DayCurve.CROSSING).let { half -> if (abs(kA * a) <= half * w) (w / 2 + kA * a).toFloat() else
+            beside(w / 2 + (if (a > 0) half else -half) * w, kA * a - (if (a > 0) half else -half) * w) }
         val u = travel * a
         val u0 = travel * sA[0]; val u1 = travel * sA[n - 1]
-        if (u <= u0) return (sX[0] + kA * (a - sA[0])).toFloat()
-        if (u >= u1) return (sX[n - 1] + kA * (a - sA[n - 1])).toFloat()
+        if (u <= u0) return beside(sX[0], kA * (a - sA[0]))
+        if (u >= u1) return beside(sX[n - 1], kA * (a - sA[n - 1]))
         var lo = 0; var hi = n - 1
         while (hi - lo > 1) { val m = (lo + hi) ushr 1; if (travel * sA[m] <= u) lo = m else hi = m }
         val f = (u - travel * sA[lo]) / (travel * (sA[hi] - sA[lo]))
         return (sX[lo] + (sX[hi] - sX[lo]) * f).toFloat()
     }
 
-    private companion object { const val STEEP = 12.0 }
+    private companion object {
+        const val STEEP = 12.0
+        /** The Moon's centre is never nearer to the picture's side than this share of the width (its radius is 0.0168 at most). */
+        const val SIDE = 0.035
+    }
 
     /** Screen y (px) of a point at screen x [x] with apparent height [a] (deg). */
     fun y(x: Float, a: Double): Float {
@@ -223,10 +268,10 @@ internal class MoonLook(
             val map = g.moonMap
             // The upper limb's apparent height: the Sun's path measures the Sun so too (0 at sunrise and sunset).
             val a = s.apparentAltitude + s.semidiameter
-            val x = map.x(across)
+            val x = map.x(across, a)
             val y = map.y(x, a)
             val w = g.width
-            val onScreen = x > -0.08f * w && x < 1.08f * w
+            val front = map.inFront(across, a).toFloat()
             val up = a > 0.0
             val low = (1.0 - ((a - 0.0) / 8.0).coerceIn(0.0, 1.0)).toFloat()
             // Paler by day, when the sky round it is nearly as bright as it is. (0.27 review: whole from the end of civil
@@ -234,7 +279,7 @@ internal class MoonLook(
             // strength only in full night, and the full Moon rising 12° up over London at 16:40 in December, the Sun 7°
             // down, was drawn at two thirds and lost in the twilight sky at the medium graphics.)
             val dark = (night / 0.35f).coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
-            val vis = if (up && onScreen) ((0.35f + 0.65f * dark) * (1f - 0.45f * low * low)) else 0f
+            val vis = if (up) front * ((0.35f + 0.65f * dark) * (1f - 0.45f * low * low)) else 0f
             val size = (s.semidiameter / MEAN_SD).toFloat()
             return MoonLook(x, y, vis, lightOf(s), faceOf(s), size, low, s, SkyMoon.radiusPx(w) * size)
         }
