@@ -370,7 +370,7 @@ internal class SimpleLand private constructor(
             }
             // (22 December 2026) Where the disc meets the horizon (SunMeet), in the unmirrored picture: the farthest land
             // meets the true horizon there.
-            val meet = SunMeet.x(scene, g, density)
+            val meet = SunMeet.x(scene, g)
             val mx = if (rtl) w - meet.first else meet.first
             val ms = if (rtl) w - meet.second else meet.second
             val layers = specs.mapIndexed { i, it -> layer(it, rnd, w, horizonY, h, density, spread, rtl, rx, sx, room, if (i == 0) mx to ms else null) }

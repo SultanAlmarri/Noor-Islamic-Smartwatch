@@ -789,8 +789,9 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             val note = (if (cardStacked) high(warning, card, px - (14 + 12 + 14).dp.roundToPx() - cardIcon.roundToPx()) + 8.dp.roundToPx() + Spec.Second.roundToPx() + 8.dp.roundToPx()
                 else maxOf(high(warning, card, beside) + 16.dp.roundToPx(), Spec.Second.roundToPx())) + 8.dp.roundToPx()
             val words = maxOf(titles.indices.maxOf { i -> high(titles[i], title, px) + high(bodies[i], if (i == COVER) hint else body, px) }, high(titles[ADHAN], title, px) + note).toDp() + WordsGap
-            // The land between the horizon and the words (the night's part of the Sun's path is drawn on it).
-            val land = if (row) 40.dp else if (tiny || density.fontScale > 1.15f) 56.dp else 72.dp
+            // The land between the horizon and the words (the night's part of the Sun's path is drawn on it; 26 December 2026: 14 dp
+            // more on a phone on its side, 12 on a tablet, where the constant curve's Fajr and Isha stood on its edge).
+            val land = if (row) 54.dp else if (tiny || density.fontScale > 1.15f) 56.dp else if (large) 84.dp else 72.dp
             // From the foot: the nav bar, the buttons, a breath, the words, a little air, and the land.
             val horizon = if (row) (height - (bottom + foot + maxOf(buttons, words + 8.dp)) - land).coerceIn(height * 0.36f, height * 0.52f)
                 else (height - (bottom + foot + buttons + (if (large) Spec.GroupGapLarge else if (wide) Spec.GroupGap else Spec.Breath + 16.dp) + words + 12.dp) - land).coerceIn(height * 0.26f, height * (if (wide) 0.54f else 0.53f))
@@ -798,7 +799,9 @@ private fun rememberSpec(width: Dp, height: Dp, pad: PaddingValues, titles: List
             val stackedHeight = if (large) 172.dp else if (wide) 148.dp else 136.dp
             val archUnderStack = horizon - top - stackedHeight - 56.dp
             val brandStacked = !row && archUnderStack >= archMost * 0.7f
-            val arch = (if (row) horizon - top - 20.dp else if (brandStacked) archUnderStack else horizon - top - 92.dp).coerceIn(64.dp, archMost)
+            // (Never so high that Fajr's and Isha's marks, as deep under the horizon as the arch asks, leave the land.)
+            val archInLand = (land - 2.dp - WELCOME_DISC_DP.dp) / WelcomeDay.marksDeep - WELCOME_DISC_DP.dp
+            val arch = (if (row) horizon - top - 20.dp else if (brandStacked) archUnderStack else horizon - top - 92.dp).coerceIn(64.dp, minOf(archMost, archInLand))
             val arcTop = horizon - arch
             val room = arcTop - top
             val brandHeight = if (brandStacked) stackedHeight else 44.dp

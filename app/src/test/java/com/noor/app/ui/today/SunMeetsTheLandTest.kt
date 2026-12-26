@@ -184,7 +184,7 @@ class SunMeetsTheLandTest {
                 // The Canvas land (its disc the white core that sinks, its pale disc and bloom 3.2 pale radii round it).
                 val rCore = SunDisc.radius(false, false, false, s.w, d)
                 val gc = SkyGeometry(sc, s.w, hy, s.h * s.layout.arcTop, s.h * s.layout.ground, rCore)
-                val meet = SunMeet.x(sc, gc, d)
+                val meet = SunMeet.x(sc, gc)
                 val shapes = landField(seed, terrain).paths(s.w, hy, s.h, d, meet.first, meet.second)
                 val natural = landField(seed, terrain).paths(s.w, hy, s.h, d)
                 val pale = (7f + 1.5f) * SunDisc.SCALE * d

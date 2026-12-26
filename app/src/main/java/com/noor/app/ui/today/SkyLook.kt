@@ -29,7 +29,7 @@ internal class SkyView(scene: SkyScene, val w: Float, val h: Float, val density:
      * shader's far skyline meets the true horizon there ([SunMeet]). (Until 22 December 2026 the marks' x,
      * [sunriseSunsetX], which the shader did not use.)
      */
-    val sunrise: Pair<Float, Float> = SunMeet.x(scene, geometry, density)
+    val sunrise: Pair<Float, Float> = SunMeet.x(scene, geometry)
 
     /** Altitude (degrees) seen at height [y] (px). */
     fun altitudeAt(y: Float): Double = ALT_TOP * ((horizonY - y) / horizonY).toDouble().coerceIn(0.0, 1.0).pow(ALT_POW)
