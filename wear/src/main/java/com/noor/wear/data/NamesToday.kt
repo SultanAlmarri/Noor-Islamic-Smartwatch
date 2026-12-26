@@ -2,7 +2,9 @@ package com.noor.wear.data
 
 import android.content.Context
 import com.noor.prayer.geo.Gazetteer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 private const val DONE = "place_names_1226"
 
@@ -16,8 +18,7 @@ internal suspend fun namesOfToday(context: Context, config: ConfigRepository, li
     val prefs = context.getSharedPreferences("noor_migrations", 0)
     if (prefs.getBoolean(DONE, false)) return
     config.state.first().setup?.place?.let { old ->
-        val g = list()
-        val rows = if (old.fromGps) g.namedNear(old.point, old.nameEn, old.nameAr) else g.at(old.point)
+        val rows = withContext(Dispatchers.Default) { list().let { if (old.fromGps) it.namedNear(old.point, old.nameEn, old.nameAr) else it.at(old.point) } }
         val today = rows.fold(old) { s, p -> p.namesToday(s.nameEn, s.nameAr).let { (en, ar) -> s.copy(nameEn = en ?: s.nameEn, nameAr = ar) } }
         if (today != old) config.placeFound(old, today)
     }

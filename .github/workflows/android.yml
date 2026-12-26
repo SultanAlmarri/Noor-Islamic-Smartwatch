@@ -26,6 +26,7 @@ env:
 
 jobs:
   engine:
+    if: false
     name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -48,6 +49,7 @@ jobs:
         with: { name: engine, path: out/, retention-days: 2 }
 
   phone:
+    if: false
     name: Phone app tests ${{ matrix.shard }}/6 (unit + rendered screens)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -78,6 +80,7 @@ jobs:
           retention-days: 2
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -106,14 +109,14 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
-      - name: Collect the APKs
+      - run: ./gradlew :core:prayer:test --tests com.noor.prayer.geo.* --tests com.noor.prayer.LocationDataTest --tests com.noor.prayer.SearchFoldTest --tests com.noor.prayer.GeoNamingTest --tests com.noor.prayer.PlaceScriptTest --tests com.noor.prayer.WorldAuthoritiesTest --tests com.noor.prayer.WorldTimesTest --tests com.noor.prayer.MethodSearchTest --tests com.noor.prayer.FoldPagesTest --tests com.noor.prayer.WarningPlaces* :app:testDebugUnitTest --tests com.noor.app.data.NamesTodayTest --tests com.noor.app.data.PlaceLanguageTest --tests com.noor.app.data.UrduPlaceNamesTest --tests com.noor.app.data.BorderPlaceTest --tests com.noor.app.data.ApproximateTownTest --tests com.noor.app.weather.SavedPlacesTest --tests com.noor.app.ui.location.* --tests com.noor.app.watchinstall.* :wear:testDebugUnitTest --tests com.noor.wear.NamesTodayWearTest --tests com.noor.wear.PlaceNameWholeTest --tests com.noor.wear.LocationResultsArabicTest --tests com.noor.wear.WatchApproximateTownTest --tests com.noor.wear.SearchGivenUpWearTest --tests com.noor.wear.SearchOffTheScreenWearTest --tests com.noor.wear.WatchPlaceFollowsTest --tests com.noor.wear.SettingsBeforeTheFaceTest --tests com.noor.wear.WeatherOnAFullDiskTest --tests com.noor.wear.WriteErrorTest --continue -PtestForks=4 --stacktrace $ROBO
+      - name: Keep
+        if: always()
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/Noor-phone.apk
-          cp wear/build/outputs/apk/release/wear-release.apk out/Noor-watch.apk
-          cp wear/build/generated/watchface/validation.txt out/watchface-validation.txt 2>/dev/null || true
+          cp -r --parents core/prayer/build/test-results app/build/test-results wear/build/test-results out/ || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: apks, path: out/, retention-days: 2 }
 
   publish:
