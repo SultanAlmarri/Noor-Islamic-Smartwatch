@@ -1308,6 +1308,7 @@
     <string name="wx_map_clouds_by">Nubes observadas: %1$s.</string>
     <string name="wx_map_base_credit">Mapa: OpenFreeMap, © OpenMapTiles, © colaboradores de OpenStreetMap.</string>
     <string name="wx_map_offline">Sin conexión. El mapa muestra lo que tiene.</string>
+    <string name="wx_map_no_ground">No se pudieron cargar las costas ni los nombres de los lugares.</string>
     <string name="wx_map_world_credit">Temperatura, lluvia y viento: MET Norway.</string>
     <string name="wx_map_forecast_elsewhere">pronóstico en el resto</string>
     <string name="wx_map_sources">Fuentes</string>
