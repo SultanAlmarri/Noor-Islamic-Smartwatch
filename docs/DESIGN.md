@@ -154,6 +154,11 @@ The scene (0.9.6), far to near:
    sand) instead of a flat dark band, the lit faces a pale pinkish beige as in photographs of dunes after sunset. Measured on emulator-5562 (Medium, the ringing screen, the land under the
    horizon): its spread of brightness (standard deviation) at Maghrib went from 20 to 27 grey levels, against 33 twenty
    minutes before sunset.
+   (26 December 2026) That pinkish step is for the sand after sunset; it had begun with the Sun still 5° up and turned the
+   orange sand salmon pink from about 25 to 10 minutes before Maghrib (hue down to 15), and after Shuruq the same way back. Now the
+   lit sand goes from orange straight to tan: no lit face is pinker than about hue 27, by a little green added, never by darkening;
+   the shaded faces keep their violet (`SandHueTest`: the whole hour, evening and morning). Medium on Android 13 and later; the
+   high graphics' sand never had it (hue 27 to 37), the painted land below Android 13 is untouched.
 6. **Over the land**: the sun path (behind the land, gold where the day has passed) and the prayers: on the path while
    the Sun is up, on the skyline at Fajr, Shuruq, Maghrib and Isha. The next prayer's ring breathes; a mark fills as
    the Sun passes it, over a few minutes rather than at once. Birds at dawn and dusk.
@@ -285,6 +290,12 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   the Sun's light, and the path's lines and the marks are cut round the part of the disc over the land, never drawn
   across it. Locked by `SunRiseSetSmoothTest`; measured before and after by `SunRiseSetMeasureTest`; the bench
   (`tools/skybench/panorama.js`) draws the same. The Moon's map keeps the point Sun's path.
+  (26 December 2026) The Moon's whole disc stays in the picture from its rising to its setting. Its height, its times, its phase
+  and tilt are the true ones; across, beside the Sun's day, its way goes on ever slower towards the side (on the constant curve
+  London's winter Moon had gone out by the side while still 20° up), and high up it is drawn in to the middle, because close to
+  straight overhead a bearing turns right round within minutes (Dubai's Moon had gone out at the left and come in at the right).
+  The Sun is taken the same way, so they still meet exactly in an eclipse. All three levels and the ringing screen: `MoonMap`,
+  `MoonStaysInThePictureTest`.
 - **The Sun's path is one constant curve (26 December 2026).** The owner: "for the sun path shape It does not have to match
   reality 100%. It just needs to look good. So I don't want this changing throughout the year or changing when I'm changing
   my location. No, it should be constant. But it should be a good shape." And on 9 December: "like a sine wave ... a cycle
@@ -303,6 +314,12 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   (`SunSinksTest`). The night takes up the day's pace there, so the pace never
   changes at a stroke. The line, the dots, the marks, the disc, the finger, the welcome and the ringing screens read one
   geometry (`SimpleArch`; `SunOneCurveTest`; the tests' own account of it: `TimeWaveSpec`).
+  With the Sun gone, its bright tail on the gold line goes too, within twelve minutes (26 December 2026; it had stayed all
+  night, a pale end with a blunt beginning by Maghrib's mark). The same code on all three levels: `SunTailGoesWithTheSunTest`.
+  The dots still to come and the next prayer's gold ring have a thin dark edge (0.6 dp, a third strong), as the marks have:
+  on a bright morning cloud gold alone was 1.02 to 1.19 to 1 against it, and the path looked as if it ended at the Sun. At least
+  1.6 to 1 now, the gold itself unchanged; under the way already gone there are no dots, so the gold line stays smooth
+  (`SunDotsReadOnCloudsTest`). The same code on all three levels.
   The night needs 0.68 of the arch's height under the horizon, so the header lays the horizon as high as that asks (7 dp
   higher on a 411 x 914 dp phone, nothing on a small one: `HeroGeometry.horizonFor`). The prayers' marks are cut to the
   disc itself, so Maghrib's comes out whole from under it, and by night a small quiet point says where the Sun is on its
