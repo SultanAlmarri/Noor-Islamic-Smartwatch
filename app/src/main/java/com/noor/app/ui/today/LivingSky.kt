@@ -1151,13 +1151,16 @@ internal fun LivingSky(
                             drawPath(passed, shade, style = dashShade)
                             drawPath(passed, archBrush, alpha = 0.9f * pathAlpha, style = archStroke)
                             // Brightest just behind the Sun: the last hour and a half of its way, in steps that grow brighter.
-                            for (k in 0 until 4) {
+                            // (26 December 2026) With the Sun gone it goes too, over the next minutes: it had stayed all
+                            // night, a pale piece with a blunt beginning on the gold line by Maghrib's mark.
+                            val left = 1f - smoothstep(0f, TAIL_GOES, (shownF - dayTo).toFloat())
+                            if (left > 0f) for (k in 0 until 4) {
                                 val a = maxOf(dayFrom, upTo - (4 - k) * TAIL_STEP)
                                 if (a >= upTo) continue
                                 sunPath(scene, g, upTo, tail, from = a)
-                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha), style = glowStroke)
+                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha * left), style = glowStroke)
                             }
-                            drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha), style = coreStroke)
+                            if (left > 0f) drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha * left), style = coreStroke)
                         }
                     }
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
@@ -1402,6 +1405,8 @@ internal data class PrayerMarkLook(
 private val NightSilver = Color(0xFFC9D8F2)
 /** (Round 12b) The bright tail behind the Sun: four steps of this much of the day (22 minutes each). */
 private const val TAIL_STEP = 22.0 / (24 * 60)
+/** (26 December 2026) How long after the Sun its tail is gone (of the day: 12 minutes). */
+private const val TAIL_GOES = 12f / (24 * 60)
 
 /**
  * Where the Sun rises and sets, the land opens onto the true horizon (0.9.7): within about 34 dp of those points no

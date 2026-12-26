@@ -303,6 +303,8 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   (`SunSinksTest`). The night takes up the day's pace there, so the pace never
   changes at a stroke. The line, the dots, the marks, the disc, the finger, the welcome and the ringing screens read one
   geometry (`SimpleArch`; `SunOneCurveTest`; the tests' own account of it: `TimeWaveSpec`).
+  With the Sun gone, its bright tail on the gold line goes too, within twelve minutes (26 December 2026; it had stayed all
+  night, a pale end with a blunt beginning by Maghrib's mark). The same code on all three levels: `SunTailGoesWithTheSunTest`.
   The night needs 0.68 of the arch's height under the horizon, so the header lays the horizon as high as that asks (7 dp
   higher on a 411 x 914 dp phone, nothing on a small one: `HeroGeometry.horizonFor`). The prayers' marks are cut to the
   disc itself, so Maghrib's comes out whole from under it, and by night a small quiet point says where the Sun is on its
