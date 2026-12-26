@@ -1,19 +1,17 @@
 package com.noor.app.ui.weather
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -23,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -37,10 +36,17 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.repeatOnLifecycle
 import com.noor.app.R
+import com.noor.app.ui.components.NoorMotion
+import com.noor.app.ui.components.alive.FIRST_SIGHT_MS
+import com.noor.app.ui.components.alive.FirstSight
+import com.noor.app.ui.components.alive.sweep
 import com.noor.app.ui.theme.Tabular
 import com.noor.app.util.Formatter
 import com.noor.app.weather.Forecast
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -143,21 +149,26 @@ private val POINTS = intArrayOf(R.string.wx_pt_n, R.string.wx_pt_ne, R.string.wx
 internal fun WindCompass(
     from: Float, side: Dp, f: Formatter, modifier: Modifier = Modifier, centre: List<String>? = null, sway: Float = 0f,
     numbers: Boolean = side >= 150.dp, description: String? = null,
+    /** The arrow turns to its bearing when this is first seen, and lives only while it is (null: at once, always). */
+    sight: FirstSight? = null,
 ) {
     val letters = f.other?.compass ?: if (f.arabic) listOf("ش", "ق", "ج", "غ") else listOf("N", "E", "S", "W")
     val inTests = com.noor.app.ui.today.SkyCompute.synchronous
     val ctx = LocalContext.current
     val motion = remember(ctx) { com.noor.app.ui.components.animationsOn(ctx) } && !inTests
     // The arrow's angle, unwrapped. Shown: from north to the direction; then to each new direction the shorter way.
-    val angle = remember { Animatable(if (!motion && !from.isNaN()) from else 0f) }
+    // (25 December 2026) On a tile it waits until it is seen: it turned while the page was built, where nobody saw it. It
+    // comes from a third of the dial away at most, and lands without swinging past.
+    val angle = remember { Animatable(if (from.isNaN()) 0f else if (!motion) from else if (sight == null) 0f else from - turnTowards(0f, from).coerceIn(-FAR_TURN, FAR_TURN)) }
     LaunchedEffect(from, motion) {
         if (from.isNaN()) return@LaunchedEffect
+        if (sight != null && !sight.begun) snapshotFlow { sight.begun }.first { it }
         val to = turnTowards(angle.value, from)
-        if (!motion) angle.snapTo(to) else angle.animateTo(to, spring(dampingRatio = 0.72f, stiffness = 70f))
+        if (!motion) angle.snapTo(to) else if (sight != null && sight.now < 1f) { val a = angle.value; sweep(FIRST_SIGHT_MS, NoorMotion.Ease) { angle.snapTo(a + (to - a) * it) } }
+        else angle.animateTo(to, spring(dampingRatio = 1f, stiffness = 70f))
     }
-    val swing: State<Float>? = if (motion && sway > 0f) {
-        rememberInfiniteTransition(label = "windSway").animateFloat(-1f, 1f, infiniteRepeatable(tween(2300, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "windSwing")
-    } else null
+    val swing = remember { mutableFloatStateOf(0f) }
+    if (motion && sway > 0f && sight?.inSight != false) GustWander(swing, sight)
 
     val measurer = rememberTextMeasurer()
     val letterSp = (side.value * 0.075f).coerceIn(10f, 15f)
@@ -183,7 +194,8 @@ internal fun WindCompass(
         val weights = if (centre == null) listOf(FontWeight.SemiBold, FontWeight.Medium) else listOf(FontWeight.SemiBold, FontWeight.SemiBold, FontWeight.Normal)
         centreLines.take(3).mapIndexed { k, s -> Triple(s, sizes.getOrElse(k) { 10f }, weights.getOrElse(k) { FontWeight.Normal }) } to maxW
     }
-    Canvas(modifier.size(side).semantics { if (description != null) contentDescription = description }) {
+    // (Its own layer: the arrow moves, the page around it is not drawn again.)
+    Canvas(modifier.size(side).graphicsLayer().semantics { if (description != null) contentDescription = description }) {
         val c = center
         val rad = size.minDimension / 2 - 1.dp.toPx()
         // The dial: a soft glass disc and its rim.
@@ -206,7 +218,7 @@ internal fun WindCompass(
         // The needle: an arrow in flight downwind, its feathered tail towards where the wind comes from ("up" once turned to
         // [arrowAt]), its head across the dial where the wind blows to; both ends inside the ring of letters (so it never
         // hides one); one line, faint behind the hub (its words stay clear) and bright either side of it.
-        val arrowAt = if (from.isNaN()) Float.NaN else angle.value + (swing?.value ?: 0f) * sway
+        val arrowAt = if (from.isNaN()) Float.NaN else angle.value + swing.floatValue * sway
         if (!arrowAt.isNaN()) {
             val tipR = maxOf(lr - letterSp.sp.toPx() * 0.55f - 1.5.dp.toPx(), hub + 10.dp.toPx())
             val headLen = ((tipR - hub) * 0.6f).coerceIn(7.dp.toPx(), 14.dp.toPx())
@@ -260,6 +272,34 @@ internal fun WindCompass(
         }
         var y = c.y - laid.sumOf { it.size.height } / 2f
         laid.forEach { t -> drawText(t, topLeft = Offset(c.x - t.size.width / 2f, y)); y += t.size.height }
+    }
+}
+
+private const val FAR_TURN = 120f
+
+/**
+ * Where the arrow stands in the gusts at [s] seconds (-1 .. 1), 0 at the start: two slow waves that never fall together, so it wanders and
+ * never swings to a beat. (It swung to and fro every 4.6 s: close to the one swing in five seconds that Apple warns of, and it asked for every
+ * frame of the screen for as long as the weather was open, wherever the page stood.)
+ */
+internal fun gustWander(s: Float): Float = 0.6f * sin(s * 2f * PI.toFloat() / 17f) + 0.4f * sin(s * 2f * PI.toFloat() / 29f)
+
+/** Moves [swing] with the gusts, some ten times a second (a quarter of a pixel each time): only while the app is in front, not under a scrolling finger, never in Battery Saver. */
+@Composable
+private fun GustWander(swing: MutableFloatState, sight: FirstSight?) {
+    val ctx = LocalContext.current; val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val clock = remember { floatArrayOf(0f) }
+    LaunchedEffect(owner) {
+        val power = ctx.getSystemService(android.os.PowerManager::class.java)
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            var last = 0L
+            while (true) {
+                if (power?.isPowerSaveMode == true) { last = 0L; delay(1000); continue }
+                if (sight != null && System.nanoTime() - sight.movedAt < 150_000_000L) { last = 0L; delay(150); continue }
+                withFrameNanos { now -> if (last != 0L) clock[0] += ((now - last) / 1e9f).coerceAtMost(0.2f); last = now; swing.floatValue = gustWander(clock[0]) }
+                delay(85)
+            }
+        }
     }
 }
 
