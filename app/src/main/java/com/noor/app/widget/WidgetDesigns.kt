@@ -6,6 +6,7 @@ import com.noor.app.R
 import com.noor.app.notify.StatusNotification
 import com.noor.prayer.HijriDate
 import com.noor.prayer.Prayer
+import com.noor.prayer.sky.DayCurve
 import java.time.Instant
 import java.time.LocalDate
 import com.noor.app.widget.WidgetInk.Line
@@ -1202,7 +1203,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
         val u = if (daytime) ((r.now.epochSecond - todayRise!!.epochSecond).toFloat() / (todaySet!!.epochSecond - todayRise.epochSecond)).coerceIn(0f, 1f) else -1f
         // (0.32) In the accent chosen (until 0.31 always gold on a dark or sky background: the accent did nothing here).
         val arc = gold
-        fun xy(f: Float): Pair<Float, Float> { val xx = x0 + (x1 - x0) * f; return xx to (yH - (yH - top) * kotlin.math.sin(Math.PI * f).toFloat()) }
+        // The one curve Minhad draws the Sun's path with ([DayCurve]), its day's part, from horizon to horizon.
+        fun xy(f: Float): Pair<Float, Float> { val xx = x0 + (x1 - x0) * f; return xx to (yH - (yH - top) * DayCurve.heightAt(DayCurve.CROSSING + (1 - 2 * DayCurve.CROSSING) * f).toFloat()) }
         fun frac(q: Prayer): Float? {
             val a = rise ?: return null; val b = set ?: return null; val tq = at(q, pathDay) ?: return null
             return ((tq.epochSecond - a.epochSecond).toFloat() / (b.epochSecond - a.epochSecond)).takeIf { it in 0f..1f }
