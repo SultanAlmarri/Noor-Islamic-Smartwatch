@@ -580,8 +580,14 @@ scene is drawn before the screen is needed. Whenever alerts are armed (`AlertSch
 tier, weather of the day and moment) is drawn off screen at the screen's size, into a private virtual display
 (`Presentation` + `ImageReader`), and kept as a picture with what it shows (`Meta.look`: place, scenery, tier, seed,
 weather, the moment) in `files/ring_picture`. The layout it needs (horizon, the words' foot, LTR or RTL) is the one
-the ringing screen last measured for that kind of ring, language and text size (`RingPicture.record`): the first
-ring of a kind has no picture. When the screen opens, it reads the picture drawn for the nearest moment within
+the ringing screen last measured for that kind of ring, language and text size (`RingPicture.record`); a prayer's Adhan not
+seen yet in a language is laid out ahead, out of sight (`RingLayoutProbe`, 23 December 2026), the first of all too (26 December
+2026: the window as Android describes it, what sounds from the settings), and so is an alarm, with the words it will ring with
+(`AlertScheduler.alarmAhead`). A ring asked for by hand ("Test in 5 seconds", an alarm tried) is too near for that: its picture
+is drawn at once, by the app that is open (`RingPicture.drawAtOnce`, 26 December 2026). No ring is ever late for a picture: what
+is not ready 1.5 s before the next ring of all is given up, none is begun that could hardly be ready by then, and on a phone too
+busy for it (a message waits 0.4 s for the main thread) it is given up at once (`RingNeverWaitsForItsPictureTest`).
+When the screen opens, it reads the picture drawn for the nearest moment within
 4 minutes (made in the last half hour: `RingPicture.fresh`) and the window's very first frame is that picture
 (waited for up to `PICTURE_WAIT_MS`, 400 ms; it is read in about a tenth of a second): the window is shown as soon as
 the picture has been drawn into it, before the settings, what sounds, the weather or the sky of the moment are known
