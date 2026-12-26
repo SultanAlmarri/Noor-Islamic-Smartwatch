@@ -17,7 +17,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performTextInput
@@ -31,6 +30,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlarmPlanner
 import com.noor.prayer.alerts.AlarmSound
 import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.testing.steadyComposeRule
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -59,7 +59,7 @@ import org.robolectric.annotation.GraphicsMode
 class AlarmDoneAndUndoneTest {
     /** (Its effects go on, on the main thread, as on a phone; else on the thread that worked something out.) */
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private var editing by mutableStateOf<Int?>(null)
     private var fresh by mutableIntStateOf(0)
 
