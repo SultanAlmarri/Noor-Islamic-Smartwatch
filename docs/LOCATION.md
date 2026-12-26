@@ -71,8 +71,21 @@ Arabic, context, country and region codes. Prayer times are computed for that po
 that zone; java.time applies the zone's daylight-saving rules per date, so times stay right across clock changes.
 Alerts, the notification and the watch follow automatically (they already react to any settings change).
 
-- **Time zone**: from the offline time-zone map for every chosen point (list, search, map or coordinates). A zone newer
-  than the phone's own time-zone data is replaced by the nearest place's zone (same clock).
+- **Time zone**: from the offline time-zone map for every chosen point (list, search, map or coordinates).
+- **The clock's law** (26 December 2026): when a zone's clocks change comes from the phone's own time-zone data, which old
+  phones never renewed: with Android 13's own data (2022a) Cairo has no summer time, Mexico City still has one, and 3,388
+  of the 44,167 offline places have their times an hour out (one in Antarctica three hours) for part of the year or all of it;
+  with Android 15's (2024a) it is 671, in Morocco, Western Sahara, Paraguay, Cuba and Canada. (Counted on a PC, over the years
+  2026 to 2030, with Java given those releases: every place's clock was compared with the newest law's, and the times were
+  reckoned day by day wherever the clock had changed and for one in fifty of the other places.)
+  Minhad therefore carries the newest laws itself: `core/prayer` `geo/ZoneLaw.kt` (how they are used) and `geo/ZoneLawData.kt`
+  (87 laws of 419 zones, 12 kB, by IANA's release 2026f). Every zone made from a place's name comes from `ZoneLaw.of`. It is the
+  phone's own zone wherever that keeps the same clock, and always where the phone's data is as new as Minhad's, so nothing
+  changes there. The phone's own clock is left as it is: for a place that keeps the phone's own zone the times are shown by the
+  phone's clock, right or wrong, as every clock on that phone does. A zone's saved and sent name stays the plain one.
+  **To renew it** when IANA publishes a release (https://www.iana.org/time-zones, usually a few times a year): compile it with
+  IANA's `zic`, run `tools/geo/build_zone_law.py` as its first lines say, and run `ZoneLawTest`, which compares every zone with
+  the laws of four older releases.
 - **Country and region** (for the authority, e.g. IACAD for Dubai emirate): from the geocoder when online, else from
   the nearest offline place.
 - **Elevation**: the offline place's (from GeoNames' DEM) when chosen from the list; 0 for a pin or coordinates. Only
@@ -86,6 +99,7 @@ Alerts, the notification and the watch follow automatically (they already react 
 | Online search and naming | **Android's Geocoder** (the platform service; Google's on phones with Play services) | No account, key or cost; strong coverage of addresses, neighbourhoods and villages; Arabic results; Noor sends only the words typed | Google Places (key, billing, per-request cost); Mapbox (key; its terms forbid keeping results); HERE (key); Nominatim (1 request/s, no type-ahead) |
 | Online search without a geocoder | **Photon** (komoot, OpenStreetMap data) | No key; designed for search-as-you-type; used only on phones without a Geocoder | Nominatim (stricter policy) |
 | Map imagery | **Esri World Imagery** + **World Boundaries and Places** (labels); **World Street Map** | Sub-metre imagery in most cities, worldwide; free for non-commercial use with attribution (shown under the map); no key | Google Maps SDK (needs a Cloud project with billing, the owner's decision); Mapbox/MapTiler satellite (keys, quotas); Sentinel-2 cloudless (10 m: too coarse to place a pin on a house) |
+| The clocks' laws | **IANA's time zone database**, release 2026f (public domain), built by `tools/geo/build_zone_law.py` into `ZoneLawData.kt` (12 kB) | The source Android's own data is made from; no licence to carry | The phone's data alone (never renewed on many phones) |
 | Time zones | **timezone-boundary-builder** (OpenStreetMap data, ODbL), built by `tools/geo/build_timezones.py` into `tzmap.bin` (2 MB) | Exact IANA zone boundaries, offline; borders kept to ~100 m; open sea in 15° nautical bands | Google Time Zone API (key, billing); GeoNames web service (account, limits); nearest-city zone (wrong near borders) |
 
 Privacy: nothing is sent while browsing the list or typing coordinates. Online search sends only the typed words to
