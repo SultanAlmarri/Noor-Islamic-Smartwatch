@@ -86,12 +86,15 @@ internal object RingPicture {
     private const val REQUEST = 7390
 
     /** Where the screen laid its scene out: its size (px), the land's edge and the words' foot (parts of the height), the Adhan's words' middle (px; 0: none), and right to left. */
-    data class Frame(val w: Int, val h: Int, val horizon: Float, val wordsFoot: Float, val wordsAt: Float, val rtl: Boolean) {
-        fun encode() = "$w,$h,$horizon,$wordsFoot,$wordsAt,$rtl"
+    data class Frame(val w: Int, val h: Int, val horizon: Float, val wordsFoot: Float, val wordsAt: Float, val rtl: Boolean,
+                     /** (26 December 2026) The words the Moon stands clear of ([RingSkyPlan.clearOfName]); null: kept by an older version. */
+                     val box: RingWordsBox? = null) {
+        fun encode() = "$w,$h,$horizon,$wordsFoot,$wordsAt,$rtl" + (box?.let { ",${it.top},${it.foot},${it.half}" } ?: "")
         companion object {
             fun decode(s: String?): Frame? = runCatching {
                 val f = s!!.split(',')
-                Frame(f[0].toInt(), f[1].toInt(), f[2].toFloat(), f[3].toFloat(), f[4].toFloat(), f[5].toBooleanStrict())
+                Frame(f[0].toInt(), f[1].toInt(), f[2].toFloat(), f[3].toFloat(), f[4].toFloat(), f[5].toBooleanStrict(),
+                    if (f.size >= 9) RingWordsBox(f[6].toFloat(), f[7].toFloat(), f[8].toFloat()) else null)
             }.getOrNull()
         }
     }
