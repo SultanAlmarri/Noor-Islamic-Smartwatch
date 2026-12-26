@@ -1,5 +1,6 @@
 package com.noor.wear
 
+import android.text.StaticLayout
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -20,8 +21,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.wear.protolayout.DeviceParametersBuilders
 import androidx.wear.protolayout.ResourceBuilders
@@ -30,6 +34,7 @@ import com.noor.prayer.LocalSetup
 import com.noor.prayer.Prayer
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchWeather
+import com.noor.prayer.text.Joined
 import com.noor.prayer.text.Langs
 import com.noor.testing.steadyComposeRule
 import com.noor.wear.alert.WatchAdhanScreen
@@ -88,6 +93,35 @@ internal object Names {
         }
         return cut
     }
+    /**
+     * (26 December 2026) The lines of a text, where they are not what they are with [Joined]'s marks in it: Android 15's line
+     * breaker takes a word for wider than it is drawn where a number stands against letters that read the other way, and a
+     * text is broken or cut that has its room. Null: nothing of the kind.
+     */
+    fun numberBreaks(n: SemanticsNode, r: TextLayoutResult): String? {
+        val i = r.layoutInput; val t = i.text.text; val marked = Joined.of(t)
+        if (marked == t) return null
+        fun lines(s: String): List<String> {
+            val l = TextMeasurer(i.fontFamilyResolver, i.density, n.layoutInfo.layoutDirection, 0)
+                .measure(AnnotatedString(s), i.style, overflow = i.overflow, softWrap = i.softWrap, maxLines = i.maxLines, constraints = Constraints.fixedWidth(n.size.width))
+            return (0 until l.lineCount).map { s.substring(l.getLineStart(it), l.getLineEnd(it, visibleEnd = true)).filter { ch -> ch != '\u200E' && ch != '\u200F' } + if (l.isLineEllipsized(it)) "…" else "" }
+        }
+        val now = lines(t); val could = lines(marked)
+        return if (now == could) null else now.joinToString(" | ") + ", not " + could.joinToString(" | ")
+    }
+    fun numberBreaks(v: TextView): String? {
+        val t = v.text.toString(); val marked = Joined.of(t)
+        if (marked == t || v.width == 0) return null
+        fun lines(s: String): List<String> {
+            val b = StaticLayout.Builder.obtain(s, 0, s.length, v.paint, v.width - v.totalPaddingLeft - v.totalPaddingRight).setTextDirection(v.textDirectionHeuristic).setIncludePad(v.includeFontPadding)
+                .setBreakStrategy(v.breakStrategy).setHyphenationFrequency(v.hyphenationFrequency)
+            if (v.maxLines > 0) b.setMaxLines(v.maxLines).setEllipsize(v.ellipsize)
+            val l = b.build()
+            return (0 until l.lineCount).map { s.substring(l.getLineStart(it), l.getLineEnd(it)).trim().filter { ch -> ch != '\u200E' && ch != '\u200F' } + if (l.getEllipsisCount(it) > 0) "…" else "" }
+        }
+        val now = lines(t); val could = lines(marked)
+        return if (now == could) null else now.joinToString(" | ") + ", not " + could.joinToString(" | ")
+    }
     val configs: List<WatchConfig> = Langs.shipped.flatMap { l ->
         (if (l == Langs.AR || l == Langs.UR || l == Langs.BN) listOf(false, true) else listOf(false)).map { TestConfigs.dubai(l.tag, it) }
     }
@@ -137,6 +171,7 @@ abstract class PrayerNamesOnScreens(private val dp: Int) {
             for (n in rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()) {
                 val r = laidOut(n) ?: continue
                 val s = r.layoutInput.text.text
+                numberBreaks(n, r)?.let { wrong += "broken for a number: $dp dp, ${c.config.tag()}, text ${c.text}, $where: $it" }
                 if (!holds(s, names)) continue
                 seen++
                 val size = drawnPx(r) / 2f
@@ -231,6 +266,7 @@ abstract class PrayerNamesOnTiles(private val dp: Int) {
                         wrong += "no room for the sky's word: $dp dp, ${c.tag()}, text $text"
                     for (v in views(activity.window.decorView)) {
                         val s = v.text.toString()
+                        numberBreaks(v)?.let { wrong += "broken for a number: $dp dp, ${c.tag()}, text $text, $where: $it" }
                         if (!holds(s, names)) continue
                         seen++
                         val l = v.layout
