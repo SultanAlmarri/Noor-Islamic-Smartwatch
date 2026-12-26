@@ -77,6 +77,9 @@ android {
                 providers.gradleProperty("robolectric.repo").orNull?.let { t.systemProperty("robolectric.dependency.repo.url", it) }
                 // Each test class in its own JVM: DataStore keeps one instance per file for the whole process.
                 t.forkEvery = 1
+                // (26 December 2026) Such a process lives some 15 seconds, and two fifths of all processor time went into the JVM's second
+                // compiler, which only pays in long runs. Without it, and with the simple collector, 32 classes took 534 s of it, not 954 to 1,204.
+                t.jvmArgs("-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC")
                 // (0.31) On a machine with many cores, -PtestForks=N runs N test classes at once (the owner's PC:
                 // tools/pc/gradle.sh). Unset, as on GitHub's small machines, one at a time.
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
