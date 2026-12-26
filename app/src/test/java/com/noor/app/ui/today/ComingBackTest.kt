@@ -8,7 +8,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,6 +20,7 @@ import com.noor.app.design.RenderHarness
 import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.Schedule
+import com.noor.testing.steadyEmptyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -43,7 +43,7 @@ import java.time.ZonedDateTime
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-w411dp-h891dp-xhdpi")
 class ComingBackTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
     private val entry = hasTestTag("coming_entry"); private val coming = hasTestTag("coming")
     private fun there(m: SemanticsMatcher) = rule.onAllNodes(m, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
     /** The calendar shows [name]'s months (the choice in the switch; its word is inside it). */
