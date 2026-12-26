@@ -1091,10 +1091,10 @@ internal fun LivingSky(
                 val dashed = Stroke(stroke * 0.8f, cap = StrokeCap.Round, pathEffect = dash)
                 // (Round 12b) The way still to go: a fine string of round dots (a dash of no length, round capped).
                 val dotted = Stroke(stroke * 1.1f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.5.dp.toPx())))
-                // (26 December 2026) Each dot of the day still to come in a small dark edge, as the marks have: on a bright cloud gold alone
-                // was not to be seen, and the path looked as if it ended at the Sun.
-                val dottedEdge = Stroke(stroke * 1.1f + 2 * DOT_EDGE_DP.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.5.dp.toPx())))
-                val overDots = Stroke(dottedEdge.width + 1.dp.toPx(), cap = StrokeCap.Butt)
+                // (26 December 2026) Each dot of the day still to come in a dark edge that falls off softly (SunDots): on a bright cloud gold
+                // alone was not to be seen, and the path looked as if it ended at the Sun.
+                val dottedShade = SunDots.WIDER_DP.map { Stroke(dotted.width + 2 * it.dp.toPx(), cap = StrokeCap.Round, pathEffect = dotted.pathEffect) }
+                val overDots = Stroke(dottedShade.maxOf { it.width } + 1.dp.toPx(), cap = StrokeCap.Butt)
                 val nightCore = Stroke(stroke * 0.9f, cap = StrokeCap.Round)
                 val nightGlow = Stroke(stroke * 3.2f, cap = StrokeCap.Round)
                 val dashShade = Stroke(stroke * 2.4f, cap = StrokeCap.Round)
@@ -1142,8 +1142,10 @@ internal fun LivingSky(
                     drawContext.canvas.saveLayer(layerBounds, Paint())
                     clipRect(0f, 0f, w, hy) {
                         // The day still to come: dots.
-                        drawPath(path, MarkRing.copy(alpha = DOT_EDGE * pathAlpha), style = dottedEdge)
-                        drawPath(path, Color(0xFFFFD98A), alpha = 0.70f * pathAlpha, style = dotted)   // (plain colour: a gradient on a dashed stroke broke the emulator, 0.18)
+                        for (k in dottedShade.indices) drawPath(path, MarkRing.copy(alpha = SunDots.DARK[k] * pathAlpha), style = dottedShade[k])
+                        val bright = SunDots.bright(sunEl)
+                        drawPath(path, Color(0xFFFFD98A), alpha = SunDots.gold(bright) * pathAlpha,   // (plain colour: a gradient on a dashed stroke broke the emulator, 0.18)
+                            style = Stroke(dotted.width + 2 * SunDots.GROWS_DP.dp.toPx() * bright, cap = StrokeCap.Round, pathEffect = dotted.pathEffect))
                         // (0.23) The day so far, in gold: the path up to the Sun (not a side of the screen: the real path
                         // can turn back on itself in the tropics, and runs right to left in the southern hemisphere).
                         if (hasDay && shownF > dayFrom) sunPath(scene, g, minOf(shownF, dayTo), passed, from = dayFrom) else passed.rewind()
@@ -1297,9 +1299,9 @@ internal fun LivingSky(
                                 val breath = if (ambient) 0.5f + 0.5f * sin(2 * PI * nowNow.value() * 40).toFloat() else 0.5f
                                 drawCircle(Sky.GoldOnSky.copy(alpha = (0.16f + 0.16f * breath) * markAlpha * (1f - onSun) * (1f - inLand)), ((9f + 3f * breath) * NEXT_HALO).dp.toPx(), pt)
                                 if (inLand > 0.01f) drawCircle(MarkRing.copy(alpha = 0.8f * markAlpha * inLand), edgeR, pt)
-                                // (26 December 2026) On a bright cloud the gold ring has the dots' dark edge, as the other marks have theirs.
-                                drawCircle(MarkRing.copy(alpha = DOT_EDGE * markAlpha * nearSun * (1f - inLand)), PrayerMarkLook.NEXT_RING_DP.dp.toPx(),
-                                    pt, style = Stroke((1.8f + 2 * DOT_EDGE_DP).dp.toPx()))
+                                // (26 December 2026) On a bright cloud the gold ring has the dots' soft dark edge, as the other marks have theirs.
+                                for (k in SunDots.DARK.indices) drawCircle(MarkRing.copy(alpha = SunDots.DARK[k] * markAlpha * nearSun * (1f - inLand)),
+                                    PrayerMarkLook.NEXT_RING_DP.dp.toPx(), pt, style = Stroke((1.8f + 2 * SunDots.WIDER_DP[k]).dp.toPx()))
                                 drawCircle(Sky.GoldOnSky.copy(alpha = markAlpha * nearSun * (1f - 0.25f * inLand)), PrayerMarkLook.NEXT_RING_DP.dp.toPx() - 1.2f * inLand * density,
                                     pt, style = Stroke((1.8f - 0.7f * inLand).dp.toPx()))
                                 if (onSun > 0.01f) drawCircle(dotColour.copy(alpha = onSun * markAlpha), dotR, pt)
@@ -1412,13 +1414,27 @@ internal data class PrayerMarkLook(
     }
 }
 
+/**
+ * (26 December 2026) The dots of the day still to come. Their dark edge falls off softly, in three steps laid over one
+ * another (as does the next prayer's ring's): one hard edge made a small grey ring of each dot. By day their gold is full,
+ * for the shade under it showed through as a dull middle; in the dark it is as quiet as it always was.
+ */
+internal object SunDots {
+    /** The edge's steps: how much wider than the dot on each side, and how dark. */
+    val WIDER_DP = floatArrayOf(1.15f, 0.8f, 0.45f)
+    val DARK = floatArrayOf(0.07f, 0.09f, 0.25f)
+    /** How much larger the gold is on each side by day. */
+    const val GROWS_DP = 0.1f
+    /** How bright the sky behind the path is, by the Sun's height: 0 until 4 degrees under the horizon, 1 from 3 degrees up. */
+    fun bright(elevation: Double): Float = smoothstep(-4f, 3f, elevation.toFloat())
+    /** How strong the gold is. */
+    fun gold(bright: Float): Float = 0.70f + 0.27f * bright
+}
+
 /** (Round 12b) The night's way that the Sun has gone through, in moonlight. */
 private val NightSilver = Color(0xFFC9D8F2)
 /** (Round 12b) The bright tail behind the Sun: four steps of this much of the day (22 minutes each). */
 private const val TAIL_STEP = 22.0 / (24 * 60)
-/** (26 December 2026) The dark edge of the dots still to come and of the next prayer's ring: its width and strength. */
-private const val DOT_EDGE_DP = 0.6f
-private const val DOT_EDGE = 0.33f
 /** (26 December 2026) How long after the Sun its tail is gone (of the day: 12 minutes). */
 private const val TAIL_GOES = 12f / (24 * 60)
 

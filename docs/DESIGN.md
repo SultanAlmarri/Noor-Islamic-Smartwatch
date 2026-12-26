@@ -316,9 +316,10 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   geometry (`SimpleArch`; `SunOneCurveTest`; the tests' own account of it: `TimeWaveSpec`).
   With the Sun gone, its bright tail on the gold line goes too, within twelve minutes (26 December 2026; it had stayed all
   night, a pale end with a blunt beginning by Maghrib's mark). The same code on all three levels: `SunTailGoesWithTheSunTest`.
-  The dots still to come and the next prayer's gold ring have a thin dark edge (0.6 dp, a third strong), as the marks have:
+  The dots still to come and the next prayer's gold ring have a dark edge that falls off softly (`SunDots`: three steps, 0.45, 0.8
+  and 1.15 dp wide; one hard edge made a small grey ring of each dot), and by day the dots' gold is full, in the dark as quiet as before:
   on a bright morning cloud gold alone was 1.02 to 1.19 to 1 against it, and the path looked as if it ended at the Sun. At least
-  1.6 to 1 now, the gold itself unchanged; under the way already gone there are no dots, so the gold line stays smooth
+  1.6 to 1 now, and never louder than the gold line; under the way already gone there are no dots, so that line stays smooth
   (`SunDotsReadOnCloudsTest`). The same code on all three levels.
   The night needs 0.68 of the arch's height under the horizon, so the header lays the horizon as high as that asks (7 dp
   higher on a 411 x 914 dp phone, nothing on a small one: `HeroGeometry.horizonFor`). The prayers' marks are cut to the
