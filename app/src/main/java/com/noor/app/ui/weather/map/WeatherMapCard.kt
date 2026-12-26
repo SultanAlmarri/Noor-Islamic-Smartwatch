@@ -140,26 +140,15 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
                 val layer = if (wet) MapLayer.RAIN else MapLayer.TEMP
                 shown = layer; cardLayer = layer
                 val field = withContext(Dispatchers.Default) { MapLayer.paint(g, layer, now) }
-                MapLibre.getInstance(context)
                 // (The weather's picture goes into the style as a file: MapLibre's snapshotter cannot take a picture added
                 // to its style in code; it stopped the app on the emulator, 9 December.)
                 val file = withContext(Dispatchers.IO) {
                     val dir = java.io.File(context.cacheDir, "wx-card").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
                     java.io.File(dir, "${g.fetchedAt}_${layer.name}.png").also { out -> out.outputStream().use { field.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
                 }
-                val style = Style.Builder().fromJson(MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, MapLayer.northOf(g), g.east, MapLayer.southOf(g)),
-                    clearAt = point.longitude to point.latitude))
-                val opts = MapSnapshotter.Options(wDp.toInt().coerceAtLeast(64), hDp.toInt().coerceAtLeast(64))
-                    .withPixelRatio(density).withLogo(false)
-                    .withCameraPosition(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(CARD_ZOOM).build())
-                    .withStyleBuilder(style)
-                val drawn = runCatching {
-                    suspendCancellableCoroutine<ImageBitmap?> { cont ->
-                        val snap = MapSnapshotter(context, opts)
-                        cont.invokeOnCancellation { snap.cancel() }
-                        snap.start({ s -> if (cont.isActive) cont.resume(s.bitmap.asImageBitmap()) }, { _ -> if (cont.isActive) cont.resume(null) })
-                    }
-                }.getOrNull()
+                val style = MapStyle.json(arabic, MapStyle.Overlay("file://" + file.absolutePath, g.west, MapLayer.northOf(g), g.east, MapLayer.southOf(g)),
+                    clearAt = point.longitude to point.latitude)
+                val drawn = CardMap.draw(context, point, wDp.toInt().coerceAtLeast(64), hDp.toInt().coerceAtLeast(64), density, style)
                 // (The place's last picture stays when a newer one could not be drawn.)
                 if (drawn != null || pictureOf != point) { picture = drawn; pictureOf = point }
                 if (drawn == null) againLater()
@@ -172,6 +161,26 @@ fun WeatherMapCard(point: GeoPoint, units: WxUnits, onOpen: () -> Unit, modifier
                 drawCircle(Color(0xFF2F7BEA), 5.dp.toPx())
             }
         }
+    }
+}
+
+/** All of the card's map (the ground, the weather in it, the names), drawn by MapLibre. */
+internal object CardMap {
+    /** The still map of [style] around a place, so many dp wide and high; null when it could not be had. (Tests put their own here.) */
+    @Volatile var draw: suspend (android.content.Context, GeoPoint, Int, Int, Float, String) -> ImageBitmap? = ::drawn
+
+    private suspend fun drawn(context: android.content.Context, point: GeoPoint, w: Int, h: Int, density: Float, style: String): ImageBitmap? {
+        MapLibre.getInstance(context)
+        val opts = MapSnapshotter.Options(w, h).withPixelRatio(density).withLogo(false)
+            .withCameraPosition(CameraPosition.Builder().target(LatLng(point.latitude, point.longitude)).zoom(CARD_ZOOM).build())
+            .withStyleBuilder(Style.Builder().fromJson(style))
+        return runCatching {
+            suspendCancellableCoroutine<ImageBitmap?> { cont ->
+                val snap = MapSnapshotter(context, opts)
+                cont.invokeOnCancellation { snap.cancel() }
+                snap.start({ s -> if (cont.isActive) cont.resume(s.bitmap.asImageBitmap()) }, { _ -> if (cont.isActive) cont.resume(null) })
+            }
+        }.getOrNull()
     }
 }
 
