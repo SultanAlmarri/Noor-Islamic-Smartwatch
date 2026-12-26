@@ -890,7 +890,8 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
             val tr = countedTime((if (narrow) 18f else 22f) * t, Weight.REGULAR, sec).let { listOf(Run(it[0].text, it[0].size, it[0].weight, it[0].color, 9f * s)) + it.drop(1) }
             val l = fit(Line(listOf(nr) + tr, rtl), inner, 11f) ?: fit(line(nr), inner, 12f) ?: line(run(countedName, 12f, Weight.SEMIBOLD, ink))
             sheet.text(l, p, y + l.runs[0].size * 0.86f, inner, Align.START, "name")
-            y += l.runs[0].size * 1.05f
+            // (Its ink's room where that reaches lower than its size's: the vowel sign under Urdu's sunrise stood in the countdown.)
+            y += l.runs[0].size * 0.86f + below(l)
         }
         // (0.32) The dates under the name; the rows below close up to make the room.
         val dates = dateLines((if (narrow) 14f else 16f) * t, inner, sec)
