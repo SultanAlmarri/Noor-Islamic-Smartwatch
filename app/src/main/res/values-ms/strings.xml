@@ -204,7 +204,6 @@
     <!-- long -->
     <string name="adhan_device_both">Kedua-duanya</string>
     <string name="adhan_device_watch_desc">Jam tangan memberi amaran sendiri, walaupun jauh dari telefon.</string>
-    <string name="adhan_prayers">Solat</string>
     <string name="adhan_off">Mati</string>
     <string name="adhan_mode_adhan">Azan</string>
     <string name="adhan_mode_short">Permulaan azan</string>

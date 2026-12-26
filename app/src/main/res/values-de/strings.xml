@@ -218,7 +218,6 @@
     <string name="adhan_device_watch">Uhr</string>
     <string name="adhan_device_both">Beide</string>
     <string name="adhan_device_watch_desc">Die Uhr gibt Hinweise selbst, auch ohne das Telefon in der Nähe.</string>
-    <string name="adhan_prayers">Gebete</string>
     <string name="adhan_off">Aus</string>
     <string name="adhan_mode_adhan">Adhan</string>
     <string name="adhan_mode_short">Anfang des Adhan</string>

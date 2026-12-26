@@ -211,7 +211,6 @@
     <string name="adhan_device_watch">Часы</string>
     <string name="adhan_device_both">Оба</string>
     <string name="adhan_device_watch_desc">Часы оповещают сами, даже вдали от телефона.</string>
-    <string name="adhan_prayers">Намазы</string>
     <!-- long -->
     <string name="adhan_off">Выкл.</string>
     <string name="adhan_mode_adhan">Азан</string>

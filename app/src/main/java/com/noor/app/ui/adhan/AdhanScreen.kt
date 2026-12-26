@@ -114,8 +114,8 @@ import com.noor.app.ui.components.feel
 internal class Issue(val text: String, val action: String?, val onAction: (() -> Unit)?, val icon: ImageVector = Icons.Rounded.WarningAmber, val blocking: Boolean = false)
 
 /**
- * The Adhan tab (0.25), organised round the person, not round the app's problems and options. Two pages under one
- * switch, Prayers and Alarms. Prayers, top to bottom: the one switch for all prayer alerts, always under the same name,
+ * The Adhan tab (0.25), organised round the person, not round the app's problems and options; with [only] 1 the Alarms
+ * tab. The prayers' page, top to bottom: the one switch for all prayer alerts, always under the same name,
  * with what happens next under it (or Off, or that it will not sound); one line with one button for whatever needs
  * fixing, and only then; the six prayers, each with the home screen's sky for it, what it plays, today's time and its
  * switch (0.26); what every prayer plays and how, set at once (0.26: the sound, the volume, Start softly, Vibrate);
@@ -139,8 +139,8 @@ fun AdhanScreen(
      * [onLeave] is that page's way back, so Back returns there and not to the Adhan tab's first page.
      */
     onLeave: (() -> Unit)? = null,
-    /** (10 December 2026) Only the prayers' Adhan (0) or only the alarms (1), each its own tab; null: both, under the switch. */
-    only: Int? = null,
+    /** (10 December 2026) The prayers' Adhan (0) or the alarms (1), each its own tab. */
+    only: Int = 0,
 ) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val a = s.alerts
@@ -179,12 +179,9 @@ fun AdhanScreen(
     // library) one level down (the owner: "the more used features should get the priority"). 0.25: that page is named
     // for what it holds, "Sound and devices" ("More settings" was the name of a drawer).
     var page by rememberSaveable { mutableStateOf(if (onLeave != null) 1 else 0) }
-    /** 0.17.1: 0 the prayers' Adhan, 1 the alarms. */
-    var section by rememberSaveable { mutableStateOf(only ?: 0) }
     // (0.26 review) The alarms being chosen to delete, held here so that Delete stands in a bar at the page's foot.
     val alarmChoice = remember { AlarmChoice() }
-    LaunchedEffect(section) { if (section != 1) alarmChoice.stop() }
-    val choosing = section == 1 && alarmChoice.selecting && a.alarms.isNotEmpty()
+    val choosing = only == 1 && alarmChoice.selecting && a.alarms.isNotEmpty()
     // (0.26 review) "Set for every prayer · Undo", when a change for every prayer overwrote prayers that differed.
     val snackbar = remember { androidx.compose.material3.SnackbarHostState() }
     EveryPrayerUndo(vm, snackbar) { f.prayerName(it) }
@@ -224,10 +221,9 @@ fun AdhanScreen(
             onWatch).sortedByDescending { it.blocking }
         val alarmIssues = (noPlace + (if (a.alarms.any { it.enabled }) phoneIssues(ready, a, context, forAlarms = true) { notifPermission() } else emptyList()))
             .sortedByDescending { it.blocking }
-        // 0.17.1: the Adhan and the alarms, each a page of its own under one switch (the owner: "like the clock app,
-        // but specialised for prayer times").
-        if (only == null) Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
-        if (section == 1) {
+        // 0.17.1: the Adhan and the alarms, each a page of its own (the owner: "like the clock app, but specialised for
+        // prayer times"). (They stood under one switch until 10 December 2026; now each has its tab.)
+        if (only == 1) {
             AlarmWordAtFoot(vm, snackbar, f, blocked = alarmIssues.any { it.blocking })
             Column(Modifier.fillMaxWidth()) {
                 FixSlot(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f, PaddingValues(bottom = com.noor.app.ui.components.Page.GroupGap))

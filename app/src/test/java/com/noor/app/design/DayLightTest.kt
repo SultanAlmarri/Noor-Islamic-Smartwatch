@@ -7,6 +7,7 @@ import android.os.Looper
 import android.os.PowerManager
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,8 +18,11 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import com.noor.app.NoorApplication
 import com.noor.app.Routes
@@ -48,6 +52,10 @@ private val NAMES = listOf("Fajr", "Shuruq", "Dhuhr", "Asr", "Maghrib", "Isha")
 private class AdhanPage(private val rule: AppRule) {
     val app = RuntimeEnvironment.getApplication() as NoorApplication
     private val opened = mutableIntStateOf(0)
+    /** The tab on show: the prayers' (0) or the alarms' (1). Each opening of a tab is a page of its own, as the app's tab bar makes it (MainActivity's openTab). */
+    private var tab = 0
+    private var owner: LifecycleOwner = Opened()
+    private class Opened : LifecycleOwner { override val lifecycle = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED } }
     private val h: RenderHarness
     private val d get() = rule.density.density
 
@@ -59,7 +67,7 @@ private class AdhanPage(private val rule: AppRule) {
         h = RenderHarness(rule).apply { ambient = true; tabRoute = Routes.ADHAN }
         // (The foot as the app gives it: what is in view ends where the tab bar begins.)
         val pad = PaddingValues(top = 28.dp, bottom = com.noor.app.TabBarSpace + com.noor.app.TabBarClear)
-        h.screen = { key(opened.intValue) { if (opened.intValue > 0) AdhanScreen(pad, {}, {}, {}) } }
+        h.screen = { key(opened.intValue) { if (opened.intValue > 0) CompositionLocalProvider(LocalLifecycleOwner provides owner) { AdhanScreen(pad, {}, {}, {}, only = tab) } } }
         h.start()
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
@@ -67,11 +75,21 @@ private class AdhanPage(private val rule: AppRule) {
 
     fun step() { Shadows.shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame() }
 
-    fun open(ambient: Boolean = true) {
+    /** The prayers' page: opened by its tab, or ([back]) come back to from a page it had opened. */
+    fun open(ambient: Boolean = true, back: Boolean = false) {
         h.ambient = ambient
+        tab = 0; if (!back) owner = Opened()
         opened.intValue++
         var n = 0
         do { step(); Thread.sleep(5) } while (rule.onAllNodes(hasText("Fajr") and hasClickAction()).fetchSemanticsNodes().isEmpty() && n++ < 600)
+    }
+
+    /** The alarms' tab. */
+    fun alarms() {
+        tab = 1; owner = Opened(); opened.intValue++
+        var n = 0
+        do { step(); Thread.sleep(5) } while (rule.onAllNodesWithText("Add alarm", substring = true).fetchSemanticsNodes().isEmpty() && n++ < 600)
+        assertTrue("the alarms' tab shows no prayers", rule.onAllNodes(hasText("Fajr") and hasClickAction()).fetchSemanticsNodes().isEmpty())
     }
 
     /** The middle of each sign on the screen, in pixels, and the edge of the tab bar over the page. */
@@ -109,8 +127,9 @@ private fun lum(p: Int): Double = listOf(red(p) to 0.2126, green(p) to 0.7152, b
 /**
  * (The living app, A2) As Adhan is opened, the day's light goes once through the signs that are in view, in their order: it begins
  * when the page has come up, ends on the last sign in view and is over within 550 ms, and the white signs stay plain to see all
- * the while. It does not come again on going to the alarms and back, nor on coming back to the page; and not at all with Battery
- * Saver or "Remove animations". Read from the drawn page, frame by frame.
+ * the while. It does not come again on coming back to the page from one it had opened, only when its tab is opened again (the
+ * alarms are a tab of their own since 10 December 2026); and not at all with Battery Saver or "Remove animations". Read from the
+ * drawn page, frame by frame.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -155,16 +174,12 @@ class DayLightTest {
         assertTrue("it ends on the last sign in view", light.last().indexOfLast { it > 1.0 } == light.maxOf { f -> f.indexOfLast { it > 1.0 } })
         assertTrue("the white signs stand out clearly, at the least %.2f to 1".format(plain), plain >= 2.3)
 
-        // To the alarms and back.
-        for (to in listOf("Alarms", "Prayers")) {
-            rule.onAllNodesWithText(to)[0].performClick()
-            var n = 0
-            do page.step() while (rule.onAllNodes(hasText("Fajr") and hasClickAction()).fetchSemanticsNodes().isEmpty() != (to == "Alarms") && n++ < 60)
-            assertTrue("the page shows $to", n < 60)
-        }
-        none("back from the alarms")
         // The page made again, as on coming back from a prayer's own page.
-        page.open(); none("back from another page")
+        page.open(back = true); none("back from another page")
+        // To the alarms' tab, and this one opened again: that is an opening, and its light goes once.
+        page.alarms(); page.open()
+        assertTrue("opened again by its tab, it has its light", film().first.all { it.max() > 4.0 })
+        page.open(back = true); none("back from another page once more")
         // A new opening, but with Battery Saver; then with "Remove animations".
         val power = Shadows.shadowOf(page.app.getSystemService(Context.POWER_SERVICE) as PowerManager)
         DayLight.had = WeakReference(null); power.setIsPowerSaveMode(true)

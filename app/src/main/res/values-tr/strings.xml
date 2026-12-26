@@ -192,7 +192,6 @@
     <!-- long -->
     <string name="adhan_device_both">İkisi de</string>
     <string name="adhan_device_watch_desc">Saat, telefondan uzakta bile kendi başına uyarır.</string>
-    <string name="adhan_prayers">Vakitler</string>
     <!-- long -->
     <string name="adhan_off">Kapalı</string>
     <string name="adhan_mode_adhan">Ezan</string>

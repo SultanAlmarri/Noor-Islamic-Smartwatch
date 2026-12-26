@@ -191,7 +191,6 @@
     <!-- long -->
     <string name="adhan_device_both">দুটোতেই</string>
     <string name="adhan_device_watch_desc">ঘড়ি নিজেই অ্যালার্ট দেয়, ফোন থেকে দূরে থাকলেও।</string>
-    <string name="adhan_prayers">নামাজ</string>
     <string name="adhan_off">বন্ধ</string>
     <string name="adhan_mode_adhan">আজান</string>
     <string name="adhan_mode_short">আজানের শুরু</string>

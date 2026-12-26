@@ -183,7 +183,6 @@
     <string name="adhan_device_watch">Watch</string>
     <string name="adhan_device_both">Both</string>
     <string name="adhan_device_watch_desc">The watch alerts on its own, even away from the phone.</string>
-    <string name="adhan_prayers">Prayers</string>
     <string name="adhan_off">Off</string>
     <string name="adhan_mode_adhan">Adhan</string>
     <string name="adhan_mode_short">Adhan opening</string>

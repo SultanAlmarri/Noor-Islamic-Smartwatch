@@ -205,7 +205,6 @@
     <string name="adhan_device_watch">Reloj</string>
     <string name="adhan_device_both">Ambos</string>
     <string name="adhan_device_watch_desc">El reloj avisa por sí solo, incluso lejos del teléfono.</string>
-    <string name="adhan_prayers">Oraciones</string>
     <!-- long -->
     <string name="adhan_off">Desactivado</string>
     <string name="adhan_mode_adhan">Adhan</string>

@@ -1235,7 +1235,8 @@ of four warnings repeats on both segments, the same choice appears in two differ
 ambiguous, and there is a 'More settings' drawer." What was done about each finding, with the measurements and the
 decisions the owner may want otherwise, is in [ADHAN_025_NOTES.md](ADHAN_025_NOTES.md). In short:
 
-- **The tab is "Adhan" and so is its page**; under one control, **Prayers | Alarms**.
+- **The tab is "Adhan" and so is its page**; under one control, **Prayers | Alarms** (until 10 December 2026: since then the
+  alarms have a tab of their own, and the control is gone).
 - **One switch, one name.** The hero is always "Prayer alerts", with one line under it: "Next: Fajr 5:20 AM", "Off",
   or in the danger colour "Will not sound".
 - **One line and one button for what needs fixing** (`FixCard`), and only what affects the page it is on. One thing:

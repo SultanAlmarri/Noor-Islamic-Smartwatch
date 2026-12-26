@@ -219,7 +219,6 @@
     <!-- long -->
     <string name="adhan_device_both">Les deux</string>
     <string name="adhan_device_watch_desc">La montre sonne seule, même loin du téléphone.</string>
-    <string name="adhan_prayers">Prières</string>
     <!-- long -->
     <string name="adhan_off">Désactivé</string>
     <string name="adhan_mode_adhan">Adhan</string>

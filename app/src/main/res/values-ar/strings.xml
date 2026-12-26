@@ -187,7 +187,6 @@
     <string name="adhan_device_watch">الساعة</string>
     <string name="adhan_device_both">كلاهما</string>
     <string name="adhan_device_watch_desc">تُنبّه الساعة بنفسها، حتى بعيدًا عن الهاتف.</string>
-    <string name="adhan_prayers">الصلوات</string>
     <string name="adhan_off">متوقف</string>
     <string name="adhan_mode_adhan">الأذان</string>
     <string name="adhan_mode_short">مطلع الأذان</string>
