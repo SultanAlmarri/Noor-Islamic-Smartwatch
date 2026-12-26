@@ -1215,6 +1215,7 @@
     <string name="wx_map_clouds_by">Clouds seen: %1$s.</string>
     <string name="wx_map_base_credit">Map: OpenFreeMap, © OpenMapTiles, © OpenStreetMap contributors.</string>
     <string name="wx_map_offline">No connection. The map shows what it has.</string>
+    <string name="wx_map_no_ground">Coasts and place names could not be loaded.</string>
     <string name="wx_map_world_credit">Temperature, rain and wind: MET Norway.</string>
     <string name="wx_map_forecast_elsewhere">forecast elsewhere</string>
     <string name="wx_map_sources">Sources</string>

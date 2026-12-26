@@ -1264,6 +1264,7 @@
     <string name="wx_map_clouds_by">Gözlenen bulutlar: %1$s.</string>
     <string name="wx_map_base_credit">Harita: OpenFreeMap, © OpenMapTiles, © OpenStreetMap katkıda bulunanları.</string>
     <string name="wx_map_offline">Bağlantı yok. Harita elindekini gösteriyor.</string>
+    <string name="wx_map_no_ground">Kıyılar ve yer adları yüklenemedi.</string>
     <string name="wx_map_world_credit">Sıcaklık, yağmur ve rüzgâr: MET Norway.</string>
     <string name="wx_map_forecast_elsewhere">başka yerlerde tahmin</string>
     <string name="wx_map_sources">Kaynaklar</string>
