@@ -333,8 +333,8 @@ internal fun Chevron(color: Color = Label) {
  * The phase as a sign (the calendar's): the disc dark, its lit part bounded by the limb and the terminator (an ellipse).
  * [litRight]: the lit side on the right (waxing seen from the north, waning seen from the south).
  */
-internal fun DrawScope.phaseSign(c: Offset, rad: Float, lit: Float, litRight: Boolean, litColour: Color = Color(0xFFEDEFF5)) {
-    drawCircle(Color(0x2EFFFFFF), rad, c)
+internal fun DrawScope.phaseSign(c: Offset, rad: Float, lit: Float, litRight: Boolean, litColour: Color = Color(0xFFEDEFF5), darkColour: Color = Color(0x2EFFFFFF)) {
+    drawCircle(darkColour, rad, c)
     if (lit <= 0.01f) { drawCircle(Color(0x40FFFFFF), rad, c, style = Stroke(1f)); return }
     if (lit >= 0.99f) { drawCircle(litColour, rad, c); return }
     val s = if (litRight) 1f else -1f

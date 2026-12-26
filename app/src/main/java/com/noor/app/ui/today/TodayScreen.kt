@@ -911,6 +911,7 @@ fun TodayContent(
                         // (26 December 2026) Over the calendar, as a day's sheet: Back comes to the calendar, as it was left (until 0.36
                         // the calendar closed first, and Back from the coming days came to the home screen).
                         onComing = { comingOpen = true }, onHijriStep = onHijriStep,
+                        moonAt = u.place?.let { it.point to it.zone },
                     )
                 }
             }
