@@ -1151,13 +1151,16 @@ internal fun LivingSky(
                             drawPath(passed, shade, style = dashShade)
                             drawPath(passed, archBrush, alpha = 0.9f * pathAlpha, style = archStroke)
                             // Brightest just behind the Sun: the last hour and a half of its way, in steps that grow brighter.
-                            for (k in 0 until 4) {
+                            // (26 December 2026) With the Sun gone it goes too, over the next minutes: it had stayed all
+                            // night, a pale piece with a blunt beginning on the gold line by Maghrib's mark.
+                            val left = 1f - smoothstep(0f, TAIL_GOES, (shownF - dayTo).toFloat())
+                            if (left > 0f) for (k in 0 until 4) {
                                 val a = maxOf(dayFrom, upTo - (4 - k) * TAIL_STEP)
                                 if (a >= upTo) continue
                                 sunPath(scene, g, upTo, tail, from = a)
-                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha), style = glowStroke)
+                                drawPath(tail, light.sunGlow.copy(alpha = 0.10f * pathAlpha * left), style = glowStroke)
                             }
-                            drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha), style = coreStroke)
+                            if (left > 0f) drawPath(tail, light.sunCore.copy(alpha = 0.85f * pathAlpha * left), style = coreStroke)
                         }
                     }
                     // (What is left of the line: nothing within 0.24 of the reach, all of it from 0.62 on. 0.31: round the
@@ -1402,6 +1405,8 @@ internal data class PrayerMarkLook(
 private val NightSilver = Color(0xFFC9D8F2)
 /** (Round 12b) The bright tail behind the Sun: four steps of this much of the day (22 minutes each). */
 private const val TAIL_STEP = 22.0 / (24 * 60)
+/** (26 December 2026) How long after the Sun its tail is gone (of the day: 12 minutes). */
+private const val TAIL_GOES = 12f / (24 * 60)
 
 /**
  * Where the Sun rises and sets, the land opens onto the true horizon (0.9.7): within about 34 dp of those points no
@@ -1471,9 +1476,9 @@ internal fun horizonOpening(x: Float, riseX: Float, setX: Float, density: Float)
  */
 internal object SunMeet {
     /** Full within this distance of where the disc meets the horizon (dp): the disc's drift as it sinks, and its bloom. */
-    const val CORE_DP = 30f
+    const val CORE_DP = 34f   // (26 December 2026: 30 until then; on the constant curve a low arch's glow reaches 33 dp from the crossing)
     /** Back to the natural skyline at this distance (dp). */
-    const val EASE_DP = 56f
+    const val EASE_DP = 60f
 
     fun weight(x: Float, riseX: Float, setX: Float, density: Float): Float =
         1f - smoothstep(CORE_DP, EASE_DP, min(abs(x - riseX), abs(x - setX)) / density)

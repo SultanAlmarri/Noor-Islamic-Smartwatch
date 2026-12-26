@@ -274,7 +274,7 @@ it as through sunglasses). The sun path and the prayers on it are drawn over the
   radii, brighter than the air behind it, gone with the last sliver at the true sunset and never by day: scene.frag's
   `HOT_GAIN` and `BLOOM_*`, sky_layer.agsl's `hot` and `bloom`, `SunDisc.lowBloom` and `SunDisc.hot` for the Canvas and
   low Suns.) Where the disc meets the horizon as it rises and sets, the farthest land is lifted to the true horizon
-  across the disc and its bloom (full within 30 dp, back to its own skyline by 56 dp; only ever lifted, so a range or a
+  across the disc and its bloom (full within 34 dp, back to its own skyline by 60 dp; only ever lifted, so a range or a
   treeline over the horizon stays as it is): the medium and Canvas levels cut the disc at the true horizon and the low
   level draws it whole behind the land, and where the far dunes lay a few dp under the horizon a strip of sky showed
   between the disc's cut edge and the land, its last sliver floating in the air (22 December 2026). `SunMeet`,

@@ -185,15 +185,15 @@ float faceSlope(float x, int layer, float below, float amp) {
     return (ridgeAt(x - d, layer) - ridgeAt(x + d, layer)) * amp / (2.0 * d);
 }
 
-// (22 December 2026) How far the farthest skyline is lifted to the true horizon at [x]: 1 within 30 dp of where the Sun
-// rises or sets (uSunrise), easing to 0 at 56 dp (SunMeet.CORE_DP, SunMeet.EASE_DP; the Canvas and low lands the same).
+// (22 December 2026) How far the farthest skyline is lifted to the true horizon at [x]: 1 within 34 dp of where the Sun
+// rises or sets (uSunrise), easing to 0 at 60 dp (SunMeet.CORE_DP, SunMeet.EASE_DP; the Canvas and low lands the same).
 // The sky cuts the Sun's disc at the true horizon (sky_layer.agsl), so that it is gone at the true sunset; where the far
 // dunes dipped up to 4 dp under it (their humps), a strip of sky lay between the cut edge and the land and the disc's
 // last sliver floated in the air (the lead, of the medium stills, 22 December). Only lifted, never
 // lowered: a skyline over the horizon (a range, the treeline) stays as it is, and the Sun goes behind it.
 float sunMeet(float x) {
     float d = min(abs(x - uSunrise.x), abs(x - uSunrise.y)) / uDp;
-    return 1.0 - smoothstep(30.0, 56.0, d);
+    return 1.0 - smoothstep(34.0, 60.0, d);
 }
 
 // The top of [layer] at [x], px: its ridge, then the fine relief of its skyline; the farthest one meets the true horizon
