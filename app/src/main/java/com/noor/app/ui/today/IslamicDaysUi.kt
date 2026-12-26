@@ -471,7 +471,7 @@ private fun ComingRow(u: UpcomingEvent, f: Formatter, soon: String, under: Boole
             // (Where the line is too narrow it breaks beside the weekday: never "Вт, 15" over "июн. 2027 г.".)
             Text(f.shortDate(u.date, weekday = true, year = true).let { d -> f.shortDate(u.date, year = true).let { date -> d.replace(date, date.replace(' ', '\u00A0')) } },
                 style = small, color = c.textSecondary)
-            Text(com.noor.shared.CoreWords.eraKept(f.hijri(u.hijri)), style = small, color = c.textMuted)
+            Text(com.noor.prayer.text.Joined.of(com.noor.shared.CoreWords.eraKept(f.hijri(u.hijri))), style = small, color = c.textMuted)
             if (under) Box(Modifier.padding(top = 2.dp)) { howSoon() }
         }
         Spacer(Modifier.width(10.dp))

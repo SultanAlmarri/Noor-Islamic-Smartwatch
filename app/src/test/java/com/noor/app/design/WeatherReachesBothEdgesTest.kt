@@ -66,6 +66,29 @@ class WeatherReachesBothEdgesTest {
 
     @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
+    /** Of 255. The page's light grey is far over it, the night sky far under it. */
+    private fun luma(c: Int) = 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)
+
+    /**
+     * (26 December 2026) The sky's horizon rose by a few dp, and one of the low sky's stars came to stand on the point looked at. A light
+     * point is a star's if its light ends all round within a star's width, 2.6 dp at the most (SimpleStars; 8 px here, 10 with its soft
+     * edge). The page's colour never ends so soon: a strip of it is long one way, however thin.
+     */
+    private fun aStar(bmp: Bitmap, x: Int, y: Int): Boolean {
+        // A whole spot, not a line through one point of it: every light pixel that hangs together with this one.
+        val spot = HashSet<Pair<Int, Int>>(); val next = ArrayDeque(listOf(x to y))
+        while (next.isNotEmpty()) {
+            val p = next.removeFirst(); val (px, py) = p
+            if (px !in 0 until bmp.width || py !in 0 until bmp.height || p in spot || luma(bmp.getPixel(px, py)) <= STAR_ENDS) continue
+            spot += p
+            if (spot.size > STAR_PX * STAR_PX) return false
+            next += px + 1 to py; next += px - 1 to py; next += px to py + 1; next += px to py - 1
+        }
+        return spot.maxOf { it.first } - spot.minOf { it.first } < STAR_PX && spot.maxOf { it.second } - spot.minOf { it.second } < STAR_PX
+    }
+
+    private companion object { const val STAR_PX = 10; const val STAR_ENDS = 60.0 }
+
     @Test fun noPageColourUnderTheClockOrBehindTheBar() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         fun text(name: String) = javaClass.getResource("/weather/$name")!!.readText()
@@ -94,8 +117,8 @@ class WeatherReachesBothEdgesTest {
             for ((where, y) in listOf("top" to 3, "top, 12 dp down" to 36, "foot, 40 dp up" to bmp.height - 120, "foot" to bmp.height - 4))
                 for (x in listOf(6, bmp.width - 7)) {
                     val c = bmp.getPixel(x, y)
-                    val luma = 0.2126 * Color.red(c) + 0.7152 * Color.green(c) + 0.0722 * Color.blue(c)
-                    if (luma > 110) wrong += "$name, $where, x $x: ${luma.toInt()} of 255 (#${Integer.toHexString(c)})"
+                    val luma = luma(c)
+                    if (luma > 110 && !aStar(bmp, x, y)) wrong += "$name, $where, x $x: ${luma.toInt()} of 255 (#${Integer.toHexString(c)})"
                 }
         }
         // (Opened as by a finger, on the degrees. The switch kept on the phone stays off, so nothing is asked of the network.)

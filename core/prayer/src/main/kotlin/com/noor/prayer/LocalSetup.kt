@@ -8,6 +8,7 @@ import com.noor.prayer.alerts.SoundIds
 import com.noor.prayer.authority.Authorities
 import com.noor.prayer.authority.Timetable
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.ZoneLaw
 import java.time.ZoneId
 
 /** A place chosen on the watch itself: from the watch's own location, or from the city list. */
@@ -81,7 +82,7 @@ data class LocalSetup(
         val p = place ?: return null
         // (25 December 2026: a city's zone by the name this watch knows it by. Until then Kyiv, chosen on a watch whose
         // data has no "Europe/Kyiv" yet, was shown on the watch's own clock.)
-        val zone = if (p.fromGps) deviceZone else KnownZones.saved(p.zoneId, p.countryCode)?.let { ZoneId.of(it) } ?: deviceZone
+        val zone = if (p.fromGps) deviceZone else ZoneLaw.saved(p.zoneId, p.countryCode) ?: deviceZone
         val near = Places.nearest(p.point)
         val authority = Authorities.forPlace(p.countryCode ?: near.countryCode, p.regionCode ?: near.region)
         val profile = authority.profile
@@ -90,7 +91,7 @@ data class LocalSetup(
             ?.let(timetable)?.window(today.minusDays(1), today.plusDays(56))?.takeIf { it.size > 0 }
         return WatchConfig(
             point = p.point,
-            zoneId = zone.id,
+            zoneId = ZoneLaw.plain(zone),
             placeEn = p.nameEn,
             placeAr = p.nameAr,
             placeNames = p.names,

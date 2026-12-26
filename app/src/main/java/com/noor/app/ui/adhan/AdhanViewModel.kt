@@ -41,6 +41,7 @@ import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.PlannedAlert
 import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
+import com.noor.prayer.geo.ZoneLaw
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -211,8 +212,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      */
     internal fun roomFor(s: AppSettings): Rings {
         val zone = (if (s.locationMode != com.noor.app.data.LocationMode.MANUAL) s.lastLocation?.let { ZoneId.systemDefault() }
-            else s.manualPlace?.let { runCatching { ZoneId.of(it.zoneId) }.getOrDefault(ZoneId.systemDefault()) }
-                ?: s.manualCityId?.let { com.noor.prayer.Places.byId(it) }?.let { ZoneId.of(it.zoneId) }) ?: return Rings()
+            else s.manualPlace?.let { ZoneLaw.saved(it.zoneId, it.countryCode) ?: ZoneId.systemDefault() }
+                ?: s.manualCityId?.let { com.noor.prayer.Places.byId(it) }?.let { ZoneLaw.of(it.zoneId) }) ?: return Rings()
         val now = Instant.now()
         val armed = AlertScheduler.armedPrayers(getApplication())
         val tomorrow = java.time.LocalDate.now(zone).plusDays(1)
