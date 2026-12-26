@@ -484,8 +484,8 @@ internal fun FixCard(issues: List<Issue>, headline: String?, f: Formatter) {
             Column(Modifier.weight(1f)) {
                 if (one != null) WholeWords(one.text, said, c.textPrimary)
                 else {
-                    Text(headline ?: count, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
-                    if (headline != null) Text(count, style = FootnoteStyle, color = c.textSecondary)
+                    Text(headline ?: com.noor.prayer.text.Joined.of(count), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
+                    if (headline != null) Text(com.noor.prayer.text.Joined.of(count), style = FootnoteStyle, color = c.textSecondary)
                 }
                 if (under) Fix(Modifier.padding(top = 8.dp))
             }
