@@ -987,13 +987,16 @@ private fun GlassChoice(label: String, onClick: () -> Unit, armed: () -> Boolean
             fun wide(size: Float) = measurer.measure(label, base.copy(fontSize = size.sp, lineHeight = (size * 1.26f).sp), maxLines = 1, softWrap = false).size.width
             val full = base.fontSize.value
             val sign = with(density) { (SNOOZE_SIGN + SNOOZE_SIGN_GAP).roundToPx() }
+            // (26 December 2026: the least size is measured as [grown] measures, in dp. It was 14 sp: at a text size of 1.4 and more
+            // larger than the words' own, so words too long for one line were set larger, and cut: "Hide and kee…".)
+            val least = minOf(full, with(density) { SNOOZE_LEAST.toSp() }.value)
             when {
                 icon && wide(full) + sign <= room -> SnoozeFit(true, full, 1)
                 wide(full) <= room -> SnoozeFit(false, full, 1)
                 else -> {
                     var v = full
-                    while (v > SNOOZE_LEAST_SP && wide(v) > room) v -= 1f
-                    if (wide(v) <= room) SnoozeFit(false, v, 1) else SnoozeFit(false, SNOOZE_LEAST_SP, 2)
+                    while (v > least && wide(v) > room) v = (v - 0.5f).coerceAtLeast(least)
+                    if (wide(v) <= room) SnoozeFit(false, v, 1) else SnoozeFit(false, least, 2)
                 }
             }
         }
@@ -1008,7 +1011,7 @@ private fun GlassChoice(label: String, onClick: () -> Unit, armed: () -> Boolean
 private data class SnoozeFit(val sign: Boolean, val size: Float, val lines: Int)
 private val SNOOZE_SIGN = 22.dp
 private val SNOOZE_SIGN_GAP = 10.dp
-private const val SNOOZE_LEAST_SP = 14f
+private val SNOOZE_LEAST = 14.dp
 
 /**
  * (0.35) The large gold button: Stop (an alarm that has Snooze: Snooze), the whole width of the foot ([round]: a round
