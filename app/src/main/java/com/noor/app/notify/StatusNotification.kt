@@ -379,6 +379,15 @@ object StatusNotification {
     }
 
     /**
+     * A touch on it: the home screen that is there, and what stands on it closed (until 26 December 2026 a second one came
+     * on top of a page left open there, and Back then showed that old page). Its flags and its number are those of
+     * [com.noor.alerts.AlertNotifications.contentIntent]: Android keeps an old one's flags through an update.
+     */
+    private fun openIntent(app: Context): PendingIntent = PendingIntent.getActivity(app, 300,
+        Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /**
      * The notification. [drawn]: Noor writes the countdown itself with these digits (see [systemDigitsMatch]);
      * null: Android's Chronometer ticks it.
      */
@@ -439,8 +448,7 @@ object StatusNotification {
         big.setTextViewTextSize(R.id.status_hijri, android.util.TypedValue.COMPLEX_UNIT_PX, detail)
         big.setTextViewText(R.id.status_hijri, hijriFor(c.hijri) { CountdownFit.fitsDetail(ctx, it, detail, room.expandedPx) })
         countdown(ctx, app, big, c, now, drawn, seconds, planBig, expanded = true)
-        val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open = openIntent(app)
         return NotificationCompat.Builder(app, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFFB4883A.toInt())
@@ -550,8 +558,7 @@ object StatusNotification {
             second = shadeLine(moved, c.place, c.place?.let(::shortPlace), c.hijri, lineFits)
             big = listOfNotNull(moved, c.place, hijriFor(c.hijri) { lineFits(it) })
         }
-        val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val open = openIntent(app)
         val n = NotificationCompat.Builder(app, CHANNEL)
             // (0.27, the owner: "Minhad's icon beside the timer ... should be on ... don't put a feature to remove the icon".)
             .setSmallIcon(R.drawable.ic_notification)
