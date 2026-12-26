@@ -598,6 +598,7 @@
     <string name="settings_appearance">Penampilan</string>
     <string name="settings_language">Bahasa &amp; angka</string>
     <string name="today_row_alert">Amaran: %1$s</string>
+    <string name="today_adhan_off">Azan dimatikan</string>
     <string name="today_row_open">Tetapan amaran</string>
     <!-- long -->
     <string name="opening_skip">Langkau</string>

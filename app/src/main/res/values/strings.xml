@@ -544,6 +544,7 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_language">Language &amp; numerals</string>
     <string name="today_row_alert">Alert: %1$s</string>
+    <string name="today_adhan_off">Adhan off</string>
     <string name="today_row_open">Alert settings</string>
     <string name="opening_skip">Skip</string>
     <string name="size_megabytes">%1$s MB</string>
