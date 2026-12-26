@@ -53,9 +53,11 @@ import java.time.ZoneId
  * or not, its words); and its true positions are kept, as the screen keeps its own.
  *
  * Only ahead of a ring, from [RingPicture.render] (a few minutes before it, or again after a change), never on the
- * ring's own path; once per change (a layout kept is used again). Nothing is laid out when it could not be trusted (no
- * real window measured yet, the screen's size or density changed since, an alarm rather than an Adhan): then there is
- * no picture, as before, and the screen opens as it did.
+ * ring's own path; once per change (a layout kept is used again). Nothing is laid out when it could not be trusted (the
+ * screen's size or density changed since its window was measured, an alarm rather than an Adhan): then there is no picture,
+ * as before, and the screen opens as it did. (26 December 2026) Before any ring has been on the screen, the window is the
+ * whole display as Android describes it ([RingPicture.wholeWindow]) and what sounds is the settings' ([RingPicture.shapeOf]),
+ * so that the first Adhan of all opens on its scene too.
  */
 internal object RingLayoutProbe {
     private const val TAG = "NoorRing"
@@ -102,8 +104,9 @@ internal object RingLayoutProbe {
     /**
      * The layout of a ring of [kind] at [atMs] in [ctx]'s language and text size ([RingPicture.ringContext]), laid out now
      * and kept under its key ([RingPicture.record]); null (and [lastWhy]) when it could not be trusted. Main thread.
+     * [byHand]: for a ring asked for by hand, seconds away, drawn from no broadcast ([RingPicture.drawAtOnce]).
      */
-    suspend fun measure(app: NoorApplication, ctx: Context, kind: String, s: AppSettings, atMs: Long = System.currentTimeMillis()): Pair<String, RingPicture.Frame>? =
+    suspend fun measure(app: NoorApplication, ctx: Context, kind: String, s: AppSettings, atMs: Long = System.currentTimeMillis(), byHand: Boolean = false): Pair<String, RingPicture.Frame>? =
         withContext(Dispatchers.Main) {
             if (failForTest) { lastWhy = "made to fail (debug)"; throw IllegalStateException("layout ahead made to fail (debug)") }
             // (24 December 2026) Never while a ring is on: the ring has the main thread and the screen to itself.
@@ -112,11 +115,11 @@ internal object RingLayoutProbe {
             // alarm's broadcast open while it is made, and the app's next broadcasts, the Adhan's own among them, wait for
             // it (seen on 5558: a ring 5 s late behind a layout held open). The layout is not to add to that wait.
             // (A moment set by the debug hook RING_SKY is no ring's: not counted.)
-            if (RingDebug.skyAtMs == 0L && atMs - System.currentTimeMillis() < 60_000L) return@withContext none("its ring is under a minute away")
+            if (!byHand && RingDebug.skyAtMs == 0L && atMs - System.currentTimeMillis() < 60_000L) return@withContext none("its ring is under a minute away")
             if (latchBlocks(app)) return@withContext none("the last try ended the app (${RingPicture.frameMeta(app).getString(LATCH, "")})")
             val prayer = runCatching { Prayer.valueOf(kind) }.getOrNull()?.takeIf { it != Prayer.SHURUQ }
                 ?: return@withContext none("only a prayer's Adhan is laid out ahead ($kind)")
-            val bars = RingPicture.bars(app) ?: return@withContext none("no ringing window measured yet")
+            val bars = RingPicture.bars(app) ?: RingPicture.wholeWindow(app) ?: return@withContext none("no ringing window measured yet")
             // (A wrong picture is worse than none: the screen must be the one the bars were measured on.)
             val real = android.util.DisplayMetrics().also { m ->
                 @Suppress("DEPRECATION") app.getSystemService(DisplayManager::class.java)?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.getRealMetrics(m)
@@ -124,7 +127,7 @@ internal object RingLayoutProbe {
             val sameSize = minOf(real.widthPixels, real.heightPixels) == minOf(bars.w, bars.h) && maxOf(real.widthPixels, real.heightPixels) == maxOf(bars.w, bars.h)
             if (!sameSize || real.densityDpi != bars.dpi || ctx.resources.displayMetrics.densityDpi != bars.dpi)
                 return@withContext none("the screen changed since its window was measured (${real.widthPixels}x${real.heightPixels} ${real.densityDpi} dpi; was ${bars.w}x${bars.h} ${bars.dpi})")
-            val shape = RingPicture.shapeFor(app, kind) ?: return@withContext none("no ring of a prayer measured yet")
+            val shape = RingPicture.shapeFor(app, kind) ?: RingPicture.shapeOf(app, prayer, s, atMs) ?: return@withContext none("no ring of a prayer measured yet")
             if (shape.words && AdhanPhrases.load(ctx, shape.asset) == null) return@withContext none("its Adhan's words cannot be read")
             val zone = RingPrefs.of(s).place?.second ?: ZoneId.systemDefault()
             val locale = ctx.resources.configuration.locales[0]
