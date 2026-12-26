@@ -113,7 +113,8 @@ class BackOnAPageTest {
         val place = PrayerProvider.place(s)!!; val profile = PrayerProvider.profile(s, place)
         clock("the timetable", TimetableViewModel(app).ui) { now ->
             val next = Schedule.state(now, place.zone) { PrayerProvider.resolve(it, place, profile, s, app.container.timetables).day }.next
-            TimetableUi(s, place, profile, PrayerProvider.authority(s, place), now.atZone(place.zone).toLocalDate(), next.date to next.prayer, app.container.timetables.version)
+            TimetableUi(s, place, profile, PrayerProvider.authority(s, place), now.atZone(place.zone).toLocalDate(), next.date to next.prayer, app.container.timetables.version,
+                now.atZone(place.zone).toLocalTime().let { it.hour * 60 + it.minute })
         }
     }
 

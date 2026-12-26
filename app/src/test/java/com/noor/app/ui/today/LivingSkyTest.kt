@@ -71,6 +71,7 @@ class LivingSkyTest {
         val top = pt(mid)
         assertEquals(700f, top.second, 0.01f)
         assertEquals(540f, top.first, 0.01f)
+        val (tr, ts) = TimeWaveSpec.truths(scene)
         var dt = 0.01
         while (mid - dt > rise && mid + dt < set) {
             val (xa, ya) = pt(mid - dt); val (xb, yb) = pt(mid + dt)
@@ -78,16 +79,15 @@ class LivingSkyTest {
             // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
             val real = abs(TimeWaveSpec.y(g, scene, mid - dt, 0f, 700f) - TimeWaveSpec.y(g, scene, mid + dt, 0f, 700f))
             assertEquals("height at ±$dt", ya, yb, real + 0.01f)
-            // Evenly in time across: equal steps either side (tightened from 0.5 px).
-            assertEquals("width at ±$dt", top.first - xa, xb - top.first, 0.01f)
+            // Evenly in time across, the morning over its side of the arch and the afternoon over its own (26 December 2026, the
+            // constant curve; until then equal steps either side): as far from noon as the time is a share of that half day.
+            assertEquals("width at -$dt", 0.28 * dt / (mid - tr) * 1080, (top.first - xa).toDouble(), 0.01)
+            assertEquals("width at +$dt", 0.28 * dt / (ts - mid) * 1080, (xb - top.first).toDouble(), 0.01)
             dt += 0.02
         }
-        // (22 December 2026, the wave in time) No jump: no 5-minute step more than the formula's own steepest, at the
-        // horizon ([TimeWaveSpec], noon's height over the shorter half day, with the wave's fullness), plus a hundredth of a
-        // px. Until then under 6 px, a third more than the Sun's height's own steepest there (some 4.5 px).
-        val (tr, ts) = TimeWaveSpec.truths(scene)
-        val k = g.waveSpec.k
-        val steepest = (900f - 700f) * Math.PI * (1 + 2 * k) / (2 * minOf(scene.noonFraction - tr, ts - scene.noonFraction)) * 5.0 / 1440
+        // (22 December 2026, the wave in time; 26 December, the constant curve) No jump: no 5-minute step more than the
+        // formula's own steepest ([TimeWaveSpec], over the shorter half day), plus a hundredth of a px. Until then under 6 px, a third more than the Sun's height's own steepest there (some 4.5 px).
+        val steepest = (900f - 700f) * TimeWaveSpec.steepest * 0.28 / minOf(scene.noonFraction - tr, ts - scene.noonFraction) * 5.0 / 1440
         var f = rise; var last = pt(f).second
         while (f < set) {
             val y = pt(f).second

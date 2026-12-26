@@ -34,7 +34,7 @@
     <string name="hl_seventh">Un séptimo de la noche</string>
     <!-- long -->
     <string name="hl_none">Ninguna</string>
-    <string name="adjustments">Ajustes personales</string>
+    <string name="adjustments">Ajustar los horarios de oración</string>
     <string name="adjustments_body">En minutos</string>
     <string name="language">Idioma</string>
     <string name="lang_system">Idioma del teléfono</string>
@@ -56,7 +56,6 @@
     <!-- long -->
     <string name="status_chip_group">Barra de estado</string>
     <string name="face_choose_ready">Elegir una esfera de Minhad</string>
-    <string name="scenery_group">Paisaje</string>
     <!-- long -->
     <string name="privacy_title">Política de privacidad</string>
     <string name="privacy_english_only">Esta política de privacidad solo está disponible en inglés.</string>
@@ -344,17 +343,19 @@
     <!-- long -->
     <string name="kw_asr">hanafí shafií malikí hanbalí Hanafi Shafi Maliki Hanbali sombra tarde Asr</string>
     <string name="kw_high_latitude">norte latitud alta verano noche sol de medianoche</string>
-    <string name="kw_adjust">minutos desfase cambiar antes después corregir ajuste</string>
-    <string name="kw_alerts">adhan azan athan sonido alarma aviso notificación historial prueba</string>
+    <string name="kw_adjust">minutos desfase cambiar antes después corregir ajuste Ajustes personales</string>
+    <string name="kw_alerts">adhan azan athan sonido alarma aviso notificación historial prueba avisar aviso recordatorio recordar volumen silencio</string>
+    <string name="kw_alarms">alarma recordatorio recordar antes después oración minutos despertar</string>
+    <string name="kw_weather">tiempo clima pronóstico lluvia temperatura grados viento nubes tormenta calor frío</string>
     <string name="kw_status">persistente en curso cuenta atrás regresiva notificación barra estado panel</string>
     <string name="kw_hijri">hégira hijri fecha luna avistamiento calendario mes ajuste</string>
     <string name="kw_language">árabe inglés español idioma</string>
     <string name="kw_numerals">dígitos números arábigo-índicos</string>
     <!-- long -->
     <string name="kw_time">reloj 12 24 horas a. m. p. m. AM PM formato</string>
-    <string name="kw_theme">oscuro claro noche día tema apariencia sistema</string>
+    <string name="kw_theme">oscuro claro noche día tema apariencia sistema modo nocturno negro blanco</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">Vibración</string>
+    <string name="vibration_setting">Vibración al tocar</string>
     <string name="kw_vibration">vibración vibrar háptica toque respuesta</string>
     <string name="kw_watch">Wear OS reloj inteligente esfera tarjeta complicación Galaxy Pixel</string>
     <string name="lib_region_haramain">La Meca y Medina</string>
@@ -434,7 +435,7 @@
     <string name="loc_villages">Pueblos y lugares pequeños (%1$s)</string>
     <string name="loc_find_in">Buscar un lugar en %1$s</string>
     <!-- long -->
-    <string name="scenery_title">Pantalla de inicio</string>
+    <string name="scenery_title">Paisaje</string>
     <string name="scenery_dunes">Dunas</string>
     <string name="scenery_rainforest">Lago de montaña</string>
     <string name="scenery_arctic">Ártico</string>
@@ -455,7 +456,7 @@
     <string name="sky_graphics_medium_desc">Más ligero para tu teléfono.</string>
     <string name="sky_graphics_low">Bajo</string>
     <string name="sky_graphics_low_desc">El más ligero, para cualquier teléfono.</string>
-    <string name="kw_scenery">paisaje fondo dunas selva bosque ártico hielo océano mar sabana cañón roca roja desierto inicio cielo calidad gráficos nubes</string>
+    <string name="kw_scenery">paisaje fondo dunas selva bosque ártico hielo océano mar sabana cañón roca roja desierto inicio cielo calidad gráficos nubes Pantalla de inicio</string>
     <string name="face_preview_desc">La esfera de Minhad: %1$s</string>
     <string name="face_design_horizon">Horizonte</string>
     <!-- long -->
@@ -610,6 +611,7 @@
     <string name="adhan_turn_on">Activar los avisos de oración</string>
     <string name="settings_group_prayer">Oración</string>
     <string name="times_follow">Horarios según</string>
+    <string name="times_official">Horarios oficiales</string>
     <string name="settings_found_in">En %s</string>
     <string name="sky_scrub_hint_short">Arrastra el cielo para seguir al Sol</string>
     <string name="onb_adhan_title">Escucha el Adhan en cada oración</string>
@@ -1106,7 +1108,7 @@
     <string name="feedback_how">Tu app de correo se abre con el mensaje listo para %1$s: toca Enviar allí. Minhad no envía nada por sí mismo.</string>
     <string name="feedback_no_mail">No hay app de correo en este teléfono. Escríbenos a %1$s</string>
     <string name="feedback_copy">Copiar la dirección</string>
-    <string name="language_suggest">Sugerir una corrección</string>
+    <string name="language_suggest">Sugerir una traducción mejor</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Empieza en</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

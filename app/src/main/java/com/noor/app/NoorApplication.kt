@@ -232,8 +232,8 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         // built them (a fraction of a second of the processor each time) for nothing; a widget that draws the sky
         // builds what it needs itself, as it always did when it came first. And without the 0.9.9 cloud pictures,
         // which were decoded here too (a picture of 2048 x 832, 7 MB of memory kept for as long as the app ran): since
-        // 0.22 the home sky draws the clouds of the real sceneries (SetClouds) and no longer draws those; only the
-        // widgets do, and they read the picture themselves when their options ask for clouds (WidgetSky).
+        // 0.22 the home sky draws the clouds of the real sceneries (SetClouds) and no longer draws those (nor
+        // do the widgets).
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private val warmed = java.util.concurrent.atomic.AtomicBoolean(false)
             private fun warm() {

@@ -218,7 +218,7 @@ fun TodayScreen(contentPadding: PaddingValues, onOpenLocation: () -> Unit, onOpe
             // (The first alert turned on asks for Android's notification permission, at the moment its reason is plain.)
             if (!m.settings.alerts.enabled && android.os.Build.VERSION.SDK_INT >= 33) notifications()
             bell(p, m.settings.alerts)
-        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua) }
+        }, onAskNotifications = notifications, onUsePhone = { vm.usePhone(); if (m.readiness.canRequestNotifications) notifications() }, clock = clock, fresh = fresh, onOpenTimetable = onOpenTimetable, onOpenDua = onOpenDua, onHijriStep = vm::stepHijri)
 }
 
 /** (0.34) What the locate button does: [tap] it; [ask] for the permission; [turnOn] the phone's location. */
@@ -377,8 +377,13 @@ internal class HeroGeometry(top: Dp, height: Dp) {
      * land under it no less than 56 dp. Not in a compact sky, which keeps its own.
      */
     fun horizonFor(textBottom: Dp): Dp {
-        if (sideBySide || inner < 300.dp) return horizon
-        return horizon + (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceIn(0.dp, 8.dp)
+        val ruled = if (sideBySide || inner < 300.dp) horizon else horizon + (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceIn(0.dp, 8.dp)
+        // (26 December 2026) And high enough that the whole of the Sun's constant curve fits, noon under the text and midnight
+        // in the land: as deep under the horizon as [com.noor.prayer.sky.DayCurve.LOWEST] of the arch asks (7 dp higher on a
+        // 411 x 914 dp phone, nothing on a small one). The same every day and everywhere: it hangs on the header alone.
+        val deep = -com.noor.prayer.sky.DayCurve.LOWEST.toFloat()
+        val fits = (ground * NIGHT_ROOM + arcTop(textBottom, ruled) * deep - DISC * (1 + deep)) / (NIGHT_ROOM + deep)
+        return minOf(ruled, fits)
     }
     /**
      * The noon Sun sits a little below the text, never behind it, while leaving the arc some height: 16 dp under the
@@ -389,7 +394,12 @@ internal class HeroGeometry(top: Dp, height: Dp) {
         val gap = (16.dp - (ARCH_MIN - (horizon - textBottom - 16.dp)).coerceAtLeast(0.dp)).coerceAtLeast(12.dp)
         return minOf(textBottom + gap, horizon - 28.dp)
     }
-    private companion object { val ARCH_MIN = 60.dp }
+    private companion object {
+        val ARCH_MIN = 60.dp
+        /** The curve's lowest place, a share of the way from the horizon to [ground], and the drawn Sun's radius (the largest of a phone's). */
+        const val NIGHT_ROOM = 0.92f
+        val DISC = 5.5.dp
+    }
 
 }
 
@@ -438,6 +448,8 @@ fun TodayContent(
     comingOpenInitially: Boolean = false,
     /** (0.34) The locate button's answer "Location is off": its "Turn on" (the phone's location settings). */
     onLocateTurnOn: () -> Unit = {},
+    /** (0.37) The calendar's Hijri date a day earlier or later; null: the calendar has no such buttons. */
+    onHijriStep: ((Int) -> Unit)? = null,
 ) {
     val ar = isArabicUi()
     // (Kept between the screen's once-a-second updates: a new formatter each second made every row of the day's
@@ -907,7 +919,10 @@ fun TodayContent(
                         modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
                         onOpenDay = { daySheet = it },
-                        onComing = { scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false; comingOpen = true } },
+                        // (26 December 2026) Over the calendar, as a day's sheet: Back comes to the calendar, as it was left (until 0.36
+                        // the calendar closed first, and Back from the coming days came to the home screen).
+                        onComing = { comingOpen = true }, onHijriStep = onHijriStep,
+                        moonAt = u.place?.let { it.point to it.zone },
                     )
                 }
             }

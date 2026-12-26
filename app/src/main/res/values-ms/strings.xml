@@ -35,7 +35,7 @@
     <string name="hl_middle">Pertengahan malam</string>
     <string name="hl_seventh">Satu pertujuh malam</string>
     <string name="hl_none">Tiada</string>
-    <string name="adjustments">Pelarasan peribadi</string>
+    <string name="adjustments">Laraskan waktu solat</string>
     <string name="adjustments_body">Dalam minit</string>
     <string name="language">Bahasa</string>
     <string name="lang_system">Bahasa telefon</string>
@@ -56,7 +56,6 @@
     <string name="status_chip_group">Bar status</string>
     <string name="face_choose_ready">Pilih muka jam Minhad sahaja</string>
     <!-- long -->
-    <string name="scenery_group">Pemandangan</string>
     <string name="privacy_title">Dasar privasi</string>
     <string name="privacy_english_only">Dasar privasi ini hanya tersedia dalam bahasa Inggeris.</string>
     <string name="kw_privacy">privasi data lokasi dasar privacy</string>
@@ -335,8 +334,10 @@
     <string name="kw_authority">kaedah pengiraan pihak berkuasa sudut Subuh Isyak Fajr Isha Dulook IACAD Awqaf UAE Dubai Muslim World League Umm al-Qura Ummul Qura Mesir Karachi ISNA Kuwait Qatar Singapura MUIS Malaysia JAKIM Indonesia Turki Diyanet Tehran jadual rasmi sumber</string>
     <string name="kw_asr">Asar Hanafi Syafie Maliki Hanbali bayang petang</string>
     <string name="kw_high_latitude">utara jauh latitud musim panas malam matahari tengah malam</string>
-    <string name="kw_adjust">minit pelarasan ubah lebih awal lebih lewat betulkan</string>
-    <string name="kw_alerts">azan adhan bunyi penggera pemberitahuan amaran sejarah ujian</string>
+    <string name="kw_adjust">minit pelarasan ubah lebih awal lebih lewat betulkan Pelarasan peribadi</string>
+    <string name="kw_alerts">azan adhan bunyi penggera pemberitahuan amaran sejarah ujian maklumkan peringatan ingatkan kelantangan senyap</string>
+    <string name="kw_alarms">penggera peringatan ingatkan sebelum selepas solat minit bangun</string>
+    <string name="kw_weather">cuaca ramalan hujan suhu darjah angin awan ribut panas sejuk</string>
     <string name="kw_status">berterusan kiraan detik pemberitahuan bar status bidai</string>
     <string name="kw_hijri">hijrah tarikh bulan rukyah kalendar pelarasan</string>
     <!-- long -->
@@ -344,9 +345,9 @@
     <string name="kw_numerals">angka digit nombor Arab-India</string>
     <!-- long -->
     <string name="kw_time">jam masa 12 24 PG PTG AM PM format</string>
-    <string name="kw_theme">gelap cerah malam siang tema penampilan sistem</string>
+    <string name="kw_theme">gelap cerah malam siang tema penampilan sistem mod hitam putih</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">Getaran</string>
+    <string name="vibration_setting">Getaran apabila disentuh</string>
     <string name="kw_vibration">getaran getar haptik sentuhan maklum balas</string>
     <string name="kw_watch">Wear OS jam tangan pintar muka jam jubin komplikasi Galaxy Pixel</string>
     <string name="lib_region_haramain">Makkah dan Madinah</string>
@@ -427,7 +428,7 @@
     <string name="loc_region_sub">Terbesar: %1$s · %2$s</string>
     <string name="loc_villages">Kampung dan tempat kecil (%1$s)</string>
     <string name="loc_find_in">Cari tempat di %1$s</string>
-    <string name="scenery_title">Skrin utama</string>
+    <string name="scenery_title">Pemandangan</string>
     <!-- long -->
     <string name="scenery_dunes">Bukit pasir</string>
     <!-- 0.10: the real sky's six sceneries -->
@@ -606,6 +607,7 @@
     <!-- 0.15 -->
     <string name="settings_group_prayer">Solat</string>
     <string name="times_follow">Waktu mengikut</string>
+    <string name="times_official">Waktu rasmi</string>
     <!-- long -->
     <string name="settings_found_in">Dalam %s</string>
     <string name="sky_scrub_hint_short">Seret langit untuk mengikuti Matahari</string>
@@ -641,7 +643,7 @@
     <string name="voice_egypt">Mesir</string>
     <string name="voice_random">Rawak</string>
     <!-- long -->
-    <string name="voice_mixed">Campuran</string>
+    <string name="voice_mixed">Berbeza-beza</string>
     <string name="days_every">Setiap hari</string>
     <string name="minutes_short">%s min</string>
     <!-- 0.17: alarms before and after a prayer -->
@@ -1096,7 +1098,7 @@
     <string name="feedback_how">Apl e-mel anda dibuka dengan mesej sedia kepada %1$s: ketik Hantar di sana. Minhad sendiri tidak menghantar apa-apa.</string>
     <string name="feedback_no_mail">Tiada apl e-mel pada telefon ini. Tulis kepada kami di %1$s</string>
     <string name="feedback_copy">Salin alamat</string>
-    <string name="language_suggest">Cadangkan pembetulan</string>
+    <string name="language_suggest">Cadangkan pembetulan terjemahan</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Bermula dalam</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

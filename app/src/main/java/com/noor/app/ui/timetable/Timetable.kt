@@ -94,6 +94,22 @@ data class TableDay(val date: LocalDate, val hijri: HijriDate, val minutes: Map<
     val friday: Boolean get() = date.dayOfWeek == DayOfWeek.FRIDAY
 }
 
+/**
+ * Where a day stands on its six times at [now] (minutes after its midnight): 0 at Fajr, 1 at Shuruq ... 5 at Isha and
+ * after it, by the clock between two of them. Null before Fajr, and where one of the six is not known.
+ */
+fun dayStands(minutes: Map<Prayer, Int?>, now: Int): Float? {
+    val at = ArrayList<Int>()
+    // (In the far north a night's times can lie over midnight: Isha after it, Fajr before it.)
+    for (p in Prayer.entries) at += (minutes[p] ?: return null).let { if (at.isNotEmpty() && p != Prayer.SHURUQ && it < at.last()) it + DAY else it }
+    if (at[0] > at[1]) at[0] -= DAY
+    if (now < at[0]) return null
+    val i = at.indexOfLast { it <= now }
+    return if (i == at.lastIndex) i.toFloat() else i + (now - at[i]).toFloat() / (at[i + 1] - at[i])
+}
+
+private const val DAY = 24 * 60
+
 /** A month's times. */
 data class Table(val month: TableMonth, val days: List<TableDay>) {
     /** Whether the authority's own published times were used: for every day, for some, or for none. */

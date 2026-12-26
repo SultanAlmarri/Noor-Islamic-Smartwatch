@@ -49,6 +49,8 @@ data class TimetableUi(
     /** The next prayer and its day (tomorrow's Fajr after Isha): the cell in the accent. */
     val next: Pair<LocalDate, Prayer>?,
     val tablesVersion: Int,
+    /** The minute of today at the place: how far today's row has come ([dayStands]). */
+    val minute: Int? = null,
 )
 
 /**
@@ -98,7 +100,8 @@ class TimetableViewModel(app: Application) : AndroidViewModel(app) {
         val place = g.place; val profile = g.profile
         if (place == null || profile == null) return TimetableUi(s, null, null, null, null, null, 0)
         val state = Schedule.state(now, place.zone) { d -> days.get(s, place, profile, d) }
-        return TimetableUi(s, place, profile, g.authority, now.atZone(place.zone).toLocalDate(), state.next.date to state.next.prayer, container.timetables.version)
+        return TimetableUi(s, place, profile, g.authority, now.atZone(place.zone).toLocalDate(), state.next.date to state.next.prayer, container.timetables.version,
+            now.atZone(place.zone).toLocalTime().let { it.hour * 60 + it.minute })
     }
 
     private var store: MonthStore? = null

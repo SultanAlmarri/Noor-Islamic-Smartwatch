@@ -426,12 +426,12 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     /** (15 December 2026) Minutes before each alarm its "Upcoming alarm" notice comes (the re-arming that follows moves it). */
     fun setAlarmNotice(minutes: Int) = update { it.copy(alarmNoticeMinutes = minutes.takeIf { m -> m in AlertSettings.ALARM_NOTICE_CHOICES } ?: AlertSettings.DEFAULT_ALARM_NOTICE) }
     /** The alerts turned on from one prayer's switch (0.15): that prayer alone alerts. */
-    fun enableOnly(p: Prayer) = update { s -> Prayer.entries.fold(s.copy(enabled = true)) { x, q -> x.with(q, x.alert(q).copy(enabled = q == p)) } }
+    fun enableOnly(p: Prayer) = update { s -> s.onlyOne(p) }
     fun setDevice(d: AlertDevice) = update { it.copy(device = d) }
     fun setGradual(seconds: Int) = update { it.copy(gradualSeconds = seconds) }
     /** The switch reads "Play in silent mode and Do Not Disturb": on = play like an alarm (the default). */
     fun setPlayInSilentMode(on: Boolean) = update { it.copy(quietWhenSilent = !on) }
-    fun setPrayer(p: Prayer, change: (PrayerAlert) -> PrayerAlert) = update { s -> s.with(p, change(s.alert(p))) }
+    fun setPrayer(p: Prayer, change: (PrayerAlert) -> PrayerAlert) = update { s -> s.changed(p, change(s.alert(p))) }
 
     /** Adds or removes a library Adhan from the favourites ("Random from favourites" rotates through them). */
     fun toggleFavourite(id: String) = update { s ->

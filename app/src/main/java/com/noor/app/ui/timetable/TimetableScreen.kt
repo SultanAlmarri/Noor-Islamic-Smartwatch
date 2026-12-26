@@ -57,6 +57,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -145,7 +151,7 @@ fun TimetableScreen(
     TimetableContent(contentPadding, u.settings, place, profile, u.authority, today, u.next, source, start, onBack, onShare = { subject, text ->
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, text)
         runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    })
+    }, minute = u.minute)
 }
 
 /**
@@ -170,6 +176,8 @@ fun TimetableContent(
     start: TableMonth? = null,
     onBack: () -> Unit,
     onShare: (subject: String, text: String) -> Unit,
+    /** The minute of [today] at the place; null: today's row does not show where the day stands. */
+    minute: Int? = null,
 ) {
     val c = NoorTheme.colors
     val ar = isArabicUi()
@@ -263,7 +271,7 @@ fun TimetableContent(
                             val neighbours by androidx.compose.runtime.produceState(0) { androidx.compose.runtime.withFrameNanos { }; value = 1 }
                             HorizontalPager(state = pager, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = neighbours, key = { it }) { page ->
                                 MonthPage(
-                                    pages.at(page), source, adjust, f, today, next, m, phone,
+                                    pages.at(page), source, adjust, f, today, minute, next, m, phone,
                                     bottom = contentPadding.calculateBottomPadding(), placeLine = "$placeName · $method", authority = authority,
                                 )
                             }
@@ -441,7 +449,7 @@ private sealed interface TableItem {
 /** One month: its days as rows (their times filled in as soon as they are worked out) and, under them, what they follow. */
 @Composable
 private fun MonthPage(
-    month: TableMonth, source: TableSource, adjust: Int, f: Formatter, today: LocalDate, next: Pair<LocalDate, Prayer>?, m: TableMetrics,
+    month: TableMonth, source: TableSource, adjust: Int, f: Formatter, today: LocalDate, minute: Int?, next: Pair<LocalDate, Prayer>?, m: TableMetrics,
     /** The phone's own density (its text size): the words between and under the days follow it. */
     phone: Density, bottom: Dp, placeLine: String, authority: Authority?,
 ) {
@@ -488,6 +496,7 @@ private fun MonthPage(
                     DayRow(
                         day, month.hijri, loaded = shown != null, filled = { filled }, isToday = isToday, past = todayIndex >= 0 && item.index < todayIndex,
                         nextPrayer = next?.takeIf { it.first == day.date }?.second, wide = wide, f = f, m = m, todayWord = todayWord, nextWord = nextWord,
+                        stands = if (isToday && shown != null && minute != null) dayStands(day.minutes, minute) else null,
                     )
                     // (No line against the lit row: its own edge is line enough.)
                     val last = i == rows.lastIndex
@@ -507,11 +516,16 @@ private suspend fun TableSource.loadOrNull(month: TableMonth): Table? =
  * lit, and the next prayer's time in it is in the accent; days gone by this month are quieter. In Ramadan the other
  * calendar's day is in the accent and the two times the fast turns on (Fajr, Maghrib) are heavier. A Friday names its
  * noon prayer Jumu'ah, as the home screen does. For TalkBack the row is one sentence.
+ *
+ * (25 December 2026) The lower edge of today's row is the day: lit from Fajr to now, a small light where it stands among
+ * the times; before Fajr unlit, after Isha lit from end to end. It moves with the minute, and is never behind a letter.
  */
 @Composable
 private fun DayRow(
     day: TableDay, hijriFirst: Boolean, loaded: Boolean, filled: () -> Float, isToday: Boolean, past: Boolean, nextPrayer: Prayer?,
     wide: List<Boolean>, f: Formatter, m: TableMetrics, todayWord: String, nextWord: String,
+    /** Where the day stands on its six times ([dayStands]); null: its edge is not lit. */
+    stands: Float?,
 ) {
     val c = NoorTheme.colors
     val ramadan = day.hijri.isRamadan
@@ -526,8 +540,12 @@ private fun DayRow(
             if (p == nextPrayer) append(" (").append(nextWord).append(')')
         }
     }
+    val fromRight = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // (The true gold: by day the accent for lines is a darker tone, and a glow of it looked like a shadow.)
+    val light = c.goldFill; val marks = c.gold
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = if (isToday) 2.dp else 0.dp)
+            .then(if (stands == null) Modifier else Modifier.drawWithContent { drawContent(); dayLight(stands, m, day.friday, fromRight, light, marks, filled()) })
             .then(if (isToday) Modifier.clip(lit).background(c.glassRaised).border(0.75.dp, c.gold.copy(alpha = 0.55f), lit) else Modifier)
             .heightIn(min = m.rowHeight).padding(horizontal = m.side - 4.dp)
             .clearAndSetSemantics { contentDescription = spoken },
@@ -589,6 +607,37 @@ private fun DayRow(
             }
         }
     }
+}
+
+/** The lit edge of today's row (see [DayRow]): [stands] is where the day is among its six times, [shown] how far they have come in. */
+private fun DrawScope.dayLight(stands: Float, m: TableMetrics, friday: Boolean, rtl: Boolean, color: Color, marks: Color, shown: Float) {
+    if (shown <= 0f) return
+    // The columns, as the row lays them out: after the day, up to the row's inner edge.
+    val side = (m.side - 4.dp).toPx(); val start = side + (m.dayWidth + m.dayGap).toPx(); val column = (size.width - side - start) / Prayer.entries.size
+    fun x(s: Float) = (start + column * (s + 0.5f)).let { if (rtl) size.width - it else it }
+    val thick = 1.5.dp.toPx(); val y = size.height - thick / 2f
+    fun edge(from: Float, to: Float, brush: Brush) = drawLine(brush, Offset(from, y), Offset(to, y), thick, alpha = shown)
+    if (stands >= Prayer.entries.lastIndex) {
+        // The day is complete: from corner to corner, dying away into both.
+        val corner = 14.dp.toPx(); val part = corner / size.width
+        edge(corner / 2f, size.width - corner / 2f, Brush.horizontalGradient(0f to color.copy(alpha = 0f), part to color, 1f - part to color, 1f to color.copy(alpha = 0f),
+            startX = corner / 2f, endX = size.width - corner / 2f))
+        return
+    }
+    val now = x(stands); val begin = x(-0.3f)
+    edge(begin, now, Brush.horizontalGradient(listOf(color.copy(alpha = 0f), color), startX = begin, endX = x(0f)))
+    // The times gone by, marked on it.
+    for (i in 0..stands.toInt()) drawLine(marks, Offset(x(i.toFloat()), size.height), Offset(x(i.toFloat()), size.height - 3.dp.toPx()), 1.dp.toPx(), alpha = shown)
+    // Its glow, lower on a Friday: there the noon has a word under it.
+    val wide = 26.dp.toPx(); val high = (if (friday) 3.dp else 7.dp).toPx()
+    clipRect(bottom = size.height) {
+        translate(now, size.height) {
+            scale(1f, high / wide, Offset.Zero) {
+                drawCircle(Brush.radialGradient(0f to color.copy(alpha = 0.5f), 0.5f to color.copy(alpha = 0.16f), 1f to color.copy(alpha = 0f), center = Offset.Zero, radius = wide), wide, Offset.Zero, alpha = shown)
+            }
+        }
+    }
+    drawCircle(color, 2.5.dp.toPx(), Offset(now, size.height - 0.375.dp.toPx()), alpha = shown)
 }
 
 /** Under the days: Ramadan's note when the month holds some of it, the place, what the times follow and on what grounds. */
