@@ -153,11 +153,18 @@ class AlarmSkySunTest {
         val bad = ArrayList<String>(); val report = StringBuilder(); val r = com.noor.app.ui.today.SkyMoon.radiusPx(380 * d) * 1.25f
         // The nights after a full Moon, when it rises in the dark, and those a few days before one, when it sets in it.
         for ((t, date) in listOf(dubai to LocalDate.of(2026, 12, 26), towns[2] to LocalDate.of(2027, 1, 23), towns[3] to LocalDate.of(2026, 12, 25), towns[1] to LocalDate.of(2027, 6, 20),
-            dubai to LocalDate.of(2026, 12, 21), towns[2] to LocalDate.of(2027, 1, 18), towns[3] to LocalDate.of(2026, 12, 20))) {
+            dubai to LocalDate.of(2026, 12, 21), towns[2] to LocalDate.of(2027, 1, 18), towns[3] to LocalDate.of(2026, 12, 20), towns[2] to LocalDate.of(2027, 9, 12))) {
             val from = date.atTime(12, 0).atZone(t.zone).toEpochSecond().toDouble()
             for ((when_, rises) in Moon.risesAndSets(from, from + 86400, t.point.latitude, t.point.longitude)) for (scenery in listOf(Scenery.DUNES, Scenery.SEA)) {
                 val place = RingPlace(t.point, t.zone, scenery, SkyGraphics.AUTO, 0, 7L)
                 if (SunPaths.of(Instant.ofEpochSecond(when_.toLong()).atZone(t.zone).toLocalDate(), t.point, t.zone).elevationAt(Instant.ofEpochSecond(when_.toLong())) > -10) continue
+                // (Since the Sun's path is one curve, 26 December 2026, its winter's narrow day fills the width as every other: London's
+                // January Moon, setting far north of it, leaves the window by its side, as on the home screen. Then none of it is there.)
+                val beside = (when_.toLong() + (if (rises) 12 else -12) * 60L).let { x ->
+                    val scene = AlarmSky.scene(place, Instant.ofEpochSecond(x).atZone(t.zone).toLocalDate(), null)
+                    val view = com.noor.app.ui.today.SkyView(scene, 380 * d, high * d, d, AlarmSky.layout(high * d, d), rtl = false, sunR = com.noor.app.ui.today.SunDisc.LOW_DP * d)
+                    MoonLook.of(Moon.at(x.toDouble(), t.point.latitude, t.point.longitude), view.geometry, 1f).x.let { it < r || it > 380 * d - r }
+                }
                 // (Only the Moon's own light: the same picture without it taken away.)
                 val seen = listOf(12, 3, -1).map { m ->
                     val l = Look(place, Instant.ofEpochSecond(when_.toLong() + (if (rises) m else -m) * 60L), null, 380f, false)
@@ -167,7 +174,8 @@ class AlarmSkySunTest {
                     disc(with) { x, y -> (with.getPixel(x, y) shr 8 and 255) - (without.getPixel(x, y) shr 8 and 255) > 48 }
                 }
                 val what = "${t.name} ${if (rises) "moonrise" else "moonset"} ${scenery.name.lowercase()}"
-                report.appendLine("MOON $what: 12 min $seen")
+                report.appendLine("MOON ${if (beside) "beside the window, " else ""}$what: 12 min $seen")
+                if (beside) { if (seen[0].height > 2.2f * r || seen[2].height > 0) bad += "$what, beside the window: $seen"; continue }
                 if (seen[0].height < 1.4f * r) bad += "$what: 12 minutes from it the disc is not whole: ${seen[0]} of ${2 * r}"
                 if (seen[1].height < 0.2f * r || seen[1].height >= seen[0].height) bad += "$what: 3 minutes from it: ${seen[1]}"
                 if (seen[2].height > 0) bad += "$what: under the horizon it is still there: ${seen[2]}"
@@ -175,7 +183,7 @@ class AlarmSkySunTest {
         }
         println(report); File("build/design/alarmsun").mkdirs(); File("build/design/alarmsun/moon.txt").writeText(report.toString() + bad.joinToString("\n"))
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
-        for (what in listOf("moonrise", "moonset")) assertTrue("three nights with a $what in the dark:\n$report", report.lines().count { what in it } >= 3 * 2)
+        for (what in listOf("moonrise", "moonset")) assertTrue("three nights with a $what in the dark:\n$report", report.lines().count { what in it && "beside" !in it } >= 3 * 2)
         assertTrue("light on the card in ${spilt.size} pictures: ${spilt.take(5)}", spilt.isEmpty())
     }
 
