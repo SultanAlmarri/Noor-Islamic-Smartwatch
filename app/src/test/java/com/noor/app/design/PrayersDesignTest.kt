@@ -53,7 +53,7 @@ import java.util.Locale
 /**
  * (0.26) The prayers' part of the Adhan tab as redesigned: the tab with the prayers as the home screen draws them, what
  * every prayer plays, a prayer's page, the sound picker for every prayer, for Fajr and for sunrise, and the devices
- * page; with the prayers alike and with them differing ("Mixed"); in English, Arabic, light, and with large text (1.3),
+ * page; with the prayers alike and with them differing ("Varies"; "Mixed" until 0.36); in English, Arabic, light, and with large text (1.3),
  * on a 360 dp phone. Software renders (build/design/adhan026), for looking at; not photos of a phone. The test asserts
  * only that pages were written, and what the pages say where the design depends on it.
  */
@@ -176,7 +176,7 @@ class PrayersDesignTest {
             open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.SHURUQ, {}) }; save("sound_shuruq_$tag")
         }
         open(tab)
-        assertTrue("prayers that differ say so", shown("Mixed") && shown("On for some prayers"))
+        assertTrue("prayers that differ say so", shown("Varies") && shown("On for some prayers"))
         // (0.26 review) A change for every prayer over prayers that differed says so once, and Undo gives each its own
         // back.
         val before = runBlocking { repo.current().alerts }

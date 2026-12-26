@@ -1027,7 +1027,7 @@
     <string name="feedback_how">আপনার ইমেইল অ্যাপ %1$s ঠিকানায় বার্তা প্রস্তুত করে খুলবে: সেখানে পাঠান চাপুন। মিনহাদ নিজে কিছু পাঠায় না।</string>
     <string name="feedback_no_mail">এই ফোনে কোনো ইমেইল অ্যাপ নেই। আমাদের লিখুন %1$s ঠিকানায়</string>
     <string name="feedback_copy">ঠিকানা কপি করুন</string>
-    <string name="language_suggest">সংশোধনের প্রস্তাব দিন</string>
+    <string name="language_suggest">অনুবাদ সংশোধনের প্রস্তাব দিন</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">শুরু হতে বাকি</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

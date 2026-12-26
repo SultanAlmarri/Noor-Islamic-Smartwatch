@@ -658,7 +658,7 @@
     <string name="voice_egypt">Ägypten</string>
     <string name="voice_random">Zufällig</string>
     <!-- long -->
-    <string name="voice_mixed">Gemischt</string>
+    <string name="voice_mixed">Verschieden</string>
     <string name="days_every">Jeden Tag</string>
     <string name="minutes_short">%s min</string>
     <string name="alarms_title">Wecker</string>
@@ -1106,7 +1106,7 @@
     <string name="feedback_how">Ihre E-Mail-App öffnet sich mit der Nachricht an %1$s: Tippen Sie dort auf Senden. Minhad selbst sendet nichts.</string>
     <string name="feedback_no_mail">Keine E-Mail-App auf diesem Telefon. Schreiben Sie uns an %1$s</string>
     <string name="feedback_copy">Adresse kopieren</string>
-    <string name="language_suggest">Korrektur vorschlagen</string>
+    <string name="language_suggest">Bessere Übersetzung vorschlagen</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Beginnt in</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

@@ -584,7 +584,7 @@
     <string name="voice_alquds">Al-Quds</string>
     <string name="voice_egypt">Egypt</string>
     <string name="voice_random">Random</string>
-    <string name="voice_mixed">Mixed</string>
+    <string name="voice_mixed">Varies</string>
     <string name="days_every">Every day</string>
     <string name="minutes_short">%s min</string>
     <!-- 0.17: alarms before and after a prayer, as in the Clock app. -->
@@ -1015,7 +1015,7 @@
     <string name="feedback_how">Your e-mail app opens with the message ready to %1$s: tap Send there. Minhad itself sends nothing.</string>
     <string name="feedback_no_mail">No e-mail app on this phone. Write to us at %1$s</string>
     <string name="feedback_copy">Copy the address</string>
-    <string name="language_suggest">Suggest a correction</string>
+    <string name="language_suggest">Suggest a better wording</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Begins in</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

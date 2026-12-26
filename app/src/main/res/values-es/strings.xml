@@ -1108,7 +1108,7 @@
     <string name="feedback_how">Tu app de correo se abre con el mensaje listo para %1$s: toca Enviar allí. Minhad no envía nada por sí mismo.</string>
     <string name="feedback_no_mail">No hay app de correo en este teléfono. Escríbenos a %1$s</string>
     <string name="feedback_copy">Copiar la dirección</string>
-    <string name="language_suggest">Sugerir una corrección</string>
+    <string name="language_suggest">Sugerir una traducción mejor</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Empieza en</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

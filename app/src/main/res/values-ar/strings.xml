@@ -1048,7 +1048,7 @@
     <string name="feedback_how">يُفتح تطبيق البريد والرسالة جاهزة إلى %1$s: اضغط «إرسال» هناك. منهاد نفسه لا يرسل شيئًا.</string>
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>
     <string name="feedback_copy">نسخ العنوان</string>
-    <string name="language_suggest">اقترح تصحيحًا</string>
+    <string name="language_suggest">اقترح تصحيحًا للترجمة</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">يبدأ بعد</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

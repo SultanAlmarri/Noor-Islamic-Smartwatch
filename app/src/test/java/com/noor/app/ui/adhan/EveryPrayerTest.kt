@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * (0.26 review) The "Every prayer" rows' third state and their Undo: what reads as "Mixed" (and only that), that a
+ * (0.26 review) The "Every prayer" rows' third state and their Undo: what reads as "Varies" ("Mixed" until 0.36) (and only that), that a
  * change made there over prayers that differed is offered back, and that Undo gives every prayer back exactly what it
  * had, and nothing else.
  */

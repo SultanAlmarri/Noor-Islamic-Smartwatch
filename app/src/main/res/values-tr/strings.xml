@@ -618,7 +618,7 @@
     <string name="voice_alquds">Kudüs</string>
     <string name="voice_egypt">Mısır</string>
     <string name="voice_random">Rastgele</string>
-    <string name="voice_mixed">Karışık</string>
+    <string name="voice_mixed">Farklı</string>
     <string name="days_every">Her gün</string>
     <string name="minutes_short">%s dk</string>
     <!-- 0.17: alarms before and after a prayer -->
@@ -1064,7 +1064,7 @@
     <string name="feedback_how">E-posta uygulamanız mesaj %1$s adresine hazır olarak açılır: oradan Gönder’e dokunun. Minhad kendisi hiçbir şey göndermez.</string>
     <string name="feedback_no_mail">Bu telefonda e-posta uygulaması yok. Bize %1$s adresine yazın</string>
     <string name="feedback_copy">Adresi kopyala</string>
-    <string name="language_suggest">Düzeltme öner</string>
+    <string name="language_suggest">Çeviri düzeltmesi öner</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Başlamasına</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

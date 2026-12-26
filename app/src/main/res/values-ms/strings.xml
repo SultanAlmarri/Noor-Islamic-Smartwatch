@@ -643,7 +643,7 @@
     <string name="voice_egypt">Mesir</string>
     <string name="voice_random">Rawak</string>
     <!-- long -->
-    <string name="voice_mixed">Campuran</string>
+    <string name="voice_mixed">Berbeza-beza</string>
     <string name="days_every">Setiap hari</string>
     <string name="minutes_short">%s min</string>
     <!-- 0.17: alarms before and after a prayer -->
@@ -1098,7 +1098,7 @@
     <string name="feedback_how">Apl e-mel anda dibuka dengan mesej sedia kepada %1$s: ketik Hantar di sana. Minhad sendiri tidak menghantar apa-apa.</string>
     <string name="feedback_no_mail">Tiada apl e-mel pada telefon ini. Tulis kepada kami di %1$s</string>
     <string name="feedback_copy">Salin alamat</string>
-    <string name="language_suggest">Cadangkan pembetulan</string>
+    <string name="language_suggest">Cadangkan pembetulan terjemahan</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Bermula dalam</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

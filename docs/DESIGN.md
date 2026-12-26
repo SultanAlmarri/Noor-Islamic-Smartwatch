@@ -1141,7 +1141,7 @@ days) and prayer apps (a reminder before, an iqamah reminder after):
   takes the voice's name and stays on their phone. Licensed recordings replace these when there are any.
 - **When**: each prayer's page has seven day toggles (the week in the language's order; at least one stays on), a
   reminder before the Adhan and one after it (the iqamah: "Asr began 20 minutes ago"); Alert options sets either for
-  every prayer at once ("Mixed" when they differ). A prayer's row on the tab shows small signs for these.
+  every prayer at once ("Varies" when they differ). A prayer's row on the tab shows small signs for these.
 - **No tones.** The phone's kinds of alert are the Adhan, its opening, the user's sound, a notification (the phone's
   own sound) and a silent notice; the fourteen generated alert sounds are gone from the phone (the watch keeps them for
   its own setting on versions up to 0.9.12). A prayer set to one alerts with a notification.
@@ -1242,7 +1242,7 @@ short:
   "Off") and its days when not every day, and its switch. The row opens the prayer.
 - **Every prayer at once**, one group under the prayers, the same rows as a prayer's own page: **Sound** (what plays),
   **Volume** (named, with its figure over a slider; a few seconds of the sound are heard when the finger lets go),
-  **Start softly** and **Vibrate**. Where the prayers differ the row says "Mixed" or "On for some prayers", and a
+  **Start softly** and **Vibrate**. Where the prayers differ the row says "Varies" or "On for some prayers", and a
   change sets them all.
 - **Start softly is each prayer's own and off by default**: the Adhan at full volume from the first second; on, it
   rises over 10 seconds. 0.26's first start turns every rise off once, whatever an earlier version had left.

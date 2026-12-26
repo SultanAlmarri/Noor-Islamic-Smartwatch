@@ -1035,7 +1035,7 @@
     <string name="feedback_how">آپ کی ای میل ایپ پیغام کے ساتھ %1$s کے لیے تیار کھلے گی: وہاں بھیجیں دبائیں۔ منہاد خود کچھ نہیں بھیجتا۔</string>
     <string name="feedback_no_mail">اس فون پر کوئی ای میل ایپ نہیں۔ ہمیں %1$s پر لکھیں</string>
     <string name="feedback_copy">پتہ کاپی کریں</string>
-    <string name="language_suggest">تصحیح تجویز کریں</string>
+    <string name="language_suggest">ترجمے کی تصحیح تجویز کریں</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">شروع ہونے میں</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

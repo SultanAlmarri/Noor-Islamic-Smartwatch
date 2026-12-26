@@ -1123,7 +1123,7 @@
     <string name="feedback_how">Откроется почта с готовым письмом на %1$s — нажмите там «Отправить». Сам Minhad ничего не отправляет.</string>
     <string name="feedback_no_mail">На телефоне нет почтового приложения. Напишите нам на %1$s</string>
     <string name="feedback_copy">Скопировать адрес</string>
-    <string name="language_suggest">Предложить исправление</string>
+    <string name="language_suggest">Предложить исправление перевода</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">Начнётся через</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->
