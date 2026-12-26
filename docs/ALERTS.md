@@ -767,6 +767,8 @@ that is Android's rule.
   sounding in it ends (until then the IOException did that from any page's scope, and from the app's scope, an alarm saved
   or deleted, it was only logged). For a choice one line says "This could not be saved." in Minhad's language; what the app
   writes by itself is only logged. The same for the names of recordings, the saved weather places and a widget's options.
+  (26 December 2026) The switch that was touched shows the choice from the touch on (`ui/components/Choice.kt`) and goes back
+  when it is not saved. It alone does so: whether an alert is set, the page says by what is stored (`SwitchGoesWithTheFingerTest`).
 
 ## Sounds
 

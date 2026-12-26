@@ -193,7 +193,9 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                   signs: List<com.noor.app.ui.components.Sign?>? = null) {
     val c = NoorTheme.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val index = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    // (26 December 2026: the thumb goes with the finger, the writing follows.)
+    val choice = com.noor.app.ui.components.rememberChoice(selected, options.map { it.first }, onSelect)
+    val index = options.indexOfFirst { it.first == choice.shown }.coerceAtLeast(0)
     val shape = RoundedCornerShape(12.dp)
     val thumbShape = RoundedCornerShape(9.dp)
     androidx.compose.foundation.layout.BoxWithConstraints(
@@ -214,7 +216,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
         }.coerceAtLeast(0.7f)
         Row(Modifier.fillMaxWidth().glidingPane(glide) { segmentPane(Rect(it.left, 0f, it.right, size.height), 9.dp, c) }) {
             options.forEachIndexed { i, (value, label) ->
-                val on = value == selected
+                val on = value == choice.shown
                 val sign = signs?.getOrNull(i)
                 val tip = rememberTooltipState()
                 val style = chosen.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium).scaled(fit)
@@ -223,7 +225,7 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
                     m.glideStop(glide, value, SegmentedColors.label(c), SegmentedColors.selectedLabel(c)).heightIn(min = 42.dp).clip(thumbShape)
                         .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, role = Role.RadioButton) {
                             if (!on) haptics.feel(Feel.TICK)
-                            onSelect(value)
+                            choice.take(value)
                             // (A sign says its word as it is chosen.)
                             if (sign != null) scope.launch { tip.show() }
                         }
@@ -580,12 +582,13 @@ internal val MixedDash = Color(0xFF6A7180)
 internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, state: Shared, tint: Color, onChange: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val choice = com.noor.app.ui.components.rememberChoice(state, title) { onChange(it == Shared.ON) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .triStateToggleable(
-                when (state) { Shared.ON -> ToggleableState.On; Shared.OFF -> ToggleableState.Off; Shared.MIXED -> ToggleableState.Indeterminate },
+                when (choice.shown) { Shared.ON -> ToggleableState.On; Shared.OFF -> ToggleableState.Off; Shared.MIXED -> ToggleableState.Indeterminate },
                 role = Role.Switch,
-            ) { haptics.feel(Feel.CLICK); onChange(state != Shared.ON) }
+            ) { haptics.feel(Feel.CLICK); choice.take(if (choice.shown != Shared.ON) Shared.ON else Shared.OFF) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -596,7 +599,7 @@ internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, stat
             if (value != null) Text(value, style = FootnoteStyle, color = c.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
-        if (state == Shared.MIXED) MixedSwitch() else com.noor.app.ui.settings.NoorSwitch(state == Shared.ON, null)
+        if (choice.shown == Shared.MIXED) MixedSwitch() else com.noor.app.ui.settings.NoorSwitch(choice.shown == Shared.ON, null)
     }
 }
 
@@ -606,13 +609,14 @@ internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, stat
  */
 @Composable
 internal fun NamedSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val change = withTick<Boolean>(onChange)
+    val choice = com.noor.app.ui.components.rememberChoice(checked, onChange = onChange)
+    val change = withTick<Boolean>(choice::take)
     Box(Modifier.clearAndSetSemantics {
         contentDescription = name
         role = Role.Switch
-        toggleableState = ToggleableState(checked)
-        onClick { change(!checked); true }
-    }) { com.noor.app.ui.settings.NoorSwitch(checked, onChange) }
+        toggleableState = ToggleableState(choice.shown)
+        onClick { change(!choice.shown); true }
+    }) { com.noor.app.ui.settings.NoorSwitch(choice.shown, choice::take) }
 }
 
 /**
@@ -671,6 +675,9 @@ internal fun hasLetters(f: Formatter): Boolean {
 @Composable
 internal fun WeekDays(days: Int, f: Formatter, onChange: (Int) -> Unit) {
     val c = NoorTheme.colors
+    // (26 December 2026: a day goes with the finger, and the writing follows. Two days touched one after the other, the first
+    // not written yet, and only the second was kept: each was reckoned from the days that were stored.)
+    val choice = com.noor.app.ui.components.rememberChoice(days, onChange = onChange)
     val grow = limitedGrowth(1.15f)
     Text(daysLabel(days, f), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp), color = c.textPrimary,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp))
@@ -688,11 +695,11 @@ internal fun WeekDays(days: Int, f: Formatter, onChange: (Int) -> Unit) {
         for (d in week(f)) {
             val touch = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
             val bit = 1 shl (d.value - 1)
-            val on = days and bit != 0
+            val on = choice.shown and bit != 0
             val rim = WeekColors.rim(c)
             Box(
                 Modifier.width(side).height(48.dp)
-                    .toggleable(on, touch, null, role = Role.Checkbox, onValueChange = withTick<Boolean> { onChange(if (it) days or bit else days and bit.inv()) })
+                    .toggleable(on, touch, null, role = Role.Checkbox, onValueChange = withTick<Boolean> { choice.take(if (it) choice.shown or bit else choice.shown and bit.inv()) })
                     .semantics { contentDescription = d.getDisplayName(java.time.format.TextStyle.FULL, f.locale) },
                 contentAlignment = Alignment.Center,
             ) {

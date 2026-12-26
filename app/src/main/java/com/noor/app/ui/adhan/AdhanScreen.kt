@@ -276,6 +276,7 @@ fun AdhanScreen(
             // under the prayer's name, whole: as one piece it broke into "6:59 P" and "M".
             val apart = n?.takeIf { nextDay == null }?.let { f.prayerName(it.prayer, it.date).together() + " " + f.timeAt(it.at, it.zone).together() }
             val plain = !a.enabled || blocked || a.device == AlertDevice.WATCH
+            val main = com.noor.app.ui.components.rememberChoice(a.enabled, onChange = toggle)
             Column(Modifier.fillMaxWidth()) {
             HeroCard(
                 // (25 December 2026: the bell says what the line says, struck through while nothing will sound.)
@@ -283,9 +284,9 @@ fun AdhanScreen(
                 title = stringResource(R.string.adhan_master), titleSize = 20.sp,
                 subtitle = status, subtitleShorter = if (plain) emptyList() else listOfNotNull(shortNext, apart), subtitleColor = if (blocked) NoorTheme.colors.danger else null,
                 subtitleHeld = held && a.enabled && !blocked && a.device != AlertDevice.WATCH,
-                modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(a.enabled, role = Role.Switch, onValueChange = withTick(toggle)),
+                modifier = Modifier.clip(RoundedCornerShape(30.dp)).toggleable(main.shown, role = Role.Switch, onValueChange = withTick(main::take)),
                 // (0.18: the switch alone; the button under it that did the same was one thing too many.)
-                trailing = { NoorSwitch(a.enabled, null) },
+                trailing = { NoorSwitch(main.shown, null) },
             )
             FixSlot(adhanIssues, null, f, PaddingValues(top = com.noor.app.ui.components.Page.GroupGap))
             }
