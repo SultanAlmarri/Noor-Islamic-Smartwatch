@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -544,6 +546,9 @@ internal fun AlarmSkyWindow(place: RingPlace, at: Instant, modifier: Modifier = 
     }
 }
 
+/** From the frame that shows a step of a sky on its way to the one after which the next is worked out: so every second frame of 60 a second shows one, every third of 120. */
+private const val STEP_NANOS = 12_000_000L
+
 @Composable
 private fun SkyPaneDrawn(pane: SkyPane, w: Float, h: Float) {
     val res = LocalContext.current.resources
@@ -558,22 +563,29 @@ private fun SkyPaneDrawn(pane: SkyPane, w: Float, h: Float) {
             val had = drawn?.first
             drawn = withContext(Dispatchers.Default) { (if (had?.scene === s) had else Stage(s, w, h, density)).let { it to Air.of(it, t, res) } }
             pane.drawn = true
+            // (On its way, thirty or forty times a second: the wheel under it has the frames between to itself.)
+            val at = withFrameNanos { it }
+            while (withFrameNanos { it } - at < STEP_NANOS) Unit
         }
     }
-    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = pane.shown }.drawWithCache {
+    // (On a layer of its own, kept: the frames of the wheel, and of one sky coming up over another, only lay it down. It was drawn anew
+    // in each, the land twice, and the turning wheel's frames took a third longer.)
+    Spacer(Modifier.fillMaxSize().graphicsLayer { alpha = pane.shown; compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
         val moon = SkyMoonPainter()
         val dots = Paint().apply { strokeCap = StrokeCap.Round }
         val sun = Sun(this.density)
         val a1 = BrushMemo(); val a2 = BrushMemo(); val a3 = BrushMemo()
-        // (Only the strip the nearest dune's edge runs through is drawn on a layer of its own, for the card to be cut into
-        // it, not the whole window.)
+        /** Where the strip begins that the nearest dune's edge runs through: the lights of the sky end over it. */
         val cut = floor(size.height - Stage.EDGE * this.density)
-        val strip = Rect(0f, cut, size.width, size.height); val layer = Paint()
+        val all = Rect(0f, 0f, size.width, size.height); val layer = Paint()
         onDrawBehind {
             val (st, a) = drawn ?: return@onDrawBehind
             val hy = st.view.horizonY
+            // (The card is cut into the sky at the end: that needs a layer, which a picture drawn without the graphics chip has not.)
+            val own = !drawContext.canvas.nativeCanvas.isHardwareAccelerated
+            if (own) drawContext.canvas.saveLayer(all, layer)
             drawImage(a.picture, IntOffset.Zero, IntSize(a.picture.width, a.picture.height), IntOffset.Zero, IntSize(size.width.roundToInt(), hy.roundToInt() + 1), filterQuality = FilterQuality.Low)
-            drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, cut - hy))
+            drawRect(a.light.horizon, Offset(0f, hy), Size(size.width, size.height - hy))
             drawStars(a.stars, dots, a.starLight)
             // (Down to the strip only: their light went on under the dune's edge, onto the card. In the strip the land lies over it.)
             clipRect(bottom = cut) {
@@ -583,17 +595,9 @@ private fun SkyPaneDrawn(pane: SkyPane, w: Float, h: Float) {
                 if (a.sunGlow > 0f || a.sunDisc > 0f) with(sun) { draw(a.sun, a.light, a.sunGlow, a.sunDisc) }
             }
             val moonOn = if (a.moon.visibility > 0f) a.light.night * (1f - a.moon.low) * a.moon.illumination else 0f
-            fun land() = st.land.draw(this, a.light, landFoot(a.light), a1, a2, a3, a.sun.x, a.sunGlow, a.moon.x, moonOn)
-            clipRect(bottom = cut) { land() }
-            drawIntoCanvas { c ->
-                c.saveLayer(strip, layer)
-                clipRect(top = cut) {
-                    drawRect(a.light.horizon, strip.topLeft, strip.size)
-                    land()
-                    drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
-                }
-                c.restore()
-            }
+            st.land.draw(this, a.light, landFoot(a.light), a1, a2, a3, a.sun.x, a.sunGlow, a.moon.x, moonOn)
+            drawPath(st.front, Color.Black, blendMode = BlendMode.DstOut)
+            if (own) drawContext.canvas.restore()
         }
     })
 }
