@@ -68,6 +68,8 @@ class AppContainer(private val app: Application) {
      * frame never asks the disk for them.
      */
     @Volatile var firstScreenFiles: kotlinx.coroutines.Job = kotlinx.coroutines.Job().apply { complete() }
+    /** (0.33) The app's own type, being read off the main thread (started by [NoorApplication]). */
+    @Volatile var ownType: kotlinx.coroutines.Job = kotlinx.coroutines.Job().apply { complete() }
 
     /** Times and alert choices exactly as the screens show them (and as the watch receives them). */
     // (0.33: the result the pages and the followers share, [com.noor.app.data.DailyConfig], stamped with the moment;
@@ -172,6 +174,15 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         if (level >= TRIM_MEMORY_UI_HIDDEN) { com.noor.app.sky.RealSky.trimMemory(); com.noor.app.ui.settings.SceneryPictures.trim() }
     }
 
+    /**
+     * Never called on a phone; Robolectric ends each test with it, and then clears its list of fonts. A short test was over
+     * while the app's own type was still being read, and the list changed under the clean-up (26 December 2026).
+     */
+    override fun onTerminate() {
+        started?.ownType?.let { kotlinx.coroutines.runBlocking { it.join() } }
+        super.onTerminate()
+    }
+
     @OptIn(FlowPreview::class)
     override fun onCreate() {
         super.onCreate()
@@ -224,7 +235,7 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
         // main thread. Until 0.32 each was made the first time a text in it was measured, on the main thread, most of
         // them while the first frame was laid out. Android keeps a typeface once made (androidx's TypefaceCompat, by
         // the font's resource): the pages, the widgets and the notification are handed these same ones.
-        container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        container.ownType = container.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             for (id in intArrayOf(R.font.plex_arabic_medium, R.font.plex_arabic_regular, R.font.plex_arabic_semibold, R.font.plex_arabic_light, R.font.reem_kufi, R.font.plex_arabic_bold)) {
                 runCatching { androidx.core.content.res.ResourcesCompat.getFont(this@NoorApplication, id) }
             }
