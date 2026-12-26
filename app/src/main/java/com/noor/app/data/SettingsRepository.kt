@@ -190,10 +190,15 @@ class SettingsRepository(
      * does not take it (full): until 0.37 the exception ended the app, and an Adhan sounding in it, or was only logged. Now
      * one line says so (not with [tell] false: what the app writes by itself) and the writer ends there ([NotSaved]).
      */
-    suspend fun <T> saving(tell: Boolean = true, write: suspend () -> T): T = try { write() } catch (e: java.io.IOException) {
-        android.util.Log.w("NoorSettings", "not saved", e)
-        if (tell) sayNotSaved()
-        throw NotSaved(e)
+    suspend fun <T> saving(tell: Boolean = true, write: suspend () -> T): T {
+        // (The control that was touched shows the choice already, and waits here for what became of it.)
+        val writing = Writing.begin()
+        return try { write().also { writing.end(true) } } catch (e: java.io.IOException) {
+            writing.end(false)
+            android.util.Log.w("NoorSettings", "not saved", e)
+            if (tell) sayNotSaved()
+            throw NotSaved(e)
+        } finally { writing.end(false) }
     }
     /** A choice of the person's. */
     private suspend fun choose(change: suspend (MutablePreferences) -> Unit) = saving { context.dataStore.edit(change) }
@@ -310,6 +315,33 @@ class NotSaved(cause: java.io.IOException) : kotlinx.coroutines.CancellationExce
         internal val said = kotlinx.coroutines.flow.MutableStateFlow(0)
         /** Counts the choices not saved: a control that shows its own value while it is moved goes back to the one that stands. */
         val times: kotlinx.coroutines.flow.StateFlow<Int> = said
+    }
+}
+
+/**
+ * (26 December 2026) A choice on its way to the phone's storage, for the control that was touched
+ * ([com.noor.app.ui.components.Choice]): it shows what the finger chose at once, and learns here whether that was [kept].
+ */
+internal class Writing {
+    private val done = kotlinx.coroutines.CompletableDeferred<Boolean>()
+
+    /** Waits until it is written (true), or could not be, or was given up (false). */
+    suspend fun kept(): Boolean = done.await()
+    /** The first word counts. */
+    fun end(kept: Boolean) { done.complete(kept) }
+
+    companion object {
+        private val asked = ThreadLocal<MutableList<Writing>>()
+
+        /** What [act] has begun to write when it returns. (A page's view model begins in place: its scope is the main thread's own.) */
+        fun begunBy(act: () -> Unit): List<Writing> {
+            val before = asked.get(); val mine = ArrayList<Writing>(1)
+            asked.set(mine)
+            try { act() } finally { if (before == null) asked.remove() else asked.set(before) }
+            return mine
+        }
+
+        fun begin(): Writing = Writing().also { asked.get()?.add(it) }
     }
 }
 
