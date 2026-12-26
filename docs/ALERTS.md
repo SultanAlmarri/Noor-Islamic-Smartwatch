@@ -448,6 +448,9 @@ the notification, the window's flags and the screen before the first unlock are 
     touch in its first 350 ms, beside it or sliding off it does nothing (`EarlyStopTest`). While the
     window comes up Android's lock screen still keeps every touch and key, until its own transition ends (`input_focus` in
     Android's event log; on the busy emulator 0.7 to 4.0 s after the window's first frame): no Stop of ours works before.
+  - (26 December 2026) Everything stands clear of the system's bars where they will be, shown or not (`ringBars`,
+    `StopStandsStillTest`). The lock screen hides the bar at the foot and shows it as the ringing screen takes over: Stop and
+    what stands above it then jumped up by its height (48 dp with three buttons), under the finger.
   - The light breathes with the Adhan's voice (`VoiceEnvelope`). A soft gold halo and faint rays turn slowly round the
     prayer's sign, as bright as the voice is loud.
   - Without the scene, three rings of light rise from the Earth's edge with the voice, and the stars come out one by
