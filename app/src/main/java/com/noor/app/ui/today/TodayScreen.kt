@@ -776,7 +776,7 @@ fun TodayContent(
         // while they cross, are moved only as pictures (graphicsLayer) on the one progress [wxOpenState] that moves the sky,
         // the switch and the words, and the page's height changes once, at an end ([WxCrossing]).
         val wxSettled: () -> Boolean = { wxOpenState.value >= 1f }
-        androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.weather.LocalWxSettled provides wxSettled) {
+        androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.weather.LocalWxSettled provides wxSettled, com.noor.app.ui.weather.LocalWxScroll provides { scroll.value }) {
         WxCrossing(open = { wxOpenState.value }, weatherIn = wxOn && wxVisible, prayersIn = !(wxOn && wxFull), rise = risePx.toFloat(), weather = {
             // (Round 5: the sky goes on under the cards, as in Samsung's, rather than a block of colour: from the land
             // into the sky's own blue by day, its night blue by night, deepening downwards.)
