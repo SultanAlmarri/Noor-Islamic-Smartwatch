@@ -472,6 +472,20 @@ object AlertScheduler {
         }
     }
 
+    /**
+     * (26 December 2026) What the ringing screen will say for the user's alarm that rings at [atMs], as [AlarmDispatcher] writes it, to
+     * lay that screen out ahead. Where no saved one does (one being tried, or snoozed) the next that is on stands for it, else
+     * one as they are usually set: its words take about the same room. Null: no such prayer in the coming week.
+     */
+    fun alarmAhead(context: Context, config: com.noor.prayer.WatchConfig, atMs: Long): AdhanService.Playing? {
+        val from = Instant.ofEpochMilli(atMs - 1_000L)
+        val p = config.alerts?.let { AlarmPlanner.plan(config, it, from).firstOrNull() }
+            ?: AlarmPlanner.next(config, PrayerAlarm(1, Prayer.FAJR, 30, after = false), from) ?: return null
+        val text = AlertText(context, config)
+        return AdhanService.Playing(text.alarmTitle(p.alarm, p.date), text.alarmBody(p.alarm, p.date, p.prayerAt), atMs, p.alarm.id,
+            if (p.alarm.canSnooze(0)) text.snoozeLabel(p.alarm.snoozeMinutes) else null, loop = true)
+    }
+
     /** 0.17: a snoozed alarm will not ring again (its note's Dismiss, or the alarm changed, turned off or deleted); 0: a tried one. */
     fun cancelSnooze(context: Context, id: Int) {
         synchronized(snoozeNotes) {
@@ -492,7 +506,10 @@ object AlertScheduler {
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_ALARM).putExtra(EXTRA_ALARM, a.id)
             .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at).putExtra(EXTRA_ALARM_TEXT, a.normalized().encode())
         val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 60, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        val ok = runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        // (26 December 2026: told to the app as every ring is, for its scene's picture, as a test of the Adhan.)
+        if (ok) runCatching { context.alertHost?.onRingsArmed(context, listOf(RingAhead(at, null, true)), more = true) }
+        return ok
     }
 
     internal fun apply(context: Context, config: WatchConfig?, plan: List<PlannedAlert>, reminders: List<PlannedReminder> = emptyList()): ScheduleStatus {

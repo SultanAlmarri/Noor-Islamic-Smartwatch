@@ -112,6 +112,9 @@ class AlertWakeupsTest {
      * moved on before it is due, every time, and gone when the ring ends.
      */
     @Test fun aRingsSpareAlarmNeverComesDue() = runBlocking {
+        // (26 December 2026) As in a new process: every test's clock begins at the same moment, so the Stop of an earlier test, which
+        // [RingNet] remembers, could be this ring's, and it then had no spare at all (seen once, by the order the classes ran in).
+        RingNet.forgetProcess()
         app.alarmClock = true
         org.robolectric.shadows.ShadowAlarmManager.setAutoSchedule(false)
         org.robolectric.shadows.ShadowAlarmManager.setCanScheduleExactAlarms(true)
