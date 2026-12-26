@@ -22,6 +22,7 @@ import com.noor.wear.data.readAgain
 import com.noor.wear.localizedFor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -223,8 +224,8 @@ class WearViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Leaving the counter: the complication and tile show the new day total. */
-    fun tasbihLeft() { viewModelScope.launch { lastSave?.join(); noor.tasbih.refreshSurfaces() } }
+    /** Leaving the counter: the complication and tile show the new day total, once it is stored (also when the app closes with it). */
+    fun tasbihLeft() { viewModelScope.launch { withContext(NonCancellable) { lastSave?.join(); noor.tasbih.refreshSurfaces() } } }
 
     fun setTasbihVibrate(on: Boolean) = change { getApplication<Application>().wearPrefs.edit { it[keyVibrate] = on } }
 
