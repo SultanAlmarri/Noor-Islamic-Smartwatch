@@ -55,6 +55,8 @@ object WeatherGlance {
             runCatching { kotlinx.coroutines.withContext(Dispatchers.IO) { java.io.File(app.cacheDir, "wx-card").deleteRecursively() } }
         }
         switched(app, on)
+        // (26 December 2026) What the map kept goes too, after the widgets and the watch are told: up to 50 MB may take a moment.
+        if (!on) runCatching { com.noor.app.ui.weather.map.MapPieces.forget(app) }
     }
 
     /** (Bug hunt, 9 Dec 2026) °C or °F changed: the widgets and the watch show the new unit at once, not at the next forecast. */

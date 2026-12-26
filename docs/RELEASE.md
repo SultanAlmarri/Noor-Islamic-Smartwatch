@@ -142,7 +142,9 @@ software inside it, to anyone", not only "sent to the developer".
 receives nothing. The position is given to the phone's own place-name service to be named; the map squares for the
 area on screen are fetched from Esri while a map is open; typed place searches go to the phone's place-name
 service (or, on phones without one, to Photon); the position goes to the user's own watch. All connections are
-encrypted.
+encrypted. (0.36) With Real weather on, the place, rounded, goes to the weather services, and the area on screen to the
+weather map's; `docs/PRIVACY.md`, item 9, names each one and what it learns. What the weather map kept is deleted when
+Real weather is turned off.
 
 There are two defensible ways to fill the form. **The author recommends the careful one**: understating is what
 Google acts against; overstating costs nothing but a line on the listing.
@@ -166,6 +168,17 @@ starts. If the form's help text reads otherwise, mark location as shared too, wi
 
 If D3 removes background location, nothing above changes (the form does not ask about background separately; the
 permissions form does). If the map provider changes (D5), nothing above changes either.
+
+---
+
+## Terms to read again before each release
+
+A service can change its terms at any time, and not every change is announced. Read the page itself, compare its date with
+the one here, hold what is new against the code, and write the new date down.
+
+| Service | Page | Read on | Its own date | What it asks of Minhad |
+|---|---|---|---|---|
+| OpenFreeMap (the weather map's ground) | `https://openfreemap.org/tos/`, and the questions on its front page | 26 December 2026 | 19 December 2026 | Credit to OpenMapTiles and OpenStreetMap; no automatic collecting of data. A download for offline use (Minhad has none): started by the user, at most 3,000 tiles and 50 MB each, at most 4 requests at once, with the app's own User-Agent. No guarantee of service. Whoever builds it into an app is at least 18 and accepts the terms: **OWNER** |
 
 ---
 
