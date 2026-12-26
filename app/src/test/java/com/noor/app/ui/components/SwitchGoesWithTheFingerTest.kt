@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.isToggleable
 import androidx.core.app.ActivityOptionsCompat
 import androidx.datastore.core.DataStore
@@ -37,6 +38,7 @@ import com.noor.app.data.ThemeMode
 import com.noor.app.ui.adhan.AdhanScreen
 import com.noor.app.ui.adhan.AdhanViewModel
 import com.noor.app.ui.adhan.PrayerAlertScreen
+import com.noor.app.ui.settings.SettingsSegmented
 import com.noor.app.ui.settings.SettingsSwitch
 import com.noor.app.ui.settings.SettingsViewModel
 import com.noor.app.ui.theme.NoorTheme
@@ -129,12 +131,24 @@ class SwitchGoesWithTheFingerTest {
     private fun touch(which: String) { switches().firstOrNull { name(it) == which }.also { check("there is no switch $which among ${switches().map(::name)}", it != null) }?.config?.get(SemanticsActions.OnClick)?.action?.invoke() }
 
     /** [n] pictures, and what every switch says in each; until [until] holds, should that take longer. */
-    private fun pictures(n: Int, until: () -> Boolean = { true }): List<Map<String, ToggleableState>> {
-        val seen = ArrayList<Map<String, ToggleableState>>(); val end = System.nanoTime() + 20_000_000_000L
+    private fun pictures(n: Int, until: () -> Boolean = { true }) = pictures(n, until, ::states)
+    private fun <S> pictures(n: Int, until: () -> Boolean, see: () -> S): List<S> {
+        val seen = ArrayList<S>(); val end = System.nanoTime() + 20_000_000_000L
         while (seen.size < n || (!until() && System.nanoTime() < end)) {
-            shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame(); Thread.sleep(2); seen += states()
+            shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame(); Thread.sleep(2); seen += see()
         }
         return seen
+    }
+    /** A choice of a few (the segmented control): its words, and the one that is chosen. */
+    private fun words() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected)).fetchSemanticsNodes()
+    private fun chosen(): Set<String> = words().filter { it.config[SemanticsProperties.Selected] }.map(::name).toSet()
+    private fun choose(which: String) { words().first { name(it) == which }.config[SemanticsActions.OnClick].action!!.invoke() }
+    /** Whether a word's segment is painted gold, seen near its edge: the chosen one's; the others stand on the bare track. */
+    private fun gold(which: String): Boolean {
+        val root = rule.activity.window.decorView; val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(b))
+        val r = words().first { name(it) == which }.boundsInRoot
+        val p = b.getPixel((r.left + 6 * rule.activity.resources.displayMetrics.density).toInt(), r.center.y.toInt())
+        return (p shr 16 and 255) - (p and 255) > 60
     }
     private fun open(p: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = true; page = p; opened++
@@ -193,7 +207,7 @@ class SwitchGoesWithTheFingerTest {
         disk
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         runBlocking {
-            repo.setManualCity("dxb"); repo.setOnboardingDone(); repo.setSeasons(false)
+            repo.setManualCity("dxb"); repo.setOnboardingDone(); repo.setSeasons(false); repo.setTheme(ThemeMode.DARK)
             repo.updateAlerts { it.copy(enabled = true, device = AlertDevice.PHONE)
                 .withAlarm(PrayerAlarm(0, Prayer.FAJR, 25, false, label = "Wake")).withAlarm(PrayerAlarm(0, Prayer.DHUHR, 30, true, label = "Walk", enabled = false)) }
         }
@@ -208,6 +222,7 @@ class SwitchGoesWithTheFingerTest {
         var questions = 0
         open { val vm: SettingsViewModel = viewModel(); val s = vm.settings.collectAsStateWithLifecycle().value
             if (s != null) Column {
+                SettingsSegmented(Icons.Rounded.Park, "Theme", listOf(ThemeMode.SYSTEM to "Phone", ThemeMode.LIGHT to "Light", ThemeMode.DARK to "Dark"), s.theme) { vm.setTheme(it) }
                 SettingsSwitch(Icons.Rounded.Park, "Seasons", null, s.seasons) { vm.setSeasons(it) }
                 SettingsSwitch(Icons.Rounded.Notifications, "Asks first", null, false) { questions++ }
             } }
@@ -216,6 +231,25 @@ class SwitchGoesWithTheFingerTest {
         goes("settings", "Seasons", 2); goes("settings", "Seasons", 3)
         check("the thumb of a switch that is off stands at ${thumb("Seasons")}", thumb("Seasons") in 0f..0.4f)
         goesBack("settings", "Seasons")
+        // The segmented control: its gold is under the finger's choice before that is stored, and goes back when it is not taken.
+        run {
+            fun golden() = listOf("Phone", "Light", "Dark").filter(::gold)
+            check("the theme at first: ${chosen()}, gold under ${golden()}", chosen() == setOf("Dark") && golden() == listOf("Dark"))
+            val g = CompletableDeferred<Unit>(); disk.gate = g
+            choose("Phone"); val a = pictures(3, { true }, ::chosen).last(); choose("Light"); val b = pictures(40, { true }, ::chosen)
+            check("the theme, not yet written: $a, then ${b.distinct()}", a == setOf("Phone") && b.all { it == setOf("Light") })
+            check("the gold before it is stored is under ${golden()}", golden() == listOf("Light"))
+            check("the theme was written behind the gate", written().theme == ThemeMode.DARK)
+            disk.gate = null; g.complete(Unit)
+            val c = pictures(200, { written().theme == ThemeMode.LIGHT }, ::chosen)
+            check("the theme jumps while it is written: ${c.distinct()}, stored ${written().theme}", c.all { it == setOf("Light") } && written().theme == ThemeMode.LIGHT)
+            val said = ShadowToast.shownToastCount(); val full = CompletableDeferred<Unit>(); disk.gate = full; disk.full = true
+            choose("Dark"); val d = pictures(3, { true }, ::chosen).last(); full.complete(Unit); disk.gate = null
+            val e = pictures(8, { ShadowToast.shownToastCount() > said && chosen() == setOf("Light") }, ::chosen); disk.full = false
+            check("the theme on a full storage: $d, then ${e.distinct()}, said ${ShadowToast.shownToastCount() - said} times",
+                d == setOf("Dark") && e.last() == setOf("Light") && ShadowToast.shownToastCount() == said + 1 && written().theme == ThemeMode.LIGHT)
+            pictures(40); check("the gold when it could not be stored is under ${golden()}", golden() == listOf("Light"))
+        }
         touch("Asks first")
         check("a switch that asks first moved before the answer", pictures(40).all { it["Asks first"] == ToggleableState.Off } && questions == 1)
 
@@ -244,6 +278,29 @@ class SwitchGoesWithTheFingerTest {
         open { PrayerAlertScreen(PaddingValues(), Prayer.ASR, {}, {}) }
         val prayer = switches().map(::name)
         goes("Asr's page", prayer[0], 1); goes("Asr's page", prayer[0], 2); goesBack("Asr's page", prayer[0])
+        // Its days; and two of them touched one after the other, the first not stored yet: both count.
+        fun days() = written().alerts.alert(Prayer.ASR).days
+        goes("Asr's page", "Monday", 1); goesBack("Asr's page", "Monday")
+        run {
+            val was = days(); val g = CompletableDeferred<Unit>(); disk.gate = g
+            touch("Tuesday"); pictures(3); touch("Friday"); val two = pictures(3).last()
+            check("Tuesday and Friday touched, not yet written: ${two["Tuesday"]}, ${two["Friday"]}", two["Tuesday"] == ToggleableState.Off && two["Friday"] == ToggleableState.Off)
+            disk.gate = null; g.complete(Unit)
+            val on = pictures(200) { days() != was }
+            check("Tuesday and Friday jump while they are written", on.all { it["Tuesday"] == ToggleableState.Off && it["Friday"] == ToggleableState.Off })
+            check("days stored after Tuesday and Friday: ${days().toString(2)}, before ${was.toString(2)}", days() == was and 2.inv() and 16.inv())
+        }
+        // The last day stays: a touch that writes nothing moves nothing, and leaves the choice before it as it is.
+        runBlocking { repo.updateAlerts { it.with(Prayer.ASR, it.alert(Prayer.ASR).copy(days = 3)) } }
+        pictures(60) { states()["Friday"] == ToggleableState.Off && states()["Tuesday"] == ToggleableState.On }
+        run {
+            val g = CompletableDeferred<Unit>(); disk.gate = g
+            touch("Monday"); pictures(3); touch("Tuesday"); val one = pictures(3)
+            disk.gate = null; g.complete(Unit)
+            val on = one + pictures(200) { days() == 2 }
+            check("the last day touched: Monday ${on.map { it["Monday"] }.distinct()}, Tuesday ${on.map { it["Tuesday"] }.distinct()}, stored ${days().toString(2)}",
+                on.all { it["Monday"] == ToggleableState.Off && it["Tuesday"] == ToggleableState.On } && days() == 2)
+        }
 
         // The alarms; and a card whose alarm goes away under the finger leaves nothing to the next one.
         var vm: AdhanViewModel? = null; inCards = true

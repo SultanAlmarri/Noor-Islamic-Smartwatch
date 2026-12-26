@@ -23,7 +23,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * It goes back
  * - at once when the phone's storage does not take the choice (which [com.noor.app.data.NotSaved] says in one line), and
  * - when the choice is written and what is stored is still something else (the alarm deleted meanwhile).
- * A touch that writes nothing (a permission is asked first, a dialog opens) moves nothing: the control waits for the answer.
+ * A touch that writes nothing (a permission is asked first, a dialog opens, the last day of a week would go) moves nothing: the
+ * control waits for the answer, and a choice still on its way stays as it is.
  *
  * Only the control itself goes by [shown]. Words, skies and all else that hangs on the choice go by what is stored: no page says
  * that an alert is set before it is.
@@ -39,7 +40,7 @@ class Choice<T> internal constructor(stored: T, private val change: (T) -> Unit)
     /** The finger chose [value]. */
     fun take(value: T) {
         val writing = Writing.begunBy { change(value) }
-        taken = if (writing.isEmpty()) null else Taken(value, writing)
+        if (writing.isNotEmpty()) taken = Taken(value, writing)
     }
 
     internal suspend fun settle(t: Taken<T>) {
