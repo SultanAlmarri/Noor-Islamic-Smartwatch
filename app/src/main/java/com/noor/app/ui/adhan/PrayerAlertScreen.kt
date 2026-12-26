@@ -296,7 +296,7 @@ private fun PrayerHead(p: Prayer, title: String, sub: String?, on: Boolean, onTo
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.Medium), color = c.textPrimary)
-                if (sub != null) Text(sub, style = FootnoteStyle, color = c.textSecondary)
+                if (sub != null) Text(com.noor.prayer.text.Joined.of(sub), style = FootnoteStyle, color = c.textSecondary)
             }
             Spacer(Modifier.width(12.dp))
             NoorSwitch(on, null)
