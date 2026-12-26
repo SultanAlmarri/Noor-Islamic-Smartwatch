@@ -257,7 +257,9 @@ fun WeatherMapScreen(
             mapView.addOnDidFinishRenderingFrameListener { fully, _, _ -> MapTrace.rendered(fully) }
             mapView.addOnTileActionListener { what, x, y, z, _, _, source ->
                 if (what == org.maplibre.android.tile.TileOperation.EndParse && source.startsWith("wx-t-")) canvas?.tileIn(source, MapPrefetch.Tile(z, x, y))
+                else if (what == org.maplibre.android.tile.TileOperation.EndParse && source == "omt") GroundMap.drawn(MapPrefetch.Tile(z, x, y))
             }
+            GroundMap.begins()
             m.setStyle(Style.Builder().fromJson(MapStyle.json(arabic))) { s ->
                 style = s; canvas = MapCanvas(s, motion); readView(); idleView = view
                 MapTrace.note("style")
@@ -676,6 +678,10 @@ fun WeatherMapScreen(
         MapTileLooks.Failure.REFUSED -> MapStatus.BUSY
         null -> if (loadingShown) MapStatus.LOADING else null
     }
+    // (26 December 2026) The weather is there and the map under it is not ([GroundMap]).
+    val groundMissing by remember(idleView) { idleView?.let { GroundMap.bare(it) } ?: kotlinx.coroutines.flow.flowOf(false) }.collectAsState(false)
+    var groundSaid by remember { mutableStateOf(false) }
+    LaunchedEffect(groundMissing) { if (groundMissing) delay(GroundMap.SAID_AFTER_MS); groundSaid = groundMissing }
 
     // (Debug and bench builds only, for the device tests: the camera and the layer set from the command line, since adb
     // cannot pinch. `am broadcast -a com.noor.smartwatch.debug.MAP --ef zoom 0.6 --ef lat 20 --ef lon 30 --es layer TEMP`.)
@@ -734,7 +740,7 @@ fun WeatherMapScreen(
 
         // ---- (Map round 17) Nothing of the loading over the map (it is on the layer's pill): only a still capsule under
         // the layers when the weather cannot come.
-        MapLoading(status, motion, topPad = with(density) { (topInset).toDp() } + TOP_GAP + PICKER_H + 12.dp)
+        MapLoading(if (failure == null && groundSaid) MapStatus.GROUND else status, motion, topPad = with(density) { (topInset).toDp() } + TOP_GAP + PICKER_H + 12.dp)
 
         // ---- A touch's reading, over the place touched: the forecast at the moment shown (on a picture seen, at Now).
         val pk = picked

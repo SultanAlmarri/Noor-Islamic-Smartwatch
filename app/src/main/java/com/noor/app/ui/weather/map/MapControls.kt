@@ -224,7 +224,7 @@ internal fun HereButton(onHere: () -> Unit, modifier: Modifier = Modifier) =
     RoundButton(stringResource(R.string.wx_map_here), onHere, modifier.testTag(MapTags.HERE)) { drawTarget(it) }
 
 /** What the map says about its weather: on its way, or why it cannot come. */
-enum class MapStatus { LOADING, OFFLINE, BUSY }
+enum class MapStatus { LOADING, OFFLINE, BUSY, GROUND }
 
 /**
  * (Map round 17, the owner, 11 December 2026: "the loading animation, it's way too fast and bright and way too annoying. I
@@ -241,7 +241,7 @@ internal fun BoxScope.MapLoading(status: MapStatus?, motion: Boolean, topPad: an
         enter = fadeIn(tween(300)) + slideInVertically(if (motion) spring(dampingRatio = 0.9f, stiffness = 300f) else snap()) { -it / 3 },
         exit = fadeOut(tween(300))) {
         val s = problem ?: MapStatus.OFFLINE
-        val text = stringResource(if (s == MapStatus.OFFLINE) R.string.wx_map_offline else R.string.wx_busy)
+        val text = stringResource(when (s) { MapStatus.BUSY -> R.string.wx_busy; MapStatus.GROUND -> R.string.wx_map_no_ground; else -> R.string.wx_map_offline })
         Row(Modifier.testTag(MapTags.STATUS).padding(horizontal = 24.dp).mapGlass(CircleShape).semantics { contentDescription = text }
             .padding(start = 14.dp, end = 16.dp, top = 9.dp, bottom = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             Canvas(Modifier.size(14.dp)) { drawCloudOff(Color.White) }
