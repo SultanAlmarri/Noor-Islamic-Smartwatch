@@ -96,7 +96,15 @@ internal class WidgetDesigns(val r: WidgetCtx, val sheet: Sheet, val minK: Float
     val countedAt: Instant? = c?.countAt
 
     fun name(p: Prayer, date: LocalDate = r.today) = r.f.prayerName(p, date)
-    val countedName: String get() = if (o.showName) r.prayer else ""
+    /**
+     * The name of the prayer counted to, as the headings write it. (26 December 2026) One with a sign hanging into the line under it has
+     * its short form there, as in the columns: the vowel sign under Urdu's sunrise ("طلوعِ آفتاب") stood in the countdown or in the time.
+     */
+    val countedName: String by lazy {
+        val name = if (o.showName) r.prayer else ""
+        if (counted == null || name.isEmpty() || WidgetInk.ink(sheet.context, line(run(name, 100f, Weight.SEMIBOLD, ink))).bottom <= 50f) name
+        else r.f.prayerNameShort(counted, c?.eventDate ?: r.today)
+    }
 
     fun run(text: String, size: Float, weight: Weight, color: Int, gap: Float = 0f) = Run(text, size, weight, color, gap)
     fun line(vararg runs: Run) = Line(runs.toList(), rtl)
