@@ -11,7 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import com.noor.app.NoorApplication
 import com.noor.app.data.ThemeMode
 import com.noor.app.ui.components.LocalAmbientMotion
@@ -67,7 +67,9 @@ class FixCardComesCalmlyTest {
         fun idle() { Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); rule.waitForIdle() }
         /** (The model asks Android itself as the page opens: its answer is waited for, then the test's own stands.) */
         fun rest(r: Readiness?) { rule.mainClock.autoAdvance = true; repeat(40) { if (r != null) ready.value = r; idle(); Thread.sleep(10) }; rule.mainClock.advanceTimeBy(1500); idle(); rule.mainClock.autoAdvance = false }
-        fun top(what: String) = rule.onAllNodes(hasText(what, substring = true), useUnmergedTree = true).onFirst().getUnclippedBoundsInRoot().top.value
+        // (The last of them, the row in the list: between Fajr and Dhuhr the card at the top names Dhuhr too, "Next: Dhuhr 12:22 PM", until it
+        // says that nothing will sound. The first one was then once the card's line and once the row, 215 dp apart.)
+        fun top(what: String) = rule.onAllNodes(hasText(what, substring = true), useUnmergedTree = true).onLast().getUnclippedBoundsInRoot().top.value
 
         val wrong = mutableListOf<String>()
         for (page in listOf(false, true)) {
