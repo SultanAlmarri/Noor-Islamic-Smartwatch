@@ -9,12 +9,14 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUp
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.tile.ToolsTileService
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.withContext
 import java.io.IOException
 
 private val Context.tasbihStore by com.noor.shared.settingsStore("noor_tasbih")
@@ -36,8 +38,12 @@ class TasbihRepository(private val context: Context) {
     /** For the tile and the complication, which only show it: when it cannot be read, the last count known, else none. */
     suspend fun current(): TasbihState = try { stored.first() } catch (e: IOException) { known ?: TasbihState() }
 
+    /**
+     * (26 December 2026) Seen through whatever becomes of the screen it was counted on, as the settings are: a count still
+     * waiting for the disk when the counter was closed ended with it, and the last beads were gone.
+     */
     suspend fun save(s: TasbihState) {
-        context.tasbihStore.edit { it[key] = s.encode() }
+        withContext(NonCancellable) { context.tasbihStore.edit { it[key] = s.encode() } }
     }
 
     /** Tells the tasbih complication and the tools tile to show the new day total (called when leaving the counter). */
