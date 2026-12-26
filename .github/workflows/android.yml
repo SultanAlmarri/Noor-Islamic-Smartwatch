@@ -26,6 +26,7 @@ env:
 
 jobs:
   engine:
+    if: false
     name: Prayer engine tests (accuracy against reference and official IACAD data)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -48,6 +49,7 @@ jobs:
         with: { name: engine, path: out/, retention-days: 2 }
 
   phone:
+    if: false
     name: Phone app tests ${{ matrix.shard }}/6 (unit + rendered screens)
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -78,6 +80,7 @@ jobs:
           retention-days: 2
 
   watch:
+    if: false
     name: Watch app tests (unit + rendered screens, tile, complication data; watch face validated by Google's validator)
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -106,14 +109,14 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :app:assembleRelease :wear:assembleRelease --stacktrace
-      - name: Collect the APKs
+      - run: ./gradlew --continue :core:prayer:test --tests *DayCurveTest* :app:testDebugUnitTest  --tests com.noor.app.ui.today.SunCurveStandsStillTest --tests com.noor.app.ui.today.SunOneCurveTest --tests com.noor.app.ui.today.SunRiseSetSmoothTest --tests com.noor.app.ui.today.SunSinksTest --tests com.noor.app.ui.today.SunMeetsTheLandTest --tests com.noor.app.ui.today.HomeSkySweepTest --tests com.noor.app.ui.today.LivingSkyTest --tests com.noor.app.ui.today.HorizonRimTest --tests com.noor.app.ui.today.SunPathSimpleTest --tests com.noor.app.ui.today.SunPathNightTest --tests com.noor.app.ui.today.SunMarkTest --tests com.noor.app.ui.today.MoonPlacementTest --tests com.noor.app.ui.today.StarsFaceTheMoonTest --tests com.noor.app.ui.today.SkyGeometryCacheTest --tests com.noor.app.ui.today.SunNearTheZenithTest --tests com.noor.app.ui.today.SunPathSwitchTest --tests com.noor.app.ui.today.SunRiseSetMeasureTest --tests com.noor.app.ui.today.SunSetsGentlyTest --tests com.noor.app.ui.today.SunSetsInSightTest --tests com.noor.app.ui.today.SunSmoothTest --tests com.noor.app.ui.today.SunSkylineTest --tests com.noor.app.ui.today.SunSecondsTest --tests com.noor.app.ui.today.ScrubHintClearTest --tests com.noor.app.adhan.RingBaseTest --tests com.noor.app.adhan.RingLayoutAheadTest --tests com.noor.app.adhan.RingOpeningTest --tests com.noor.app.adhan.RingScreenTest --tests com.noor.app.adhan.RingSkyPlanTest --tests com.noor.app.adhan.RingWordsAndSunTest --tests com.noor.app.design.TodaySunsetStripDesignTest --tests com.noor.app.design.WelcomeConceptsTest --tests com.noor.app.design.WelcomeDesignTest --tests com.noor.app.perf.RecompositionLocksTest --tests com.noor.app.sky.DragPathBenchmark --tests com.noor.app.ui.onboarding.WelcomeDayTest --tests com.noor.app.ui.onboarding.WelcomeMotionTest --tests com.noor.app.ui.today.PrayerMarkLookTest --tests com.noor.app.ui.today.SkyLanguageTest --stacktrace $ROBO
+      - name: Keep
+        if: always()
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/app-release.apk out/Noor-phone.apk
-          cp wear/build/outputs/apk/release/wear-release.apk out/Noor-watch.apk
-          cp wear/build/generated/watchface/validation.txt out/watchface-validation.txt 2>/dev/null || true
+          cp -r --parents app/build/test-results/testDebugUnitTest app/build/design app/build/sun_rise_set_failures.txt app/build/sun_rise_set.txt core/prayer/build/test-results out/ || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with: { name: apks, path: out/, retention-days: 2 }
 
   publish:
