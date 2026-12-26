@@ -127,7 +127,7 @@ class PrayersDesignTest {
             }
             arabic = false; fontScale = 1f; theme = ThemeMode.DARK
         }
-        val tab: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
+        val tab: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 0) }
         val all = listOf("en", "ar", "en_130", "en_light")
 
         // 1. Off, as everyone starts.
