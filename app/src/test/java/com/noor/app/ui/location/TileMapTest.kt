@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import com.noor.prayer.GeoPoint
 import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
@@ -45,13 +46,16 @@ class TileMapTest {
         for (y in cy - 6..cy + 6) for (x in cx - 6..cx + 6) cache.put(url(12, x, y), light)
         rule.setContent { TileMap(state, MapLayer.STREETS, cache, Modifier.fillMaxSize()) }
 
+        // (The empty map's own colour. Until 26 December 2026 the satellite map's stood here, which the street map never
+        // shows: the checks below could not fail.)
+        val ground = MapLayer.STREETS.ground.toArgb()
         fun darkShare(): Double {
             rule.waitForIdle()
             val root = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
             root.draw(Canvas(bmp))
             var dark = 0; var all = 0
-            for (y in 0 until bmp.height step 8) for (x in 0 until bmp.width step 8) { all++; if (bmp.getPixel(x, y) == 0xFF0B1A2A.toInt()) dark++ }
+            for (y in 0 until bmp.height step 8) for (x in 0 until bmp.width step 8) { all++; if (bmp.getPixel(x, y) == ground) dark++ }
             return dark.toDouble() / all
         }
         assertEquals("level 12, all loaded", 0.0, darkShare(), 0.0)
@@ -70,6 +74,14 @@ class TileMapTest {
         rule.runOnIdle { state.jumpTo(GeoPoint(51.5, -0.12), 11.2) }
         rule.waitForIdle()
         assertTrue(cache.wantedNow().none { it.contains("/tile/14/") || it.contains("/tile/15/") })
+        assertEquals("nothing there at all: the empty map", 1.0, darkShare(), 0.0)
+        // (26 December 2026) Far away, seen once from high up only: its colour from there, however many levels up (six were
+        // looked at, so a place at street level stood dark until its own pictures came), and nothing asked for that was not.
+        val before = cache.wantedNow().toSet()
+        cache.put(url(2, 1, 1), light); cache.put(url(2, 2, 1), light)   // (either side of Greenwich)
+        rule.runOnIdle { cache.version++ }
+        assertEquals("only the world's pictures there", 0.0, darkShare(), 0.0)
+        assertEquals(before, cache.wantedNow().toSet())
         TileCache.networkAllowed = false
         TileCache.paused = false
     }
