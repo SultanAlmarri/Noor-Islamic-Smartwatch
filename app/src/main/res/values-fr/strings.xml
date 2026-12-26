@@ -643,6 +643,7 @@
     <string name="settings_appearance">Apparence</string>
     <string name="settings_language">Langue et chiffres</string>
     <string name="today_row_alert">Alerte&#160;: %1$s</string>
+    <string name="today_adhan_off">Adhan désactivé</string>
     <!-- long -->
     <string name="today_row_open">Réglages des alertes</string>
     <!-- long -->
