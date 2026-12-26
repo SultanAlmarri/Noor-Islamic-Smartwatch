@@ -73,6 +73,12 @@ class Forecast(
          */
         fun over(epochSec: Long): Int =
             if (size == 0 || epochSec < time[0] - 3600 || epochSec >= time[size - 1]) -1 else Math.floorDiv(epochSec - time[0], 3600L).toInt() + 1
+        /**
+         * The UV index at [epochSec]. Open-Meteo gives the MEAN of the hour before each of its times ("Preceding hour mean", open-meteo.com/en/docs,
+         * hourly table, "Valid time"; 26 December 2026): a mean stands for the middle of its hour, the one written at 1 PM for 12:30. Read as the
+         * moment's own, the index stood half an hour late: its height half an hour after the Sun's, 0.1 at 6 PM after a sunset at 5:36.
+         */
+        fun uvAt(epochSec: Long): Float = at(uv, epochSec + 1800)
         /** [v] (one of those) in the hour that holds [epochSec]; NaN where not known. */
         fun during(v: FloatArray, epochSec: Long): Float = over(epochSec).let { if (it < 0) Float.NaN else v[it] }
         /** The code of the rain, snow or thunder in the hour that holds [epochSec], or -1: none, or not known. */

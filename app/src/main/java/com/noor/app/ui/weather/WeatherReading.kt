@@ -243,7 +243,6 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
         data class Dust(val from: Instant, val until: Instant, val now: Boolean) : Insight
         data class Sunset(val at: Instant, val maghrib: Instant) : Insight
         data class Tomorrow(val warmer: Int, val windy: Boolean) : Insight
-        data class Uv(val from: Instant, val until: Instant) : Insight
     }
 
     fun insights(): List<Insight> {
@@ -268,15 +267,6 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
                 t += 3600
             }
             if (from != null) out += Insight.Dust(Instant.ofEpochSecond(maxOf(from, now.epochSecond)), Instant.ofEpochSecond(until!!), from <= now.epochSecond)
-        }
-        // strong sun still to come today
-        run {
-            var from: Long? = null; var until: Long? = null
-            var t = hourStart
-            for (k in 0..12) { val uv = h.uv.getOrElse(h.hourOf(t)) { 0f }
-                if (uv >= 6f) { if (from == null) from = t; until = t + 3600 } else if (from != null) break
-                t += 3600 }
-            if (from != null) out += Insight.Uv(Instant.ofEpochSecond(maxOf(from, now.epochSecond)), Instant.ofEpochSecond(until!!))
         }
         // sunset beside Maghrib, while the day lasts
         val i = todayIndex
@@ -326,7 +316,18 @@ class WeatherReading(val fc: Forecast, val now: Instant, val zone: ZoneId, val p
     // ---- the details ----
 
     val aqi: Float get() = fc.air?.let { it.at(it.usAqi, now.epochSecond) } ?: Float.NaN
-    val uv: Float get() = h.at(h.uv, now.epochSecond)
+    val uv: Float get() = h.uvAt(now.epochSecond)
+    /**
+     * From when to when, of the hours between [from] and [until], the skin wants protecting: from the beginning of the first hour with a UV index of
+     * 3 or more to the end of the last; null where there is none. (World Health Organization, "Radiation: The ultraviolet (UV) index",
+     * who.int/news-room/questions-and-answers/item/radiation-the-ultraviolet-(uv)-index: shade, clothing, a hat and sunscreen from 3 on.) The index
+     * written at an hour is the mean of the hour that ENDS there ([com.noor.app.weather.Forecast.Hourly.uvAt]). (26 December 2026) One place for the
+     * tile, the page's sentence and its figures: they said "Strong 10:00 AM – 4:00 PM", "from 9:30 AM to 3:30 PM" of one day.
+     */
+    fun skinHours(from: Long, until: Long): Pair<Long, Long>? {
+        val on = (0 until h.size).filter { h.time[it] > from && h.time[it] - 3600 < until && uvBand(h.uv[it]) >= 1 }
+        return if (on.isEmpty()) null else h.time[on.first()] - 3600 to h.time[on.last()]
+    }
     val humidity: Float get() = h.at(h.humidity, now.epochSecond)
     val dewPoint: Float get() = h.at(h.dewPoint, now.epochSecond)
     val wind: Float get() = h.at(h.wind, now.epochSecond)

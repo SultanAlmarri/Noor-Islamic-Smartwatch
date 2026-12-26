@@ -1076,8 +1076,6 @@
     <string name="wx_ins_dust">Dust</string>
     <string name="wx_ins_dust_v">In the air %1$s – %2$s</string>
     <string name="wx_ins_dust_now">In the air now, until %1$s</string>
-    <string name="wx_ins_uv">Strong sun</string>
-    <string name="wx_ins_uv_v">%1$s – %2$s</string>
     <string name="wx_ins_sunset_v">%1$s, %2$s min before Maghrib</string>
     <string name="wx_ins_tomorrow">Tomorrow</string>
     <string name="wx_ins_same">Much the same</string>
@@ -1172,7 +1170,6 @@
     <string name="wx_aqi_adv_4">Avoid effort outside. Sensitive people should stay in.</string>
     <string name="wx_aqi_adv_5">Stay indoors and keep the windows shut.</string>
     <string name="wx_uv_rest">Low for the rest of the day</string>
-    <string name="wx_uv_span">%1$s, %2$s – %3$s</string>
     <string name="wx_bft_0">Calm</string>
     <string name="wx_bft_1">Light air</string>
     <string name="wx_bft_2">Light breeze</string>
@@ -1227,7 +1224,7 @@
     <string name="wx_map_open">Open the weather map</string>
     <string name="wx_map_card">Map</string>
     <!-- (0.36, round 8) The weather page's new tiles. -->
-    <string name="wx_uv_from_to">Strong %1$s – %2$s</string>
+    <string name="wx_uv_from_to">Protect your skin from %1$s to %2$s</string>
     <string name="wx_back_prayers">Back to the prayer times</string>
     <string name="wx_m_temp">Temperature</string>
     <string name="wx_m_feels">Feels like</string>
@@ -1253,7 +1250,7 @@
     <string name="wx_c_sun">The Sun’s height above the horizon</string>
     <string name="wx_m_sunshine">Hours of sunshine</string>
     <string name="wx_m_sun_of">out of %1$s of daylight</string>
-    <string name="wx_uv_until">Strong until %1$s</string>
+    <string name="wx_uv_until">Protect your skin until %1$s</string>
     <string name="wx_feels_actual">Actual temperature %1$s</string>
     <string name="wx_rain_from">Likely from %1$s</string>
     <string name="wx_rain_between">Likely %1$s – %2$s</string>
@@ -1310,7 +1307,7 @@
     <string name="wx_d_gusts_max">Strongest gust</string>
     <string name="wx_d_dew">Dew point</string>
     <string name="wx_d_clouds_day">Cloud over the day</string>
-    <string name="wx_d_strong">Strong sun</string>
+    <string name="wx_d_strong">Protect your skin</string>
     <string name="wx_d_none">None</string>
     <string name="wx_d_pm25">Fine particles (PM2.5)</string>
     <string name="wx_d_pm10">Particles (PM10)</string>

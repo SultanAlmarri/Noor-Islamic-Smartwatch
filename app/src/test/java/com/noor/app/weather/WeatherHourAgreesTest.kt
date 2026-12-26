@@ -40,21 +40,23 @@ class WeatherHourAgreesTest {
     @Test fun theOpenedHourSaysWhatTheTilesSay() {
         val x = WxFixture()
         x.cloud.fill(100f); x.cloudHigh.fill(100f)                 // cirrus from edge to edge: 40% as seen
-        x.set(x.uv, x.today(11), 1, 9f)                            // 3 at ten, 9 at eleven: 5 at 10:20
+        // (26 December 2026) The UV written at an hour is the mean of the hour before it (Open-Meteo, https://open-meteo.com/en/docs, uv_index, "Valid time":
+        // "Preceding hour mean"): the 3 at ten stands for 9:30, the 9 at eleven for 10:30. At 10:20, 50 of the 60 minutes on from 9:30: 3 + 6 * 50/60 = 8.
+        x.set(x.uv, x.today(11), 1, 9f)
         val now = x.today(10, 20)
         val r = x.reading(now)
-        assertEquals(40f, r.coverAt(now.epochSecond), 0.01f); assertEquals(5f, r.uv, 0.01f)
+        assertEquals(40f, r.coverAt(now.epochSecond), 0.01f); assertEquals(8f, r.uv, 0.01f)
         val units = WxUnits(Formatter(false, Numerals.WESTERN, TimeFormat.H12), false)
         rule.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { WeatherCards(r, units, now, GeoPoint(0.0, -140.0), 0.0, "", null) } }
         rule.waitForIdle()
         fun count(s: String) = rule.onAllNodesWithText(s).fetchSemanticsNodes().size
-        val whole = count("100%"); val seen = count("40%"); val fives = count("5")
+        val whole = count("100%"); val seen = count("40%"); val eights = count("8")
         rule.onAllNodes(hasText("Now") and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(2_000); rule.waitForIdle()
         // (Its own line, "10:20 AM · Clear", stands nowhere else on the page.)
         assertEquals("the hour opened", 1, rule.onAllNodesWithText("10:20 AM · ", substring = true).fetchSemanticsNodes().size)
         assertEquals("no total of the bare model", whole, count("100%"))
         assertEquals("the cloud as seen", seen + 1, count("40%"))
-        assertEquals("the UV of this moment, as its tile's", fives + 1, count("5"))
+        assertEquals("the UV of this moment, as its tile's", eights + 1, count("8"))
     }
 }
