@@ -30,8 +30,8 @@ import java.time.LocalTime
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w240dp-h240dp-round-watch-xhdpi")
-class WeatherTileWholeTest {
-    private data class Seen(val text: String, val dp: Float, val cut: Boolean, val feet: Float, val box: String)
+open class WeatherTileWholeTest {
+    private data class Seen(val text: String, val dp: Float, val cut: Boolean, val feet: Float, val box: String, val number: String?)
 
     private fun weather(at: Instant, sky: Sky): WatchWeather {
         val t0 = at.epochSecond / 3600 * 3600
@@ -63,6 +63,7 @@ class WeatherTileWholeTest {
                     seen += texts.size
                     for (s in texts) {
                         if (s.cut) wrong += "cut: $what: \"${s.text}\" (${"%.1f".format(s.dp)} dp)"
+                        if (s.number != null) wrong += "broken for a number: $what: ${s.number}"
                         // (A column too tall for the tile's middle loses the feet of its last line: Bengali's "জুমা" at the largest text.)
                         if (s.feet > 0.5f) wrong += "feet cut by ${"%.1f".format(s.feet)} px: $what: \"${s.text}\" ${s.box}"
                         if (s.dp < least) { least = s.dp; leastAt = "$what: \"${s.text}\" (${"%.1f".format(s.dp)} dp)" }
@@ -84,7 +85,7 @@ class WeatherTileWholeTest {
     private fun texts(v: View): List<Seen> = when (v) {
         is TextView -> v.layout.let { l ->
             listOf(Seen(v.text.toString(), v.textSize / 2f, v.text.isNotEmpty() && (l == null || v.height == 0 || (0 until l.lineCount).any { l.getEllipsisCount(it) > 0 || l.getLineMax(it) > v.width + 1f } ||
-                l.getLineEnd(l.lineCount - 1) < v.text.length || l.lineCount > v.maxLines), Names.feetCut(v), "top ${v.top} height ${v.height} of ${l?.height}, in ${(v.parent as? View)?.height}"))
+                l.getLineEnd(l.lineCount - 1) < v.text.length || l.lineCount > v.maxLines), Names.feetCut(v), "top ${v.top} height ${v.height} of ${l?.height}, in ${(v.parent as? View)?.height}", Names.numberBreaks(v)))
         }
         is ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
         else -> emptyList()
