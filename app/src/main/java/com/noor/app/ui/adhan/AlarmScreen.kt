@@ -975,9 +975,9 @@ internal fun AlarmCard(
     // (Its sky is of the ring that is known, never of a guess; until then the card has the plain night.)
     val sky = place != null && (next != null || !known)
     // (26 December 2026: 0.45 left the words of an alarm that is off under 3:1, AlarmCardContrast.) Its night, and its words with
-    // it, fall and lift together; under a ring that is skipped half a night.
+    // it, fall and lift together, once the switch is where it goes; under a ring that is skipped half a night.
     val motion = com.noor.app.ui.components.LocalAmbientMotion.current
-    fun <T> fall(): androidx.compose.animation.core.FiniteAnimationSpec<T> = if (motion) androidx.compose.animation.core.tween(AlarmSky.CHANGE_MS) else androidx.compose.animation.core.snap()
+    fun <T> fall(): androidx.compose.animation.core.FiniteAnimationSpec<T> = if (motion) androidx.compose.animation.core.tween(AlarmSky.CHANGE_MS, delayMillis = AlarmCardDim.AFTER_SWITCH_MS) else androidx.compose.animation.core.snap()
     val dim = androidx.compose.animation.core.animateFloatAsState(AlarmCardDim.onGlass(a.enabled, skipping), fall(), label = "words")
     val dimAbove = if (sky) androidx.compose.animation.core.animateFloatAsState(AlarmCardDim.onSky(a.enabled, skipping), fall(), label = "words on the sky") else dim
     val night = androidx.compose.animation.core.animateFloatAsState(AlarmCardDim.night(a.enabled, skipping), fall(), label = "night")
@@ -1095,6 +1095,8 @@ internal fun AlarmCard(
  * fallen: on, skipped (it is on, and rings again by itself), and off. Off, the words were at 0.45, under 3:1 on both.
  */
 internal object AlarmCardDim {
+    /** The switch's own way (Material's: 100 ms): the finger's answer first, then the night (SwitchFirstThenNightTest). */
+    const val AFTER_SWITCH_MS = 100
     fun onGlass(on: Boolean, skipping: Boolean) = if (!on) 0.72f else if (skipping) 0.84f else 1f
     fun onSky(on: Boolean, skipping: Boolean) = if (!on) 0.62f else if (skipping) 0.84f else 1f
     fun night(on: Boolean, skipping: Boolean) = if (!on) 1f else if (skipping) 0.5f else 0f
