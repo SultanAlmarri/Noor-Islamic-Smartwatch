@@ -99,6 +99,8 @@ class NoTimeBeforeItIsKnownTest {
             rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
         }
         fun picture(): IntArray { val v = rule.activity.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); return IntArray(v.width * v.height).also { b.getPixels(it, 0, v.width, 0, 0, v.width, v.height) } }
+        /** Where two pictures differ, in bands of 24 px: from x to x, and the first two colours. */
+        fun where(a: IntArray, b: IntArray): String { val w = rule.activity.window.decorView.width; return a.indices.filter { a[it] != b[it] }.groupBy { it / w / 24 }.entries.joinToString("; ") { (k, v) -> "y ${k * 24}: x ${v.minOf { it % w }}..${v.maxOf { it % w }}, ${v.size} px, %08x and %08x".format(a[v[0]], b[v[0]]) } }
         /** Whatever words are in the tree TalkBack reads, of every kind (a text, a name, a state, what a touch does). */
         fun heard(): List<String> = rule.onAllNodes(SemanticsMatcher("any") { true }).fetchSemanticsNodes().flatMap { n: SemanticsNode -> n.config.map { (_, v) -> v.toString() } }
         val time = Regex("\\p{Nd}{1,2}[:.٫]\\p{Nd}{2}")
@@ -127,7 +129,7 @@ class NoTimeBeforeItIsKnownTest {
                 if (hours[0] == hours[1]) wrong += "$what: the room's hours were the same twice: ${hours[0]}"
                 val differ = pictures[0].indices.count { pictures[0][it] != pictures[1][it] }
                 println("before it is known: $what: hours ${hours[0].distinct()} and ${hours[1].distinct()}, $differ pixels differ")
-                if (differ != 0) wrong += "$what: the room's hours are seen: $differ pixels differ"
+                if (differ != 0) wrong += "$what: the room's hours are seen: $differ pixels differ, ${where(pictures[0], pictures[1])}, with ${hours[0].distinct()} and ${hours[1].distinct()}"
                 // The counter-check: known, a time is heard and seen.
                 var known = false; for (i in 0 until 60) { if (heard().any { time.containsMatchIn(it) }) { known = true; break }; settle(8) }
                 if (!known) wrong += "$what: no time is heard once it is known: ${heard().take(12)}"
