@@ -59,7 +59,7 @@ import kotlin.math.tan
  */
 internal object CloudSets {
     /** The pictures are read at 1/SAMPLE of their size. */
-    const val SAMPLE = 2
+    @JvmField @Volatile var SAMPLE = 2
     private const val KEEP = 6
 
     /** One set's pictures, one channel each (0..255 as unsigned bytes). */
@@ -720,13 +720,14 @@ internal class SetCloudPainter(private val assets: AssetManager) {
                 val l = light ?: SetClouds.lightOf(i, sky, display).also { light = it }
                 slot.busy = true
                 val job = Runnable {
-                    val t0 = android.os.SystemClock.uptimeMillis()
+                    val t0 = android.os.SystemClock.uptimeMillis(); val n0 = System.nanoTime()
                     val pics = CloudSets.load(assets, leg.set)
                     val t1 = android.os.SystemClock.uptimeMillis()
                     val lit = pics?.let { runCatching { SetClouds.compose(it, l, leg, offset, view) }.onFailure { e -> Log.w("NoorSky", "Clouds not lit", e) }.getOrNull() }
                     // (0.33) The picture made here, on the lighting thread: until 0.32 the main thread copied each newly
                     // lit set (about a megabyte) into its bitmap, every few seconds while the Sun moves on.
                     val made = lit?.let { Bitmap.createBitmap(it.px, it.w, it.h, Bitmap.Config.ARGB_8888) }
+                    println("CLOUD sample ${CloudSets.SAMPLE} level $level ${leg.set} ${lit?.w}x${lit?.h}: read ${t1 - t0} ms, lit ${android.os.SystemClock.uptimeMillis() - t1} ms wall ${(System.nanoTime() - n0) / 1000000} ms")
                     if (instant) Log.i("NoorSky", "Clouds ${leg.set}: read ${t1 - t0} ms, lit ${android.os.SystemClock.uptimeMillis() - t1} ms")
                     val done = Runnable {
                         slot.busy = false; slot.key = key
