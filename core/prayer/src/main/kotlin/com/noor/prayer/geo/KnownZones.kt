@@ -6,13 +6,16 @@ import java.time.ZoneId
  * (25 December 2026) A time zone by its name, also on a phone or watch whose zone data is older than the name. Of the
  * 419 names Minhad uses, the data Android itself came with lacks: "Europe/Kyiv" and "America/Ciudad_Juarez" up to Android 13,
  * "Pacific/Kanton" up to 12, "Asia/Qostanay" up to 9, "America/Coyhaique" up to 16 (Google's updates bring them to most
- * phones from Android 10 on). Greenland's America/Nuuk (America/Godthab until 2020; Android 8 to 10) is not here: a phone
- * that lacks it lacks Greenland's new hours too (UTC-2, in summer UTC-1, since 2023 and 2024), and no zone it has keeps
- * them all year.
+ * phones from Android 10 on), and "America/Nuuk" up to 10. (Greenland has new hours too, since 2023 and 2024, which a phone
+ * without that name lacks: the zone's law is [ZoneLaw]'s there.)
  */
 object KnownZones {
     /** Zones that were only given another name. */
-    private val OLD_NAMES = mapOf("Europe/Kyiv" to "Europe/Kiev", "Pacific/Kanton" to "Pacific/Enderbury")
+    private val OLD_NAMES = mapOf("Europe/Kyiv" to "Europe/Kiev", "Pacific/Kanton" to "Pacific/Enderbury", "America/Nuuk" to "America/Godthab")
+    private val NEW_NAMES = OLD_NAMES.entries.associate { (new, old) -> old to new }
+
+    /** A zone's name of today, by that or its old one. */
+    internal fun today(name: String): String = NEW_NAMES[name] ?: name
 
     /**
      * The same zone's old name, or a zone that keeps the same clock, in the old data too (Ciudad Juarez since 30 November

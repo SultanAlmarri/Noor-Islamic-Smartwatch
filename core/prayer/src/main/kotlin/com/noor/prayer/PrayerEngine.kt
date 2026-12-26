@@ -1,6 +1,7 @@
 package com.noor.prayer
 
 import com.noor.prayer.astro.SolarPosition
+import com.noor.prayer.geo.byNewerLaw
 import com.noor.prayer.geo.offsetAt
 import java.time.Instant
 import java.time.LocalDate
@@ -29,11 +30,10 @@ data class PrayerDay(
      * The moment of [p]. Minutes count from midnight on the clock in force at local noon (the engine's reference),
      * so on daylight-saving change days the conversion uses that same offset rather than the one at midnight.
      */
-    fun instant(p: Prayer): Instant? {
-        val m = minutes[p] ?: return null
-        val noonOffset = zone.offsetAt(date.atTime(12, 0))
-        return Instant.ofEpochSecond(date.atStartOfDay().toEpochSecond(noonOffset) + m * 60L)
-    }
+    fun instant(p: Prayer): Instant? = minutes[p]?.let { Instant.ofEpochSecond(date.atStartOfDay().toEpochSecond(noon) + it * 60L) }
+
+    /** (Read when the day is made, not when a moment is asked for: the moments stay where they are though the zone gets another clock, [com.noor.prayer.geo.byNewerLaw].) */
+    private val noon: ZoneOffset = zone.offsetAt(date.atTime(12, 0))
 
     /**
      * [minutes] as the clock on the wall shows them, for the screens (25 December 2026). The two differ on one night a
@@ -41,8 +41,7 @@ data class PrayerDay(
      * about 61 N up (Tromso, 28 March 2027: 02:58 counted on noon's clock, a time that clock skips; the moment is 01:58).
      */
     val clock: Map<Prayer, Int?> by lazy {
-        val noon = zone.offsetAt(date.atTime(12, 0)).totalSeconds
-        minutes.mapValues { (p, m) -> m?.plus((zone.offsetAt(instant(p)!!).totalSeconds - noon) / 60) }
+        minutes.mapValues { (p, m) -> m?.plus((zone.offsetAt(instant(p)!!).totalSeconds - noon.totalSeconds) / 60) }
     }
 }
 
@@ -64,7 +63,7 @@ object PrayerEngine {
      */
     private data class DayKey(
         val date: LocalDate, val location: GeoPoint, val zone: ZoneId, val profile: CalculationProfile,
-        val user: UserAdjustments, val isRamadan: Boolean,
+        val user: UserAdjustments, val isRamadan: Boolean, val newerLaw: Boolean,
     )
 
     private const val CACHE_DAYS = 64
@@ -80,7 +79,7 @@ object PrayerEngine {
         user: UserAdjustments = UserAdjustments(),
         isRamadan: Boolean = false,
     ): PrayerDay {
-        val key = DayKey(date, location, zone, profile, user, isRamadan)
+        val key = DayKey(date, location, zone, profile, user, isRamadan, zone.byNewerLaw)
         synchronized(cache) { cache[key] }?.let { return it }
         // (Worked out outside the lock: two threads asking for the same new day at once both work it out, identically.)
         val day = computeUncached(date, location, zone, profile, user, isRamadan)

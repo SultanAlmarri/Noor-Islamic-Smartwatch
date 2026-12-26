@@ -3,6 +3,7 @@ package com.noor.prayer
 import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.authority.Timetable
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.byNewerLaw
 import com.noor.prayer.geo.dayIn
 import com.noor.prayer.geo.offsetAt
 import java.time.Instant
@@ -56,14 +57,16 @@ data class WatchConfig(
      * time it is asked, and the watch asks once a minute (its face, always-on included, and its home screen): the same
      * yesterday, today and tomorrow again and again. A day is a pure function of the configuration and the date, so the
      * kept one is the very same day. A few days only; a new configuration (another place, a copy) starts empty.
+     * (26 December 2026: and of whose clock the place's is, [byNewerLaw].)
      */
-    private val kept = java.util.concurrent.ConcurrentHashMap<LocalDate, PrayerDay>()
+    private val kept = java.util.concurrent.ConcurrentHashMap<Pair<LocalDate, Boolean>, PrayerDay>()
 
     fun day(date: LocalDate): PrayerDay {
-        kept[date]?.let { return it }
+        val key = date to zone.byNewerLaw
+        kept[key]?.let { return it }
         val d = compute(date)
         if (kept.size >= DAYS_KEPT) kept.clear()
-        kept[date] = d
+        kept[key] = d
         return d
     }
 

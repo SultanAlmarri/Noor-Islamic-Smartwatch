@@ -16,8 +16,14 @@ import java.time.zone.ZoneRules
  * again, for the clocks may have been changed in between.
  */
 
-/** When the clocks of [zone] change, and by how much. */
-private fun rules(zone: ZoneId): ZoneRules = zone.rules
+/** When the clocks of [zone] change, and by how much: as the phone knows it, or by the newer law Minhad has ([ZoneLaw]). */
+private fun rules(zone: ZoneId): ZoneRules = ZoneLaw.rules(zone)
+
+/**
+ * Whether a clock in this zone goes by Minhad's newer law here and now, and not by the phone's own data. Whatever keeps a result by
+ * its zone keeps it by this too: when the phone itself comes to the place, or leaves it, the same zone has another clock.
+ */
+val ZoneId.byNewerLaw: Boolean get() = ZoneLaw.newer(this) != null
 
 /** How far the clock of this zone is ahead of UTC at the moment [t]. */
 fun ZoneId.offsetAt(t: Instant): ZoneOffset = rules(this).getOffset(t)
@@ -53,4 +59,5 @@ fun Instant.daysOn(days: Long, zone: ZoneId): Instant {
 fun ZoneId.onSummerTime(t: Instant): Boolean = rules(this).isDaylightSavings(t)
 
 /** Whether it is changed every year, from the moment [t] on, by a rule that has no end. */
-fun ZoneId.changesEveryYear(t: Instant): Boolean = rules(this).let { it.nextTransition(t) != null && it.transitionRules.isNotEmpty() }
+fun ZoneId.changesEveryYear(t: Instant): Boolean =
+    ZoneLaw.newer(this)?.yearly ?: rules(this).let { it.nextTransition(t) != null && it.transitionRules.isNotEmpty() }

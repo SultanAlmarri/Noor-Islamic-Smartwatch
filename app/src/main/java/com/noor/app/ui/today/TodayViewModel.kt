@@ -18,6 +18,7 @@ import com.noor.prayer.CalculationProfile
 import com.noor.prayer.PrayerDay
 import com.noor.prayer.Schedule
 import com.noor.prayer.ScheduleState
+import com.noor.prayer.geo.byNewerLaw
 import com.noor.prayer.geo.dayIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -80,11 +81,12 @@ class DayCache(private val tables: OfficialTimetables? = null, private val capac
  * 0.17 the home screen worked its path out on the main thread as it first drew, and again at every return to it.
  */
 internal object SunPaths {
-    private val map = LinkedHashMap<Triple<LocalDate, com.noor.prayer.GeoPoint, java.time.ZoneId>, com.noor.prayer.astro.SunPath>()
+    private data class Key(val date: LocalDate, val point: com.noor.prayer.GeoPoint, val zone: java.time.ZoneId, val newerLaw: Boolean)
+    private val map = LinkedHashMap<Key, com.noor.prayer.astro.SunPath>()
 
     @Synchronized
     fun of(date: LocalDate, point: com.noor.prayer.GeoPoint, zone: java.time.ZoneId): com.noor.prayer.astro.SunPath {
-        val k = Triple(date, point, zone)
+        val k = Key(date, point, zone, zone.byNewerLaw)
         map[k]?.let { return it }
         val p = com.noor.prayer.astro.SunPath.of(date, point, zone)
         map[k] = p

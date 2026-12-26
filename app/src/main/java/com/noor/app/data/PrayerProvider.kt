@@ -12,6 +12,7 @@ import com.noor.prayer.PrayerEngine
 import com.noor.prayer.Profiles
 import com.noor.prayer.UserAdjustments
 import com.noor.prayer.geo.KnownZones
+import com.noor.prayer.geo.byNewerLaw
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -30,6 +31,8 @@ data class ResolvedPlace(
     val precise: Boolean = false,
     /** (0.35) The names in the languages other than English and Arabic ([KnownLocation.names]). */
     val names: Map<String, PlaceName> = emptyMap(),
+    /** (26 December 2026) Whose clock the place's is ([byNewerLaw]): what is kept by the place is worked out anew when that changes. */
+    val newerLaw: Boolean = zone.byNewerLaw,
 ) {
     /**
      * (0.35) The place's name in [lang]: its own name in that language when there is one, else (Arabic and the nine)

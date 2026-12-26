@@ -1,6 +1,7 @@
 package com.noor.prayer.astro
 
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.byNewerLaw
 import com.noor.prayer.geo.startIn
 import java.time.Duration
 import java.time.Instant
@@ -66,7 +67,7 @@ class SunPath private constructor(
     }
 
     companion object {
-        private data class Key(val date: LocalDate, val point: GeoPoint, val zone: ZoneId, val stepMinutes: Int)
+        private data class Key(val date: LocalDate, val point: GeoPoint, val zone: ZoneId, val stepMinutes: Int, val newerLaw: Boolean)
         private const val KEEP = 8
         /** (0.33) The paths made last: a path depends on nothing but its key, and is never changed once made. */
         private val recent = object : LinkedHashMap<Key, SunPath>(KEEP * 2, 0.75f, true) {
@@ -78,7 +79,7 @@ class SunPath private constructor(
          * is among the last few asked for: the widgets ask for today's at each update.)
          */
         fun of(date: LocalDate, point: GeoPoint, zone: ZoneId, stepMinutes: Int = 6): SunPath {
-            val key = Key(date, point, zone, stepMinutes)
+            val key = Key(date, point, zone, stepMinutes, zone.byNewerLaw)
             synchronized(recent) { recent[key] }?.let { return it }
             val path = make(date, point, zone, stepMinutes)
             synchronized(recent) { recent[key] = path }

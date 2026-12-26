@@ -1,6 +1,7 @@
 package com.noor.app.data
 
 import com.noor.prayer.WatchConfig
+import com.noor.prayer.geo.byNewerLaw
 import com.noor.prayer.geo.todayIn
 import com.noor.shared.geo.OfficialTimetables
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +25,12 @@ import java.time.ZoneId
  * Watch page's preview), at every turn of a wheel (the alarm editor), on every page of the Adhan tab.
  *
  * The result is exactly what configFor would return now: everything configFor depends on is in the key — the
- * settings, the place's time zone (in automatic mode the phone's own, which changes when travelling), the date at the
- * place (the eight weeks start from it) and the timetables with their [OfficialTimetables.version]. Only
+ * settings, the place's time zone (in automatic mode the phone's own, which changes when travelling) and whose clock that
+ * is ([byNewerLaw]), the date at the place (the eight weeks start from it) and the timetables with their [OfficialTimetables.version]. Only
  * `updatedAtEpochMs` is 0, which nothing that plans or shows times reads.
  */
 object DailyConfig {
-    private data class Key(val settings: AppSettings, val tablesVersion: Int, val zone: ZoneId?, val date: LocalDate?)
+    private data class Key(val settings: AppSettings, val tablesVersion: Int, val zone: ZoneId?, val newerLaw: Boolean?, val date: LocalDate?)
     private class Kept(val key: Key, val config: WatchConfig?)
 
     private val lock = Mutex()
@@ -38,7 +39,7 @@ object DailyConfig {
 
     private fun key(s: AppSettings, tables: OfficialTimetables?): Key {
         val zone = PrayerProvider.place(s)?.zone
-        return Key(s, tables?.version ?: 0, zone, zone?.let { todayIn(it) })
+        return Key(s, tables?.version ?: 0, zone, zone?.byNewerLaw, zone?.let { todayIn(it) })
     }
 
     /** The configuration for [s] as configFor(s, 0L, tables) gives it now; calculated on [Dispatchers.Default] when not kept. */
