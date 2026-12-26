@@ -15,7 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.noor.app.adhan.RingPlace
@@ -34,6 +33,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.Profiles
 import com.noor.prayer.WatchConfig
 import com.noor.prayer.astro.Moon
+import com.noor.testing.steadyComposeRule
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -57,7 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h400dp-xxhdpi")
 class AlarmSkySunTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private class Town(val name: String, val point: GeoPoint, val zone: ZoneId, val profile: CalculationProfile, val dates: List<LocalDate>)
     private val seasons = listOf(LocalDate.of(2026, 12, 26), LocalDate.of(2027, 3, 20), LocalDate.of(2027, 6, 21), LocalDate.of(2027, 9, 23))

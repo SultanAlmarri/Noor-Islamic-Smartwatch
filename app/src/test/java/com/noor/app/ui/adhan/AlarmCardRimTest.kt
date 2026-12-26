@@ -11,7 +11,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.noor.app.adhan.RingPlace
@@ -27,6 +26,7 @@ import com.noor.prayer.GeoPoint
 import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.PlannedAlarm
 import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.testing.steadyComposeRule
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
@@ -43,7 +43,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h700dp-xhdpi")
 class AlarmCardRimTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var shown by mutableStateOf<Pair<Int, ThemeMode>?>(null)
 
     @Test fun noWhiteLineRoundTheSky() {
