@@ -11,7 +11,6 @@ import com.noor.prayer.geo.AddressParts
 import com.noor.prayer.geo.Coordinates
 import com.noor.prayer.geo.Gazetteer
 import com.noor.prayer.geo.KnownZones
-import com.noor.prayer.geo.ZoneLaw
 import com.noor.prayer.geo.PlaceNaming
 import com.noor.prayer.geo.PlaceScript
 import com.noor.prayer.text.Lang
@@ -84,12 +83,12 @@ class WorldStore(private val context: Context, private val gazetteer: com.noor.s
     }
 
     /**
-     * The time zone at [p]: the offline map's, if this phone's Android knows that zone or Minhad its law ([ZoneLaw]; first the
-     * one that stands in for it here: [KnownZones]), else the nearest place's.
+     * The time zone at [p]: the offline map's, if this phone's Android knows that zone, else the one that stands in for it
+     * ([KnownZones]), else the nearest place's.
      */
     suspend fun zoneAt(p: GeoPoint): String = withContext(Dispatchers.Default) {
         val z = timeZones().zoneAt(p.latitude, p.longitude)
-        KnownZones.of(z) ?: z.takeIf(ZoneLaw::knows) ?: places().nearest(p, 100.0)?.zoneId?.let { KnownZones.of(it) } ?: ZoneId.systemDefault().id
+        KnownZones.of(z) ?: places().nearest(p, 100.0)?.zoneId?.let { KnownZones.of(it) } ?: ZoneId.systemDefault().id
     }
 
     /** What [countryNames] made last, and for which language. */

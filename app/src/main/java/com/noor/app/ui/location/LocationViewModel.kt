@@ -181,7 +181,7 @@ class LocationViewModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun previewOf(p: PickedPlace): Preview = withContext(Dispatchers.Default) {
         val s = settings.value ?: container.settings.current()
-        val place = ResolvedPlace(p.point, com.noor.prayer.geo.ZoneLaw.of(p.zoneId), p.nameEn, p.nameAr, false, p.countryCode, p.regionCode, null, p.contextEn, p.contextAr, true)
+        val place = ResolvedPlace(p.point, ZoneId.of(p.zoneId), p.nameEn, p.nameAr, false, p.countryCode, p.regionCode, null, p.contextEn, p.contextAr, true)
         val profile = PrayerProvider.profile(s, place)
         val auth = PrayerProvider.authority(s, place)
         val day = runCatching { PrayerProvider.resolve(LocalDate.now(place.zone), place, profile, s, container.timetables) }.getOrNull()

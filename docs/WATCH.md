@@ -261,8 +261,6 @@ The watch is declared standalone (`com.google.android.wearable.standalone = true
 - A zone newer than the watch's Android ("Europe/Kyiv" on Wear OS 4): `KnownZones` gives its old name, or a zone that keeps
   the same clock, whether the phone sent it or the city was chosen on the watch. The phone's offset stands in only where
   neither is known or the two clocks have parted since. A zone's new name is no journey (`KnownZones.same`).
-- When a zone's clocks change is Minhad's own knowledge where the watch's Android has an older one (`ZoneLaw`, 26 December 2026;
-  [LOCATION.md](LOCATION.md)), for a place sent by the phone only if the phone's offset agrees with it.
 - The gazetteer and timetables moved from the phone app to the `shared` Android library, so both apps bundle the same data.
 - `ConfigRepository.refreshLocal()` rebuilds the watch's own configuration when the time zone or 12/24-hour setting
   changed or it is a week old (keeps the official-times window fresh). It runs on app start and on time/zone broadcasts.
