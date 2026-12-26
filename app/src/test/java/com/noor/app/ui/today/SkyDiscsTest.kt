@@ -92,23 +92,30 @@ class SkyDiscsTest {
             File("build/design").mkdirs(); File("build/design/discs_${shots++}.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
             return IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
         }
-        /** Where [disc] is told to be, against where a disc of its size stands out most from what is round it, within three radii. */
+        /**
+         * Where [disc] is told to be, against where a disc of its size stands out most from what is round it, within three radii.
+         * (26 December 2026) Measured by what is white, the least of the three colours, and by the disc's own edge: all of the disc
+         * against the ring that touches it. The Sun and the Moon are white; what shines round them is coloured. Until then it was the
+         * light of all three colours, the inner 0.8 of the disc against a ring away from it: that reads the same anywhere within 0.2
+         * radii (2.8 px), and in the Moon's glow on the clouds, whose blue is as bright as the disc's own, small dark clouds beside
+         * the Moon pulled it 3 px off a disc that was drawn where it is told. Now the place is found to the pixel, so the limit is 2.
+         */
         fun near(what: String, disc: SkyDiscs.Disc?, p: IntArray) {
             assertTrue("$what is told of", disc != null)
             val told = now { words.localToRoot(Offset(disc!!.x, disc.y)) }; val r = now { (words.localToRoot(Offset(disc!!.x + disc.radius, disc.y)) - told).getDistance() }
-            fun light(x: Int, y: Int) = p[y.coerceIn(0, root.height - 1) * root.width + x.coerceIn(0, root.width - 1)].let { (it and 255) + (it shr 8 and 255) + (it shr 16 and 255) }
+            fun light(x: Int, y: Int) = p[y.coerceIn(0, root.height - 1) * root.width + x.coerceIn(0, root.width - 1)].let { minOf(it and 255, it shr 8 and 255, it shr 16 and 255) }
             fun standsOut(cx: Float, cy: Float): Float {
-                var inner = 0L; var ni = 0; var outer = 0L; var no = 0; val far = (2 * r).toInt() + 1
+                var inner = 0L; var ni = 0; var outer = 0L; var no = 0; val far = (1.4f * r).toInt() + 1
                 for (y in -far..far) for (x in -far..far) {
                     val px = (cx + x).toInt(); val py = (cy + y).toInt(); val q = kotlin.math.hypot(px + 0.5f - cx, py + 0.5f - cy) / r
-                    if (q < 0.8f) { inner += light(px, py); ni++ } else if (q in 1.4f..2f) { outer += light(px, py); no++ }
+                    if (q < 1f) { inner += light(px, py); ni++ } else if (q <= 1.4f) { outer += light(px, py); no++ }
                 }
                 return inner.toFloat() / ni - outer.toFloat() / no
             }
             var best = -1e9f; var drawn = Offset.Zero; val reach = (3 * r).toInt()
             for (dy in -reach..reach) for (dx in -reach..reach) { val s = standsOut(told.x + dx, told.y + dy); if (s > best) { best = s; drawn = Offset(told.x + dx, told.y + dy) } }
             println("$what: told $told, radius $r; stands out most, by $best, at $drawn; by ${standsOut(told.x, told.y)} where told")
-            assertTrue("$what: told $told (radius $r), drawn $drawn", (told - drawn).getDistance() < 3f)
+            assertTrue("$what: told $told (radius $r), drawn $drawn", (told - drawn).getDistance() < 2f)
             assertTrue("$what: no disc stands out there ($best)", best > 25f)
         }
 
