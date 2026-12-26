@@ -2154,6 +2154,10 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
         }
     }
     val bells = u.settings.alerts.enabled
+    // (26 December 2026) With the alerts off altogether the page said nothing of it: no bell and no word, and the Adhan was missed.
+    // Its struck-through bell now stands once, with its word, in the next prayer's row ("in 2 h 11 min · Adhan off"; after
+    // Isha in Isha's, whose next is tomorrow's).
+    val offAt = if (bells) null else next ?: current
     // (0.25) [first], [last]: whether the row is the first or the last of its column (the line joins a column's rows).
     @Composable
     fun row(i: Int, first: Boolean, last: Boolean, stacked: Boolean) {
@@ -2217,7 +2221,7 @@ private fun Timeline(day: PrayerDay, date: LocalDate, isToday: Boolean, u: Today
                 BellAnswer(com.noor.app.ui.adhan.bellSign(b), com.noor.app.ui.adhan.bellTone(b), bellWord(p, after))
             } },
             modifier = Modifier.arrives(i + 1, Opening.PANEL_AT),
-            stacked = stacked,
+            stacked = stacked, off = if (p == offAt) stringResource(R.string.today_adhan_off) else null,
         )
     }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -2286,7 +2290,7 @@ private fun TimelineRow(
     bell: androidx.compose.ui.graphics.vector.ImageVector? = null, bellOn: Boolean = false, bellText: String? = null,
     bellTone: com.noor.app.ui.adhan.BellTone = if (bellOn) com.noor.app.ui.adhan.BellTone.GOLD else com.noor.app.ui.adhan.BellTone.GREY,
     onClick: (() -> Unit)? = null, onBell: ((Boolean) -> Unit)? = null, bellAfter: (() -> BellAnswer)? = null, bellChange: String? = null, modifier: Modifier = Modifier,
-    stacked: Boolean = false,
+    stacked: Boolean = false, off: String? = null,
 ) {
     val c = NoorTheme.colors
     // (0.35) The bell's answer, while it is shown: read only by the status line ([RowStatus]) and the bell's spring.
@@ -2345,7 +2349,7 @@ private fun TimelineRow(
         RowWords(Modifier.weight(1f).padding(vertical = 3.dp), name = {
             // (Large text where name and time do not fit side by side: the time under the name.)
             if (stacked) Column { nameText(); timeText() } else nameText()
-        }, status = status, color = if (isCurrent) LitRow.words(c) else c.goldText, answer = answer, lit = isCurrent)
+        }, status = status, color = if (isCurrent) LitRow.words(c) else c.goldText, answer = answer, lit = isCurrent, off = off)
         if (!stacked) timeText()
         // 0.15: the bell is a control of its own, as in other prayer apps (its sound stays as chosen; the row opens it).
         // 0.27: one touch moves it round Sound, Notification and Silent. Gold when it will alert: it can be acted on.
@@ -2402,7 +2406,7 @@ internal const val BELL_ANSWER_MS = 2_000L
  * [answerIn] without composing anything again. Only this part reads the answer, and its time runs here.
  */
 @Composable
-private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?>, lit: Boolean = false) {
+private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @Composable () -> String?, color: Color, answer: androidx.compose.runtime.MutableState<BellAnswer?>, lit: Boolean = false, off: String? = null) {
     val a = answer.value
     // The answer on show (kept while it leaves) and how far it is in (0..1).
     val shown = remember { androidx.compose.runtime.mutableStateOf<BellAnswer?>(null) }
@@ -2426,8 +2430,13 @@ private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @
             // steps down to three quarters of its size before anything is cut. Where it fits, its size as before.
             Box { status()?.let {
                 val st = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp, color = color)
-                androidx.compose.foundation.text.BasicText(it, style = st, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = st.fontSize * 0.75f, maxFontSize = st.fontSize, stepSize = 0.5.sp))
+                val line: @Composable () -> Unit = {
+                    androidx.compose.foundation.text.BasicText(it, style = st, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = st.fontSize * 0.75f, maxFontSize = st.fontSize, stepSize = 0.5.sp))
+                }
+                if (off == null) line() else WithOffSign(line, st, off) {
+                    answer.value = BellAnswer(com.noor.app.ui.adhan.bellSign(com.noor.prayer.alerts.Bell.OFF), com.noor.app.ui.adhan.BellTone.GREY, off, System.nanoTime())
+                }
             } }
             Box {
                 // One answer to the next: the word changes in place.
@@ -2456,6 +2465,47 @@ private fun RowWords(modifier: Modifier, name: @Composable () -> Unit, status: @
             }
         }
     }
+}
+
+/**
+ * (26 December 2026) A row's [line] and, after a dot, the struck-through bell with [word] ("Adhan off"). Where the word does not
+ * fit beside the line (a 320 dp screen with large text), the bell stands alone, whole: TalkBack reads its word, and a
+ * touch on it says the word in the row, as a touched bell does ([onSign]).
+ */
+@Composable
+private fun WithOffSign(line: @Composable () -> Unit, style: androidx.compose.ui.text.TextStyle, word: String, onSign: () -> Unit) {
+    val quiet = NoorTheme.colors.textSecondary
+    val say by rememberUpdatedState(onSign)
+    @Composable
+    fun sign(alone: Boolean) = Icon(com.noor.app.ui.adhan.bellSign(com.noor.prayer.alerts.Bell.OFF), if (alone) word else null, tint = quiet, modifier = Modifier.size(14.dp)
+        .then(if (alone) Modifier.testTag("adhan_off_sign").pointerInput(Unit) { detectTapGestures { say() } } else Modifier))
+    // (The rows ask how tall they are before they are laid out, which what is composed while it is laid out cannot say.)
+    val tall = androidx.compose.ui.text.rememberTextMeasurer().measure(word, style, maxLines = 1).size.height
+    androidx.compose.ui.layout.SubcomposeLayout(KnownHeight { maxOf(tall, 14.dp.roundToPx()) }) { c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val wide = subcompose(0) { Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(" · ", style = style, maxLines = 1); sign(alone = false); Spacer(Modifier.width(4.dp))
+            Text(word, style = style.copy(color = quiet), maxLines = 1, softWrap = false)
+        } }
+        val room = c.maxWidth
+        val all = wide.first().maxIntrinsicWidth(c.maxHeight)
+        val said = subcompose(1) { line() }.first()
+        val whole = said.maxIntrinsicWidth(c.maxHeight)
+        val end = if (whole + all <= room) wide.first().measure(loose) else subcompose(2) { Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(" · ", style = style, maxLines = 1); sign(alone = true)
+        } }.first().measure(loose)
+        val start = said.measure(loose.copy(maxWidth = (room - end.width).coerceAtLeast(0)))
+        val h = maxOf(start.height, end.height)
+        layout(start.width + end.width, h) { start.placeRelative(0, (h - start.height) / 2); end.placeRelative(start.width, (h - end.height) / 2) }
+    }
+}
+
+/** Answers for its content how tall it is ([px]), where the content itself cannot be asked before it is laid out. */
+private class KnownHeight(private val px: androidx.compose.ui.unit.Density.() -> Int) : androidx.compose.ui.layout.LayoutModifier {
+    override fun androidx.compose.ui.layout.MeasureScope.measure(measurable: androidx.compose.ui.layout.Measurable, constraints: androidx.compose.ui.unit.Constraints) =
+        measurable.measure(constraints).let { layout(it.width, it.height) { it.place(0, 0) } }
+    override fun androidx.compose.ui.layout.IntrinsicMeasureScope.minIntrinsicHeight(measurable: androidx.compose.ui.layout.IntrinsicMeasurable, width: Int) = px()
+    override fun androidx.compose.ui.layout.IntrinsicMeasureScope.maxIntrinsicHeight(measurable: androidx.compose.ui.layout.IntrinsicMeasurable, width: Int) = px()
 }
 
 /** (0.35) The answer itself: the bell's small sign and its word, in the bell's colour (gold when it will sound). */

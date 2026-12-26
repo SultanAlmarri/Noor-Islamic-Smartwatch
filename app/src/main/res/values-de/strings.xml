@@ -613,6 +613,7 @@
     <string name="settings_appearance">Darstellung</string>
     <string name="settings_language">Sprache &amp; Ziffern</string>
     <string name="today_row_alert">Hinweis: %1$s</string>
+    <string name="today_adhan_off">Adhan aus</string>
     <!-- long -->
     <string name="today_row_open">Hinweiseinstellungen</string>
     <!-- long -->

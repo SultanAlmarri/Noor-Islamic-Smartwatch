@@ -615,6 +615,7 @@
     <string name="settings_language">Язык и цифры</string>
     <!-- long -->
     <string name="today_row_alert">Оповещение: %1$s</string>
+    <string name="today_adhan_off">Азан выключен</string>
     <!-- long -->
     <string name="today_row_open">Настройки оповещения</string>
     <!-- long -->

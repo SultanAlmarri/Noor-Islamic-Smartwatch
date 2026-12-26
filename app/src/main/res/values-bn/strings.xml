@@ -557,6 +557,7 @@
     <string name="settings_appearance">চেহারা</string>
     <string name="settings_language">ভাষা ও সংখ্যা</string>
     <string name="today_row_alert">অ্যালার্ট: %1$s</string>
+    <string name="today_adhan_off">আজান বন্ধ</string>
     <string name="today_row_open">অ্যালার্টের সেটিংস</string>
     <!-- long -->
     <string name="opening_skip">বাদ দিন</string>

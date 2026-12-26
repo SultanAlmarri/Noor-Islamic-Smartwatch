@@ -601,6 +601,7 @@
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_language">Idioma y números</string>
     <string name="today_row_alert">Aviso: %1$s</string>
+    <string name="today_adhan_off">Adhan desactivado</string>
     <string name="today_row_open">Ajustes de avisos</string>
     <!-- long -->
     <string name="opening_skip">Omitir</string>
