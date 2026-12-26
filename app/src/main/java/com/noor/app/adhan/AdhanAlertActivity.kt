@@ -1,6 +1,7 @@
 package com.noor.app.adhan
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
@@ -120,8 +121,20 @@ class AdhanAlertActivity : AppCompatActivity() {
         if (requestedOrientation != want) requestedOrientation = want
     }
 
+    /** (26 December 2026) The sound ended under the finger that touched its notice: what the notice opens once it is over. */
+    private fun openTheApp() {
+        val app = applicationContext as com.noor.app.NoorApplication
+        startActivity((if (intent.getBooleanExtra(com.noor.alerts.AlertNotifications.EXTRA_ALARM, false)) app.launchIntent(this) else app.todayIntent(this))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        finish()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // (26 December 2026) Opened by a touch on the notice of what sounds, the phone perhaps in use: it is there at once, as over
+        // the lock screen, and never waits out of sight for its scene.
+        val touched = savedInstanceState == null && intent.getBooleanExtra(com.noor.alerts.AlertNotifications.EXTRA_TOUCHED, false)
+        if (touched && AdhanService.nowPlaying.value == null) { openTheApp(); return }
         // (Polish hunt, 16 December 2026) Upright on a phone, as the rest of the app ([com.noor.app.orientationFor]: below
         // 600 dp, the screen's smaller side); free on a tablet or an opened foldable. The window handles turning and
         // changes of size itself (the manifest's configChanges), so asking for upright on a phone held sideways never
@@ -131,7 +144,7 @@ class AdhanAlertActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val locked = runCatching { getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }.getOrDefault(false)
+        val atOnce = touched || runCatching { getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked == true }.getOrDefault(false)
         // (15 December 2026) The real sky's renderer starts getting ready at once (its shaders, the scenery's pictures),
         // from the copy of the scenery the alarms keep: not only once the settings are read and the scene laid out.
         val app = applicationContext
@@ -147,7 +160,7 @@ class AdhanAlertActivity : AppCompatActivity() {
         // picture's reading, not after it, so the window opens no later; used if it is there by then.
         val tint = java.util.concurrent.atomic.AtomicReference<Int?>(null)
         val tinted = java.util.concurrent.CountDownLatch(1)
-        if (locked) Thread({
+        if (atOnce) Thread({
             val moment = RingDebug.skyAtMs.takeIf { it > 0 } ?: System.currentTimeMillis()
             tint.set(runCatching { com.noor.alerts.AlertScheduler.lockedConfig(app)?.let { c ->
                 RingOpening.colour(RingOpening.elevation(moment, c.point.latitude, c.point.longitude)) } }.getOrNull())
@@ -168,7 +181,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             opening.set(own?.bitmap?.asAndroidBitmap())
             found.set(p); looked.countDown()
             runOnUiThread { if (!pictureRead) { picture = p; pictureRead = true } }
-            if (own == null && locked && Build.VERSION.SDK_INT >= 30) {
+            if (own == null && atOnce && Build.VERSION.SDK_INT >= 30) {
                 val sky = openingSky(app, moment, size.first, size.second)
                 android.util.Log.i("NoorRing", "Sky of the moment to open on: ${if (sky == null) "none" else "drawn"} (after ${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
                 if (sky != null) { opening.compareAndSet(null, sky); runOnUiThread { skyCame(sky) } }
@@ -202,7 +215,7 @@ class AdhanAlertActivity : AppCompatActivity() {
             openingUp = true
             android.util.Log.i("NoorRing", "Opens on ${if (opened === found.get()?.bitmap?.asAndroidBitmap()) "the scene's picture" else "the sky of the moment"} (${android.os.SystemClock.uptimeMillis() - holdStarted} ms)")
             reveal()
-        } else if (locked && Build.VERSION.SDK_INT >= 30) {
+        } else if (atOnce && Build.VERSION.SDK_INT >= 30) {
             // (The colour of the moment, waited for a little at most, else the dusk.)
             runCatching { tinted.await(TINT_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
             tint.get()?.let { openingColour = it }

@@ -62,7 +62,7 @@ interface AlertHost {
     /** (0.37) The alarms' list, opened from an alarm's notice; null: the app as [launchIntent] opens it. */
     fun alarmsIntent(context: Context): Intent? = null
 
-    /** (26 December 2026) The home screen itself, opened from a prayer's notice; null: the app as [launchIntent] opens it, on the page left there. */
+    /** (26 December 2026) The home screen itself, opened from a prayer's notice once its sound is over; null: the app as [launchIntent] opens it, on the page left there. */
     fun todayIntent(context: Context): Intent? = null
 
     /** Arm prayer alarms as alarm-clock alarms (the phone, for Android 17's background audio rules); false keeps exact alarms. */
