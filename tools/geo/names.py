@@ -5,6 +5,8 @@ For build_gazetteer.py (a new list from GeoNames' files) and mend_names.py (the 
   - an office's note in brackets goes ("City of Milford (balance)"), unless the place would then read as another one of
     the list does, line for line ("South Horizons (Estate)" beside "South Horizons"); a city's own numbers ("Zürich
     (Kreis 9)") and a river or region that tells two towns apart ("Frankfurt (Oder)") stay;
+  - the region or the country behind a comma goes too («سان فرانسيسكو، قرطبة», "Mianzhu, Deyang, Sichuan"): it stands under
+    the name wherever a place is chosen. By the same measure: where two rows would then read the same, the comma stays;
   - a first name in two scripts keeps its Latin one ("Sidi Senoussi سيدي سنوسي"), and its Arabic one is the Arabic name
     where the place has none;
   - an "Arabic" name in another language of the same script (Uyghur, Kurdish, Pashto, Sindhi, Persian, Malay) is none: the
@@ -28,6 +30,8 @@ MALAY_WRITTEN = {'MY', 'BN', 'SG', 'ID', 'TH'}   # there ڤ is the p of Malay in
 ONLY_ARABIC = set('إأؤةيك')                       # letters Persian does not write (it has ی and ک of its own)
 KINDS = {'حارة', 'قرية', 'مدينة', 'بلدة', 'حي', 'محلة', 'عين'}
 COMMA = re.compile(r'\s*[،,٬]\s*')
+# The countries GeoNames writes behind the Arabic names of regions of theirs.
+COUNTRY_TAILS = {'أنتيغوا وبربودا', 'بربادوس', 'باربادوس', 'الكاميرون', 'دومينيكا', 'فيجي', 'جامايكا', 'ليختنشتاين', 'رواندا', 'سيشيل'}
 OFFICE = re.compile(r'\s*\((?:balance|Estate|[IVX]+(?:\s*&\s*[IVX]+)*|[^()]*\bDist\.?)\)$')
 EDITOR = re.compile(r'\bDUPLICATE\b|https?:|www\.')
 LOOKALIKE = str.maketrans('АВЕКМНОРСТУХаеорсухіјѕ', 'ABEKMHOPCTYXaeopcyxijs')
@@ -61,9 +65,23 @@ def first_name(name):
 
 
 def shortened(rows):
-    """[rows]: (country, region, name) of every place of a list, as a row of a search shows them. -> the names, without the
-    offices' notes where the row then still reads as no other does."""
-    return told_apart(rows, {i: OFFICE.sub('', n) for i, (_, _, n) in enumerate(rows) if OFFICE.search(n)})
+    """[rows]: (country, region, name) of every place of a list, as a row of a search shows them in one language. -> the names,
+    without the offices' notes and what stands behind a comma, where the row then still reads as no other does."""
+    short = [without_area(OFFICE.sub('', n), region, country) for country, region, n in rows]
+    return told_apart(rows, {i: s for i, s in enumerate(short) if s != rows[i][2]})
+
+
+def without_area(n, region, country):
+    """A name without the region, the country or the district behind its comma, by which GeoNames tells two of one name apart.
+    In a Latin name only the region itself: else the comma is the name's own ("Sant Pere, Santa Caterina i La Ribera")."""
+    head, *tail = COMMA.split(n)
+    return head if tail and (tail[-1] == region or is_arabic(head, country)) else n
+
+
+def region_name(n):
+    """A region's Arabic name without the country behind it, and without the joiner of other languages."""
+    head, *tail = COMMA.split(' '.join(n.replace('\u200c', ' ').split()))
+    return head if tail and tail[-1] in COUNTRY_TAILS else ' '.join(n.replace('\u200c', ' ').split())
 
 
 def told_apart(rows, shorter):
