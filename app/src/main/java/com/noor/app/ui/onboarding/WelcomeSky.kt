@@ -102,6 +102,12 @@ internal object WelcomeDay {
 
     fun at(p: Prayer): Double = events.first { it.first == p }.second
 
+    /** (26 December 2026) How deep under the horizon Fajr's and Isha's marks stand on the Sun's constant curve, in shares of the arch: the land they need. */
+    val marksDeep: Float by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        val g = SkyGeometry(scene, 1000f, 500f, 200f, 900f)
+        (maxOf(g.y(0.0, at(Prayer.FAJR)), g.y(0.0, at(Prayer.ISHA))) - 500f) / 300f
+    }
+
     /** Whose time it is at [fraction] of the day (before Fajr: still the night's Isha). */
     fun prayerAt(fraction: Double): Prayer = events.lastOrNull { it.second <= fraction }?.first ?: Prayer.ISHA
 

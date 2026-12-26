@@ -32,9 +32,10 @@ class WelcomeDayTest {
         assertEquals("Left to right", 1, g.travel)
         val rise = g.x(g.rise); val set = g.x(g.set)
         // (Round 12b, the owner's wave, 9 December 2026) The path is one wave across the screen, midnight at both edges,
-        // so the day's arch takes the day's own share of the width (until then a broad arch of two thirds to five sixths
-        // of it, whatever the day): its sunrise and sunset stand where their times are.
-        assertEquals("The arch is the day's share of the width: $rise..$set", (g.set - g.rise).toFloat(), (set - rise) / w, 0.01f)
+        // (until then a broad arch of two thirds to five sixths of it). (26 December 2026, the owner: "it should be
+        // constant": the arch takes the curve's one share of the width, not the day's own, which it had until then.)
+        assertEquals("The arch is the curve's share of the width: $rise..$set", 1 - 2 * com.noor.prayer.sky.DayCurve.CROSSING.toFloat(), (set - rise) / w, 0.01f)
+        assertTrue("Fajr's and Isha's marks some quarter of the arch deep: ${WelcomeDay.marksDeep}", WelcomeDay.marksDeep in 0.2f..0.32f)
         assertTrue("A whole day, not a sliver: $rise..$set", (set - rise) / w in 0.4f..0.6f)
         assertTrue("…in the middle of the screen", kotlin.math.abs((rise + set) / 2f - w / 2f) < 0.03f * w)
         assertTrue("Noon at its top", kotlin.math.abs(g.y(0.0, scene.noonFraction) - 200f) < 2f)
