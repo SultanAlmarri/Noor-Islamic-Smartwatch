@@ -13,7 +13,6 @@ import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.noor.alerts.AlertScheduler
-import com.noor.app.MainActivity
 import com.noor.app.NoorApplication
 import com.noor.app.R
 import com.noor.app.data.AppSettings
@@ -379,13 +378,10 @@ object StatusNotification {
     }
 
     /**
-     * A touch on it: the home screen that is there, and what stands on it closed (until 26 December 2026 a second one came
-     * on top of a page left open there, and Back then showed that old page). Its flags and its number are those of
-     * [com.noor.alerts.AlertNotifications.contentIntent]: Android keeps an old one's flags through an update.
+     * A touch on it: Today, with nothing left on it, as a touch on a widget (until 26 December 2026 a second home screen came
+     * on top of a page left open there, and Back then showed that old page).
      */
-    private fun openIntent(app: Context): PendingIntent = PendingIntent.getActivity(app, 300,
-        Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun openIntent(app: Context): PendingIntent = com.noor.app.widget.Widgets.open(app, com.noor.app.widget.WidgetTap.HOME)
 
     /**
      * The notification. [drawn]: Noor writes the countdown itself with these digits (see [systemDigitsMatch]);

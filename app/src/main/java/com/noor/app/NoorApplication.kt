@@ -134,6 +134,9 @@ class NoorApplication : Application(), AlertHost, androidx.work.Configuration.Pr
     /** (0.37) The Alarms tab, as a widget's tap opens a tab (MainActivity, `widgetOpen`). */
     override fun alarmsIntent(context: Context): Intent =
         Intent(context, MainActivity::class.java).putExtra(com.noor.app.widget.Widgets.EXTRA_OPEN, "ALARMS")
+    /** (26 December 2026) The home screen itself, as a widget's touch opens it. */
+    override fun todayIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java).putExtra(com.noor.app.widget.Widgets.EXTRA_OPEN, com.noor.app.widget.WidgetTap.HOME.name)
     override fun onPrayerAlarm(context: Context) {
         // (Before the first unlock nothing but the alarm itself may run: the bar, the widgets and the watch wait.)
         if (!androidx.core.os.UserManagerCompat.isUserUnlocked(this)) return
