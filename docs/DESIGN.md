@@ -1244,6 +1244,10 @@ decisions the owner may want otherwise, is in [ADHAN_025_NOTES.md](ADHAN_025_NOT
   the volume is one slider (`NoorSlider`: a thin track, a round white thumb). Then the six prayers, each sign in the
   colour of its hour; then the test, the history, and **Sound and devices** (what is set once).
 - **What hangs on a switch that is off looks off** (`OffWhen`: 38%, no touch, not read out) and keeps its place.
+- **A switch goes with the finger** (26 December 2026; `rememberChoice` in `ui/components/Choice.kt`, one piece for every switch,
+  the segmented control and the days of the week): it shows what was chosen from the touch on, the last touch counts, and it goes
+  back where the phone's storage does not take it. Until then it waited for the storage, up to half a second. What hangs on the
+  choice (words, skies, other switches) goes by what is stored. A touch that only asks something moves nothing.
 - **A kind of alert is a row of a list** with a check, not a tile of a grid.
 - **One segmented control** for the whole app (`Segmented`), the home screen's settings included; its fills and inks (0.32: the chosen segment gold, its label in the ink for gold: "is chosen")
   are measured by `SegmentedContrastTest` (4.5:1 for both labels wherever it stands, at every height of the Sun).
