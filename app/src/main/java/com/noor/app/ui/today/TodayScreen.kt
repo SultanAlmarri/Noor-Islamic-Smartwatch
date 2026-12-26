@@ -2037,7 +2037,7 @@ private fun DateBar(
             // (0.30 review) On one line always, so that the times below never move from one day to the next: where the
             // day's name does not fit beside the date, the sign and its ⓘ stand alone (TalkBack still says the name).
             val hijriText: @Composable () -> Unit = {
-                Text(f.hijri(hijri), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
+                Text(com.noor.prayer.text.Joined.of(f.hijri(hijri)), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, letterSpacing = 0.sp),
                     // (0.21: two lines if it must, as the date above: with large text one line cut the year, "144...".)
                     color = c.goldText, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
