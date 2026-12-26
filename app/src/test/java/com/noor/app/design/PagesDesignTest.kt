@@ -135,10 +135,9 @@ class PagesDesignTest {
             runBlocking { repo.setSkyGraphics(SkyGraphics.AUTO) }
             open { com.noor.app.ui.watch.WatchScreen(it, onBack = {}) }; shot("watch")
             open { com.noor.app.ui.watch.studio.StudioScreen(it, {}) }; shot("studio")
-            open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }; shot("adhan")
+            open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 0) }; shot("adhan")
             click("Devices and silent mode", "الأجهزة والوضع الصامت"); shot("adhan_more")
-            open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
-            click("Alarms", "المنبهات"); shot("adhan_alarms")
+            open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 1) }; shot("adhan_alarms")
             open { com.noor.app.ui.adhan.PrayerAlertScreen(it, Prayer.FAJR, {}, {}) }; shot("prayer_fajr")
             open { com.noor.app.ui.adhan.PrayerAlertScreen(it, Prayer.SHURUQ, {}, {}) }; shot("prayer_shuruq")
             open { com.noor.app.ui.adhan.VoiceScreen(it, Prayer.MAGHRIB, {}) }; shot("voice_maghrib")
@@ -156,14 +155,14 @@ class PagesDesignTest {
             open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; shot("settings_long_place")
             open { com.noor.app.ui.location.LocationScreen(it, {}) }; shot("location_long_place")
             open { com.noor.app.ui.qibla.QiblaScreen(it, {}) }; shot("qibla_long_place")
-            open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }; shot("adhan_long_place")
+            open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 0) }; shot("adhan_long_place")
             runBlocking { repo.setManualCity("dxb") }
         }
         arabic = false; fontScale = 1f; theme = ThemeMode.LIGHT
         open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; save("settings_light_en")
         open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; click("Language & numerals", "اللغة والأرقام"); save("settings_language_light_en")
         fontScale = 1.3f; open { com.noor.app.ui.settings.SettingsScreen(it, {}) }; save("settings_130_light_en"); fontScale = 1f
-        open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }; save("adhan_light_en")
+        open { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 0) }; save("adhan_light_en")
         open { com.noor.app.ui.adhan.AlarmScreen(it, fajrAlarm, {}) }; save("alarm_edit_light_en")
         open { com.noor.app.ui.settings.SceneryScreen(it, {}) }; save("scenery_light_en")
         open { com.noor.app.ui.watch.WatchScreen(it, onBack = {}) }; save("watch_light_en")

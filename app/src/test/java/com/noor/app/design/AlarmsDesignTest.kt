@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
@@ -124,7 +125,6 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
         val clear = com.noor.app.ui.adhan.Readiness(notificationsAllowed = true, canRequestNotifications = false, exactAlarms = true, alarmVolume = 0.7f, fullScreenAllowed = true)
         fun answer() { repeat(2) { Thread.sleep(250); settle(); readiness.value = clear; settle() } }
         fun open(p: @Composable (PaddingValues) -> Unit) { page = p; fresh++; settle(); answer() }
-        fun click(en: String, ar: String) { rule.onAllNodes(hasText(if (arabic) ar else en)).onFirst().performClick(); settle() }
         var saved = 0
         val shots = mutableListOf<String>()
         fun save(name: String) {
@@ -135,7 +135,9 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
             File(File("build/design/alarms").apply { mkdirs() }, "${if (phoneHeight) "phone_" else ""}$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             saved++; shots += name
         }
-        val adhan: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
+        // (The alarms' own tab, as the app opens it since 10 December 2026. Until the 26th these pictures showed the page before it,
+        // headed "Adhan", with the switch between prayers and alarms.)
+        val alarmsPage: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 1) }
         fun each(langs: List<String>, shots: (String) -> Unit) {
             for (tag in langs) {
                 arabic = tag == "ar"; fontScale = if (tag == "en_130") 1.3f else 1f; theme = if (tag == "en_light") ThemeMode.LIGHT else ThemeMode.DARK
@@ -144,7 +146,26 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
             arabic = false; fontScale = 1f; theme = ThemeMode.DARK
         }
         val all = listOf("en", "ar", "en_130", "en_light")
-        fun alarmsTab() { open(adhan); click("Alarms", "المنبهات") }
+        fun alarmsTab() = open(alarmsPage)
+
+        /** Each card's sky is worked out aside: until it is there the card has the plain night. (A picture was taken before they were.) */
+        fun skies() {
+            val from = System.nanoTime()
+            fun missing(): Int {
+                val root = rule.activity.window.decorView; val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(b))
+                val cards = rule.onAllNodesWithTag("alarm_sky", useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }.filter { it.height > 20 && it.bottom < root.height - foot * rule.density.density }
+                assertTrue("no card with a sky", cards.isNotEmpty())
+                // (Between the time and what stands at the card's other end, where no word is.)
+                return cards.count { r ->
+                    val x = (r.left + r.width * if (arabic) 0.474f else 0.526f).toInt(); val ys = (r.top + r.height * 0.48f).toInt()..(r.top + r.height * 0.60f).toInt()
+                    ys.count { y -> val p = b.getPixel(x, y); listOf(0, 8, 16).any { kotlin.math.abs((p shr it and 255) - (0xFF0B1226.toInt() shr it and 255)) > 2 } } < ys.count() * 0.6f
+                }
+            }
+            var left = missing(); var looks = 0
+            while (left > 0 && System.nanoTime() - from < 20_000_000_000L) { looks++; settle(); left = missing() }
+            println("skies: there after $looks looks more, ${(System.nanoTime() - from) / 1_000_000} ms")
+            assertTrue("$left cards still without their sky after 20 s", left == 0)
+        }
 
         // 1. No alarms yet.
         runBlocking { repo.updateAlerts { it.copy(enabled = true, device = AlertDevice.PHONE, alarms = emptyList()) } }
@@ -164,7 +185,7 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
         val fajr = alarms.first { it.prayer == Prayer.FAJR }.id
         val dhuhr = alarms.first { it.prayer == Prayer.DHUHR }.id
         val asr = alarms.first { it.prayer == Prayer.ASR }.id
-        each(if (phoneHeight) listOf("en") else all) { tag -> alarmsTab(); save("list_$tag") }
+        each(if (phoneHeight) listOf("en") else all) { tag -> alarmsTab(); skies(); save("list_$tag") }
         // Choosing alarms to delete: a long press on the first, then a touch on another.
         each(if (phoneHeight) listOf("en") else listOf("en", "ar")) { tag ->
             alarmsTab()

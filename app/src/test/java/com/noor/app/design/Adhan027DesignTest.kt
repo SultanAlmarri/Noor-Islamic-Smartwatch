@@ -179,7 +179,7 @@ class Adhan027DesignTest {
             arabic = false; fontScale = 1f; theme = ThemeMode.DARK
         }
         val all = listOf("en", "ar", "en_130", "en_light")
-        val tab: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
+        val tab: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 0) }
 
         // 1. The tab: the Master volume, named, with the line that says every prayer follows it; Test in 5 seconds.
         runBlocking { repo.updateAlerts { it.copy(enabled = true, device = AlertDevice.PHONE) } }

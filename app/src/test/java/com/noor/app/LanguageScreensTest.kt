@@ -169,7 +169,7 @@ class LanguageScreensTest {
                                 com.noor.app.ui.qibla.QiblaContent(PaddingValues(top = 28.dp, bottom = 24.dp + 82.dp + 16.dp),
                                     com.noor.app.ui.qibla.QiblaPlace(s, place, q), reading((q?.bearingDeg ?: 0.0) - 1.2), false, {})
                             }
-                            Screen.ADHAN -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {})
+                            Screen.ADHAN -> com.noor.app.ui.adhan.AdhanScreen(pad, {}, {}, {}, only = 0)
                             Screen.ADHAN_FAJR -> com.noor.app.ui.adhan.PrayerAlertScreen(pad, Prayer.FAJR, {}, {})
                             Screen.ALARM_EDIT -> com.noor.app.ui.adhan.AlarmScreen(pad, 0, {})
                             Screen.ALARM_RING -> {

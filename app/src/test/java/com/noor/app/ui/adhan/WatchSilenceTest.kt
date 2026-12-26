@@ -48,7 +48,7 @@ class WatchSilenceTest {
         val fresh = mutableIntStateOf(0)
         rule.setContent {
             CompositionLocalProvider(LocalAmbientMotion provides false) {
-                NoorTheme(com.noor.app.data.ThemeMode.DARK) { NoorBackground { key(fresh.intValue) { AdhanScreen(PaddingValues(), {}, {}, {}) } } }
+                NoorTheme(com.noor.app.data.ThemeMode.DARK) { NoorBackground { key(fresh.intValue) { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0) } } }
             }
         }
         val vm = androidx.lifecycle.ViewModelProvider(rule.activity)[AdhanViewModel::class.java]
