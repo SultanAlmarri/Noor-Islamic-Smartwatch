@@ -11,6 +11,8 @@
 
 `check` compares what ran (the reports) with what there is (the sources), both ways: a class that no part took, a class
 that two parts took, and a class that ran but that this script does not find in the sources all end it with 1.
+The drawings of old ideas (app/test-drawings.txt) run only with -Pdrawings: `check` counts them, and ends with 1 if one of
+them asserts something, for then it would have to run always.
 """
 import os
 import re
@@ -21,8 +23,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SOURCES = ("app/src/test/java", "shared/src/testSteady/java")
 WORKFLOW = ".github/workflows/android.yml"
 SECONDS = "app/test-seconds.txt"
+DRAWINGS = "app/test-drawings.txt"
 CLASS = re.compile(r"^(?:@.*\)\s+)?((?:(?:private|internal|public|open|abstract|sealed|final|data)\s+)*)(?:class|object)\s+(\w+)", re.M)
 TEST = re.compile(r"@(?:org\.junit\.)?Test\b")
+ASSERTS = re.compile(r"\b(?:assert\w*|fail|check\w*|require\w*|error|verify\w*|expect\w*)\s*[({]|\bthrow\b")
 
 
 def parent(header):
@@ -44,8 +48,8 @@ def parent(header):
 
 
 def in_the_sources(root=ROOT):
-    """The full names of all classes that hold tests, their own or those of a class they extend."""
-    own, extends, abstract, full = {}, {}, set(), {}
+    """The full names of all classes that hold tests, their own or those of a class they extend, and whether their files assert."""
+    own, extends, abstract, full, asserts = {}, {}, set(), {}, {}
     for top in SOURCES:
         for folder, _, files in os.walk(os.path.join(root, top)):
             for f in files:
@@ -55,6 +59,7 @@ def in_the_sources(root=ROOT):
                     text = h.read().replace("\r\n", "\n")
                 # (What stands in a comment is no test and no class.)
                 text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group().count("\n"), text, flags=re.S)
+                code = re.sub(r"//[^\n]*", "", re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text))
                 package = re.search(r"^package\s+([\w.]+)", text, re.M)
                 found = list(CLASS.finditer(text))
                 for m, after in zip(found, found[1:] + [None]):
@@ -63,6 +68,7 @@ def in_the_sources(root=ROOT):
                     full.setdefault(name, []).append(key)
                     body = text[m.end():after.start() if after else len(text)]
                     own[key] = bool(TEST.search(body))
+                    asserts[key] = bool(ASSERTS.search(code))
                     extends[key] = parent(body)
                     if "abstract" in m.group(1) or "sealed" in m.group(1):
                         abstract.add(key)
@@ -73,7 +79,10 @@ def in_the_sources(root=ROOT):
         up = extends.get(key)
         return any(tests(k, seen + (key,)) for k in full.get(up, ()) if k not in seen)
 
-    return {k for k in own if k not in abstract and tests(k)}
+    def assertion(key, seen=()):
+        return asserts.get(key) or any(assertion(k, seen + (key,)) for k in full.get(extends.get(key), ()) if k not in seen)
+
+    return {k: bool(assertion(k)) for k in own if k not in abstract and tests(k)}
 
 
 def ran(folder):
@@ -101,15 +110,24 @@ def some_only(root=ROOT):
     return any("--tests" in line for line in commands)
 
 
+def lines(name, root=ROOT):
+    with open(os.path.join(root, name), encoding="utf-8") as h:
+        return [line.split() for line in h if line.strip() and not line.startswith("#")]
+
+
 def measured(root=ROOT):
     """The seconds of each class in the list."""
-    with open(os.path.join(root, SECONDS), encoding="utf-8") as h:
-        return dict(line.split() for line in h if line.strip() and not line.startswith("#"))
+    return dict(lines(SECONDS, root))
+
+
+def drawings(root=ROOT):
+    """The drawings of old ideas, which run only with -Pdrawings."""
+    return {c for c, in lines(DRAWINGS, root)}
 
 
 def seconds(folder):
-    done = ran(folder)
-    if in_the_sources() - done.keys():
+    done = {c: r for c, r in ran(folder).items() if c not in drawings()}
+    if in_the_sources().keys() - done.keys() - drawings():
         print("Not every test class ran here (see `check`): the list stays as it is.")
         return 1
     with open(os.path.join(ROOT, SECONDS), "w", encoding="utf-8", newline="\n") as h:
@@ -124,9 +142,17 @@ def check(folder):
     if some_only():
         print("This run asks for some of the phone's tests only: nothing to check.")
         return 0
-    there, done = in_the_sources(), ran(folder)
+    there, done, old = in_the_sources(), ran(folder), drawings()
+    left = old - done.keys()
+    if left != old:
+        left = set()   # (With -Pdrawings all of them run, as any other.)
     wrong = []
-    for c in sorted(there - done.keys()):
+    for c in sorted(old):
+        if c not in there:
+            wrong.append(f"{c} stands in {DRAWINGS}, but not in the sources")
+        elif there[c]:
+            wrong.append(f"{c} stands in {DRAWINGS}, but it asserts something: it has to run always")
+    for c in sorted(there.keys() - done.keys() - left):
         wrong.append(f"no part ran {c}")
     for c, r in sorted(done.items()):
         if len(r["parts"]) > 1:
@@ -138,14 +164,18 @@ def check(folder):
     for p in parts:
         its = [r["seconds"] for r in done.values() if p in r["parts"]]
         print(f"  {p}: {len(its)} classes, {sum(its):.0f} s")
-    new = there - measured().keys()
+    if left:
+        print(f"{len(left)} drawings of old ideas left out (-Pdrawings runs them)")
+    asserting = [c for c in done if there.get(c)]
+    print(f"{sum(done[c]['tests'] for c in asserting)} of the tests that ran assert something, in {len(asserting)} classes")
+    new = there.keys() - measured().keys() - old
     if new:
         print(f"{len(new)} of them are not in {SECONDS} yet and go by their name (together {sum(done[c]['seconds'] for c in new if c in done):.0f} s)")
     if wrong:
         print(f"\n{len(wrong)} wrong:")
         print("\n".join("  " + w for w in wrong))
         return 1
-    print("Each ran, and in one part only.")
+    print("Each ran, and in one part only." if not left else "Each of the others ran, and in one part only.")
     return 0
 
 

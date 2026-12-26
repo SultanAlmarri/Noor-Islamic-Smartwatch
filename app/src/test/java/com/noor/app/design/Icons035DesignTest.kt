@@ -39,13 +39,13 @@ import org.robolectric.annotation.GraphicsMode
  * no other render shows open: the widget editor's text position, countdown, highlight, digits and tap, and Minhad
  * Studio's digits (its sheet is a window of its own, which a render of the page does not hold). Each is drawn as it
  * is now (the editor's own [ControlBlock], the real [Segmented]) beside the words it showed until 0.35 (the same
- * controls without their signs), in English and Arabic, by night and by day, into build/design/icons035/. Software
- * renders (Robolectric), not a phone.
+ * controls without their signs: [Icons035BeforeDesignTest]), in English and Arabic, by night and by day, into
+ * build/design/icons035/. Software renders (Robolectric), not a phone.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w800dp-h800dp-xhdpi")
-class Icons035DesignTest {
+abstract class Icons035Drawings(private val before: Boolean) {
     @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val out = "build/design/icons035"
 
@@ -67,8 +67,8 @@ class Icons035DesignTest {
             val list = m!!
             rig.show { WidgetEditor(WidgetKind.NEXT, columns, 176 to 84, {}, {}, onApplyAll = {}, own = true, onAdd = null, at = at, model = { m = it }) }
             val cols = m!!
-            rig.show { Page { Now(next, list, cols) } }; rig.shot(out, "after_$tag")
-            rig.show { Page { Before(next, list, cols) } }; rig.shot(out, "before_$tag")
+            if (before) { rig.show { Page { Before(next, list, cols) } }; rig.shot(out, "before_$tag") }
+            else { rig.show { Page { Now(next, list, cols) } }; rig.shot(out, "after_$tag") }
         }
     }
 
@@ -113,3 +113,8 @@ class Icons035DesignTest {
             FaceDigits.WESTERN, {}, signs = if (signs) listOf(null, Sign.Sample(DigitSamples.WESTERN), Sign.Sample(DigitSamples.ARABIC_INDIC)) else null)
     }
 }
+
+class Icons035DesignTest : Icons035Drawings(before = false)
+
+/** The words until 0.35: only with -Pdrawings (app/test-drawings.txt). */
+class Icons035BeforeDesignTest : Icons035Drawings(before = true)

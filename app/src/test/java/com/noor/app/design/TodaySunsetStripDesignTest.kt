@@ -44,9 +44,9 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi")
-abstract class TodaySunsetStripDesignTest(part: Int) {
-    /** (Round 11) Its 18 contact sheets in [STRIP_PARTS] processes side by side ([com.noor.app.Part]). */
-    private val cases = com.noor.app.Part(part, STRIP_PARTS)
+abstract class TodaySunsetStripDesignTest internal constructor(private val rules: List<SunSink.Rule>, part: Int = 0, parts: Int = 1) {
+    /** (Round 11) Its contact sheets in several processes side by side ([com.noor.app.Part]). */
+    private val cases = com.noor.app.Part(part, parts)
     @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun filmStrips() {
@@ -72,7 +72,7 @@ abstract class TodaySunsetStripDesignTest(part: Int) {
         // visible Sun: strip_033b_*), made by the same code: Dubai setting and rising, London setting, at the medium and
         // low graphics.
         class Sheet(val city: String, val cityName: String, val zone: String, val morning: Boolean, val rule: SunSink.Rule)
-        val sheets = SunSink.Rule.entries.flatMap { r ->
+        val sheets = rules.flatMap { r ->
             listOf(Sheet("dxb", "Dubai", "Asia/Dubai", false, r), Sheet("dxb", "Dubai", "Asia/Dubai", true, r), Sheet("lon", "London", "Europe/London", false, r))
         }
         for (sh in sheets) for ((level, lv) in listOf(SkyGraphics.MEDIUM to "medium_dunes", SkyGraphics.LOW to "low")) {
@@ -131,8 +131,12 @@ abstract class TodaySunsetStripDesignTest(part: Int) {
     }
 }
 
-// (Not PARTS: TodaySunsetDesignTest.kt has one in this package.)
-private const val STRIP_PARTS = 3
-class TodaySunsetStripDesignTest1 : TodaySunsetStripDesignTest(0)
-class TodaySunsetStripDesignTest2 : TodaySunsetStripDesignTest(1)
-class TodaySunsetStripDesignTest3 : TodaySunsetStripDesignTest(2)
+/** Today's rule: six strips. */
+class TodaySunsetStripDesignTest1 : TodaySunsetStripDesignTest(listOf(SunSink.Rule.CENTRE))
+
+// The four rules before it, 24 strips: only with -Pdrawings (app/test-drawings.txt).
+private const val OLD_PARTS = 3
+private val OldRules = SunSink.Rule.entries - SunSink.Rule.CENTRE
+class TodaySunsetOldStripsDesignTest1 : TodaySunsetStripDesignTest(OldRules, 0, OLD_PARTS)
+class TodaySunsetOldStripsDesignTest2 : TodaySunsetStripDesignTest(OldRules, 1, OLD_PARTS)
+class TodaySunsetOldStripsDesignTest3 : TodaySunsetStripDesignTest(OldRules, 2, OLD_PARTS)
