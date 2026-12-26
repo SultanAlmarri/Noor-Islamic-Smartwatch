@@ -172,7 +172,7 @@ def load(all_countries, alternates, admin1_path):
             places.append([gid, name, ar, float(p[4]), float(p[5]), p[8], p[10], pop, p[17],
                            elev, 1 if fcode == 'PPLX' else 0, fcode, own, own_ar])
     print(f'{len(places)} candidates', file=sys.stderr)
-    admin_ar = {code: tagged.get(gid, '') for code, (_, gid) in admin.items()}
+    admin_ar = {code: names.region_name(tagged.get(gid, '')) for code, (_, gid) in admin.items()}
     return admin, admin_ar, places
 
 
@@ -299,9 +299,13 @@ def main(args):
 
     base, order = select(places)
     print(f'{len(base)} always kept, {len(order)} more after spacing', file=sys.stderr)
+    # What the whole list alone can tell (names.shortened): the rows as they read in English, then in Arabic.
     chosen = base + order
-    for r, n in zip(chosen, names.shortened([(r[5], admin.get(f'{r[5]}.{r[6]}', ('', 0))[0], r[1]) for r in chosen])):
+    region = {id(r): admin.get(f'{r[5]}.{r[6]}', ('', 0))[0] for r in chosen}
+    for r, n in zip(chosen, names.shortened([(r[5], region[id(r)], r[1]) for r in chosen])):
         r[1] = n
+    for r, n in zip(chosen, names.shortened([(r[5], admin_ar.get(f'{r[5]}.{r[6]}') or region[id(r)], r[2] or r[1]) for r in chosen])):
+        r[2] = n if r[2] else ''
     if tz_path:
         map_zones(base + order, tz_path)
 

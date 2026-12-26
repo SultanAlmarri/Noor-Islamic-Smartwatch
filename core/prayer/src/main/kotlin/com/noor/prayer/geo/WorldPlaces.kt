@@ -192,21 +192,38 @@ class WorldPlaces private constructor(
      * A hyphen is a space and an apostrophe is nothing ("Al-Ain", "Taif", "Sana'a" found nothing), and a place is found by
      * its other usual spellings too ([PlaceSpellings]: "Mecca" found nothing), as if its name began with them; so are the
      * cities whose names the app has in its other languages ([com.noor.prayer.Places]: «Мекка», "Kairo", «مکہ»).
+     * (26 December 2026) Where no name has it all, the place named with its region ([inRegion]).
      */
-    fun search(query: String, limit: Int = 60, countryCode: String? = null): List<Place> {
-        val needle = PlaceSpellings.searchKey(query)
+    fun search(query: String, limit: Int = 60, countryCode: String? = null): List<Place> = named(query, limit, countryCode).ifEmpty { inRegion(query, limit, countryCode) }
+
+    private fun named(query: String, limit: Int, countryCode: String?): List<Place> =
+        find(PlaceSpellings.searchKey(query), limit, listOf(countryCode?.let { countryRanges[it] } ?: (0 until size)))
+
+    /**
+     * (26 December 2026) The place named with its region, as the rows of the search show the two: "San Francisco, Cordoba",
+     * with the comma or without, in either order. The ones of the whole name first.
+     */
+    private fun inRegion(query: String, limit: Int, countryCode: String?): List<Place> {
+        for ((place, region) in PlaceSpellings.placeAndRegion(query)) {
+            val regions = adminRanges.filterKeys { a -> (countryCode == null || adminKeys[a].startsWith("$countryCode.")) && PlaceSpellings.isRegion(region, adminNames[a], adminNamesAr[a]) }
+            val found = find(place, Int.MAX_VALUE, regions.values.toList())
+            if (found.isNotEmpty()) return found.sortedBy { !PlaceSpellings.isWhole(place, it.name, it.nameAr) }.take(limit)
+        }
+        return emptyList()
+    }
+
+    private fun find(needle: String, limit: Int, ranges: List<IntRange>): List<Place> {
         if (needle.length < 2) return emptyList()
         val arabic = needle.any { it in '؀'..'ۿ' }
         val bytes = if (arabic) namesAr else names
         val starts = if (arabic) nameArStart else nameStart
-        val range = countryCode?.let { countryRanges[it] } ?: (0 until size)
         val buf = CharArray(256)
         /** The letters an apostrophe stood before: they begin a word. */
         val begins = BooleanArray(256)
         val n0 = needle[0]
         val hits = ArrayList<Long>()
         fun hit(tier: Int, row: Int) = (tier.toLong() shl 60) or (kind[row].toLong() shl 56) or ((Int.MAX_VALUE - pop[row]).toLong() shl 24) or row.toLong()
-        for (row in range) {
+        for (range in ranges) for (row in range) {
             // Fold the row's name (UTF-8) into buf, then look for the needle in it.
             var p = starts[row]; val end = starts[row + 1] - 1
             if (end - p < needle.length) continue
@@ -219,9 +236,9 @@ class WorldPlaces private constructor(
                 else if (b0 < 0xE0) { cp = ((b0 and 0x1f) shl 6) or (bytes[p + 1].toInt() and 0x3f); p += 2 }
                 else if (b0 < 0xF0) { cp = ((b0 and 0x0f) shl 12) or ((bytes[p + 1].toInt() and 0x3f) shl 6) or (bytes[p + 2].toInt() and 0x3f); p += 3 }
                 else { cp = 0xFFFD; p += 4 }
-                val f = folded(cp)
+                val f = searched(cp)
                 if (f == '\'') after = true
-                else if (f != DROP) { begins[len] = after; after = false; buf[len++] = if (f == '-') ' ' else f }
+                else if (f != DROP && (f != ' ' || (len > 0 && buf[len - 1] != ' '))) { begins[len] = after; after = false; buf[len++] = f }
             }
             var tier = 3
             var i = 0
@@ -239,7 +256,7 @@ class WorldPlaces private constructor(
             if (tier < 3) hits += hit(tier, row)
         }
         val others = HashMap<Int, Int>()
-        for ((spelling, row) in spelled) if (row in range) {
+        for ((spelling, row) in spelled) if (ranges.any { row in it }) {
             val tier = if (spelling.startsWith(needle)) 0 else if (" $needle" in spelling) 1 else continue
             others.merge(row, tier) { a, b -> minOf(a, b) }
         }
@@ -255,16 +272,17 @@ class WorldPlaces private constructor(
      * [search], and where nothing has the whole text in its name, the place named with its country ("Birmingham UK",
      * "Tripoli, Lebanon", «ليبيا طرابلس»), in either order (25 December 2026). [countries]: the countries' names, as
      * [countryKey] writes them, and their codes. A name with a country's in it is so found by its name ("Mexico City").
+     * (26 December 2026) After the countries, the regions ([inRegion]): "Rome Georgia" is in the United States.
      */
     fun search(query: String, limit: Int, countries: Map<String, Set<String>>): List<Place> {
-        val whole = search(query, limit)
+        val whole = named(query, limit, null)
         if (whole.isNotEmpty()) return whole
         val words = query.split(' ', ',', '،').filter { it.isNotBlank() }
         for (n in words.size - 1 downTo 1) for ((country, name) in listOf(words.takeLast(n) to words.dropLast(n), words.take(n) to words.drop(n))) {
-            val found = countries[countryKey(country.joinToString(" "))].orEmpty().filter { it in countryRanges }.flatMap { search(name.joinToString(" "), limit, it) }
+            val found = countries[countryKey(country.joinToString(" "))].orEmpty().filter { it in countryRanges }.flatMap { named(name.joinToString(" "), limit, it) }
             if (found.isNotEmpty()) return found.take(limit)
         }
-        return emptyList()
+        return inRegion(query, limit, null)
     }
 
     /** The other spellings of [PlaceSpellings], each with the row of its place (the largest of that name in the country). */
@@ -289,7 +307,7 @@ class WorldPlaces private constructor(
 
     companion object {
         private const val Q = 1e4
-        private const val DROP = '\u0000'
+        internal const val DROP = '\u0000'
 
         /** A country's name as [search] compares it: [PlaceSpellings.searchKey] without full stops ("U.K."). */
         fun countryKey(name: String): String = PlaceSpellings.searchKey(name.replace(".", ""))
@@ -326,6 +344,8 @@ class WorldPlaces private constructor(
             val page = pages.get(c shr 8) ?: CharArray(256) { foldOne((c and 0xff00) or it) }.also { pages.set(c shr 8, it) }
             return page[c and 0xff]
         }
+        /** [folded] for the place searches: a hyphen and a comma are spaces ([PlaceSpellings.searchKey]). */
+        internal fun searched(c: Int): Char = folded(c).let { if (it == '-' || it == ',' || it == '،') ' ' else it }
         /** How many of the 256 pages are made (for the test). */
         internal fun pagesMade(): Int = (0 until pages.length()).count { pages.get(it) != null }
 
