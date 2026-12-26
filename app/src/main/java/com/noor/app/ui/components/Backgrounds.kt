@@ -69,6 +69,8 @@ fun GlassCard(
     corner: Dp = Noor.CardRadius,
     padding: Dp = 20.dp,
     highlighted: Boolean = false,
+    /** The lit upper edge, where the card's head is not glass (26 December 2026: a sky, on the alarms' cards). */
+    edge: Color = NoorTheme.colors.glassEdge,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = NoorTheme.colors
@@ -77,7 +79,7 @@ fun GlassCard(
         modifier
             .clip(shape)
             .background(if (highlighted) c.glassRaised else c.glass)
-            .glassEdge(shape, c.glassEdge, c.glassEdgeLow)
+            .glassEdge(shape, edge, c.glassEdgeLow)
             .padding(padding),
         content = content,
     )

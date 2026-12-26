@@ -228,6 +228,7 @@ fun AdhanScreen(
         // but specialised for prayer times").
         if (only == null) Segmented(listOf(0 to stringResource(R.string.adhan_prayers), 1 to stringResource(R.string.alarms_title)), section, { section = it })
         if (section == 1) {
+            AlarmWordAtFoot(vm, snackbar, f, blocked = alarmIssues.any { it.blocking })
             Column(Modifier.fillMaxWidth()) {
                 FixSlot(alarmIssues, if (alarmIssues.any { it.blocking }) stringResource(R.string.alarms_fix_blocked) else null, f, PaddingValues(bottom = com.noor.app.ui.components.Page.GroupGap))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.noor.app.ui.components.Page.GroupGap)) {

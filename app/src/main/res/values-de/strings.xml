@@ -697,15 +697,21 @@
     </plurals>
     <string name="alarm_snoozed">Schlummert</string>
     <string name="alarm_snooze_dismiss">Beenden</string>
-    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <!-- (15 December 2026) The Alarms tab's ⋮: Samsung's "Upcoming alarm notification". -->
     <string name="alarms_more">Weitere Optionen</string>
-    <string name="alarms_settings">Einstellungen</string>
     <string name="alarm_notice_title">Hinweis auf anstehenden Wecker</string>
     <string name="alarm_notice_footer">So lange, bevor jeder Ihrer Wecker klingelt, kommt ein Hinweis, mit „Beenden“, um dieses Klingeln auszulassen. Um die Hinweise abzuschalten, schalten Sie „Anstehende Wecker“ in den Benachrichtigungseinstellungen von Minhad aus.</string>
     <string name="alarm_notice_channel">Benachrichtigungseinstellungen</string>
     <!-- long -->
     <string name="alarm_save">Speichern</string>
     <string name="alarm_delete">Wecker löschen</string>
+    <string name="alarm_deleted">Wecker gelöscht</string>
+    <plurals name="alarms_deleted">
+        <item quantity="one">%1$s Wecker gelöscht</item>
+        <item quantity="other">%1$s Wecker gelöscht</item>
+    </plurals>
+    <string name="alarm_leave_title">Änderungen speichern?</string>
+    <string name="alarm_leave_drop">Verwerfen</string>
     <string name="alarm_try_sent">Der Wecker klingelt in %1$s Sekunden.</string>
     <plurals name="alarm_minutes">
         <item quantity="one">%s min</item>

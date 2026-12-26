@@ -635,15 +635,21 @@
     </plurals>
     <string name="alarm_snoozed">স্নুজ করা হয়েছে</string>
     <string name="alarm_snooze_dismiss">বন্ধ করুন</string>
-    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <!-- (15 December 2026) The Alarms tab's ⋮: Samsung's "Upcoming alarm notification". -->
     <string name="alarms_more">আরও বিকল্প</string>
-    <string name="alarms_settings">সেটিংস</string>
     <string name="alarm_notice_title">আসন্ন অ্যালার্মের বিজ্ঞপ্তি</string>
     <string name="alarm_notice_footer">আপনার প্রতিটি অ্যালার্ম বাজার এতটা সময় আগে একটি বিজ্ঞপ্তি আসে, সেই বাজা বাদ দিতে বন্ধ করার সুযোগসহ। এই বিজ্ঞপ্তিগুলো বন্ধ করতে, মিনহাদের বিজ্ঞপ্তি সেটিংসে “আসন্ন অ্যালার্ম” বন্ধ করুন।</string>
     <string name="alarm_notice_channel">বিজ্ঞপ্তি সেটিংস</string>
     <!-- long -->
     <string name="alarm_save">সেভ করুন</string>
     <string name="alarm_delete">অ্যালার্ম মুছুন</string>
+    <string name="alarm_deleted">অ্যালার্ম মুছে ফেলা হয়েছে</string>
+    <plurals name="alarms_deleted">
+        <item quantity="one">%1$sটি অ্যালার্ম মুছে ফেলা হয়েছে</item>
+        <item quantity="other">%1$sটি অ্যালার্ম মুছে ফেলা হয়েছে</item>
+    </plurals>
+    <string name="alarm_leave_title">পরিবর্তন সেভ করবেন?</string>
+    <string name="alarm_leave_drop">সেভ করবেন না</string>
     <string name="alarm_try_sent">অ্যালার্ম %1$s সেকেন্ড পর বাজবে।</string>
     <plurals name="alarm_minutes">
         <item quantity="one">%s মিনিট</item>

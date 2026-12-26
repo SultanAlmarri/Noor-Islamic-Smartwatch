@@ -43,8 +43,10 @@ object DailyConfig {
     /** The configuration for [s] as configFor(s, 0L, tables) gives it now; calculated on [Dispatchers.Default] when not kept. */
     suspend fun get(s: AppSettings, tables: OfficialTimetables?): WatchConfig? {
         kept[tables]?.takeIf { it.key == key(s, tables) }?.let { return it.config }
-        return lock.withLock {
-            withContext(Dispatchers.Default) {
+        // (26 December 2026: the turn is taken there too, not by the caller: a page's was given back only when the main thread came round to
+        // it, and whoever came after waited for that thread, the alarms being set anew among them.)
+        return withContext(Dispatchers.Default) {
+            lock.withLock {
                 val k = key(s, tables)
                 val had = kept[tables]?.takeIf { it.key == k }
                 if (had != null) had.config else WearSync.configFor(s, 0L, tables).also { kept = kept + (tables to Kept(k, it)) }

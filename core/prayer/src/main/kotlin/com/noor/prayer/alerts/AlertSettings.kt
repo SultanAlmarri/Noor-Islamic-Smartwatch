@@ -166,6 +166,22 @@ data class AlertSettings(
 
     fun withoutAlarm(id: Int): AlertSettings = copy(alarms = alarms.filterNot { it.id == id })
 
+    /** (26 December 2026) The alarms with these numbers deleted, all of them at once. */
+    fun withoutAlarms(ids: Set<Int>): AlertSettings = copy(alarms = alarms.filterNot { it.id in ids })
+
+    /**
+     * (26 December 2026) Undo of a deletion: of [before], the alarms as they stood then, those that are gone come back exactly
+     * as they were and where they stood. What was changed or added since stays as it is; an alarm whose number a new one has
+     * taken meanwhile gets another, or, with [PrayerAlarm.MAX] alarms there, does not come back.
+     */
+    fun withAlarmsBack(gone: List<PrayerAlarm>, before: List<Int>): AlertSettings {
+        val back = gone.filter { g -> alarms.none { it.id == g.id } }
+        val old = (alarms.filter { it.id in before } + back).sortedBy { before.indexOf(it.id) }
+        var s = copy(alarms = (old + alarms.filterNot { it.id in before }).take(PrayerAlarm.MAX))
+        for (g in gone) if (g !in s.alarms && g !in back) s.nextAlarmId()?.let { id -> s = s.copy(alarms = s.alarms + g.copy(id = id)) }
+        return s
+    }
+
     /**
      * 0.35: the alarm [id]'s ring of the prayer date [date] skipped ("Off for today"), or ([date] null) nothing skipped
      * any more (Undo). Skips gone by ([today], the place's date) are cleared from every alarm at the same time.

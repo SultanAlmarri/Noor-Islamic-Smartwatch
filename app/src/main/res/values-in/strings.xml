@@ -673,14 +673,19 @@
     </plurals>
     <string name="alarm_snoozed">Ditunda</string>
     <string name="alarm_snooze_dismiss">Tutup</string>
-    <!-- (15 December 2026) The Alarms tab's ⋮ > Settings: Samsung's "Upcoming alarm notification". -->
+    <!-- (15 December 2026) The Alarms tab's ⋮: Samsung's "Upcoming alarm notification". -->
     <string name="alarms_more">Opsi lainnya</string>
-    <string name="alarms_settings">Setelan</string>
     <string name="alarm_notice_title">Pemberitahuan alarm mendatang</string>
     <string name="alarm_notice_footer">Pemberitahuan datang selama ini sebelum setiap alarm Anda berbunyi, dengan pilihan Tutup untuk melewati deringan itu. Untuk mematikan pemberitahuan ini, matikan “Alarm mendatang” di setelan notifikasi Minhad.</string>
     <string name="alarm_notice_channel">Setelan notifikasi</string>
     <string name="alarm_save">Simpan</string>
     <string name="alarm_delete">Hapus alarm</string>
+    <string name="alarm_deleted">Alarm dihapus</string>
+    <plurals name="alarms_deleted">
+        <item quantity="other">%1$s alarm dihapus</item>
+    </plurals>
+    <string name="alarm_leave_title">Simpan perubahan?</string>
+    <string name="alarm_leave_drop">Jangan simpan</string>
     <string name="alarm_try_sent">Alarm berbunyi dalam %1$s detik.</string>
     <plurals name="alarm_minutes">
         <item quantity="other">%s mnt</item>
