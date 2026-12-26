@@ -359,8 +359,18 @@ class WeatherGrids(
             }
         }
         failure = com.noor.app.ui.weather.map.MapTileLooks.Failure.REFUSED.takeIf { failure == null } ?: failure
-        synchronized(memory) { staleFor(memory.values, r, air) }
-            ?: withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { !air || it.has(WeatherGrid.Field.DUST) } }.getOrNull() }
+        lastHad(r, air, file)
+    }
+
+    /**
+     * The last grid had for [r], as long as it holds this hour: it carries [HOURS] hours from its own. (26 December 2026) Older ones were given out too,
+     * and their last hour stood on the map as now: opened after three days without the service, yesterday's temperature.
+     */
+    private suspend fun lastHad(r: WeatherGrid.Region, air: Boolean, file: File): WeatherGrid? {
+        val now = System.currentTimeMillis() / 1000
+        fun holds(g: WeatherGrid) = g.time.isNotEmpty() && now < g.time.last() + 3600
+        return synchronized(memory) { staleFor(memory.values.filter(::holds), r, air) }
+            ?: withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { holds(it) && (!air || it.has(WeatherGrid.Field.DUST)) } }.getOrNull() }
     }
 
     /** A grid's key in memory and on the phone. */
