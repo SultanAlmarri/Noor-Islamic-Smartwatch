@@ -492,7 +492,10 @@ object AlertScheduler {
         val intent = Intent(context, AlertReceiver::class.java).setAction(ACTION_ALARM).putExtra(EXTRA_ALARM, a.id)
             .putExtra(EXTRA_DATE, LocalDate.now().toString()).putExtra(EXTRA_AT, at).putExtra(EXTRA_ALARM_TEXT, a.normalized().encode())
         val pi = PendingIntent.getBroadcast(context, REQUEST_BASE + 60, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        return runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        val ok = runCatching { arm(context, am, at, pi, canScheduleExact(context)) }.isSuccess
+        // (26 December 2026: told to the app as every ring is, for its scene's picture, as a test of the Adhan.)
+        if (ok) runCatching { context.alertHost?.onRingsArmed(context, listOf(RingAhead(at, null, true)), more = true) }
+        return ok
     }
 
     internal fun apply(context: Context, config: WatchConfig?, plan: List<PlannedAlert>, reminders: List<PlannedReminder> = emptyList()): ScheduleStatus {

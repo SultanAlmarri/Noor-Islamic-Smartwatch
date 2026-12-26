@@ -71,9 +71,9 @@ import java.io.File
  *
  * The scene stands where the screen's words and buttons put it (the land's edge, the Sun's arch under the prayer's name,
  * clear of the Adhan's words). Those are measured on the screen itself, and kept, for each kind of ring, language and
- * text size ([record]); the picture is drawn with them, and the screen then lays its live scene out the same way. Until a
- * ring of a kind has been on the screen once, there is no picture for it: the screen then waits out of sight for its live
- * scene to be whole, as before (AdhanAlertActivity.reveal).
+ * text size ([record]); the picture is drawn with them, and the screen then lays its live scene out the same way. A
+ * prayer's ring not yet seen is laid out ahead ([RingLayoutProbe]); until an alarm has been on the screen once, there is no
+ * picture for one: the screen then opens on the sky of the moment (AdhanAlertActivity).
  */
 internal object RingPicture {
     /** How long before a ring its picture is drawn. */
@@ -234,6 +234,31 @@ internal object RingPicture {
         return Bars.decode(meta.getString("bars", null))
     }
 
+    /**
+     * (26 December 2026) The ringing window where none has been on the screen yet: the whole display, upright on a phone, with the
+     * bars and cutouts Android says a window has there (as the screen's own, [ringBars]). Android 11 and later; null: not known.
+     */
+    internal fun wholeWindow(context: Context): Bars? = if (Build.VERSION.SDK_INT < 30) null else runCatching {
+        val display = context.getSystemService(DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        val window = context.createDisplayContext(display).createWindowContext(android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        val m = window.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics
+        val i = m.windowInsets.getInsetsIgnoringVisibility(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+        val c = window.resources.configuration
+        Bars(m.bounds.width(), m.bounds.height(), c.densityDpi, i.left, i.top, i.right, i.bottom).takeIf { it.h > it.w || c.smallestScreenWidthDp >= 600 }
+    }.onFailure { Log.w(TAG, "The window's bars are not known", it) }.getOrNull()
+
+    /**
+     * (26 December 2026) What [prayer]'s ring at [atMs] will sound, from the settings, as the alert itself chooses it, where no
+     * prayer's ring has been on the screen yet ([shapeFor]); null: nothing sounds.
+     */
+    internal fun shapeOf(context: Context, prayer: com.noor.prayer.Prayer, s: com.noor.app.data.AppSettings, atMs: Long): Shape? = runCatching {
+        val day = java.time.Instant.ofEpochMilli(atMs).atZone(RingPrefs.of(s).place?.second ?: java.time.ZoneId.systemDefault()).toLocalDate()
+        val source = com.noor.alerts.SoundLibrary.get(context).resolve(prayer, s.alerts.alert(prayer), com.noor.alerts.CustomSounds(context), s.alerts.favourites, day)?.source
+        val asset = (source as? com.noor.alerts.SoundSource.Asset)?.path; val file = (source as? com.noor.alerts.SoundSource.LocalFile)?.file?.absolutePath
+        if (asset == null && file == null) null
+        else Shape(asset, file, named = ringSound(context, asset, file, false) != null, words = asset != null && AdhanPhrases.load(context, asset) != null)
+    }.getOrNull()
+
     /** (23 December 2026) What rang when the layout [key] was measured; null: not known. */
     fun shape(context: Context, key: String): Shape? = Shape.decode(frameMeta(context).getString("shape|$key", null))
 
@@ -278,12 +303,16 @@ internal object RingPicture {
 
     /** The picture kept for the moment nearest [momentMs] (within [NEAR_MS]), read; null: none. */
     fun near(context: Context, momentMs: Long, w: Int, h: Int): Shown? {
-        val metas = runCatching { metas(context) }.getOrDefault(emptyList())
-        val now = System.currentTimeMillis()
-        val m = metas.filter { fresh(it.madeAtMs, now) && kotlin.math.abs(it.atMs - momentMs) <= NEAR_MS && it.frame.w == w && it.frame.h == h }
-            .minWithOrNull(compareBy<Meta> { kotlin.math.abs(it.atMs - momentMs) }.thenByDescending { it.madeAtMs }) ?: return null
+        val m = nearest(context, momentMs, w, h) ?: return null
         val bmp = BitmapFactory.decodeFile(File(dir(context), "${m.atMs}.jpg").path, BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }) ?: return null
         return Shown(bmp.asImageBitmap(), m)
+    }
+
+    private fun nearest(context: Context, momentMs: Long, w: Int, h: Int): Meta? {
+        val metas = runCatching { metas(context) }.getOrDefault(emptyList())
+        val now = System.currentTimeMillis()
+        return metas.filter { fresh(it.madeAtMs, now) && kotlin.math.abs(it.atMs - momentMs) <= NEAR_MS && it.frame.w == w && it.frame.h == h }
+            .minWithOrNull(compareBy<Meta> { kotlin.math.abs(it.atMs - momentMs) }.thenByDescending { it.madeAtMs })
     }
 
     /**
@@ -337,6 +366,30 @@ internal object RingPicture {
         val keep = all.filter { it.first > now - 60_000L }.sortedBy { it.first }.distinctBy { it.first }.take(24)
         ahead(context).edit().clear().apply { keep.forEach { (at, k) -> putString(at.toString(), k) } }.apply()
         armNext(context, keep)
+        if (more) rings.firstOrNull { it.atMs - now in 1L..59_999L }?.let { drawAtOnce(context, it.atMs, kind(it.prayer, it.alarm)) }
+    }
+
+    /** How long a ring asked for by hand has the main thread to itself before it begins, and the touch that asked for it for its answer. */
+    private const val FREE_MS = 700L
+    private const val ANSWER_MS = 250L
+    private var byHand: kotlinx.coroutines.Job? = null
+
+    /**
+     * (26 December 2026, a film of the release: "Test in 5 seconds" opened on a bare sky, the dunes 1.2 s later) A ring asked for by
+     * hand is seconds away: its picture is drawn now, by the app that is open, from no broadcast of ours that the ring's own
+     * would wait for ([renderNext] leaves a ring so near alone for that). Given up in time for the ring to have the main thread to
+     * itself; it then opens as it does without one.
+     */
+    private fun drawAtOnce(context: Context, atMs: Long, kind: String) {
+        val app = context.applicationContext as? NoorApplication ?: return
+        if (!androidx.core.os.UserManagerCompat.isUserUnlocked(app)) return
+        byHand?.cancel()
+        byHand = app.container.scope.launch(Dispatchers.Main) {
+            delay(ANSWER_MS)
+            val r = withTimeoutOrNull((atMs - FREE_MS - System.currentTimeMillis()).coerceAtLeast(0L)) { runCatching { render(app, atMs, kind, byHand = true) }.getOrElse { "failed: $it" } }
+                ?: "given up: its ring comes"
+            Log.i(TAG, "Ring picture at once ($kind): $r")
+        }
     }
 
     private fun armNext(context: Context, rings: List<Pair<Long, String>> = stored(context), notBefore: Long = 0L) {
@@ -372,19 +425,20 @@ internal object RingPicture {
     /**
      * The scene of a ring of [kind] at [atMs], drawn now and kept. Returns what was done, for the log. Runs on the main
      * thread (the scene is composed there, as on the screen); the drawing itself is the GPU's and the renderer's own thread's.
+     * [byHand]: for a ring seconds away ([drawAtOnce]).
      */
-    suspend fun render(app: NoorApplication, atMs: Long, kind: String): String {
+    suspend fun render(app: NoorApplication, atMs: Long, kind: String, byHand: Boolean = false): String {
         // (24 December 2026, the coordinator) Given up as soon as a ring begins: the ring has the main thread to itself.
         if (com.noor.alerts.AdhanService.nowPlaying.value != null) return "a ring is on the screen"
         return kotlinx.coroutines.coroutineScope {
-            val work = async { renderNow(app, atMs, kind) }
+            val work = async { renderNow(app, atMs, kind, byHand) }
             val ring = async { com.noor.alerts.AdhanService.nowPlaying.first { it != null } }
             kotlinx.coroutines.selects.select<String> { work.onAwait { it }; ring.onAwait { "a ring began: the drawing given up" } }
                 .also { work.cancel(); ring.cancel(); if (it.startsWith("a ring began")) Log.i(TAG, "Ring picture: $it") }
         }
     }
 
-    private suspend fun renderNow(app: NoorApplication, atMs: Long, kind: String): String = withContext(Dispatchers.Main) {
+    private suspend fun renderNow(app: NoorApplication, atMs: Long, kind: String, byHand: Boolean): String = withContext(Dispatchers.Main) {
         if (!androidx.core.os.UserManagerCompat.isUserUnlocked(app)) return@withContext "locked"
         val s = app.container.settings.settings.first()
         val prefs = RingPrefs.of(s)
@@ -394,8 +448,10 @@ internal object RingPicture {
         // (23 December 2026) None for this language or text size yet: the screen laid out now, out of sight, as it will
         // stand ([RingLayoutProbe]); if that cannot be trusted or fails, no picture, as before.
         val (key, frame) = frameFor(ctx, kind)
-            ?: runCatching { withTimeoutOrNull(15_000L) { RingLayoutProbe.measure(app, ctx, kind, s, atMs) } }.onFailure { Log.w(TAG, "Layout ahead failed", it) }.getOrNull()
+            ?: runCatching { withTimeoutOrNull(15_000L) { RingLayoutProbe.measure(app, ctx, kind, s, atMs, byHand) } }.onFailure { Log.w(TAG, "Layout ahead failed", it) }.getOrNull()
             ?: return@withContext "no layout for $kind yet (${RingLayoutProbe.lastWhy})"
+        // (26 December 2026) Tested again a moment later: the picture that is there is this ring's own too.
+        if (byHand && nearest(app, atMs, frame.w, frame.h)?.let { it.key == key && it.frame == frame && it.look == lookNow(app, place) } == true) return@withContext "there already ($key)"
         com.noor.app.util.SlowForTest.pictureMs.takeIf { it > 0L }?.let {
             Log.i(TAG, "Drawing made $it ms slower (debug)")
             com.noor.app.util.SlowForTest.ringDuringS.takeIf { s -> s > 0 }?.let { s ->
@@ -411,10 +467,14 @@ internal object RingPicture {
         val began = SystemClock.uptimeMillis()
         val bmp = withTimeoutOrNull(40_000L) { draw(ctx, place, atMs, frame) } ?: return@withContext "not drawn in time"
         val level = com.noor.app.sky.SkyLevels.resolve(app, place.graphics).name
-        val meta = Meta(atMs, key, frame, look(place, level, com.noor.app.sky.Observed.today.value?.key), System.currentTimeMillis())
+        val meta = Meta(atMs, key, frame, lookNow(app, place), System.currentTimeMillis())
         withContext(Dispatchers.IO) { keep(app, meta, bmp) }
         "drawn for ${java.time.Instant.ofEpochMilli(atMs)} ($key, $level) in ${SystemClock.uptimeMillis() - began} ms"
     }
+
+    /** [look] as a scene drawn now has it. */
+    private fun lookNow(app: NoorApplication, place: RingPlace): String =
+        look(place, com.noor.app.sky.SkyLevels.resolve(app, place.graphics).name, com.noor.app.sky.Observed.today.value?.key)
 
     /** The scene on a display of the screen's size that only Minhad draws on, read back once it is whole. */
     private suspend fun draw(context: Context, place: RingPlace, atMs: Long, frame: Frame): Bitmap? {
