@@ -1120,7 +1120,7 @@ private fun DayLetters(days: Int, f: Formatter) {
  * the width (at 1.3x text "Alarm in 8 h 42 min" would otherwise wrap); below that it wraps rather than being cut.
  */
 @Composable
-private fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
+internal fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val room = constraints.maxWidth
