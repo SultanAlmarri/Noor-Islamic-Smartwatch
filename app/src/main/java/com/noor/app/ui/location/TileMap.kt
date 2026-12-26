@@ -377,6 +377,8 @@ private fun DrawScope.drawLayer(state: MapState, template: String, cache: TileCa
     val x0 = floor(left / tile).toInt(); val x1 = floor((left + size.width) / tile).toInt()
     val y0 = floor(top / tile).toInt().coerceAtLeast(0); val y1 = floor((top + size.height) / tile).toInt().coerceAtMost(n - 1)
     val cx = (x0 + x1) / 2f; val cy = (y0 + y1) / 2f
+    // The tiles high above the screen, each looked for once a frame (it lies over many of the tiles below).
+    val high = HashMap<Triple<Int, Int, Int>, List<ImageBitmap?>>()
     for (ty in y0..y1) for (tx in x0..x1) {
         val wx = ((tx % n) + n) % n
         val dx = (tx * tile - left).toFloat(); val dy = (ty * tile - top).toFloat()
@@ -389,17 +391,21 @@ private fun DrawScope.drawLayer(state: MapState, template: String, cache: TileCa
         cache.want(url, layerPriority + kotlin.math.hypot((tx - cx).toDouble(), (ty - cy).toDouble()).toFloat())
         // Meanwhile, finer tiles already loaded (zooming out), else the same area from a coarser tile, enlarged.
         if (drawChildren(template, cache, zi, wx, ty, dst, dstSize)) continue
-        for (up in 1..6) {
+        // (26 December 2026) However many levels up: six were looked at, and after a jump to a far place at street level the map
+        // stood empty though the wide map had been seen. (Seven up and more, only the ground: names would be smears.)
+        for (up in 1..(if (layerPriority == 0f) zi else 6)) {
             val pz = zi - up; if (pz < 0) break
             val k = 1 shl up
-            val parent = cache.get(tileUrl(template, pz, wx / k, ty / k))
+            val parent = if (up <= 6) cache.get(tileUrl(template, pz, wx / k, ty / k))
+                else high.getOrPut(Triple(pz, wx / k, ty / k)) { listOf(cache.get(tileUrl(template, pz, wx / k, ty / k))) }.single()
             if (parent == null) {
                 // The next level up is wanted too, so zooming out always has something to show.
                 if (up == 1) cache.want(tileUrl(template, pz, wx / k, ty / k), layerPriority + 20f)
                 continue
             }
-            val sub = parent.width / k
-            drawImage(parent, srcOffset = IntOffset((wx % k) * sub, (ty % k) * sub), srcSize = IntSize(sub, sub), dstOffset = dst, dstSize = dstSize)
+            // (Nine up and more, a tile's part of it is less than a pixel: that pixel.)
+            val sub = (parent.width / k).coerceAtLeast(1)
+            drawImage(parent, srcOffset = IntOffset((wx % k).toLong().times(parent.width).div(k).toInt(), (ty % k).toLong().times(parent.height).div(k).toInt()), srcSize = IntSize(sub, sub), dstOffset = dst, dstSize = dstSize)
             break
         }
     }

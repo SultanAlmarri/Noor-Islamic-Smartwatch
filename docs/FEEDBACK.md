@@ -2,7 +2,7 @@
 
 ## What users see
 
-Settings → **Send feedback** (in the "Minhad" section), and the Language page's **Suggest a correction**, open one page:
+Settings → **Send feedback** (in the "Minhad" section), and the Language page's **Suggest a better wording**, open one page:
 what the message is about (An idea, A problem, Prayer times, Translation, Something I like, Other), a box to write in,
 a switch "Include app details" (on by default; the page lists every detail that goes with the message), and
 **Continue in e-mail**. The phone's own e-mail app then opens with everything written, addressed to

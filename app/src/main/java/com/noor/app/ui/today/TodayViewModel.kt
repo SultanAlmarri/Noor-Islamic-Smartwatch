@@ -194,6 +194,8 @@ class TodayViewModel(app: Application) : AndroidViewModel(app) {
 
     /** (25 December 2026) No watch will ring: this phone alerts, as the Adhan tab's own button makes it. */
     fun usePhone() { viewModelScope.launch { container.settings.updateAlerts { it.copy(device = com.noor.prayer.alerts.AlertDevice.PHONE) } } }
+    /** (0.37) The Hijri date a day earlier or later, from the calendar: the same setting as Settings' own. */
+    fun stepHijri(delta: Int) { viewModelScope.launch { container.settings.stepHijriAdjust(delta) } }
     private var checking: kotlinx.coroutines.Job? = null
 
     /** The app's own look for the place (on opening): quiet, nothing on the screen says it. */

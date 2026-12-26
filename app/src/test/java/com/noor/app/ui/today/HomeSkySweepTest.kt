@@ -55,6 +55,12 @@ class HomeSkySweepTest {
         return out.toList()
     }
 
+    private fun header(height: Float): SceneLayout {
+        val h = androidx.compose.ui.unit.Dp(height); val hero = HeroGeometry(androidx.compose.ui.unit.Dp(24f), h)
+        val horizon = hero.horizonFor(hero.textBottom); val top = hero.arcTop(hero.textBottom, horizon)
+        return SceneLayout(cloudTop = (top - androidx.compose.ui.unit.Dp(8f)) / h, arcTop = top / h, horizon = horizon / h, ground = hero.ground / h)
+    }
+
     @Test fun theSkyHoldsEverywhereEveryDay() {
         var checked = 0
         val problems = ArrayList<String>()
@@ -69,7 +75,8 @@ class HomeSkySweepTest {
                 val path = SunPath.of(date, p.point, zone)
                 for ((w, h, layout) in listOf(
                     Triple(1080f, 1055f, SceneLayout(cloudTop = 746f / 1055f, arcTop = 766.5f / 1055f, horizon = 840f / 1055f, ground = 1039f / 1055f)),
-                    Triple(945f, 900f, SceneLayout(cloudTop = 0.4f, arcTop = 0.45f, horizon = 0.8f, ground = 0.99f)),
+                    // (26 December 2026) As the app lays a 343 dp header out, its night's room too ([HeroGeometry.horizonFor]); until then made-up shares.
+                    Triple(945f, 900f, header(900f / 2.625f)),
                 )) {
                     val scene = SkyScene(path, events, path.start.plusSeconds(10 * 3600), Prayer.ASR, 14, p.point.latitude < 0, Terrain.SEA, 3L, 5L,
                         latitude = p.point.latitude, longitude = p.point.longitude)
@@ -78,14 +85,12 @@ class HomeSkySweepTest {
                     val where = "${p.name} $date ${w.toInt()}"
                     fun bad(s: String) { if (problems.size < 40) problems += "$where: $s" }
                     val top = h * layout.arcTop; val ground = h * layout.ground
-                    // (Round 12b, the owner's wave, 9 December 2026) The path's height where the disc is drawn across: on a
-                    // day of the wave x is time, evenly; on the others (polar days and nights, a day the Sun only rises or
-                    // only sets) the path's point nearest the disc's x among those drawn every quarter minute.
-                    val noon = scene.noonFraction
+                    // (Round 12b, the owner's wave, 9 December 2026) The path's height where the disc is drawn across: the
+                    // path's point nearest the disc's x among those drawn every quarter minute. (26 December 2026: on a day of
+                    // the curve too, whose x is no longer time, evenly.)
                     val fs = DoubleArray(4 * 1440 + 1) { g.edgeStart + it * (g.edgeEnd - g.edgeStart) / (4 * 1440) }
                     val xs by lazy { FloatArray(fs.size) { g.x(fs[it]) } }; val ys by lazy { FloatArray(fs.size) { g.y(0.0, fs[it]) } }
                     fun pathUnder(dx: Float, dy: Float): Float {
-                        if (g.wave) return dy - g.y(0.0, noon + g.travel * (dx - w / 2) / w.toDouble())
                         // (The segment across dx whose height is nearest the disc's: it may be on the path at any moment.)
                         var best = Float.NaN
                         for (j in 0 until fs.size - 1) {

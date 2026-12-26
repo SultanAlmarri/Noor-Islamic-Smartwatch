@@ -33,7 +33,7 @@
     <string name="hl_seventh">রাতের এক-সপ্তমাংশ</string>
     <!-- long -->
     <string name="hl_none">কোনোটি নয়</string>
-    <string name="adjustments">ব্যক্তিগত সমন্বয়</string>
+    <string name="adjustments">নামাজের সময় সমন্বয়</string>
     <string name="adjustments_body">মিনিটে</string>
     <string name="language">ভাষা</string>
     <string name="lang_system">ফোনের ভাষা</string>
@@ -54,7 +54,6 @@
     <string name="status_chip_group">স্ট্যাটাস বার</string>
     <!-- long -->
     <string name="face_choose_ready">এর বদলে Minhad-এর একটি ওয়াচ ফেস বেছে নিন</string>
-    <string name="scenery_group">দৃশ্য</string>
     <string name="privacy_title">গোপনীয়তা নীতি</string>
     <string name="privacy_english_only">এই গোপনীয়তা নীতি শুধু ইংরেজিতে পাওয়া যায়।</string>
     <string name="kw_privacy">গোপনীয়তা ডেটা লোকেশন নীতি privacy</string>
@@ -316,16 +315,18 @@
     <string name="kw_authority">পদ্ধতি হিসাব কর্তৃপক্ষ কোণ ফজর এশা দুলুক IACAD আওকাফ আমিরাত দুবাই মুসলিম ওয়ার্ল্ড লীগ উম্মুল কুরা মিসর করাচি ISNA কুয়েত কাতার সিঙ্গাপুর MUIS মালয়েশিয়া JAKIM ইন্দোনেশিয়া তুরস্ক দিয়ানেত তেহরান সরকারি সময়সূচি উৎস</string>
     <string name="kw_asr">হানাফি শাফেয়ি মালেকি হাম্বলি ছায়া আসর বিকেল</string>
     <string name="kw_high_latitude">উত্তর অক্ষাংশ গ্রীষ্ম রাত মধ্যরাত সূর্য</string>
-    <string name="kw_adjust">মিনিট সমন্বয় পরিবর্তন আগে পরে সংশোধন</string>
-    <string name="kw_alerts">আজান সাউন্ড শব্দ অ্যালার্ম বিজ্ঞপ্তি অ্যালার্ট ইতিহাস পরীক্ষা</string>
+    <string name="kw_adjust">মিনিট সমন্বয় পরিবর্তন আগে পরে সংশোধন ব্যক্তিগত সমন্বয়</string>
+    <string name="kw_alerts">আজান সাউন্ড শব্দ অ্যালার্ম বিজ্ঞপ্তি অ্যালার্ট ইতিহাস পরীক্ষা জানান মনে করিয়ে রিমাইন্ডার ভলিউম নীরব</string>
+    <string name="kw_alarms">অ্যালার্ম রিমাইন্ডার মনে করিয়ে আগে পরে নামাজ মিনিট ঘুম জাগা</string>
+    <string name="kw_weather">আবহাওয়া পূর্বাভাস বৃষ্টি তাপমাত্রা ডিগ্রি বাতাস মেঘ ঝড় গরম ঠান্ডা</string>
     <string name="kw_status">স্থায়ী চলমান কাউন্টডাউন বিজ্ঞপ্তি বার স্ট্যাটাস প্যানেল</string>
     <string name="kw_hijri">হিজরি তারিখ চাঁদ দেখা ক্যালেন্ডার মাস সমন্বয়</string>
     <string name="kw_language">ভাষা বাংলা ইংরেজি আরবি</string>
     <string name="kw_numerals">অঙ্ক সংখ্যা বাংলা আরবি</string>
     <string name="kw_time">ঘড়ি সময় 12 24 ১২ ২৪ ঘণ্টা AM PM</string>
-    <string name="kw_theme">অন্ধকার আলো রাত দিন থিম চেহারা সিস্টেম ডার্ক</string>
+    <string name="kw_theme">অন্ধকার আলো রাত দিন থিম চেহারা সিস্টেম ডার্ক মোড নাইট কালো সাদা</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">ভাইব্রেশন</string>
+    <string name="vibration_setting">স্পর্শ করলে ভাইব্রেশন</string>
     <string name="kw_vibration">ভাইব্রেশন কম্পন হ্যাপটিক স্পর্শ</string>
     <string name="kw_watch">Wear OS স্মার্টওয়াচ ঘড়ি ওয়াচ ফেস টাইল Galaxy Pixel</string>
     <string name="lib_region_haramain">মক্কা ও মদিনা</string>
@@ -401,7 +402,7 @@
     <string name="loc_region_sub">সবচেয়ে বড়: %1$s · %2$s</string>
     <string name="loc_villages">গ্রাম ও ছোট স্থান (%1$s)</string>
     <string name="loc_find_in">%1$s-এ স্থান খুঁজুন</string>
-    <string name="scenery_title">হোম স্ক্রিন</string>
+    <string name="scenery_title">দৃশ্য</string>
     <!-- long -->
     <string name="scenery_dunes">বালিয়াড়ি</string>
     <!-- long -->
@@ -422,7 +423,7 @@
     <string name="sky_graphics_medium_desc">আপনার ফোনের উপর হালকা।</string>
     <string name="sky_graphics_low">নিম্ন</string>
     <string name="sky_graphics_low_desc">সবচেয়ে হালকা, যেকোনো ফোনের জন্য।</string>
-    <string name="kw_scenery">দৃশ্য প্রকৃতি পটভূমি বালিয়াড়ি বন বৃষ্টি আর্কটিক বরফ সমুদ্র সাগর সাভানা গিরিখাত লাল পাথর মরুভূমি হোম আকাশ মান গ্রাফিক্স মেঘ</string>
+    <string name="kw_scenery">দৃশ্য প্রকৃতি পটভূমি বালিয়াড়ি বন বৃষ্টি আর্কটিক বরফ সমুদ্র সাগর সাভানা গিরিখাত লাল পাথর মরুভূমি হোম আকাশ মান গ্রাফিক্স মেঘ হোম স্ক্রিন</string>
     <string name="face_preview_desc">Minhad ওয়াচ ফেস: %1$s</string>
     <string name="face_design_horizon">দিগন্ত</string>
     <string name="face_design_dial">ডায়াল</string>
@@ -565,6 +566,7 @@
     <string name="adhan_turn_on">নামাজের অ্যালার্ট চালু করুন</string>
     <string name="settings_group_prayer">নামাজ</string>
     <string name="times_follow">সময় অনুসরণ করে</string>
+    <string name="times_official">সরকারি সময়</string>
     <string name="settings_found_in">%s-এ</string>
     <string name="sky_scrub_hint_short">সূর্যের পথ দেখতে আকাশে টানুন</string>
     <string name="onb_adhan_title">প্রতি নামাজে আজান শুনুন</string>
@@ -1025,7 +1027,7 @@
     <string name="feedback_how">আপনার ইমেইল অ্যাপ %1$s ঠিকানায় বার্তা প্রস্তুত করে খুলবে: সেখানে পাঠান চাপুন। মিনহাদ নিজে কিছু পাঠায় না।</string>
     <string name="feedback_no_mail">এই ফোনে কোনো ইমেইল অ্যাপ নেই। আমাদের লিখুন %1$s ঠিকানায়</string>
     <string name="feedback_copy">ঠিকানা কপি করুন</string>
-    <string name="language_suggest">সংশোধনের প্রস্তাব দিন</string>
+    <string name="language_suggest">অনুবাদ সংশোধনের প্রস্তাব দিন</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">শুরু হতে বাকি</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

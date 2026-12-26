@@ -143,9 +143,15 @@ class SunSinksTest {
                 // pixel of a 3x screen, 0.875 px here, three minutes before more than twice that; 0.31 left two or three
                 // pixels for the last five minutes), and a sixth of it three minutes before, a twentieth a minute before.)
                 assertTrue("$where: three minutes before, more than twice what a minute before shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * shown(truth + (if (evening) -1 else 1) * minute))
-                assertTrue("$where: a minute before, a pixel of a 3x screen shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.875f)
-                assertTrue("$where: three minutes before, a sixth of it shows", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * r / 6)
-                assertTrue("$where: a minute before, a twentieth of it shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.05f * 2 * r)
+                // (26 December 2026, the constant curve, the lead: "The owner's oldest complaint is 'very fast'; if yours is faster
+                // than version eight's anywhere in the last ten minutes, take less of it, and rather let the sixth at three
+                // minutes go". The curve crosses the horizon at a slant, not steeply, so at no more than the old pace along it less
+                // of the disc shows by then: a ninth three minutes before (a fifteenth on a 28 dp arch), a third of that a minute
+                // before, half a pixel at the least. It still goes under at the true moment, not before: the checks above.)
+                val low = hy - arc < 60 * d
+                assertTrue("$where: a minute before, half a pixel shows", shown(truth + (if (evening) -1 else 1) * minute) >= 0.5f)
+                assertTrue("$where: three minutes before, a ninth of it shows (a fifteenth on a low arch)", shown(truth + (if (evening) -3 else 3) * minute) >= 2 * r / (if (low) 15 else 9))
+                assertTrue("$where: a minute before, a third of that", shown(truth + (if (evening) -1 else 1) * minute) >= 2 * r / (if (low) 46 else 28))
             }
         }
     }

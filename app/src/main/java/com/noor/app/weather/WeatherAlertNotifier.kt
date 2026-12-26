@@ -153,8 +153,9 @@ object WeatherAlertNotifier {
         val agency = OfficialWarnings.source(w.source)?.let { ctx.getString(it.name) } ?: w.sender ?: ""
         val title = w.headline?.takeIf { it.isNotBlank() } ?: w.event
         val body = listOfNotNull(w.description?.takeIf { it.isNotBlank() }, w.instruction?.takeIf { it.isNotBlank() }).joinToString("\n\n").ifBlank { w.event }
-        val open = PendingIntent.getActivity(app, OFFICIAL_ID,
-            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        // (The flags and the number: see AlertNotifications.contentIntent.)
+        val open = PendingIntent.getActivity(app, OFFICIAL_ID + 1000,
+            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(com.noor.app.widget.Widgets.EXTRA_OPEN, "WEATHER:"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = NotificationCompat.Builder(app, CHANNEL)
@@ -177,8 +178,8 @@ object WeatherAlertNotifier {
         val title = WeatherAlertWords.title(ctx, a.kind)
         val body = WeatherAlertWords.body(ctx, a, units, zone, now)
         val label = ctx.getString(R.string.wxa_not_official)
-        val open = PendingIntent.getActivity(app, id(a.kind),
-            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val open = PendingIntent.getActivity(app, id(a.kind) + 1000,
+            Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 .putExtra(com.noor.app.widget.Widgets.EXTRA_OPEN, openRequest(a.kind)),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         // (It goes once its event is over: an hour after its end.)
