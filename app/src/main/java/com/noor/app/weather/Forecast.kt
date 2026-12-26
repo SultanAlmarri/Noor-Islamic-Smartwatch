@@ -120,7 +120,7 @@ class Forecast(
     fun isFor(point: com.noor.prayer.GeoPoint, zone: ZoneId): Boolean {
         val placeOk = askedLat.isNaN() || askedLon.isNaN() ||
             (kotlin.math.abs(askedLat - WeatherRepository.round(point.latitude)) < 1e-6 && kotlin.math.abs(askedLon - WeatherRepository.round(point.longitude)) < 1e-6)
-        return placeOk && (askedZone == null || askedZone == zone.id)
+        return placeOk && (askedZone == null || askedZone == com.noor.prayer.geo.ZoneLaw.plain(zone))
     }
 
     /** (Bug hunt) The same forecast, marked with the place and time zone it was asked for. */
@@ -139,7 +139,7 @@ class Forecast(
          */
         fun parse(forecast: String, air: String?, sea: String?, fetchedAt: Long): Forecast {
             val f = JSONObject(forecast)
-            val zone = runCatching { ZoneId.of(f.getString("timezone")) }.getOrDefault(ZoneId.of("UTC"))
+            val zone = runCatching { com.noor.prayer.geo.ZoneLaw.of(f.getString("timezone")) }.getOrDefault(ZoneId.of("UTC"))
             val h = f.getJSONObject("hourly")
             val d = f.getJSONObject("daily")
             // (Round 12) The blend: see [BLEND_MODELS]. A forecast kept from before it (one model, no suffixes) reads as before.

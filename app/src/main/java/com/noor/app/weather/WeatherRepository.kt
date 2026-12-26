@@ -3,6 +3,7 @@ package com.noor.app.weather
 import android.content.Context
 import android.util.Log
 import com.noor.prayer.GeoPoint
+import com.noor.prayer.geo.ZoneLaw
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -124,7 +125,7 @@ class WeatherRepository(
             val now = Instant.ofEpochMilli(clock())
             val kept = _forecast.value
             val lat = round(point.latitude); val lon = round(point.longitude)
-            val key = "$lat,$lon,${zone.id}"
+            val key = "$lat,$lon,${ZoneLaw.plain(zone)}"
             underWay?.let { (place, f) -> if (f.isActive) { if (place == key) return@withLock f; f.cancel() } }
             // (Bug hunt) The place and the time zone both: a forecast asked in another zone has its days and hours there.
             val samePlace = kept != null && !kept.askedLat.isNaN() && kept.askedZone != null && kept.isFor(point, zone)
@@ -141,7 +142,7 @@ class WeatherRepository(
             // The app ended while parts of the one kept were on their way: only those are asked for.
             val begun = if (fresh && keptHere!!.partial) runCatching { readKept() }.getOrNull()?.takeIf { it.missing.isNotEmpty() && it.fetchedAt == keptHere.fetchedAt } else null
             val good = keptHere != null && !keptHere.partial && keptHere.covers(now) && keptHere.ageMinutes(now) < Forecast.STALE_MINUTES
-            scope.async { fetch(urls(lat, lon, zone), lat, lon, zone.id, now.epochSecond, begun, once = good) }.also { underWay = key to it }
+            scope.async { fetch(urls(lat, lon, zone), lat, lon, ZoneLaw.plain(zone), now.epochSecond, begun, once = good) }.also { underWay = key to it }
         }
         // (Another place asked for meanwhile stops this one's fetch, not whoever waited for it.)
         try { fetch.await() } catch (e: CancellationException) { currentCoroutineContext().ensureActive() }
@@ -311,7 +312,7 @@ class WeatherRepository(
          * the hours: 24 back and 72 ahead. The hours' blend asks only those hours (5 days, not 16).
          */
         fun urls(lat: Double, lon: Double, zone: ZoneId): Urls {
-            val tz = URLEncoder.encode(zone.id, "UTF-8")
+            val tz = URLEncoder.encode(ZoneLaw.plain(zone), "UTF-8")
             val at = "latitude=$lat&longitude=$lon&timezone=$tz&timeformat=unixtime"
             val api = "https://api.open-meteo.com/v1/forecast?$at"
             return Urls(

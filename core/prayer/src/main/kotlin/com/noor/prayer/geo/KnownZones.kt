@@ -34,6 +34,8 @@ object KnownZones {
      * phone's or the watch's own zone; a zone of another country there is that, and is read as Ukraine's. (Mexico, Chile
      * and Kazakhstan have several zones: which one was meant cannot be told from the record.)
      */
-    fun saved(zoneId: String, countryCode: String?): String? =
-        of(if (countryCode == "UA" && ZoneCountries.of(zoneId) != "UA") "Europe/Kyiv" else zoneId)
+    fun saved(zoneId: String, countryCode: String?): String? = of(nameOf(zoneId, countryCode))
+
+    internal fun nameOf(zoneId: String, countryCode: String?): String =
+        if (countryCode == "UA" && ZoneCountries.of(zoneId) != "UA") "Europe/Kyiv" else zoneId
 }
