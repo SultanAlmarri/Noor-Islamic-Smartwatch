@@ -54,12 +54,19 @@ class NoticesOpenTheAppTest {
         assertEquals("$what goes back to the home screen that is there", want, i.flags and want)
     }
 
+    /** (The same day) Today itself, not the page of Settings left open yesterday. The prayers' own notices: [NoorApplication.todayIntent]. */
+    @Test fun aPrayersNoticeAsksForToday() {
+        val i = (app as NoorApplication).todayIntent(app)
+        assertEquals(MainActivity::class.java.name, i.component?.className)
+        assertEquals("HOME", i.getStringExtra(Widgets.EXTRA_OPEN))
+    }
+
     @Test fun theCountdown() {
         val before = kept(0, null)
         val c = StatusNotification.Content(prayer = "Asr", time = "3:18 PM", line = "", nextAt = now.plusSeconds(8_000), refreshAt = now.plusSeconds(86_400),
             place = null, hijri = "", elapsed = false, countAt = now.plusSeconds(8_000))
-        goesBack("the countdown", StatusNotification.build(app, app, c, now).contentIntent, null)
-        goesBack("the live countdown", StatusNotification.buildLive(app, app, c, now, Formatter(false, Numerals.WESTERN, TimeFormat.H12)).contentIntent, null)
+        goesBack("the countdown", StatusNotification.build(app, app, c, now).contentIntent, "HOME")
+        goesBack("the live countdown", StatusNotification.buildLive(app, app, c, now, Formatter(false, Numerals.WESTERN, TimeFormat.H12)).contentIntent, "HOME")
         assertEquals(old, shadowOf(before).savedIntent.flags and want)
     }
 

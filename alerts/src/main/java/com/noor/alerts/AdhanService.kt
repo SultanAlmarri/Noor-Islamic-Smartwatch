@@ -183,7 +183,7 @@ class AdhanService : Service() {
                     // (0.35 bug hunt) Started with startForegroundService: in the foreground first (or Android closes the
                     // app), then stopped, unless something is sounding.
                     runCatching {
-                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it), id = playingId, buzz = currentBuzz, test = it.test) }
+                        val n = current?.let { AlertNotifications.playing(this, it.title, it.body, Instant.ofEpochMilli(it.atMs), it.detail, it.stopLabel, snooze(it), id = playingId, buzz = currentBuzz, test = it.test, alarm = it.alarmId != 0) }
                             ?: AlertNotifications.placeholder(this)
                         foreground(playingId, n)
                     }
@@ -198,7 +198,7 @@ class AdhanService : Service() {
                 // (Nor does a ring that goes on take the place of one begun since: its spare came due between that one's start and
                 // this moment, when nothing sounded yet. It is closed, as [RingNet.fired] closes one that comes a moment later.)
                 current?.takeIf { req.closedMs > 0 || it.alarmId == 0 && req.alarmId != 0 }?.let { adhan ->
-                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz, test = adhan.test)
+                    val n = AlertNotifications.playing(this, adhan.title, adhan.body, Instant.ofEpochMilli(adhan.atMs), adhan.detail, adhan.stopLabel, snooze(adhan), id = playingId, buzz = currentBuzz, test = adhan.test, alarm = adhan.alarmId != 0)
                     // (25 December 2026: refused, the Adhan goes on as it was, and the alarm is still told.)
                     runCatching { foreground(playingId, n) }
                     if (req.closedMs > 0) { RingNet.close(this, req, req.closedMs); return START_NOT_STICKY }
@@ -216,7 +216,7 @@ class AdhanService : Service() {
                 val shakes = req.vibrate || AudioOutputs.silentDevice(this)
                 val buzz = shakes && req.alarmId == 0 && !req.loop && AlertNotifications.canBuzz(this)
                 val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs), req.detail, req.stopLabel, snooze(req),
-                    alertAgain = replacing, id = newId, buzz = buzz, test = req.test)
+                    alertAgain = replacing, id = newId, buzz = buzz, test = req.test, alarm = req.alarmId != 0)
                 // (25 December 2026) Android may refuse here too, not only as the service is started: from Android 15 a
                 // service that plays media may not go to the foreground in the 20 seconds after a restart's broadcast, when a
                 // prayer that came while the phone was restarting is delivered. Uncaught, it ended the app: no Adhan, no
@@ -401,7 +401,7 @@ class AdhanService : Service() {
         if (!usingFallback && fb != null && !result.stoppedByUser) {
             log(req) { it.copy(detail = "chosen sound: ${result.error}") }
             val n = AlertNotifications.playing(this, req.title, req.body, Instant.ofEpochMilli(req.atMs),
-                listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req), buzz = currentBuzz, test = req.test)
+                listOfNotNull(req.detail, req.fallbackNote).joinToString("\n"), req.stopLabel, snooze(req), buzz = currentBuzz, test = req.test, alarm = req.alarmId != 0)
             runCatching { androidx.core.app.NotificationManagerCompat.from(this).notify(playingId, n) }
             start(req, fb, usingFallback = true)
             return
