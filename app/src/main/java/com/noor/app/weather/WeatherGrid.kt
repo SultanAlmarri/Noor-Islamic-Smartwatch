@@ -362,6 +362,9 @@ class WeatherGrids(
         lastHad(r, air, file)
     }
 
+    /** (26 December 2026) What the phone still has for [r] of this hour, however old, nobody asked: something true to show at once while [get] asks for the newest. */
+    suspend fun onHand(r: WeatherGrid.Region): WeatherGrid? = lastHad(r, false, File(dir, r.key + ".json"))
+
     /**
      * The last grid had for [r], as long as it holds this hour: it carries [HOURS] hours from its own. (26 December 2026) Older ones were given out too,
      * and their last hour stood on the map as now: opened after three days without the service, yesterday's temperature.
