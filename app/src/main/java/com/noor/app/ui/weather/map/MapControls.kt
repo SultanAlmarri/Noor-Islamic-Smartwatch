@@ -770,7 +770,8 @@ internal fun MapReadout(g: WeatherGrid, lat: Double, lon: Double, hour: Float, c
             Text(units.speed(ws) + " " + stringResource(if (units.fahrenheit) R.string.wx_mph else R.string.wx_kmh), style = TextStyle(fontSize = 14.sp).merge(Tabular), color = Color.White)
         }
         val rows = buildList {
-            add(stringResource(R.string.wx_layer_rain) to formatValue(MapLayer.RAIN, if (rain.isNaN()) 0f else rain, units))
+            // (26 December 2026) A dash where the rain is not known (the grid's last hour): it said "0.0 mm" there.
+            add(stringResource(R.string.wx_layer_rain) to formatValue(MapLayer.RAIN, rain, units))
             add(stringResource(R.string.wx_clouds) to (if (cloud.isNaN()) "–" else f.percent(cloud.roundToInt())))
             if (!dust.isNaN()) add(stringResource(R.string.wx_ins_dust) to f.number(dust.roundToInt()) + " " + stringResource(R.string.wx_map_unit_ug))
             if (!aqi.isNaN()) add(stringResource(R.string.wx_layer_air) to f.number(aqi.roundToInt()))

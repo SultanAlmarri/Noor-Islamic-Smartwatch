@@ -24,7 +24,7 @@ import kotlin.math.sin
 /**
  * (0.36) The weather over a region, for the map: a regular grid of Open-Meteo points (one request for the whole grid),
  * hour by hour for two days. The map's colours and its moving wind are drawn from it on the phone, straight between
- * the points and between the hours: a picture of the forecast at the grid's spacing, not finer.
+ * the points and between the hours (the rain: the hour's own, [hourly]): a picture of the forecast at the grid's spacing, not finer.
  *
  * Values: temperature °C, wind km/h (as east and north parts, so it can be blended), rain mm in the hour, cloud %,
  * dust µg/m³ and the US air index (Copernicus CAMS, through Open-Meteo). NaN where the service gave nothing.
@@ -37,7 +37,12 @@ class WeatherGrid(
     private val fields: Map<Field, FloatArray>,
     val fetchedAt: Long,
 ) {
-    enum class Field { TEMP, WIND_U, WIND_V, GUSTS, RAIN, CLOUD, DUST, AQI }
+    /**
+     * [hourly]: what the service gives for a whole hour, not for a moment (the rain that falls in it, its strongest gust): kept here at the hour it
+     * begins, and the same to its end. (26 December 2026) It was blended with the next hour's like a temperature: "Now" at 3:45 PM was a quarter of
+     * this hour's rain and three quarters of the next one's, where the place's card under it and the page gave this hour's.
+     */
+    enum class Field(val hourly: Boolean = false) { TEMP, WIND_U, WIND_V, GUSTS(true), RAIN(true), CLOUD, DUST, AQI }
 
     val north get() = south + step * (rows - 1)
     val east get() = west + step * (cols - 1)
@@ -77,14 +82,14 @@ class WeatherGrid(
         return w1 >= west - 1e-9 && w1 + (e - w) <= east + 1e-9
     }
 
-    /** [f] at a place and moment, straight between the four points and the two hours around it; NaN outside the grid. */
+    /** [f] at a place and moment, straight between the four points and the two hours around it (or in its hour, [Field.hourly]); NaN outside the grid. */
     fun sample(f: Field, lat: Double, lon: Double, hour: Float): Float {
         val v = fields[f] ?: return Float.NaN
         val y = (lat - south) / step; val x = (wrapLon(lon) - west) / step
         if (y < 0 || x < 0 || y > rows - 1 || x > cols - 1) return Float.NaN
         val r0 = floor(y).toInt().coerceAtMost(rows - 2); val c0 = floor(x).toInt().coerceAtMost(cols - 2)
         val fy = (y - r0).toFloat(); val fx = (x - c0).toFloat()
-        val t0 = hour.toInt().coerceIn(0, hours - 1); val t1 = (t0 + 1).coerceAtMost(hours - 1); val ft = hour - t0
+        val t0 = hour.toInt().coerceIn(0, hours - 1); val t1 = (t0 + 1).coerceAtMost(hours - 1); val ft = if (f.hourly) 0f else hour - t0
         // (Round 8) Between the points a smooth (Catmull-Rom) curve, not straight lines: straight lines drew rain on a
         // coarse grid as diamonds (the emulator, 9 December). Where a neighbour is missing, the straight line.
         fun at(t: Int): Float {
@@ -122,12 +127,13 @@ class WeatherGrid(
 
     /**
      * (Map round 13) [f] at every point (rows from the south, each from the west) at [hour], straight between the two hours
-     * around it; for the map's picture, which curves between the points itself. Null if the grid has no [f].
+     * around it (or in its hour, [Field.hourly]); for the map's picture, which curves between the points itself. Null if the grid has no [f].
      */
     fun pointsAt(f: Field, hour: Float): FloatArray? {
         val v = fields[f] ?: return null
         val n = rows * cols
         val t0 = hour.toInt().coerceIn(0, hours - 1); val t1 = (t0 + 1).coerceAtMost(hours - 1); val ft = (hour - t0).coerceIn(0f, 1f)
+        if (f.hourly) return FloatArray(n) { v[t0 * n + it] }
         return FloatArray(n) { i ->
             val a = v[t0 * n + i]; val b = v[t1 * n + i]
             if (a.isNaN()) b else if (b.isNaN()) a else a + (b - a) * ft
@@ -250,9 +256,10 @@ class WeatherGrid(
             field(fa, "temperature_2m")?.let { fields[Field.TEMP] = it }
             // (Written for the hour before each time: here at the hour it begins, as in the forecast ([Forecast.Hourly.over]);
             // so the last hour's is not known.)
-            field(fa, "precipitation")?.let { r -> fields[Field.RAIN] = FloatArray(r.size) { r.getOrElse(it + n) { Float.NaN } } }
+            fun begun(r: FloatArray) = FloatArray(r.size) { r.getOrElse(it + n) { Float.NaN } }
+            field(fa, "precipitation")?.let { fields[Field.RAIN] = begun(it) }
             field(fa, "cloud_cover")?.let { fields[Field.CLOUD] = it }
-            field(fa, "wind_gusts_10m")?.let { fields[Field.GUSTS] = it }
+            field(fa, "wind_gusts_10m")?.let { fields[Field.GUSTS] = begun(it) }
             val sp = field(fa, "wind_speed_10m"); val dir = field(fa, "wind_direction_10m")
             if (sp != null && dir != null) {
                 // (The wind blows toward the opposite of where it comes from: east and north parts of that.)
