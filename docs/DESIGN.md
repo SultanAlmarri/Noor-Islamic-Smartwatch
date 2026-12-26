@@ -1148,7 +1148,7 @@ days) and prayer apps (a reminder before, an iqamah reminder after):
   takes the voice's name and stays on their phone. Licensed recordings replace these when there are any.
 - **When**: each prayer's page has seven day toggles (the week in the language's order; at least one stays on), a
   reminder before the Adhan and one after it (the iqamah: "Asr began 20 minutes ago"); Alert options sets either for
-  every prayer at once ("Mixed" when they differ). A prayer's row on the tab shows small signs for these.
+  every prayer at once ("Varies" when they differ). A prayer's row on the tab shows small signs for these.
 - **No tones.** The phone's kinds of alert are the Adhan, its opening, the user's sound, a notification (the phone's
   own sound) and a silent notice; the fourteen generated alert sounds are gone from the phone (the watch keeps them for
   its own setting on versions up to 0.9.12). A prayer set to one alerts with a notification.
@@ -1249,7 +1249,7 @@ short:
   "Off") and its days when not every day, and its switch. The row opens the prayer.
 - **Every prayer at once**, one group under the prayers, the same rows as a prayer's own page: **Sound** (what plays),
   **Volume** (named, with its figure over a slider; a few seconds of the sound are heard when the finger lets go),
-  **Start softly** and **Vibrate**. Where the prayers differ the row says "Mixed" or "On for some prayers", and a
+  **Start softly** and **Vibrate**. Where the prayers differ the row says "Varies" or "On for some prayers", and a
   change sets them all.
 - **Start softly is each prayer's own and off by default**: the Adhan at full volume from the first second; on, it
   rises over 10 seconds. 0.26's first start turns every rise off once, whatever an earlier version had left.
@@ -1363,8 +1363,8 @@ short:
   The Today icon is Noor's sun path.
 - **Signs in place of words** (0.35, the owner: "when you can use an icon instead of using words, do that. Don't
   overdo it ... the user can click the icons and it would tell them what it means"). A sign stands for a word only
-  where nobody needs to learn it: a phone and a watch (where alerts ring), a sun, a moon and the automatic sign (the
-  theme), a tick, an exclamation and a cross (each alert in the history, in its colour: colour is no longer the only
+  where nobody needs to learn it: a phone and a watch (where alerts ring), a sun, a moon and the two together (the
+  theme: the phone's own choice; until 0.36 an A in a flower), a tick, an exclamation and a cross (each alert in the history, in its colour: colour is no longer the only
   sign), the alignment signs and the tab bar's own signs (the widget editor), the six signs of the feedback topics, the
   bed and the figure in prayer (the prayer of Dawud). Where a sample says it better than a sign, the choice shows
   itself: "0123" / "٠١٢٣" for the digits (Settings, Minhad Studio, the widget editor alike), "1:05" / "1 h 5 min" for

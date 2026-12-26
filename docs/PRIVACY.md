@@ -90,7 +90,7 @@ internet connection, the service you connect to sees your device's IP address.
    device (its Android version and model).
 
 4. **Real weather, only if you turn it on** (off until you open the Weather tab, which turns it on, or turn it on in
-   Settings, Home screen, "Real weather", where you can also turn it off at any time). The
+   Settings, Scenery, "Real weather", where you can also turn it off at any time). The
    position your prayer times are for, rounded to about 5 km (0.05 degrees), and its time zone are sent to
    Open-Meteo (`api.open-meteo.com` for the forecast, `air-quality-api.open-meteo.com` for the air and dust from
    Copernicus CAMS, `marine-api.open-meteo.com` for the sea), together with the app's name and version, about every
@@ -336,7 +336,7 @@ Minhad · minhad.app@gmail.com
    البيانات المفتوحة في سنغافورة (`data.gov.sg`) مرة في الأسبوع على الأكثر. لا يتضمن الطلب شيئًا عنك سوى ما يحمله أي طلب من هذا النوع: عنوان IP، ووصف أندرويد
    المعتاد للجهاز (إصدار أندرويد وطراز الهاتف).
 
-4. **الطقس الحقيقي، إن شغّلته فقط** (متوقف حتى تفتح تبويب «الطقس» فيشغّله، أو تشغّله من الإعدادات، الشاشة الرئيسية،
+4. **الطقس الحقيقي، إن شغّلته فقط** (متوقف حتى تفتح تبويب «الطقس» فيشغّله، أو تشغّله من الإعدادات، المشهد،
    «الطقس الحقيقي»، وهناك تستطيع إيقافه في أي وقت). يُرسَل الموقع
    الذي تُحسب له مواقيت صلاتك، مقرّبًا إلى نحو 5 كيلومترات (0.05 درجة)، ومنطقته الزمنية إلى Open-Meteo
    (‏`api.open-meteo.com` للتوقعات، و‏`air-quality-api.open-meteo.com` لجودة الهواء والغبار من Copernicus CAMS،

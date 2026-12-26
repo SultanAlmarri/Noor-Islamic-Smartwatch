@@ -27,7 +27,10 @@ works, sometimes it doesn't"). Three causes, all in `MainActivity.openTab` and `
 own count (`taps`), given only to that tab's first page (Settings, Adhan); a tap on the tab
 one is in pops whatever was pushed over it and raises its count, always, from any depth. Settings reads the count
 before it draws, so the first frame after the tap is already its first page (no slide from the old page). Switching to
-another tab and back still keeps one's place in a tab, as on iOS; tapping the tab one is in takes one home.
+another tab and back still keeps one's place in a tab, as on iOS; tapping the tab one is in takes one home. (26 December
+2026: no longer. Each tab opens at its own first page: a first-time user took the page last used in a tab for the tab
+itself, three times. The first page is as it was left, but for Settings' and Adhan's, which start at their top; a page with something
+half written is there again. Coming back from another app keeps every page, as before.)
 
 **Test.** `TabReselectTest` (the app itself, its real tab bar and navigation, Robolectric): from Prayer times, from
 Prayer times → Calculation method, from About → Privacy policy (a pushed page), from Galaxy Watch, and on the Adhan tab
