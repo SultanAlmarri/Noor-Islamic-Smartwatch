@@ -17,13 +17,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.app.util.Formatter
 import com.noor.app.weather.WxFixture
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +47,7 @@ class SentenceAtSunsetTest {
     // (On the main thread, as a phone: by default what the page works out goes on in a background thread now and then, and the view
     // refuses it, as once in 51847074672. The same cure as RainEndsTest's.)
     @OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>(kotlinx.coroutines.test.StandardTestDispatcher())
     private val x = WxFixture().apply { set(temperature, tomorrow(14), 1, 28f) }
     private var now by mutableStateOf(x.today(12))
     private var lang by mutableStateOf("en")

@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.dp
 import com.noor.app.ui.components.uiWords
 import com.noor.app.ui.dua.EvidenceSheetContent
@@ -26,6 +25,7 @@ import com.noor.app.util.Formatter
 import com.noor.prayer.calendar.IslamicEvent
 import com.noor.prayer.calendar.evidence
 import com.noor.prayer.dua.DuaItem
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,7 +45,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1500dp-xhdpi")
 class EnglishOnUrduSheetsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theEnglishReadsFromTheLeft() {
         val h = RenderHarness(rule)

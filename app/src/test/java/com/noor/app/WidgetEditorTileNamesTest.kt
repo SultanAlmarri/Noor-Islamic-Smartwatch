@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -34,6 +33,7 @@ import com.noor.app.widget.WidgetLayout
 import com.noor.app.widget.editor.PictureTile
 import com.noor.app.widget.editor.WidgetStyles
 import com.noor.prayer.text.Langs
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -52,7 +52,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w1600dp-h800dp-xhdpi")
 class WidgetEditorTileNamesTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun noNameUnderAPictureIsBroken() {
         val shapes = WidgetLayout.entries.map { it.nameRes to 56 }

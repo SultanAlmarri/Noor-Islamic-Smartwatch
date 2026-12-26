@@ -1,7 +1,6 @@
 package com.noor.app.ui.adhan
 
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.noor.app.R
@@ -9,6 +8,7 @@ import com.noor.app.design.RenderHarness
 import com.noor.app.design.SheetSizes
 import com.noor.app.design.textOf
 import com.noor.app.util.Formatter
+import com.noor.testing.steadyEmptyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "en-w360dp-h640dp-xhdpi")
 class FixListReachTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theLastThingCanBeFixed() {
         val s = SheetSizes(rule); val app = RuntimeEnvironment.getApplication()

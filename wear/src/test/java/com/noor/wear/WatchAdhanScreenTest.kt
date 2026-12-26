@@ -6,12 +6,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import com.noor.alerts.AdhanService
 import com.noor.prayer.Prayer
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.alert.WatchAdhanScreen
 import com.noor.wear.alert.watchRing
 import com.noor.wear.ui.NoorWearTheme
@@ -36,7 +36,7 @@ import kotlin.math.hypot
  * size is the class's qualifiers), one test method each.
  */
 abstract class WatchAdhanScreenCheck(private val dp: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     /** Maghrib, 17:38 in Dubai, on a Friday (so Dhuhr would be Jumu'ah; Maghrib keeps its name). */
     private val maghrib = ZonedDateTime.of(2026, 11, 6, 17, 38, 0, 0, ZoneId.of("Asia/Dubai")).toInstant().toEpochMilli()

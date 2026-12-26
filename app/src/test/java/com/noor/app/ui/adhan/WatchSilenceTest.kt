@@ -6,7 +6,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import com.noor.app.NoorApplication
@@ -16,6 +15,7 @@ import com.noor.app.ui.components.NoorBackground
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.WatchReport
 import com.noor.prayer.alerts.AlertDevice
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1500dp-hdpi")
 class WatchSilenceTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun aChoiceThatLeavesBothDevicesSilentIsSaid() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication

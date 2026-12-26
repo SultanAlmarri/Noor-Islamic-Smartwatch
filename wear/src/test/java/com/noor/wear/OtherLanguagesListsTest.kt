@@ -9,7 +9,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import com.noor.prayer.GeoPoint
@@ -17,6 +16,7 @@ import com.noor.prayer.dhikr.TasbihPreset
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.prayer.text.Langs
 import com.noor.prayer.geo.GazPlace
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.LocateStatus
 import com.noor.wear.ui.LocationScreen
 import com.noor.wear.ui.NoorWearTheme
@@ -39,7 +39,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class OtherLanguagesListsTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val latin = Regex("[A-Za-z]")
     private fun texts(): List<String> = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()

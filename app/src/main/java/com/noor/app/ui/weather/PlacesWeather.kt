@@ -402,7 +402,7 @@ fun PinnedPlace(w: WxPlaces?, prayerName: String, prayerFlag: String?, units: Wx
 private val PinnedDark = Color(0xFF3F3D3B)
 
 /**
- * (10 December 2026, the owner: "there's not much consistency with the way that Madinat al Matar looks. On the prayer
+ * (10 December 2026, the owner: "there's not much consistency with the way that [a place's name] looks. On the prayer
  * section and in the weather section, it looks different. I don't like that inconsistency.") The place's name as it is
  * written on both pages, the same in every way: bold white words over the scene with a pin at the line's start side
  * (a small spinner there while the phone's position is looked for: [busy]), 21 sp at rest; once the weather is

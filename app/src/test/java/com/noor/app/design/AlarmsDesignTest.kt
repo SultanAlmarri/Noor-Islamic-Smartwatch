@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -42,6 +41,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlarmSound
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -74,7 +74,7 @@ class AlarmsPhoneDesignTest : AlarmsRenders(phoneHeight = true)
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class AlarmsRenders(private val phoneHeight: Boolean) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private var theme by mutableStateOf(ThemeMode.DARK)
     private var arabic by mutableStateOf(false)

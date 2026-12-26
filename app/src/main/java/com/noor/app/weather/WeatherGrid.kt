@@ -318,7 +318,7 @@ class WeatherGrids(
 
     private suspend fun getTimed(r: WeatherGrid.Region, air: Boolean): WeatherGrid? = lockFor(r.key + air).withLock {
         val now = System.currentTimeMillis() / 1000
-        fun fresh(g: WeatherGrid) = now - g.fetchedAt < keepFor(g.step) && (!air || g.has(WeatherGrid.Field.DUST))
+        fun fresh(g: WeatherGrid) = recent(now, g.fetchedAt, keepFor(g.step)) && (!air || g.has(WeatherGrid.Field.DUST))
         synchronized(memory) { memory.values.firstOrNull { it.covers(r) && fresh(it) } }?.let { return@withLock it }
         val file = File(dir, r.key + (if (air) "_a" else "") + ".json")
         withContext(Dispatchers.IO) { runCatching { parsed(JSONObject(file.readText()), r).takeIf { fresh(it) } }.getOrNull() }?.let { g ->
@@ -401,7 +401,7 @@ class WeatherGrids(
         // (Map round 17) The forecast's part already on the phone for these points (fetched without the air), when only
         // the air is wanted now: reused, and only the air asked for.
         val plain = File(dir, r.key + ".json")
-        val kept = if (air && plain.exists() && System.currentTimeMillis() - plain.lastModified() < keepFor(r.step) * 1000)
+        val kept = if (air && plain.exists() && recent(System.currentTimeMillis(), plain.lastModified(), keepFor(r.step) * 1000, 60_000L))
             withContext(Dispatchers.IO) { runCatching { JSONObject(plain.readText()).getString("forecast") }.getOrNull() } else null
         // (Map round 17) The map's own share of Open-Meteo's free calls (MapCallBudget: an hour's and a day's, kept across
         // the app's restarts), counted as Open-Meteo counts them; the rest is the forecast's, which the map never spends.
@@ -544,7 +544,7 @@ class WeatherGrids(
         /** (Map round 17) The longest wait for Open-Meteo's leave sat out while the map waits; longer: [staleFor]. */
         const val WAIT_IN_PLACE_MS = 20_000L
         /** (Map round 17) Whether [g] is still fresh enough not to be asked for again. */
-        fun fresh(g: WeatherGrid, nowS: Long = System.currentTimeMillis() / 1000): Boolean = nowS - g.fetchedAt < keepFor(g.step)
+        fun fresh(g: WeatherGrid, nowS: Long = System.currentTimeMillis() / 1000): Boolean = recent(nowS, g.fetchedAt, keepFor(g.step))
 
         /**
          * (Map round 17) The grid kept in [grids] that covers [r] (with the air's fields when [air]), however old: what the

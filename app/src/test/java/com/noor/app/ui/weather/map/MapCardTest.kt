@@ -1,7 +1,6 @@
 package com.noor.app.ui.weather.map
 
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.noor.app.data.Numerals
 import com.noor.app.data.TimeFormat
 import com.noor.app.ui.weather.WxUnits
@@ -9,6 +8,7 @@ import com.noor.app.util.Formatter
 import com.noor.app.weather.GridBudget
 import com.noor.app.weather.WeatherGrids
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class MapCardTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     /** (The map's lists and tiles bring in MapLibre's own library, which a computer has not: taken as set up already.) */
     private fun mapSetUp(yes: Boolean) = MapTileLooks::class.java.getDeclaredField("installed").apply { isAccessible = true }.setBoolean(null, yes)
     @Before fun setUp() = mapSetUp(true)
