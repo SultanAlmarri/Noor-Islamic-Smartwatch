@@ -191,7 +191,7 @@ object MapTileLooks {
     private object Redraw : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val req0 = chain.request()
-            val code = req0.url.queryParameter(MARK) ?: return chain.proceed(req0)
+            val code = req0.url.queryParameter(MARK) ?: return if (req0.url.host == GroundMap.HOST) GroundMap.ask(chain) else chain.proceed(req0)
             val look = Look.entries.firstOrNull { it.code == code }
             val ahead = req0.header(AHEAD) != null
             val req = if (ahead) req0.newBuilder().removeHeader(AHEAD).build() else req0
