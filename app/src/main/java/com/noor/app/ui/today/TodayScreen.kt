@@ -680,10 +680,10 @@ fun TodayContent(
         drawContext.canvas.restore()
     }
     Column(Modifier.fillMaxSize()
-        .graphicsLayer { compositingStrategy = if (realSky && wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
+        .graphicsLayer { compositingStrategy = if (wxOpenState.value > 0f) androidx.compose.ui.graphics.CompositingStrategy.Offscreen else androidx.compose.ui.graphics.CompositingStrategy.Auto }
         .drawWithContent {
             drawContent()
-            if (realSky) wxFade(androidx.compose.ui.geometry.Rect(Offset.Zero, size))
+            wxFade(androidx.compose.ui.geometry.Rect(Offset.Zero, size))
         }
         .verticalScroll(scroll)) {
         val todayDay = remember(today, u.settings, u.place, u.profile, u.tablesVersion) { dayFor(today)?.day }
