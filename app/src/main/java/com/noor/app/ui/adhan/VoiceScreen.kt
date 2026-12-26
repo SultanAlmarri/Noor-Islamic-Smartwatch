@@ -142,7 +142,7 @@ fun VoiceScreen(contentPadding: PaddingValues, target: Prayer?, onBack: () -> Un
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(message) { message?.let { snackbar.showSnackbar(it); vm.consumeMessage() } }
     // (0.26 review: a voice chosen for every prayer over prayers that differed says so, with Undo.)
-    if (target == null) EveryPrayerUndo(vm, snackbar)
+    if (target == null) EveryPrayerUndo(vm, snackbar) { f.prayerName(it) }
     StopPreviewOnLeave(vm)
 
     val current: Plays? = if (target != null) playsOf(target, alerts.alert(target), lib, custom) else heardPlays(alerts, lib, custom)

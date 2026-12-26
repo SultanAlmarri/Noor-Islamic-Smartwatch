@@ -746,13 +746,12 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      * (26 December 2026) A sound for every prayer wakes nobody who silenced one ([playingForAll]).
      */
     internal fun choose(target: Prayer?, choice: Plays) = update { s0 ->
-        if (target == null) offerUndo(EverySetting.SOUND, s0)
         var s = s0
         // ("Random": a different one of the voices each time, Fajr's own recordings at Fajr.)
         if (choice is Plays.Adhan && choice.voice == SoundIds.RANDOM)
             s = s.copy(favourites = library.adhans.map { it.id }.filter { id -> VOICE_LIBRARY_IDS.any { id == it || id == it + "_fajr" } })
         val custom = _custom.value
-        if (target == null) s.playingForAll(choice, library, custom)
+        if (target == null) s.playingForAll(choice, library, custom).also { offerUndo(EverySetting.SOUND, s0, FIVE_PRAYERS.filter { p -> it.alert(p).mode.playsAudio }) }
         else s.with(target, s.alert(target).let { a -> if (target == Prayer.SHURUQ && choice is Plays.Adhan) a else a.playing(target, choice, library, custom, forAll = false) })
     }
 
@@ -776,8 +775,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** [before]: the settings just before a change of [what] for every prayer; offered back when the prayers differed. */
-    private fun offerUndo(what: EverySetting, before: AlertSettings) {
-        _undo.value = if (before.differIn(what, library, _custom.value)) EveryUndo(what, before) else null
+    private fun offerUndo(what: EverySetting, before: AlertSettings, heard: List<Prayer> = emptyList()) {
+        _undo.value = if (before.differIn(what, library, _custom.value)) EveryUndo(what, before, heard) else null
     }
 
     /** Gives every prayer back what the last change for every prayer overwrote (its Undo). */
