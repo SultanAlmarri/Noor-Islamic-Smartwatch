@@ -53,6 +53,13 @@ class NamesTodayWearTest {
         assertEquals("مارل، آلمان", place().nameAr)
     }
 
+    /** (The region stood behind a comma in the name, and under it.) */
+    @Test fun aPlaceWithItsRegionInTheName() {
+        val old = SetupPlace(point("San Francisco", "AR"), "America/Argentina/Cordoba", "San Francisco", "سان فرانسيسكو، قرطبة", "AR", null, fromGps = false)
+        runBlocking { app.config.saveSetup(LocalSetup(old)); namesOfToday(app, app.config) { app.gazetteer.get() } }
+        assertEquals(old.copy(nameAr = "سان فرانسيسكو"), place())
+    }
+
     @Test fun aPlaceTheWatchFoundItself() {
         val at = point("Abū ‘Arīsh", "SA").let { GeoPoint(it.latitude + 0.03, it.longitude, 70.0) }
         val old = SetupPlace(at, java.time.ZoneId.systemDefault().id, "Abū ‘Arīsh", "ٲبو عريش", "SA", null, fromGps = true, fixedAtEpochMs = 1_000L)
