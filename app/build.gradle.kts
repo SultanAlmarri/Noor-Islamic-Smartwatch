@@ -81,11 +81,11 @@ android {
                 // tools/pc/gradle.sh). Unset, as on GitHub's small machines, one at a time.
                 providers.gradleProperty("testForks").orNull?.toIntOrNull()?.let { t.maxParallelForks = it }
                 // (10 December 2026, the owner: "make sure GitHub is not a bottleneck") -PtestShard=i/n runs only the test
-                // classes whose name falls in share i of n (GitHub runs the n shares on n machines at once). Every class
-                // falls in exactly one share; a class's inner classes go with it.
+                // classes that fall in share i of n (GitHub runs the n shares on n machines at once). Every class falls in
+                // exactly one share (testShare below); a class's inner classes go with it.
                 providers.gradleProperty("testShard").orNull?.split("/")?.map { it.trim().toInt() }?.let { (i, n) ->
-                    t.exclude { e -> !e.isDirectory && e.name.endsWith(".class") &&
-                        Math.floorMod(e.path.substringBefore('$').removeSuffix(".class").hashCode(), n) != i }
+                    val share = testShare(n)
+                    t.exclude { e -> !e.isDirectory && e.name.endsWith(".class") && share(e.path.substringBefore('$').removeSuffix(".class")) != i }
                 }
                 // (0.34) The languages LanguageScreensTest draws: -Pnoor.langs=tr,ur or all (default: one per kind of writing).
                 providers.gradleProperty("noor.langs").orNull?.let { t.systemProperty("noor.langs", it) }
@@ -98,6 +98,22 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+/**
+ * (26 December 2026) Which share of [n] runs a test class ("com/noor/app/MainFlowTest"). By the name alone the shares' tests took
+ * between 11 and 18 minutes, and everyone waits for the slowest. Now the classes go out by the seconds each took in a finished
+ * run (test-seconds.txt; `tools/ci/phone_parts.py seconds` renews it): the longest first, always to the share that has the least
+ * so far. A class that is not in the list goes by its name, as all did before. The same on every machine, and one share for each
+ * class; `tools/ci/phone_parts.py check` holds that against what really ran.
+ */
+fun testShare(n: Int): (String) -> Int {
+    val load = DoubleArray(n)
+    val known = file("test-seconds.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split(" ") }
+        .sortedWith(compareByDescending<List<String>> { it[1].toDouble() }.thenBy { it[0] })
+        // (Two seconds more for each: its own process has to start and end.)
+        .associate { (c, s) -> val least = load.indices.minBy { load[it] }; load[least] += s.toDouble() + 2; c.replace('.', '/') to least }
+    return { c -> known[c] ?: Math.floorMod(c.hashCode(), n) }
+}
 
 // (0.33) The Compose compiler's own account of the app (which classes it takes as stable, which composables it can
 // skip), written to app/build/compose_compiler when asked for: -PcomposeReports=1. Changes nothing in the build.
