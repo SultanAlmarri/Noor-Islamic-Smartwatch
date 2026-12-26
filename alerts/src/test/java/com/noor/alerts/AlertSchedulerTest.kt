@@ -57,6 +57,8 @@ class TestHostApp : Application(), AlertHost {
         return true
     }
     override fun alarmsIntent(context: Context): Intent = Intent("com.noor.test.ALARMS").setPackage(context.packageName)
+    // (As the phone's: it differs from [launchIntent] only in the page it asks for.)
+    override fun todayIntent(context: Context): Intent = launchIntent(context).putExtra("open", "today")
 }
 
 @RunWith(RobolectricTestRunner::class)
