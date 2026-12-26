@@ -345,6 +345,22 @@ internal object HeroTuning {
     fun up(top: Dp): Dp = textUp ?: minOf(16.dp, (top - 30.dp).coerceAtLeast(0.dp))
 }
 
+/**
+ * (26 December 2026) The controls of the sky's top line (the degrees, the place, the du'a sign) while the page scrolls, which
+ * it does only where the day does not fit the screen (a small phone, large text), often by a few dp only, and then rests
+ * there. They went at three speeds: the degrees stood still and came to lie over the prayer's name, the sign went under the
+ * clock's line. They go up level now, all at the [PACE] of the sky's words, and before they reach the clock's line they leave
+ * by themselves, together, so that they are whole or gone wherever the page rests.
+ */
+internal object HeadLine {
+    /** Of the page's own way, as the sky's words go. */
+    const val PACE = 0.7f
+    const val MS = 150
+    /** How far the line may go up under a status bar [top] tall, standing at [lineTop]: the clock's words reach some 8 dp
+     *  under the bar's middle, what is seen of a control begins 6 dp under its box's top, and 2 dp stay between them. */
+    fun room(top: Dp, lineTop: Dp): Dp = (lineTop + (SkyBar.TOUCH - SkyBar.FACE) / 2 - (top / 2 + 8.dp) - 2.dp).coerceAtLeast(2.dp)
+}
+
 /** Where things sit in the sky header, from its height (including the status bar): text on top, then the arc, then land. */
 internal class HeroGeometry(top: Dp, height: Dp) {
     private val inner = height - top
@@ -569,7 +585,11 @@ fun TodayContent(
     /** The top of the sky line's touch boxes: centred on the place's capsule's row, which stands 6 dp under the status bar
      *  (SkyHeader) and is 48 dp tall, 40 dp in a slim sky (HeroGeometry.slimPlace): so top + 6 dp, or top + 2 dp. */
     val lineTop = top + 6.dp - HeroTuning.up(top) + ((if (home.heroHeight - top < 300.dp) 40.dp else 48.dp) - SkyBar.TOUCH) / 2
-    val swAwayPx = with(LocalDensity.current) { home.heroHeight.toPx() } * 0.5f
+    // (26 December 2026) The sky line's controls go up with the page as one and leave before the clock's line ([HeadLine]).
+    val headLine = remember { Animatable(1f) }
+    val headRoom = with(LocalDensity.current) { HeadLine.room(top, lineTop).toPx() }
+    LaunchedEffect(headRoom) { androidx.compose.runtime.snapshotFlow { scroll.value * HeadLine.PACE > headRoom }.collectLatest { headLine.animateTo(if (it) 0f else 1f, tween(HeadLine.MS)) } }
+    val headGone by remember { androidx.compose.runtime.derivedStateOf { !wxOpenTarget && wxOpenState.value < 0.02f && headLine.value == 0f } }
     val rtlSign = if (androidx.compose.ui.platform.LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     // (Plan 036 places) The weather's places, swiped between: the prayer place first, then those the user added
     // (ui/weather/PlacesWeather.kt). The degrees, the sky, the map and the notification stay the prayer place's.
@@ -711,7 +731,7 @@ fun TodayContent(
         androidx.compose.runtime.CompositionLocalProvider(com.noor.app.ui.moon.LocalOpenMoon provides moonHere) {
         SkyHeader(u, f, todayDay, top, home.heroHeight, scroll, startChip = startChip, onOpenLocation = onOpenLocation, onRefresh = onRefresh, previewScrub = previewScrub, previewSkyTime = previewSkyTime, real = realSetup, simple = simpleSky, page = headerFoot,
             showScrubHint = !u.settings.scrubHintDone && previewScrub == null && viewingToday && !wxOpenTarget, onScrubbed = onScrubbed, viewingToday = viewingToday, clock = clock, fresh = fresh,
-            wxOpen = { wxOpenState.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
+            wxOpen = { wxOpenState.value }, headLine = { headLine.value }, wxHolds = wxOpenTarget, onShownAt = { wxAt = it },
             // (The owner, 10 Dec 2026: "I really hate that the scenery is not ... moved up a bit in the weather section, like
             // the Samsung app") The land rises with the weather so that it lies whole under the temperature, as Samsung's
             // scene does, its foot melting into the cards (it lay behind the first card until then).
@@ -735,7 +755,7 @@ fun TodayContent(
         // time is under way, unlit otherwise (the owner: "I want that icon to always remain there").
         // (The owner, 10 December 2026: "once you click the temperature, some things need to disappear, like the ... times of
         // dua icon.") Not while the weather is open; the way back to the prayers stands in its corner.
-        if (onOpenDua != null && !wxFull) {
+        if (onOpenDua != null && !wxFull && !headGone) {
             val dua = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion) { com.noor.app.ui.dua.duaWindowNow(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day } }
             val duaNext = remember(u.now, u.place, u.settings, u.profile, u.tablesVersion, dua == null) {
                 if (dua != null) null else com.noor.app.ui.dua.duaWindowNext(u.now, u.place.zone, u.settings.hijriAdjust) { dayFor(it)?.day }
@@ -747,7 +767,7 @@ fun TodayContent(
             Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
                 com.noor.app.ui.dua.HomeDuaSign(dua, u.now, clock, f, onOpenDua, Modifier.align(Alignment.TopEnd).padding(top = lineTop)
                     // (It goes with the weather's opening, on the same spring, rather than at a stroke.)
-                    .graphicsLayer { val o = wxOpenState.value; alpha = (1f - o) * (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f); scaleX = 1f - 0.15f * o; scaleY = scaleX }, next = duaNext)
+                    .graphicsLayer { val o = wxOpenState.value; alpha = (1f - o) * headLine.value; translationY = scroll.value * (1f - HeadLine.PACE); scaleX = 1f - 0.15f * o; scaleY = scaleX }, next = duaNext)
             }
         }
         // (0.34) The locate button's answer, under the place's capsule, over the sky's words for a few seconds.
@@ -959,13 +979,12 @@ fun TodayContent(
     // (10 December 2026) The sky line's start, fixed over the page in both: one switch for both ways (SkyBar.kt), the
     // degrees turning into the way back to the prayers within the one capsule, on the sky line's centre (the place's
     // capsule's and the du'a sign's: it was 7 dp above them). On the weather, the place's name right after it.
-    val swAway by remember { androidx.compose.runtime.derivedStateOf { !wxOpenTarget && wxOpenState.value < 0.02f && scroll.value > swAwayPx } }
     // (25 December 2026) With Real weather on and no forecast on hand (a new place on a slow line, Open-Meteo refusing) nothing stood
     // here: it looked as if there were no weather. The capsule stands with the weather's sign alone and opens the page, which says
     // why; the degrees take their place beside it. Not in the first moments, while the forecast kept is being read.
     var wxLate by remember { mutableStateOf(false) }
     LaunchedEffect(wxOn && reading == null) { wxLate = false; if (wxOn && reading == null) { kotlinx.coroutines.delay(800); wxLate = true } }
-    if ((reading != null || wxVisible || wxOn && wxLate) && !swAway) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
+    if ((reading != null || wxVisible || wxOn && wxLate) && !headGone) Box(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
         // (Bug hunt, 9 Dec 2026) After Isha, tomorrow's Fajr: the chip said "Today" until midnight.
         val nextP = remember(u.now, wxDays) {
             listOf(today to wxDays.getOrNull(0), today.plusDays(1) to wxDays.getOrNull(1)).firstNotNullOfOrNull { (date, d) ->
@@ -994,10 +1013,9 @@ fun TodayContent(
             dark = { wxOpenState.value * (wxPin.value * 2f).coerceAtMost(1f) },
             modifier = Modifier.align(Alignment.TopStart).padding(top = lineTop)
                 .graphicsLayer {
-                    // Fading with the scroll on the prayers (as the sky's words do); staying, over the cards, on the weather.
-                    val o = wxOpenState.value
-                    val fade = (1f - scroll.value / (home.heroHeight.toPx() * 0.5f)).coerceIn(0f, 1f)
-                    alpha = fade + (1f - fade) * o
+                    // Going up and leaving with the place on the prayers; staying, over the cards, on the weather.
+                    val o = wxOpenState.value; val there = headLine.value
+                    alpha = there + (1f - there) * o; translationY = -scroll.value * HeadLine.PACE * (1f - o)
                 })
     }
     // (10 December 2026, the owner's recording: "the location name is always in the middle top section ... have some
@@ -1043,6 +1061,8 @@ private fun SkyHeader(
     fresh: (java.time.Instant) -> Boolean = { true },
     /** (0.36) How far the weather is open over the sky (0–1), read in layers only. */
     wxOpen: () -> Float = { 0f },
+    /** (26 December 2026) 1..0: whether the sky line's controls are there, or have left before the clock's line ([HeadLine]). */
+    headLine: () -> Float = { 1f },
     /** (0.36) The weather's words over the sky for the moment shown (null: the weather is closed). */
     wxHero: (@Composable (at: java.time.Instant, away: Boolean, onNow: () -> Unit) -> Unit)? = null,
     /** (0.36) While the weather is open, a drag keeps its moment when let go, and a pill brings now back (YoWindow). */
@@ -1315,7 +1335,7 @@ private fun SkyHeader(
                 .onGloballyPositioned { c -> with(density) { textBottom = (c.boundsInParent().bottom - if (hero.caption || viewingToday) 0 else nowLinePx[0]).toDp() } }
                 .graphicsLayer {
                 alpha = (1f - scroll.value / (totalPx * 0.5f)).coerceIn(0f, 1f)
-                translationY = scroll.value * 0.3f
+                translationY = scroll.value * (1f - HeadLine.PACE)
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -1327,7 +1347,7 @@ private fun SkyHeader(
                 // choppiness, especially with the things disappearing".) The two capsules crossed in a fade, each half
                 // seen half way, and the name dimmed as it changed hands. They are the same words (PlaceWords) in the same
                 // place now: this one stays whole until the weather's is whole over it, and only then goes.
-                val o = wxOpen(); alpha = (2f - o * 3f).coerceIn(0f, 1f) }
+                val o = wxOpen(); val there = headLine(); alpha = (2f - o * 3f).coerceIn(0f, 1f) * (there + (1f - there) * o) }
                 .pointerInput(wxHolds) { if (wxHolds) awaitPointerEventScope { while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() } } }
                 .then(if (wxHolds) Modifier.clearAndSetSemantics { } else Modifier)) { PlaceRow(u, f, onOpenLocation, onRefresh, slim = hero.slimPlace, startChip = startChip) }
             Spacer(Modifier.height(2.dp))
