@@ -800,7 +800,7 @@
     <string name="a026_fajr_adhan">Azan Subuh</string>
     <!-- 0.26 review -->
     <string name="r026_test_in">Uji dalam %1$s&#160;detik</string>
-    <string name="r026_set_for_all">Atur untuk setiap salat</string>
+    <string name="r026_set_for_all">Sudah diatur untuk setiap salat</string>
     <!-- long -->
     <string name="r026_undo">Urungkan</string>
     <!-- 0.27 widgets -->
