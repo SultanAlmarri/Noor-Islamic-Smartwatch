@@ -759,10 +759,12 @@ internal fun AlarmsList(
             a.alarms.none { it.enabled } -> title = stringResource(R.string.alarms_all_off)
             known -> title = stringResource(R.string.alarm_none_week)
             // (25 December 2026) Not worked out yet: nothing is said, and the place of the heading and its line is held.
+            // (26 December: by the heading it is likely to be, which takes two lines on a narrow phone with large text.)
             else -> {
-                title = NBSP.toString(); held = true
-                a.alarms.filter { it.enabled }.mapNotNull { likelyRing(it, rings) }.minByOrNull { it.at }
-                    ?.let { under = listOf(ringWhen(it, rings.zone, f), it.alarm.label.ifBlank { alarmRelation(it.alarm, f) }) }
+                held = true
+                val likely = a.alarms.filter { it.enabled }.mapNotNull { likelyRing(it, rings) }.minByOrNull { it.at }
+                title = likely?.let { alarmIn(now, it.at, f) } ?: NBSP.toString()
+                likely?.let { under = listOf(ringWhen(it, rings.zone, f), it.alarm.label.ifBlank { alarmRelation(it.alarm, f) }) }
             }
         }
         // (0.27 review) The heading on one line, and "+" beside it at its end (it floated alone on a row of its own):
@@ -770,7 +772,7 @@ internal fun AlarmsList(
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).padding(start = 4.dp, top = 4.dp)) {
                 OneLineHeading(title, MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp, lineHeight = 33.sp, fontWeight = FontWeight.Normal, letterSpacing = 0.sp),
-                    c.textPrimary)
+                    c.textPrimary, if (held) Unsaid else Modifier)
                 if (under.isNotEmpty()) FactsLine(under, FootnoteStyle.copy(fontSize = 14.sp, lineHeight = 20.sp), c.textSecondary,
                     Modifier.fillMaxWidth().padding(top = 4.dp).then(if (held) Unsaid else Modifier))
             }
@@ -832,7 +834,8 @@ internal fun AlarmsList(
                 skipped = rings.skipped[al.id],
                 onSkip = { haptics.performHapticFeedback(HapticFeedbackType.LongPress); vm.skipNext(al.id) },
                 onUndo = { vm.unskip(al.id) },
-                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun)
+                snoozedAt = snoozed[al.id]?.takeIf { al.enabled }, onDismissSnooze = { vm.dismissSnooze(al.id) }, place = ringPlace, sun = sun,
+                likely = if (rings.knowsAlarmsOf(a)) null else likelyRing(al, rings))
         }
         if (full && !selecting) com.noor.app.ui.settings.SectionFooter(stringResource(R.string.alarm_full, f.number(PrayerAlarm.MAX)))
     }
@@ -962,6 +965,8 @@ internal fun AlarmCard(
     snoozedAt: Long? = null, onDismissSnooze: () -> Unit = {},
     /** (26 December 2026) The place whose sky stands over the card's head at the time it rings; null: the glass alone. */
     place: com.noor.app.adhan.RingPlace? = null, sun: SunTimes? = null,
+    /** (26 December 2026) While [next] is still being worked out: the ring it is likely to be, only for the room of its time ([Unsaid]). */
+    likely: PlannedAlarm? = null,
 ) {
     val c = NoorTheme.colors
     val shape = RoundedCornerShape(26.dp)
@@ -999,6 +1004,8 @@ internal fun AlarmCard(
                 }
                 Box(Modifier.graphicsLayer { alpha = dimAbove.value }) {
                     next?.let { if (sky) ClockText(f.clockAt(it.at, zone), big.copy(shadow = AlarmSky.WordShade), Color.White, markerColor = Color.White, tight = (-0.5).sp) else ClockText(f.clockAt(it.at, zone), big, c.textPrimary, tight = (-0.5).sp) }
+                        // (As wide as the time will be: by an empty one "Skip" stood beside it, and with the time it went under it, on a narrow phone.)
+                        ?: likely?.takeIf { !known }?.let { Box(Unsaid) { ClockText(f.clockAt(it.at, zone), big, c.textPrimary, tight = (-0.5).sp) } }
                         ?: Text(if (known) "–" else NBSP.toString(), style = big, color = c.textPrimary, maxLines = 1)
                 }
                 Box(Modifier.graphicsLayer { alpha = dim.value }) {
@@ -1246,9 +1253,9 @@ private fun DayLetters(days: Int, f: Formatter) {
  * (26 December 2026) On one line it is as tall at every size, so nothing under it moves as its words come.
  */
 @Composable
-internal fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
+internal fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val room = constraints.maxWidth
         val (size, whole, tall) = remember(text, style, room) {
             fun line(k: Float) = measurer.measure(text, style.copy(fontSize = style.fontSize * k), softWrap = false, maxLines = 1).size
