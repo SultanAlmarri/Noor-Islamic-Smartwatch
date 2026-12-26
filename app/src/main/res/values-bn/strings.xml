@@ -756,7 +756,7 @@
     <string name="a026_silent">নীরব বিজ্ঞপ্তি</string>
     <string name="a026_fajr_adhan">ফজরের আজান</string>
     <string name="r026_test_in">%1$s&#160;সেকেন্ড পর পরীক্ষা</string>
-    <string name="r026_set_for_all">সব নামাজে সেট করুন</string>
+    <string name="r026_set_for_all">সব নামাজে সেট করা হয়েছে</string>
     <!-- long -->
     <string name="r026_undo">ফিরিয়ে আনুন</string>
     <string name="w027_add_title">উইজেট যোগ করুন</string>
