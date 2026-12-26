@@ -41,7 +41,6 @@ import com.noor.prayer.alerts.AlertSettings
 import com.noor.prayer.alerts.PlannedAlert
 import com.noor.prayer.alerts.PrayerAlert
 import com.noor.prayer.alerts.SoundIds
-import com.noor.prayer.geo.ZoneLaw
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -212,8 +211,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      */
     internal fun roomFor(s: AppSettings): Rings {
         val zone = (if (s.locationMode != com.noor.app.data.LocationMode.MANUAL) s.lastLocation?.let { ZoneId.systemDefault() }
-            else s.manualPlace?.let { ZoneLaw.saved(it.zoneId, it.countryCode) ?: ZoneId.systemDefault() }
-                ?: s.manualCityId?.let { com.noor.prayer.Places.byId(it) }?.let { ZoneLaw.of(it.zoneId) }) ?: return Rings()
+            else s.manualPlace?.let { runCatching { ZoneId.of(it.zoneId) }.getOrDefault(ZoneId.systemDefault()) }
+                ?: s.manualCityId?.let { com.noor.prayer.Places.byId(it) }?.let { ZoneId.of(it.zoneId) }) ?: return Rings()
         val now = Instant.now()
         val armed = AlertScheduler.armedPrayers(getApplication())
         val tomorrow = java.time.LocalDate.now(zone).plusDays(1)
@@ -789,13 +788,12 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
      * (26 December 2026) A sound for every prayer wakes nobody who silenced one ([playingForAll]).
      */
     internal fun choose(target: Prayer?, choice: Plays) = update { s0 ->
-        if (target == null) offerUndo(EverySetting.SOUND, s0)
         var s = s0
         // ("Random": a different one of the voices each time, Fajr's own recordings at Fajr.)
         if (choice is Plays.Adhan && choice.voice == SoundIds.RANDOM)
             s = s.copy(favourites = library.adhans.map { it.id }.filter { id -> VOICE_LIBRARY_IDS.any { id == it || id == it + "_fajr" } })
         val custom = _custom.value
-        if (target == null) s.playingForAll(choice, library, custom)
+        if (target == null) s.playingForAll(choice, library, custom).also { offerUndo(EverySetting.SOUND, s0, FIVE_PRAYERS.filter { p -> it.alert(p).mode.playsAudio }) }
         else s.with(target, s.alert(target).let { a -> if (target == Prayer.SHURUQ && choice is Plays.Adhan) a else a.playing(target, choice, library, custom, forAll = false) })
     }
 
@@ -819,8 +817,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** [before]: the settings just before a change of [what] for every prayer; offered back when the prayers differed. */
-    private fun offerUndo(what: EverySetting, before: AlertSettings) {
-        _undo.value = if (before.differIn(what, library, _custom.value)) EveryUndo(what, before) else null
+    private fun offerUndo(what: EverySetting, before: AlertSettings, heard: List<Prayer> = emptyList()) {
+        _undo.value = if (before.differIn(what, library, _custom.value)) EveryUndo(what, before, heard) else null
     }
 
     /** Gives every prayer back what the last change for every prayer overwrote (its Undo). */

@@ -820,7 +820,7 @@
     <string name="a026_silent">Aviso silencioso</string>
     <string name="a026_fajr_adhan">Adhan de Fajr</string>
     <string name="r026_test_in">Prueba en %1$s&#160;segundos</string>
-    <string name="r026_set_for_all">Aplicar a cada oración</string>
+    <string name="r026_set_for_all">Aplicado a cada oración</string>
     <!-- long -->
     <string name="r026_undo">Deshacer</string>
     <string name="w027_add_title">Añadir un widget</string>

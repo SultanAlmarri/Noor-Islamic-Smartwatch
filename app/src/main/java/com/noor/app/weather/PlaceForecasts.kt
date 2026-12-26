@@ -58,7 +58,7 @@ class PlaceForecasts(private val context: Context) {
     /** Fetches [p]'s weather if the one kept is old (30 minutes) or missing; returns the one on hand. */
     suspend fun refresh(p: SavedPlace): Forecast? {
         if (!network) { load(p); return forecast(p).value }
-        return repository(p).refresh(p.point, runCatching { com.noor.prayer.geo.ZoneLaw.of(p.zoneId) }.getOrDefault(ZoneId.of("UTC")))
+        return repository(p).refresh(p.point, runCatching { ZoneId.of(p.zoneId) }.getOrDefault(ZoneId.of("UTC")))
     }
 
     /** Removes [p] from the list and deletes what was kept for it. */
@@ -171,7 +171,7 @@ class PlaceForecasts(private val context: Context) {
 
         /** The ensemble request: the rounded position, its zone, the two values, the 15 days ECMWF's ensemble covers. */
         fun url(lat: Double, lon: Double, zone: ZoneId): String =
-            "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=$lat&longitude=$lon&timezone=${URLEncoder.encode(com.noor.prayer.geo.ZoneLaw.plain(zone), "UTF-8")}" +
+            "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=$lat&longitude=$lon&timezone=${URLEncoder.encode(zone.id, "UTF-8")}" +
                 "&timeformat=unixtime&models=${Ensemble.MODEL}&hourly=temperature_2m,precipitation&forecast_days=15"
 
         /** For tests: false keeps every place to what is kept on the phone (nothing is fetched). */
