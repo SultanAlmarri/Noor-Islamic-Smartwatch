@@ -599,6 +599,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Verified),
                     overline = stringResource(R.string.times_follow), title = timesName, subtitle = basisShort,
                 )
+                // (0.37) Today's times themselves: a method, a school or a minute chosen below is seen at once in what it does
+                // to them (one had to go to Today and back to compare with one's mosque).
+                basis?.third?.day?.let { day -> TodaysTimes(day, f) }
                 groups(SettingsPage.TIMES)
             }
             SettingsPage.METHOD -> MethodPage(contentPadding, autoName, s.profileId, ar, onBack = { page = SettingsPage.TIMES }) { id ->
@@ -655,7 +658,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             ChoiceDialog(stringResource(R.string.language), languages, s.language, onSelect = { if (it != s.language) dialog = Dialog.NONE; vm.setLanguage(it) }, onDismiss = { dialog = Dialog.NONE },
                 tag = { l -> if (l.lang in com.noor.prayer.text.Langs.beta) beta else null })
         }
-        Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, onStep = { p, d -> vm.stepOffset(p, d) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
+        Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, basis?.third?.day, onStep = { p, d -> vm.stepOffset(p, d) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
         Dialog.BACKGROUND -> AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
             containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
@@ -765,10 +768,30 @@ private fun AboutHeader(version: String) {
 
 private fun Modifier.androidx_shadow(): Modifier = this.then(Modifier.shadow(16.dp, androidx.compose.foundation.shape.RoundedCornerShape(24.dp), ambientColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f), spotColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)))
 
-/** Personal adjustments (0.14: a sheet): minutes added to or taken from each time, and Reset. */
+/** (0.37) The six times of [day], each under its name: three beside three where the page is narrow or the text large. */
+@Composable
+internal fun TodaysTimes(day: com.noor.prayer.PrayerDay, f: Formatter) {
+    val c = NoorTheme.colors
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    com.noor.app.ui.components.GlassCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+            val rows = Prayer.entries.chunked(if (maxWidth / scale < 480.dp) 3 else 6)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (row in rows) Row(Modifier.fillMaxWidth()) {
+                    for (p in row) Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        com.noor.app.ui.components.WholeWords(f.prayerNameShort(p, day.date), MaterialTheme.typography.labelMedium, c.textSecondary, asOneLine = true)
+                        com.noor.app.ui.components.WholeWords(day.clock[p]?.let { f.timeText(it) } ?: "—", MaterialTheme.typography.bodyMedium.merge(com.noor.app.ui.theme.Tabular).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), c.textPrimary, asOneLine = true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Personal adjustments (0.14: a sheet): minutes added to or taken from each time, and Reset. (0.37) Beside each the time that comes of it, [today]'s. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onStep: (Prayer, Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
+private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, today: com.noor.prayer.PrayerDay?, onStep: (Prayer, Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
     val c = NoorTheme.colors
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -779,7 +802,16 @@ private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onStep: (Praye
             for (p in Prayer.entries) {
                 val m = offsets[p] ?: 0
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
+                    // (0.37: the time under the name where the text is large: beside it, neither had room.)
+                    val time = today?.clock?.get(p)?.let { f.timeText(it).replace(' ', '\u00A0') }
+                    val timeStyle = MaterialTheme.typography.bodyMedium.merge(com.noor.app.ui.theme.Tabular)
+                    val timeInk = if (m != 0) c.goldText else c.textSecondary
+                    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+                    Column(Modifier.weight(1f)) {
+                        Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                        if (large && time != null) Text(time, style = timeStyle, color = timeInk)
+                    }
+                    if (!large && time != null) Text(time, style = timeStyle, color = timeInk, modifier = Modifier.padding(start = 8.dp, end = 6.dp))
                     Stepper(f.prayerName(p), f.signed(m), { onStep(p, -1) }, { onStep(p, +1) })
                 }
             }
