@@ -90,7 +90,7 @@ internet connection, the service you connect to sees your device's IP address.
    device (its Android version and model).
 
 4. **Real weather, only if you turn it on** (off until you open the Weather tab, which turns it on, or turn it on in
-   Settings, Home screen, "Real weather", where you can also turn it off at any time). The
+   Settings, Scenery, "Real weather", where you can also turn it off at any time). The
    position your prayer times are for, rounded to about 5 km (0.05 degrees), and its time zone are sent to
    Open-Meteo (`api.open-meteo.com` for the forecast, `air-quality-api.open-meteo.com` for the air and dust from
    Copernicus CAMS, `marine-api.open-meteo.com` for the sea), together with the app's name and version, about every
@@ -114,8 +114,11 @@ internet connection, the service you connect to sees your device's IP address.
    comes to rest after you move it, at most once an hour for the same area. The map
    itself (coastlines, borders, roads and place names) is loaded from OpenFreeMap (`tiles.openfreemap.org`), which,
    like any map service, learns which pieces of the map your device asks for (and so the area you look at) and your
-   IP address. OpenFreeMap needs no account and sets no identifier. What comes back is kept on your device for up to
-   an hour.
+   IP address. OpenFreeMap needs no account and sets no identifier. Its own privacy policy says that requests reach it
+   through Cloudflare, which delivers its maps; that its access logs hold no IP addresses, though the log of a request
+   that failed may; and that these logs are deleted after 7 days (after an attack or abuse, 30 days at most). The map's
+   pieces are kept on your device, up to 50 MB, so that they need not be fetched again; turning Real weather off deletes
+   them, and the map's weather pictures with them.
    **The rain seen on the map** (its rain layer): the list of the latest pictures, and then the pictures of the area on
    screen, are asked of one service, chosen by where the place of your prayer times lies: in the United States, the
    radar of NOAA's National Weather Service (`opengeo.ncep.noaa.gov`); in Canada, Environment and Climate Change
@@ -336,7 +339,7 @@ Minhad · minhad.app@gmail.com
    البيانات المفتوحة في سنغافورة (`data.gov.sg`) مرة في الأسبوع على الأكثر. لا يتضمن الطلب شيئًا عنك سوى ما يحمله أي طلب من هذا النوع: عنوان IP، ووصف أندرويد
    المعتاد للجهاز (إصدار أندرويد وطراز الهاتف).
 
-4. **الطقس الحقيقي، إن شغّلته فقط** (متوقف حتى تفتح تبويب «الطقس» فيشغّله، أو تشغّله من الإعدادات، الشاشة الرئيسية،
+4. **الطقس الحقيقي، إن شغّلته فقط** (متوقف حتى تفتح تبويب «الطقس» فيشغّله، أو تشغّله من الإعدادات، المشهد،
    «الطقس الحقيقي»، وهناك تستطيع إيقافه في أي وقت). يُرسَل الموقع
    الذي تُحسب له مواقيت صلاتك، مقرّبًا إلى نحو 5 كيلومترات (0.05 درجة)، ومنطقته الزمنية إلى Open-Meteo
    (‏`api.open-meteo.com` للتوقعات، و‏`air-quality-api.open-meteo.com` لجودة الهواء والغبار من Copernicus CAMS،
@@ -357,8 +360,11 @@ Minhad · minhad.app@gmail.com
    وشبكة من النقاط فيها (يفصل بينها 10 كيلومترات على الأقل تقريبًا، وتتباعد كلما ابتعدت بالنظر حتى العالم كله) إلى خدمات
    Open-Meteo نفسها، عند ظهور بطاقة الخريطة وعندما تستقر الخريطة بعد تحريكها، ومرة في الساعة على الأكثر للمنطقة نفسها. وتُحمَّل الخريطة نفسها (السواحل والحدود والطرق وأسماء
    الأماكن) من OpenFreeMap (‏`tiles.openfreemap.org`)، وهي كأي خدمة خرائط تعرف أجزاء الخريطة التي يطلبها جهازك (ومن ثمّ
-   المنطقة التي تنظر إليها) وعنوان IP لجهازك. ولا تتطلب OpenFreeMap حسابًا ولا تضع معرّفًا. ويُحفظ ما يصل على جهازك
-   ساعة على الأكثر.
+   المنطقة التي تنظر إليها) وعنوان IP لجهازك. ولا تتطلب OpenFreeMap حسابًا ولا تضع معرّفًا. وتقول
+   سياسة الخصوصية لديها إن الطلبات تصل إليها عبر الشبكة التي توصل خرائطها (‏`cloudflare.com`)، وإن سجلات الوصول لديها
+   لا تحوي عناوين IP، وإن سجل الطلب الذي يفشل قد يحويه، وإن هذه السجلات تُحذف بعد 7 أيام (وبعد 30 يومًا على الأكثر عند
+   هجوم أو إساءة استخدام). وتبقى أجزاء الخريطة محفوظة على جهازك، حتى 50 ميغابايت، كي لا تُجلب من جديد، وإيقاف «الطقس
+   الحقيقي» يحذفها ومعها صور الطقس على الخريطة.
    **المطر المرصود على الخريطة** (طبقة المطر): تُطلب قائمة أحدث الصور ثم صور المنطقة الظاهرة على الشاشة من خدمة واحدة
    تُختار بحسب موقع المكان الذي تُحسب له مواقيت صلاتك: في الولايات المتحدة رادار هيئة الأرصاد الجوية الوطنية التابعة
    لـ NOAA (‏`opengeo.ncep.noaa.gov`)، وفي كندا رادار وزارة البيئة والتغير المناخي الكندية (‏`geo.weather.gc.ca`)، وفي

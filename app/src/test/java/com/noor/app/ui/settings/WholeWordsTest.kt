@@ -74,7 +74,7 @@ class WholeWordsTest {
             "settings, times" to { settings(R.string.settings_calculation) },
             "settings, countdown" to { settings(R.string.status_setting) },
             "settings, language" to { settings(R.string.settings_language) },
-            "home screen" to { open { SceneryScreen(it, {}) } },
+            "scenery" to { open { SceneryScreen(it, {}) } },
             "timetable" to { open { TimetableScreen(it, TableMonth.parse("2026-12"), onBack = {}) } },
             "du'a" to { open { DuaScreen(it, onBack = {}) } },
         )

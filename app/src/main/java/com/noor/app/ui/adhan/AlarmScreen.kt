@@ -1250,19 +1250,21 @@ private fun DayLetters(days: Int, f: Formatter) {
 /**
  * (0.27 review) A heading kept on one line: from its size down to three quarters of it, the largest at which it fits
  * the width (at 1.3x text "Alarm in 8 h 42 min" would otherwise wrap); below that it wraps rather than being cut.
+ * (26 December 2026) On one line it is as tall at every size, so nothing under it moves as its words come.
  */
 @Composable
-private fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
+internal fun OneLineHeading(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val room = constraints.maxWidth
-        val size = remember(text, style, room) {
+        val (size, whole, tall) = remember(text, style, room) {
+            fun line(k: Float) = measurer.measure(text, style.copy(fontSize = style.fontSize * k), softWrap = false, maxLines = 1).size
             var k = 1f
-            while (k > 0.76f && measurer.measure(text, style.copy(fontSize = style.fontSize * k), softWrap = false, maxLines = 1).size.width > room) k -= 0.04f
-            k
+            while (k > 0.76f && line(k).width > room) k -= 0.04f
+            Triple(k, line(k).width <= room, line(1f).height)
         }
-        Text(text, style = style.copy(fontSize = style.fontSize * size, lineHeight = style.lineHeight * size), color = color,
-            modifier = Modifier.semantics { heading() })
+        Text(text, style = style.copy(fontSize = style.fontSize * size, lineHeight = if (whole) style.lineHeight else style.lineHeight * size), color = color,
+            modifier = Modifier.heightIn(min = with(androidx.compose.ui.platform.LocalDensity.current) { tall.toDp() }).semantics { heading() })
     }
 }
 

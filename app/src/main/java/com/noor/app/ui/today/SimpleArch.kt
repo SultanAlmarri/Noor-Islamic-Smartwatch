@@ -5,14 +5,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.noor.prayer.Prayer
+import com.noor.prayer.sky.DayCurve
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.tanh
 
@@ -21,6 +22,12 @@ import kotlin.math.tanh
  * path real sky option, it just should be removed"). The owner, 18 November 2026: "the default sun path, which is
  * consistent, it should have some realism ... like where the sun rises and sets, depending on your location. But the
  * shape should not change".
+ *
+ * (26 December 2026, the owner: "It does not have to match reality 100%. It just needs to look good. So I don't want this
+ * changing throughout the year or changing when I'm changing my location. No, it should be constant.") On every day with a
+ * sunrise and a sunset the path is now one constant curve, [DayCurve]: a cosine over the whole width, cut by the horizon at
+ * the same two places every day and everywhere; only the pace along it is the day's. What follows is how it came there, and
+ * still holds for the days without a sunrise or a sunset.
  *
  * - **The shape never changes**: a half sine, `base − (base − arcTop)·sin(π·u)`, `u` the day's progress from sunrise
  *   (0) to sunset (1). Its top is always at [arcTopY], at the middle of the day; it is round there, never flat, never a loop.
@@ -92,12 +99,50 @@ internal class SimpleArch(
      * face the rising or setting Sun ([SkyScene.centre]), so that it stands in the middle.
      */
     private val mid: Double = scene.centre?.takeIf { wave } ?: noon
-    private fun waveX(t: Double): Float = (w / 2 + travel * (t - mid) * w).toFloat()
+    private fun waveX(t: Double): Float = (w / 2 + travel * ((if (curved) curve.across(t) - midAcross else t - mid)) * w).toFloat()
+    internal val timeWave: Boolean = timeWaveForTests
+    /** (26 December 2026) The day is the constant curve ([DayCurve]): every day of the wave, but in the design sheets' before and after. */
+    private val curved: Boolean = wave && centreRule && timeWave
+    /**
+     * (22 December 2026) The true sunrise and sunset of the wave's day (fractions of the day; outside 0..1 past a
+     * midnight): where the Sun's upper edge is on the horizon (its apparent height 0).
+     */
+    internal val trueRise: Double by lazy { crossing(rising = true) }
+    internal val trueSet: Double by lazy { crossing(rising = false) }
+    private fun curveWith(lead: Double) = DayCurve(trueRise.coerceIn(noon - 0.5 + 1e-4, noon - 1e-4), noon, trueSet.coerceIn(noon + 1e-4, noon + 0.5 - 1e-4), 1.0, lead)
+    /**
+     * (26 December 2026) The day's pace along the constant curve, with the disc's lead by the horizon ([DayCurve.lead]). Evenly,
+     * the low graphics' disc would lie in the land for over 40 minutes in June, and its last sliver not be seen at all; so
+     * by the horizon the disc goes a [PACE]th of its radius a minute (0.58 dp on medium graphics) where the even pace is slower.
+     * That is slower everywhere than the fastest minute of the path before it (0.69 dp; the owner, 16 December: "the sun is just
+     * very fast and it sets extremely quickly"). Where the land would still cover it for longer than [COVER_MINUTES] (the green
+     * hills' raised horizon, a very low arch) it goes quicker, up to that old pace ([PACE_MOST]) and never over it.
+     */
+    private val curve: DayCurve by lazy { curveFor(pathR) }
+    private fun curveFor(r: Float): DayCurve = curves.getOrPut(r) { curveWith(if (r <= 0f) 0.0 else {
+        val half = max(noon - trueRise, trueSet - noon) * 1440; val day = 0.5 - DayCurve.CROSSING
+        val over = DayCurve.LEAD_MINUTES; val whole = tanh(half / over)
+        // The lead with which the disc goes [v] px a minute along the curve at the horizon.
+        val step = hypot(w.toDouble(), DayCurve.SLOPE * archOf(r))
+        fun forPace(v: Double) = max(0.0, (v / step - day / half) / (1 / over - whole / half))
+        // The lead with which its lower edge is clear of the horizon in time.
+        val forCover = if (half < 2 * COVER_MINUTES) 0.0 else
+            (DayCurve.acrossAt(min(1.0, 2 * r / archOf(r))) - DayCurve.CROSSING - day * COVER_MINUTES / half) / (tanh(COVER_MINUTES / over) - whole * COVER_MINUTES / half)
+        max(forPace(r * PACE), min(forCover, forPace(r * PACE_MOST)))
+    }) }
+    /** The curve's pace for each radius asked: the path's own, and those the tests draw on it (the sky is worked out on more than one thread). */
+    private val curves = java.util.concurrent.ConcurrentHashMap<Float, DayCurve>()
+    /** Where the middle of the screen is on the curve: noon's ½, or the moment a ringing screen faces ([mid]). */
+    private val midAcross: Double by lazy { if (mid == noon) 0.5 else curve.across(mid) }
+    /** The height (px) of the arch for a disc of radius [r]: its centre from its place at the true sunrise and sunset up to noon. */
+    private fun archOf(r: Float): Double = (archBase + r - arcTopY).coerceAtLeast(1f).toDouble()
+    /** Screen x of the curve's place [u], as [waveX] has it (before the lead is known: the horizon's two places are the same with it). */
+    private fun curveX(u: Double): Float = (w / 2 + travel * (u - (if (mid == noon) 0.5 else curveWith(0.0).across(mid))) * w).toFloat()
     /** (Round 12b) The wave's even time axis at [t], not held to the screen (the finger's axis, SkyGeometry.dragX). */
     fun axisX(t: Double): Float = waveX(t)
     /** The fractions of the day at the screen's two edges: the true midnights on a day of the wave, else the day's ends. */
-    val edgeStart: Double get() = if (wave) mid - 0.5 else 0.0
-    val edgeEnd: Double get() = if (wave) mid + 0.5 else 1.0
+    val edgeStart: Double get() = if (curved) noon - 0.5 else if (wave) mid - 0.5 else 0.0
+    val edgeEnd: Double get() = if (curved) noon + 0.5 else if (wave) mid + 0.5 else 1.0
     /** Sunrise and sunset (fractions of the day; outside 0..1 in a polar day), and whether there is an arch at all. */
     val rise: Double; val set: Double; val arch: Boolean
     /** The Sun up all day (no sunrise or sunset): outside the arch's day it stays on the horizon. */
@@ -110,7 +155,8 @@ internal class SimpleArch(
         val end = if (travel > 0) (1 - MARGIN) * w else MARGIN * w
         when {
             r != null && s != null -> { rise = r; set = s; arch = true
-                xRise = if (wave) waveX(r) else xOfAcross(p.acrossAt(r)); xSet = if (wave) waveX(s) else xOfAcross(p.acrossAt(s)) }
+                xRise = if (curved) curveX(DayCurve.CROSSING) else if (wave) waveX(r) else xOfAcross(p.acrossAt(r))
+                xSet = if (curved) curveX(1 - DayCurve.CROSSING) else if (wave) waveX(s) else xOfAcross(p.acrossAt(s)) }
             r != null -> { rise = r; set = 2 * noon - r; arch = true; xRise = xOfAcross(p.acrossAt(r)); xSet = w - xRise }
             s != null -> { rise = 2 * noon - s; set = s; arch = true; xSet = xOfAcross(p.acrossAt(s)); xRise = w - xSet }
             polar -> { rise = noon - 0.5; set = noon + 0.5; arch = true; xRise = start; xSet = end }
@@ -209,7 +255,9 @@ internal class SimpleArch(
     }
     /** (Round 12b) The horizon under the wave at [t]: the seen one at sunrise and at sunset, smoothly from one to the other. */
     private fun waveBase(t: Double): Float =
-        when { t <= rise -> baseRise; t >= set -> baseSet; else -> baseRise + (baseSet - baseRise) * baseStep((t - rise) / (set - rise)).toFloat() }
+        // (26 December 2026: along the constant curve, not by the prayers' minutes, so that it too stands still.)
+        if (curved) (if (baseRise == baseSet) baseRise else baseRise + (baseSet - baseRise) * baseStep((curve.across(t) - DayCurve.CROSSING) / (1 - 2 * DayCurve.CROSSING)).toFloat())
+        else when { t <= rise -> baseRise; t >= set -> baseSet; else -> baseRise + (baseSet - baseRise) * baseStep((t - rise) / (set - rise)).toFloat() }
     /**
      * (22 December 2026) How the seen horizon under the path passes from the sunrise's to the sunset's: v − sin(4πv)/4π,
      * one way, level at both ends and at the middle of the day, so that the wave's crown, level at noon, is the path's
@@ -260,120 +308,22 @@ internal class SimpleArch(
         return y.coerceIn(onPath, onPath + r)
     }
 
-    /**
-     * (22 December 2026) The true sunrise and sunset of the wave's day (fractions of the day; outside 0..1 past a
-     * midnight): where the Sun's upper edge is on the horizon (its apparent height 0).
-     */
-    private val trueRise: Double by lazy { crossing(rising = true) }
-    private val trueSet: Double by lazy { crossing(rising = false) }
     private fun crossing(rising: Boolean): Double {
         var lo = if (rising) noon - 0.5 else noon; var hi = if (rising) noon else noon + 0.5
         repeat(60) { val m = (lo + hi) / 2; if ((SkyGeometry.apparent(elevAt(m)) >= 0.0) == rising) hi = m else lo = m }
         return (lo + hi) / 2
     }
     /**
-     * The wave's fullness ([WAVE_K]; the design sheets try others) and whether the day is the wave in time: taken once,
-     * when this geometry is made, so that everything drawn from it (the dots, the travelled line, the marks, the disc,
-     * the drag) is one curve. (22 December 2026: read at each use, a geometry kept by a drawing cache drew its dots with
-     * the fullness of the candidate before while its disc and travelled line took the new one: the design sheet's dots
-     * ran beside the line, SunOneCurveTest.)
+     * (26 December 2026) The disc's centre on the constant curve, for a disc of radius [r]: `base + r − arch·height`, the
+     * height [DayCurve]'s (1 at noon, 0 at the true sunrise and sunset, under it by night). So the noon centre is at the
+     * arch's top, the upper edge meets the horizon at the true sunrise and sunset, and there is no corner, no shoulder and
+     * no level stretch anywhere. (From 22 December the day was a sine made fuller by the day's length, k 0.18 to 0.30, and
+     * the night a quarter sine flattened to the room under the horizon: the arch was narrow in December and wide in June,
+     * and the night ran level over a third of the width, a hat's brim. The owner, 26 December: "I feel like there's
+     * something off about the sun path".) The night needs [DayCurve.LOWEST] of the arch under the horizon: the header sees
+     * to it (HeroGeometry.horizonFor).
      */
-    internal val waveK: Double = waveKForTests ?: WAVE_K
-    internal val timeWave: Boolean = timeWaveForTests
-
-    /**
-     * (22 December 2026) The day as one wave in time (the owner, 9 December 2026: "like a sine wave ... a cycle that
-     * starts from the bottom ... the very top would be noon and the very bottom would be midnight"; the lead's
-     * specification of 22 December). Until now the wave's height was the Sun's own height on one scale, bent at its foot
-     * so that the disc cleared the land in time: on a 28 dp arch the line shot up from the horizon, turned at a shoulder
-     * some 9° up and ran on nearly flat (the owner, of the sunset video: "Why is the sun path so weird?"), and where the
-     * noon Sun stands nearly overhead (Dubai's June) its height falls away from noon in a straight line: a tent, with a
-     * corner at noon, however tall the arch.
-     *
-     * By day, u from the true sunrise (0) to the true sunset (1), the centre of a disc of radius [r] stands at
-     * `base + r − H·S(u) − b·τ0·tanh(τ/τ0)`, `S(u) = sin(π·u + k·sin(2π·u))` ([WAVE_K]: a little fuller than a sine, a
-     * rounded dome with no corner anywhere), H the rest of the noon centre's height over the horizon, so the noon centre
-     * is at the arch's top and the upper edge meets the horizon at the true sunrise and sunset by construction. The last
-     * term, τ the minutes to the nearer of the two, steepens only the last minutes by the land, by under 2 dp in all
-     * ([sinkBoost]), so that a sixth of the disc still shows three minutes before the true sunset (SunSinksTest): the
-     * Maghrib and Shuruq marks stand over it. By night, the same wave carried on with the same slope at the horizon,
-     * spread down to the true midnight in the room there is under the horizon ([nightShape]): no corner, no straight
-     * stretch.
-     */
-    private fun timeWaveY(t: Double, r: Float, base: Float): Float {
-        // (Noon, the Sun's highest, at u = ½ exactly: the morning and the afternoon each spread over their own half, which
-        // differ by a minute or two as the days lengthen or shorten. Where u turns, at the crown, the wave is level.)
-        val am = (noon - trueRise).coerceAtLeast(1e-4); val pm = (trueSet - noon).coerceAtLeast(1e-4)
-        val tau = SINK_TAU_MIN / 1440.0
-        val b = sinkBoost(r, 2 * max(am, pm))
-        val h = (archBase + r - arcTopY - b * tau).coerceAtLeast(1.0)
-        val k = kFor(r, am, pm)
-        if (t in trueRise..trueSet) {
-            val u = if (t <= noon) 0.5 * (t - trueRise) / am else 0.5 + 0.5 * (t - noon) / pm
-            val s = sin(PI * u + k * sin(2 * PI * u))
-            val near = min(t - trueRise, trueSet - t)
-            return (base + r - h * s - b * tau * kotlin.math.tanh(near / tau)).toFloat()
-        }
-        // The night, deepest at the true midnights, the screen's edges: the evening's half from the sunset to the
-        // midnight after it (and from the sunset the day before to the midnight at the screen's start), the morning's
-        // from the midnight to the sunrise (and from the midnight at the screen's end to the next day's sunrise).
-        val evening = edgeEnd - trueSet; val morning = trueRise - edgeStart
-        val (x, half, near) = when {
-            t > trueSet && t <= edgeEnd -> Triple((t - trueSet) / evening, evening, t - trueSet)
-            t > edgeEnd -> Triple((trueRise + 1.0 - t) / morning, morning, trueRise + 1.0 - t)
-            t >= edgeStart -> Triple((trueRise - t) / morning, morning, trueRise - t)
-            else -> Triple((t - (trueSet - 1.0)) / evening, evening, t - (trueSet - 1.0))
-        }
-        // The wave's own slope at the sunset and at the sunrise (px a day's fraction, without the boost).
-        val slopeSet = h * PI * (1 + 2 * k) / (2 * pm); val slopeRise = h * PI * (1 + 2 * k) / (2 * am)
-        val slope = if (half == evening) slopeSet else slopeRise
-        val room = max(cap - r - (b * tau).toFloat(), 1f).toDouble()
-        // One depth for both halves: the shallower half's quarter sine's, or the room's if that is less ([nightHalf]).
-        val depth = min(room, 2.0 * min(evening * slopeSet, morning * slopeRise) / PI)
-        return (base + r + depth * nightHalf(x.coerceIn(0.0, 1.0), 2.0 * half * slope / (PI * depth)) + b * tau * kotlin.math.tanh(max(0.0, near) / tau)).toFloat()
-    }
-    /**
-     * Half of the night, x from the horizon (0) to the true midnight (1): sin(π/2·(1 − (1 − x)^p)), its slope π/2·p at
-     * the horizon, which [p] matches to the day's ([timeWaveY]), and none at midnight. p = 1 is a quarter sine; where the
-     * night is long against the room under the horizon, p is more and the trough flatter towards midnight.
-     */
-    private fun nightHalf(x: Double, p: Double): Double = sin(PI / 2 * (1.0 - (1.0 - x).pow(max(1.0, p))))
-    /**
-     * The extra pace by the land (px a day's fraction at the horizon itself, fading over [SINK_TAU_MIN]): only what a
-     * sixth of the disc's height (2r/6) three minutes before the true sunset needs over the wave's own pace, with 6 %
-     * to spare; none where the wave is steep enough.
-     */
-    private fun sinkBoost(r: Float, d: Double): Double {
-        if (r <= 0f) return 0.0
-        val tau = SINK_TAU_MIN / 1440.0
-        val k = kFor(r, d / 2, d / 2)
-        val h0 = (archBase + r - arcTopY).toDouble()
-        val three = 3.0 / 1440.0
-        val own = h0 * sin(PI * (three / d) + k * sin(2 * PI * three / d))
-        val need = 1.06 * 2.0 * r / 6.0 - own
-        return if (need <= 0.0) 0.0 else need / (tau * kotlin.math.tanh(three / tau))
-    }
-
-    /**
-     * The wave's fullness for a disc of radius [r] on a day whose morning and afternoon are [am] and [pm] (fractions of
-     * the day): [waveK], or more where the arch is low against the disc (a narrow phone, the seen horizon's raised ends,
-     * a large text size, a long summer day) so that its slope at the horizon takes the disc under within [COVER_MINUTES],
-     * up to [WAVE_K_MAX]. (The three-minute sixth is the last minutes' steepening's, [sinkBoost], as the lead asked.)
-     * (The lead, 22 December 2026: "If the cover limit fails in long summer days, raise k or the arch a little before
-     * anything else.") The slope at the horizon is H·π·(1 + 2k) / (2·half): the disc's height 2r in the minutes asked.
-     */
-    private fun kFor(r: Float, am: Double, pm: Double): Double {
-        val k0 = waveK
-        if (r <= 0f) return k0
-        val h0 = (archBase + r - arcTopY).toDouble()
-        if (h0 <= 0.0) return max(k0, WAVE_K_MAX)
-        val cover = 2.0 * r * 2.0 * max(am, pm) / (COVER_MINUTES / 1440.0 * h0 * PI)
-        return ((cover - 1.0) / 2.0).coerceIn(k0, max(k0, WAVE_K_MAX))
-    }
-
-    /** (Tests) What the wave in time is made from, for the tests' own account of it (TimeWaveSpec): the rest is the formula. */
-    internal class WaveSpec(val k: Double, val archBase: Float, val cap: Float, val sinkPx: Double)
-    internal val waveSpec: WaveSpec get() = WaveSpec(kFor(pathR, noon - trueRise, trueSet - noon), archBase, cap, sinkBoost(pathR, 2 * max(noon - trueRise, trueSet - noon)) * SINK_TAU_MIN / 1440.0)
+    private fun timeWaveY(t: Double, r: Float, base: Float): Float = (base + r - archOf(r) * (if (r == pathR) curve else curveFor(r)).height(t)).toFloat()
 
     /** (16 December 2026) [waveY] under the horizon, at apparent height [e] < 0. */
     private fun underY(e: Double, base: Float, k: Float, r: Float): Float {
@@ -404,7 +354,7 @@ internal class SimpleArch(
      * a seen horizon whose ends differ, noon is then exactly at the arch's top; until then a fraction of a pixel off it,
      * HorizonRimTest); else halfway between the ends' as before.
      */
-    private val archBase: Float get() = if (wave) waveBase(noon) else (baseRise + baseSet) / 2
+    private val archBase: Float get() = if (wave && !curved) waveBase(noon) else (baseRise + baseSet) / 2   // (on the constant curve too noon is halfway between the two)
     /** How deep the Sun is under the horizon at [t] (degrees of apparent depression, 0 above it). */
     private fun depression(t: Double): Double = max(0.0, -SkyGeometry.apparent(scene.elevationAt(t.coerceIn(0.0, 1.0))))
     private val fajr = f[Prayer.FAJR]?.takeIf { it < rise - 1e-4 }
@@ -855,21 +805,14 @@ internal class SimpleArch(
          * 28 dp arch the low graphics' disc (8.4 dp) needs some 35 in Dubai's June, so this only guards a degenerate arch.
          */
         const val LIFT_M_MAX = 60.0
-        /** (22 December 2026) The wave's fullness k in S(u) = sin(π·u + k·sin(2π·u)) ([timeWaveY]): 0 a sine. */
-        const val WAVE_K = 0.18
-        /** (22 December 2026) The most the wave's fullness is raised to where the arch is low ([kFor]): still one rounded dome. */
-        const val WAVE_K_MAX = 0.30
-        /** (22 December 2026) The minutes in which the horizon covers the disc, at most, by the wave's own slope ([kFor]). */
-        const val COVER_MINUTES = 36.0
-        /** (22 December 2026) The minutes over which the extra pace by the land fades ([timeWaveY]). */
-        const val SINK_TAU_MIN = 5.0
-        /**
-         * (Design sheets) The wave's fullness to draw instead of [WAVE_K]; null: [WAVE_K]. Snapshot state: a drawing cache
-         * that made its geometry while reading it is made again when it changes.
-         */
-        var waveKForTests: Double? by androidx.compose.runtime.mutableStateOf(null)
         /** (Design sheets) false: the wave of the Sun's height (until 22 December 2026) instead of the wave in time. */
         var timeWaveForTests: Boolean by androidx.compose.runtime.mutableStateOf(true)
+        /** (26 December 2026) The disc's pace along the curve by the horizon, in its radii a minute, where its even pace is slower. */
+        const val PACE = 1.0 / 9
+        /** And at most, where the land would cover it for longer than [COVER_MINUTES]: the fastest minute of the path before (22 to 26 December). */
+        const val PACE_MOST = 0.131
+        /** The minutes in which the horizon covers the disc, at most, but where that asks for more than [PACE_MOST] (SunRiseSetSmoothTest: 40). */
+        const val COVER_MINUTES = 39.5
         const val MARGIN = 0.03f
         const val EDGE = 0.04f
         const val GAP = 0.03f

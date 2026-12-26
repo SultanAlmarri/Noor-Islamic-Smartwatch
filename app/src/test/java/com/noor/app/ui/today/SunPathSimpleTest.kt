@@ -102,19 +102,21 @@ class SunPathSimpleTest {
                 assertEquals("$label one scale: noon's apparent height is the arch's", (hy - arc) / SkyGeometry.apparent(s.path.maxElevation).toFloat(), k, 1e-3f * k)
                 var f = r - 0.02
                 while (f <= e + 0.02) {
-                    // Evenly in time across: the screen's width a day.
-                    assertEquals("$label even at $f", w / 2 + g.travel * (f - noon).toFloat() * w, g.x(f), 0.05f)
+                    // Across, the constant curve's own pace (26 December 2026; until then the screen's width a day, evenly).
+                    assertEquals("$label its pace at $f", w / 2 + g.travel * (TimeWaveSpec.across(g, s, f, 0f, arc) - 0.5).toFloat() * w, g.x(f), 0.05f)
                     val app = SkyGeometry.apparent(s.elevationAt(f))
                     // (22 December 2026, the wave in time: the formula's own height, [TimeWaveSpec]; until then the Sun's apparent height on the arch's scale.)
                     if (app >= 0) assertEquals("$label the path's own height at $f", TimeWaveSpec.y(g, s, f, 0f, arc), yAt(f), 0.01f)
                     else assertTrue("$label under the horizon at $f, as the Sun is", yAt(f) >= hy)
                     f += 3.0 / 1440
                 }
-                // The horizon crossed at the true sunrise and sunset (the upper edge on it, -0.8333°), found here by bisection.
+                // The horizon crossed at the true sunrise and sunset (the upper edge on it, -0.8333°), found here by bisection,
+                // and always at the same two places of the screen (26 December 2026).
                 for ((near, rising) in listOf(r to true, e to false)) {
                     var lo = near - 30.0 / 1440; var hi = near + 30.0 / 1440
                     repeat(60) { val m = (lo + hi) / 2; if ((s.elevationAt(m) < -0.8333) == rising) lo = m else hi = m }
                     assertEquals("$label on the horizon at the true ${if (rising) "sunrise" else "sunset"}", hy, yAt((lo + hi) / 2), 0.01f)
+                    assertEquals("$label its place across", w / 2 + g.travel * (if (rising) -0.28f else 0.28f) * w, g.x((lo + hi) / 2), 0.05f)
                 }
                 // The almanac (independent of the app's SPA) has the Sun due south (north) at the wave's middle: within the
                 // scene's six-minute samples (its noon is its highest sample) and the almanac's own minute.

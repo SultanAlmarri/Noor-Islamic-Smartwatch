@@ -29,7 +29,7 @@
     <string name="hl_middle">منتصف الليل</string>
     <string name="hl_seventh">سُبع الليل</string>
     <string name="hl_none">بدون</string>
-    <string name="adjustments">تعديلات شخصية</string>
+    <string name="adjustments">تعديل أوقات الصلاة</string>
     <string name="adjustments_body">بالدقائق</string>
     <string name="language">اللغة</string>
     <string name="lang_system">لغة النظام</string>
@@ -51,7 +51,6 @@
     <string name="about_version_row">الإصدار</string>
     <string name="status_chip_group">شريط الحالة</string>
     <string name="face_choose_ready">اختر واجهة من واجهات منهاد بدلًا منها</string>
-    <string name="scenery_group">المشهد</string>
     <string name="privacy_title">سياسة الخصوصية</string>
     <string name="privacy_english_only">سياسة الخصوصية هذه متاحة بالإنجليزية فقط.</string>
     <string name="kw_privacy">الخصوصية البيانات الموقع سياسة</string>
@@ -307,19 +306,21 @@
     <string name="settings_search_clear">مسح البحث</string>
     <string name="settings_no_results">لا يوجد إعداد يطابق «%1$s».</string>
     <string name="kw_location">مكان مدينة موقع سفر أين</string>
-    <string name="kw_authority">طريقة حساب جهة زاوية الفجر العشاء دلوك دائرة الشؤون الإسلامية الأوقاف الإمارات دبي رابطة العالم الإسلامي أم القرى مصر كراتشي الكويت قطر سنغافورة ماليزيا إندونيسيا تركيا طهران جدول رسمي مصدر</string>
+    <string name="kw_authority">طريقة حساب جهة زاوية الفجر العشاء دلوك IACAD دائرة الشؤون الإسلامية الأوقاف الإمارات دبي رابطة العالم الإسلامي أم القرى مصر كراتشي الكويت قطر سنغافورة ماليزيا إندونيسيا تركيا طهران جدول رسمي مصدر</string>
     <string name="kw_asr">حنفي شافعي مالكي حنبلي ظل العصر</string>
     <string name="kw_high_latitude">شمال خطوط العرض صيف ليل</string>
-    <string name="kw_adjust">دقائق تعديل تقديم تأخير تصحيح</string>
-    <string name="kw_alerts">أذان صوت منبه إشعار تنبيه سجل تجربة</string>
+    <string name="kw_adjust">دقائق تعديل تقديم تأخير تصحيح تعديلات شخصية</string>
+    <string name="kw_alerts">أذان صوت منبه إشعار تنبيه سجل تجربة إشعارات تذكير ذكرني مستوى الصوت صامت كتم نداء</string>
+    <string name="kw_alarms">منبه تنبيه تذكير ذكرني قبل بعد الصلاة دقائق إيقاظ استيقاظ</string>
+    <string name="kw_weather">الطقس حالة الجو مطر درجة الحرارة رياح غيوم عاصفة حار بارد</string>
     <string name="kw_status">دائم عد تنازلي شريط الإشعارات حالة</string>
     <string name="kw_hijri">هجري تاريخ هلال رؤية تقويم شهر تعديل</string>
     <string name="kw_language">عربي إنجليزي لغة</string>
     <string name="kw_numerals">أرقام هندية عربية</string>
     <string name="kw_time">ساعة 12 24 ١٢ ٢٤ صباحا مساء</string>
-    <string name="kw_theme">داكن فاتح ليلي نهاري مظهر النظام</string>
+    <string name="kw_theme">داكن فاتح ليلي نهاري مظهر النظام الوضع الداكن الليلي وضع مظلم أسود أبيض</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">الاهتزاز</string>
+    <string name="vibration_setting">الاهتزاز عند اللمس</string>
     <string name="kw_vibration">اهتزاز هزاز لمس استجابة اللمس</string>
     <string name="kw_watch">ساعة ذكية واجهة بلاطة جالكسي بكسل Wear OS</string>
     <string name="lib_region_haramain">مكة والمدينة</string>
@@ -396,7 +397,7 @@
     <string name="loc_region_sub">أكبرها: %1$s · %2$s</string>
     <string name="loc_villages">القرى والأماكن الصغيرة (%1$s)</string>
     <string name="loc_find_in">ابحث عن مكان في %1$s</string>
-    <string name="scenery_title">الشاشة الرئيسية</string>
+    <string name="scenery_title">المشهد</string>
     <string name="scenery_dunes">كثبان رملية</string>
     <string name="scenery_rainforest">بحيرة جبلية</string>
     <string name="scenery_arctic">القطب الشمالي</string>
@@ -415,7 +416,7 @@
     <string name="sky_graphics_medium_desc">أخف على هاتفك.</string>
     <string name="sky_graphics_low">منخفضة</string>
     <string name="sky_graphics_low_desc">الأخف، لأي هاتف.</string>
-    <string name="kw_scenery">مشهد طبيعة خلفية كثبان غابة مطيرة قطب جليد محيط بحر سافانا صخور حمراء صحراء جودة السماء رسوم غيوم</string>
+    <string name="kw_scenery">مشهد طبيعة خلفية كثبان غابة مطيرة قطب جليد محيط بحر سافانا صخور حمراء صحراء جودة السماء رسوم غيوم الشاشة الرئيسية</string>
     <string name="face_preview_desc">واجهة منهاد: %1$s</string>
     <string name="face_design_horizon">الأفق</string>
     <string name="face_design_dial">العقارب</string>
@@ -557,6 +558,7 @@
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">الصلاة</string>
     <string name="times_follow">الأوقات وفق</string>
+    <string name="times_official">الأوقات الرسمية</string>
     <string name="settings_found_in">في %s</string>
     <string name="sky_scrub_hint_short">اسحب السماء لتتبّع الشمس</string>
     <string name="onb_adhan_title">استمع إلى الأذان عند كل صلاة</string>
@@ -1056,7 +1058,7 @@
     <string name="feedback_how">يُفتح تطبيق البريد والرسالة جاهزة إلى %1$s: اضغط «إرسال» هناك. منهاد نفسه لا يرسل شيئًا.</string>
     <string name="feedback_no_mail">لا يوجد تطبيق بريد على هذا الهاتف. راسلنا على %1$s</string>
     <string name="feedback_copy">نسخ العنوان</string>
-    <string name="language_suggest">اقترح تصحيحًا</string>
+    <string name="language_suggest">اقترح تصحيحًا للترجمة</string>
     <!-- 0.35: the du'a card's small word over the countdown to a time not yet begun -->
     <string name="dua_begins_in">يبدأ بعد</string>
     <!-- 0.35 widgets: the Qibla widget, its dial layout, and the editor's note on exact alarms -->

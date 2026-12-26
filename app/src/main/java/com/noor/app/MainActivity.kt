@@ -327,6 +327,8 @@ internal object Routes {
     const val SETTINGS = "settings"
     const val CITIES = "cities"
     const val SCENERY = "scenery"
+    /** 0.37: the same page, standing at Real weather's switch (Settings' search, the Weather widget). */
+    const val SCENERY_WEATHER = "scenery/weather"
     /** 0.24: Settings → Widgets. */
     const val WIDGETS = "widgets"
     /** 0.27: Settings → About Minhad → Privacy policy, shown in the app itself (docs/PRIVACY.md). */
@@ -377,6 +379,10 @@ internal object Routes {
      * editor too, as Samsung's Clock has it: its Cancel and Save are at its foot, where the tab bar would be.
      */
     val withoutTabBar = setOf(ONBOARDING, CITIES, WATCH_STUDIO, WATCH_STUDIO_EDIT, ADHAN_ALARM)
+    /** (0.37) The tabs with pages inside them that are no route: Settings' and its search, Adhan's "Devices and silent mode". */
+    val withOwnPages = setOf(SETTINGS, ADHAN)
+    /** (0.37) Pages that may hold something half written, kept when another tab is opened. */
+    val unfinished = setOf(FEEDBACK, FEEDBACK_TRANSLATION, WATCH_STUDIO, WATCH_STUDIO_EDIT, ADHAN_ALARM)
 }
 
 // How pages come and go (0.25), as on an iPhone. Tabs are siblings: they cross-fade, the new one settling from a touch
@@ -469,8 +475,16 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             taps[r] = (taps[r] ?: 0) + 1
             return
         }
+        // (26 December 2026) A tab opens at its own first page, not at the page last left open in it: a first-time user tapped
+        // Today and stood on Dhuhr's page, tapped Settings and stood on Prayer times, and three times touched rows that were
+        // not there. (The owner, 0.27: "press the settings icon in the bottom right and it should just take me to the settings
+        // like home place ... I need consistency.") The first page itself is as it was left (the day on show, the calendar); Settings
+        // and Adhan, which hold pages of their own ([Routes.withOwnPages]), start afresh, at their top. A page with something half written on it
+        // ([Routes.unfinished]) is there again; so is every page when one comes back from another app.
+        val unfinished = now in Routes.unfinished
+        if (!unfinished) nav.popBackStack(tabNow, inclusive = false)
         nav.navigate(r) {
-            popUpTo(Routes.PRAYERS) { saveState = true }
+            popUpTo(Routes.PRAYERS) { saveState = unfinished || tabNow !in Routes.withOwnPages }
             launchSingleTop = true
             restoreState = true
         }
@@ -487,7 +501,7 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
             if (open == "WATCH") runCatching { nav.navigate(Routes.WATCH) }
             // (0.36, weather alerts) A weather alert's tap ("WEATHER:RAIN"): the weather page, at its detail. (0.36 glance)
             // The Weather widget: the weather page on the home tab ("WEATHER"), or (Real weather off) its switch.
-            if (open == "WEATHER_SETTINGS") runCatching { openTab(Routes.SETTINGS); nav.navigate(Routes.SCENERY) }
+            if (open == "WEATHER_SETTINGS") runCatching { openTab(Routes.SETTINGS); nav.navigate(Routes.SCENERY_WEATHER) }
             else if (open.startsWith("WEATHER")) com.noor.app.ui.weather.WeatherAlertsNav.open(open)
         }
         onWidgetOpened()
@@ -629,9 +643,11 @@ private fun NoorRoot(s: AppSettings, opening: OpeningState, debugRoute: String?,
                     e.ifTop { if (nav.previousBackStackEntry != null) nav.popBackStack() else nav.navigate(Routes.PRAYERS) { popUpTo(Routes.CITIES) { inclusive = true } } }
                 })
             }
-            composable(Routes.SCENERY) { e -> com.noor.app.ui.settings.SceneryScreen(page, onBack = { e.ifTop { nav.popBackStack() } },
-                // (0.36) "Open the weather": the home screen, with its weather open.
-                onOpenWeather = { e.ifTop { com.noor.app.ui.weather.WeatherNav.requestOpen(); openTab(Routes.PRAYERS) } }) }
+            for (route in listOf(Routes.SCENERY, Routes.SCENERY_WEATHER)) composable(route) { e ->
+                com.noor.app.ui.settings.SceneryScreen(page, onBack = { e.ifTop { nav.popBackStack() } }, atWeather = route == Routes.SCENERY_WEATHER,
+                    // (0.36) "Open the weather": the home screen, with its weather open.
+                    onOpenWeather = { e.ifTop { com.noor.app.ui.weather.WeatherNav.requestOpen(); openTab(Routes.PRAYERS) } })
+            }
             composable(Routes.WIDGETS) { e -> com.noor.app.ui.settings.WidgetsScreen(page, onBack = { e.ifTop { nav.popBackStack() } }) }
         }
     }

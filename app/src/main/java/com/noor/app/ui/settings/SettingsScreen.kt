@@ -27,8 +27,8 @@ import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Email
+import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Brightness6
-import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.CalendarMonth
@@ -253,6 +253,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         val today = runCatching { PrayerProvider.resolve(basisDay ?: java.time.LocalDate.now(place.zone), place, profile, s, app.container.timetables) }.getOrNull()
         Triple(auth, profile, today)
     }
+    // (0.37) What the times follow, on Settings' first page, in words a person knows: "IACAD — Dubai" said nothing to most
+    // people there. On a day the authority has published itself: "Official times" (never of a day Minhad works out).
+    val timesSource = if (basis?.third?.official == true) stringResource(R.string.times_official) else sourceInWords(timesName)
     val basisShort = basis?.let { (auth, _, today) ->
         val official = today?.official == true
         // (0.35) Published times, with Asr calculated for the school the user chose: said, so Asr is not called published.
@@ -339,10 +342,12 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 }, trailing = { RefreshMark(locating, located, when { off -> stringResource(R.string.locate_turn_on); blocked -> stringResource(R.string.locate_allow); else -> null }) }))
         }
         add(SettingRow(R.string.settings_group_prayer, Icons.Rounded.Schedule, stringResource(R.string.settings_calculation), null,
-            stringResource(R.string.kw_authority) + " " + stringResource(R.string.kw_adjust) + " " + stringResource(R.string.kw_hijri), { page = SettingsPage.TIMES }, detail = timesName))
+            stringResource(R.string.kw_authority) + " " + stringResource(R.string.kw_adjust) + " " + stringResource(R.string.kw_hijri), { page = SettingsPage.TIMES }, detail = timesSource))
         // (0.15.2: the Adhan has its own tab; here only for search.)
         add(SettingRow(R.string.settings_group_prayer, Icons.Rounded.NotificationsActive, stringResource(R.string.adhan_title), null, stringResource(R.string.kw_alerts), { onOpenRoute(Routes.ADHAN) },
             detail = stringResource(if (s.alerts.enabled) R.string.settings_on else R.string.settings_off), listed = false))
+        // (0.37) A person who wants to be reminded before a prayer looked for "reminder" here and found nothing: the Alarms tab.
+        add(SettingRow(R.string.settings_group_prayer, Icons.Rounded.Alarm, stringResource(R.string.alarms_title), null, stringResource(R.string.kw_alarms), { onOpenRoute(Routes.ALARMS) }, listed = false))
         // 0.25: the notification bar has a page of its own (on a phone with Android 16 its switch and the status-bar
         // timer's options were four rows of the first page); the row says whether it is on.
         val statusPage = SettingsPage.STATUS
@@ -391,7 +396,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         add(SettingRow(R.string.settings_alerts, Icons.Rounded.History, stringResource(R.string.history_title), null, stringResource(R.string.kw_alerts), { onOpenRoute(Routes.ADHAN_HISTORY) }, listed = false))
         // (0.27, the owner) The theme is chosen on its row: System, Day, Night. Nothing opens.
         add(SettingRow(R.string.settings_appearance, Icons.Rounded.Brightness6, stringResource(R.string.theme), null, stringResource(R.string.kw_theme) + " " + words(themes), null,
-            // (0.35, the owner: icons where they say it plainly) A sun, a moon, and the phone's own automatic sign; each
+            // (0.35, the owner: icons where they say it plainly) A sun, a moon, and both together for the phone's own; each
             // named by its word for TalkBack and in a tooltip as it is chosen.
             choices = { SettingsSegmented(Icons.Rounded.Brightness6, stringResource(R.string.theme), themes, s.theme, themes.map { (m, _) -> themeSign(m) }) { vm.setTheme(it) } }))
         // 0.9.8: the landscape under the home screen's sky; 0.15: the home screen's page (scenery, sky, countdown).
@@ -426,12 +431,13 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         add(SettingRow(UNTITLED_3, Icons.Rounded.Lock, stringResource(R.string.privacy_title), null, stringResource(R.string.kw_privacy), { onOpenRoute(Routes.PRIVACY) }, page = SettingsPage.ABOUT))
 
         // ---- (Journeys, 25 December 2026) For search alone: what stands on the pages opened from here, by the words those
-        // pages show; a touch opens the page. ("weather" said "No setting matches": its switch is on the page Home screen.)
+        // pages show; a touch opens the page. ("weather" said "No setting matches": its switch is on the scenery's page, which then opens at it.)
         run {
-            val home = stringResource(R.string.scenery_title); val open = { onOpenRoute(Routes.SCENERY) }
+            val scenery = stringResource(R.string.scenery_title)
             val on = stringResource(R.string.settings_on); val off = stringResource(R.string.settings_off)
-            @Composable fun there(icon: ImageVector, title: Int, detail: String?, keywords: String = "") =
-                add(SettingRow(R.string.settings_appearance, icon, stringResource(title), null, keywords, open, detail = detail, listed = false, where = home))
+            @Composable fun there(icon: ImageVector, title: Int, detail: String?, keywords: String = "", route: String = Routes.SCENERY) =
+                add(SettingRow(R.string.settings_appearance, icon, stringResource(title), null, keywords, { onOpenRoute(route) }, detail = detail, listed = false, where = scenery))
+            @Composable fun inWeather(icon: ImageVector, title: Int, detail: String?, keywords: String) = there(icon, title, detail, keywords, Routes.SCENERY_WEATHER)
             there(Icons.Rounded.Landscape, R.string.sky_graphics_title, stringResource(graphicsName(s.skyGraphics)),
                 com.noor.app.data.SkyGraphics.entries.map { stringResource(graphicsName(it)) }.joinToString(" "))
             there(Icons.Rounded.LightMode, R.string.sun_path_switch, if (s.sunPathShown) on else off)
@@ -440,11 +446,11 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             // The degrees and the weather alerts stand on their page while the weather is on: until then its switch answers for them.
             val degrees = stringResource(R.string.wx_celsius) + " " + stringResource(R.string.wx_fahrenheit)
             val alerts = com.noor.app.weather.AlertKind.entries.joinToString(" ") { com.noor.app.weather.WeatherAlertWords.kindName(context, it) }
-            there(Icons.Rounded.Cloud, R.string.wx_switch, if (s.realWeather) on else off, stringResource(R.string.wx_switch_desc) + " " + stringResource(R.string.wx_open) +
+            inWeather(Icons.Rounded.Cloud, R.string.wx_switch, if (s.realWeather) on else off, stringResource(R.string.kw_weather) + " " + stringResource(R.string.wx_switch_desc) + " " + stringResource(R.string.wx_open) +
                 if (s.realWeather) "" else " " + stringResource(R.string.wx_units) + " " + degrees + " " + stringResource(R.string.wxa_switch) + " " + alerts)
             if (s.realWeather) {
-                there(Icons.Rounded.Thermostat, R.string.wx_units, stringResource(if (s.fahrenheit) R.string.wx_fahrenheit else R.string.wx_celsius), degrees)
-                there(Icons.Rounded.NotificationsActive, R.string.wxa_switch, null, alerts)
+                inWeather(Icons.Rounded.Thermostat, R.string.wx_units, stringResource(if (s.fahrenheit) R.string.wx_fahrenheit else R.string.wx_celsius), degrees)
+                inWeather(Icons.Rounded.NotificationsActive, R.string.wxa_switch, null, alerts)
             }
             val adhan = stringResource(R.string.adhan_title)
             add(SettingRow(R.string.settings_alerts, Icons.Rounded.NotificationsActive, stringResource(R.string.a026_devices), null, stringResource(R.string.adhan_dnd),
@@ -462,11 +468,15 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             stringResource(R.string.kw_authority), { page = SettingsPage.METHOD }, page = times))
         add(SettingRow(0, Icons.Rounded.Schedule, stringResource(R.string.asr_method), null, stringResource(R.string.kw_asr) + " " + asrName(s.asrSchool ?: methodAsr),
             { dialog = Dialog.ASR }, page = times, detail = asrShort))
-        add(SettingRow(0, Icons.Rounded.Tune, stringResource(R.string.adjustments), adj.ifEmpty { null }, stringResource(R.string.kw_adjust), { dialog = Dialog.OFFSETS }, page = times))
-        // (0.25: the date it gives today stands under the group: beside the stepper it broke over three lines.)
+        // (0.37: "Personal adjustments" did not say of what, and with none it showed no state.)
+        add(SettingRow(0, Icons.Rounded.Tune, stringResource(R.string.adjustments), adj.ifEmpty { null }, stringResource(R.string.kw_adjust), { dialog = Dialog.OFFSETS }, page = times,
+            detail = if (adj.isEmpty()) stringResource(R.string.minutes_short, f.number(0)) else null))
+        // (0.25: beside the stepper the date it gives today broke over three lines; 0.37: it stands under the row's name,
+        // where it changes with the buttons, no more in small print outside the card.)
         // (0.27 review: "Adjus / t Hijri / date" at large text, squeezed beside the stepper: the row is named "Hijri date"
         // and the stepper has a line of its own under the name, at any text size.)
-        add(SettingRow(UNTITLED_6, Icons.Rounded.CalendarMonth, stringResource(R.string.hijri_adjust), null,
+        add(SettingRow(UNTITLED_6, Icons.Rounded.CalendarMonth, stringResource(R.string.hijri_adjust),
+            stringResource(R.string.hijri_today_is, f.hijri(com.noor.prayer.HijriDate.of(java.time.LocalDate.now(currentPlace?.zone ?: java.time.ZoneId.systemDefault()), s.hijriAdjust))),
             stringResource(R.string.kw_hijri) + " " + stringResource(R.string.kw_adjust), null, page = times,
             below = {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(start = 60.dp, end = 16.dp, bottom = 12.dp)) {
@@ -492,10 +502,8 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
         add(SettingRow(UNTITLED_3, Icons.Rounded.Edit, stringResource(R.string.language_suggest), null, stringResource(R.string.feedback_kw),
             { onOpenRoute(Routes.FEEDBACK_TRANSLATION) }, page = lang))
     }
-    val footers = mapOf(
-        UNTITLED_6 to stringResource(R.string.hijri_today_is, f.hijri(com.noor.prayer.HijriDate.of(java.time.LocalDate.now(currentPlace?.zone ?: java.time.ZoneId.systemDefault()), s.hijriAdjust))),
-    )
-    var query by rememberSaveable { mutableStateOf("") }
+    // (0.37: empty again when the Settings tab takes one home: with an old word in it the page looked as if all the other settings were gone.)
+    var query by rememberSaveable(reselect) { mutableStateOf("") }
 
     @Composable
     fun item(r: SettingRow) {
@@ -514,7 +522,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                 for (r in list) com.noor.app.ui.support.SupportBanner(onOpen = { r.onClick?.invoke() }, modifier = Modifier.padding(top = 6.dp))
                 return@forEach
             }
-            SettingsSection(if (group <= 0) "" else stringResource(group), footer = footers[group]) {
+            SettingsSection(if (group <= 0) "" else stringResource(group)) {
                 list.forEachIndexed { i, r -> if (i > 0) SettingsDivider(); item(r) }
             }
         }
@@ -591,6 +599,9 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
                     icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(Icons.Rounded.Verified),
                     overline = stringResource(R.string.times_follow), title = timesName, subtitle = basisShort,
                 )
+                // (0.37) Today's times themselves: a method, a school or a minute chosen below is seen at once in what it does
+                // to them (one had to go to Today and back to compare with one's mosque).
+                basis?.third?.day?.let { day -> TodaysTimes(day, f) }
                 groups(SettingsPage.TIMES)
             }
             SettingsPage.METHOD -> MethodPage(contentPadding, autoName, s.profileId, ar, onBack = { page = SettingsPage.TIMES }) { id ->
@@ -647,7 +658,7 @@ fun SettingsScreen(contentPadding: PaddingValues, onOpenCities: () -> Unit, vm: 
             ChoiceDialog(stringResource(R.string.language), languages, s.language, onSelect = { if (it != s.language) dialog = Dialog.NONE; vm.setLanguage(it) }, onDismiss = { dialog = Dialog.NONE },
                 tag = { l -> if (l.lang in com.noor.prayer.text.Langs.beta) beta else null })
         }
-        Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, onStep = { p, d -> vm.stepOffset(p, d) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
+        Dialog.OFFSETS -> OffsetsSheet(s.offsets, f, basis?.third?.day, onStep = { p, d -> vm.stepOffset(p, d) }, onReset = { vm.resetOffsets() }, onDismiss = { dialog = Dialog.NONE })
         Dialog.BACKGROUND -> AlertDialog(
             onDismissRequest = { dialog = Dialog.NONE },
             containerColor = c.surface, titleContentColor = c.textPrimary, textContentColor = c.textSecondary,
@@ -757,10 +768,30 @@ private fun AboutHeader(version: String) {
 
 private fun Modifier.androidx_shadow(): Modifier = this.then(Modifier.shadow(16.dp, androidx.compose.foundation.shape.RoundedCornerShape(24.dp), ambientColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f), spotColor = androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.45f)))
 
-/** Personal adjustments (0.14: a sheet): minutes added to or taken from each time, and Reset. */
+/** (0.37) The six times of [day], each under its name: three beside three where the page is narrow or the text large. */
+@Composable
+internal fun TodaysTimes(day: com.noor.prayer.PrayerDay, f: Formatter) {
+    val c = NoorTheme.colors
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    com.noor.app.ui.components.GlassCard(Modifier.fillMaxWidth(), padding = 0.dp) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+            val rows = Prayer.entries.chunked(if (maxWidth / scale < 480.dp) 3 else 6)
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                for (row in rows) Row(Modifier.fillMaxWidth()) {
+                    for (p in row) Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+                        com.noor.app.ui.components.WholeWords(f.prayerNameShort(p, day.date), MaterialTheme.typography.labelMedium, c.textSecondary, asOneLine = true)
+                        com.noor.app.ui.components.WholeWords(day.clock[p]?.let { f.timeText(it) } ?: "—", MaterialTheme.typography.bodyMedium.merge(com.noor.app.ui.theme.Tabular).copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), c.textPrimary, asOneLine = true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Personal adjustments (0.14: a sheet): minutes added to or taken from each time, and Reset. (0.37) Beside each the time that comes of it, [today]'s. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onStep: (Prayer, Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
+private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, today: com.noor.prayer.PrayerDay?, onStep: (Prayer, Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit) {
     val c = NoorTheme.colors
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -771,7 +802,16 @@ private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, onStep: (Praye
             for (p in Prayer.entries) {
                 val m = offsets[p] ?: 0
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
+                    // (0.37: the time under the name where the text is large: beside it, neither had room.)
+                    val time = today?.clock?.get(p)?.let { f.timeText(it).replace(' ', '\u00A0') }
+                    val timeStyle = MaterialTheme.typography.bodyMedium.merge(com.noor.app.ui.theme.Tabular)
+                    val timeInk = if (m != 0) c.goldText else c.textSecondary
+                    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f || androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360
+                    Column(Modifier.weight(1f)) {
+                        Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
+                        if (large && time != null) Text(time, style = timeStyle, color = timeInk)
+                    }
+                    if (!large && time != null) Text(time, style = timeStyle, color = timeInk, modifier = Modifier.padding(start = 8.dp, end = 12.dp))
                     Stepper(f.prayerName(p), f.signed(m), { onStep(p, -1) }, { onStep(p, +1) })
                 }
             }
@@ -798,6 +838,17 @@ private fun highLatLabelStatic(r: HighLatitudeRule): Int = when (r) {
     Language.ENGLISH -> stringResource(R.string.lang_en)
     Language.ARABIC -> stringResource(R.string.lang_ar)
     else -> l.lang?.autonym ?: l.tag
+}
+
+/**
+ * (0.37) An authority known to few by its letters, in words: IACAD is Dubai's Islamic Affairs and Charitable Activities
+ * Department, ISNA the Islamic Society of North America. Those known at home by the name they carry (JAKIM, MUIS, Diyanet,
+ * Kemenag) keep it. The letters stand on the page behind the row and in the list of methods.
+ */
+internal fun sourceInWords(name: String): String = when {
+    "IACAD" in name -> "Islamic Affairs, Dubai"
+    "ISNA" in name -> "Islamic Society of North America"
+    else -> name
 }
 
 @Composable private fun themeLabel(t: ThemeMode) = stringResource(
@@ -839,9 +890,10 @@ private fun RefreshMark(running: Boolean, event: com.noor.app.data.Relocator.Eve
     }
 }
 
-/** (0.35) The theme's sign: the sun for Day, the moon for Night, and the automatic sign for the phone's own choice. */
-private fun themeSign(m: ThemeMode): com.noor.app.ui.components.Sign = com.noor.app.ui.components.Sign.Symbols(when (m) {
-    ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto
-    ThemeMode.LIGHT -> Icons.Rounded.LightMode
-    ThemeMode.DARK -> Icons.Rounded.DarkMode
-})
+/** (0.35) The theme's sign: the sun for Day, the moon for Night, and (0.37) both together for the phone's own choice:
+ *  until 0.36 an A in a flower, which had to be touched to be understood. */
+private fun themeSign(m: ThemeMode): com.noor.app.ui.components.Sign = when (m) {
+    ThemeMode.SYSTEM -> com.noor.app.ui.components.Sign.Drawing(R.drawable.ic_theme_auto)
+    ThemeMode.LIGHT -> com.noor.app.ui.components.Sign.Symbols(Icons.Rounded.LightMode)
+    ThemeMode.DARK -> com.noor.app.ui.components.Sign.Symbols(Icons.Rounded.DarkMode)
+}

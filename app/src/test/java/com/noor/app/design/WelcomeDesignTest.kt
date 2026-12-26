@@ -760,6 +760,11 @@ class WelcomeDesignTest {
         save(capture(), name)
         // (Larger than 1.3 the words may scroll under their fading edge; they must still all be there to reach.)
         val all = words(name, f, wholeOnly = f.scale <= 1.3f, primary, secondary, ignore)
+        // (26 December 2026) And nothing is left to scroll there: a last line under the fading edge had counted as whole.
+        if (f.scale <= 1.3f) rule.onAllNodes(SemanticsMatcher("scrolls") { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }, useUnmergedTree = true).fetchSemanticsNodes().forEach { n ->
+            val left = n.config[SemanticsProperties.VerticalScrollAxisRange].maxValue()
+            if (left > 0f) problems += "$name: the words do not fit, ${(left / d).toInt()} dp of them are left to scroll"
+        }
         val frame = Rect(0f, 0f, frameW * d, frameH * d)
         for (w in all) if (w.text == primary || w.text == secondary) {
             if (w.bounds.bottom > frame.bottom || w.bounds.left < 0f || w.bounds.right > frame.right || !w.whole) problems += "$name: the button \"${w.text}\" is cut off"
