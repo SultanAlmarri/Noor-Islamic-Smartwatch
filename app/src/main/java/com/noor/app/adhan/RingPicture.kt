@@ -370,7 +370,7 @@ internal object RingPicture {
     }
 
     /** The last moments before a ring, in which nothing of a picture is drawn any more: the ring's own. */
-    private const val FREE_MS = 700L
+    private const val FREE_MS = 0L
     /** What a picture needs at the least: none is begun with less left before a ring's own moments. */
     private const val LEAST_MS = 1_000L
     /** First the answer of the button that asked for the ring, then its picture. */
