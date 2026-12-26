@@ -35,13 +35,15 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlin.math.abs
 
 /**
  * (26 December 2026) The way still to go, a string of small gold dots, is read on the brightest clouds too: there gold on
  * white was not to be seen, and the path looked as if it ended at the Sun (the lead, of the phone's film of a morning
- * under bright clouds). Each dot has a dark edge now, as the prayers' marks have. The path is drawn by the same code over
- * all three levels' skies; here over Medium's and Low's (Best's needs a phone's graphics). And the way the Sun has come
- * stays one smooth gold line: the dots' dark edge does not show along its sides.
+ * under bright clouds). Each dot has a soft dark edge now, and by day its gold is full, with no dull middle. The path is
+ * drawn by the same code over all three levels' skies; here over Medium's and Low's (Best's needs a phone's graphics). And
+ * the way the Sun has come stays one smooth gold line, which the dots ahead never outdo: their dark edge does not show
+ * along its sides, and for the same length of the way they change the picture less than it does.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -77,8 +79,8 @@ class SunDotsReadOnCloudsTest {
         fun lin(v: Int): Double { val x = v / 255.0; return if (x <= 0.04045) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4) }
         fun luminance(c: Int) = 0.2126 * lin(c shr 16 and 255) + 0.7152 * lin(c shr 8 and 255) + 0.0722 * lin(c and 255)
         val wrong = ArrayList<String>(); var bright = 0
-        for (simple in listOf(false, true)) for (hour in listOf(7.5, 8.5, 10.0, 11.5, 13.5)) {
-            low = simple; shown = hour / 24; val name = "${if (simple) "low" else "medium"} $hour"
+        for (simple in listOf(false, true)) for (hour in listOf(7.5, 8.5, 10.0, 11.5, 13.5, 17 + 1 / 3.0)) {
+            low = simple; shown = hour / 24; val name = "${if (simple) "low" else "medium"} ${(hour * 100).toInt() / 100.0}"
             path = false; val without = picture(); path = true; val with = picture()
             java.io.File("build/design").mkdirs()
             java.io.File("build/design/sunpath_dots_${name.replace(' ', '_')}.png").outputStream().use { with.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -88,6 +90,7 @@ class SunDotsReadOnCloudsTest {
             // The way ahead, in pieces as long as the dots are apart: each has one dot, and somewhere in it the picture with
             // the path stands off the same picture without it.
             var f = shown; var from = sun; var most = 1.0; var behind = 0.0; var length = 0f; var worst = 99.0; var pieces = 0
+            var dull = 255; var dullest = 0
             while (f < g.dayTo) {
                 f += 0.5 / 1440; val p = at(f); length += (p - from).getDistance(); from = p
                 val rr = (2.5f * d).toInt()
@@ -95,14 +98,16 @@ class SunDotsReadOnCloudsTest {
                     if (x !in 0 until with.width || y !in 0 until with.height) continue
                     val a = luminance(with.getPixel(x, y)); val b = luminance(without.getPixel(x, y))
                     most = maxOf(most, (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)); behind = maxOf(behind, b)
+                    val c = with.getPixel(x, y); dull = minOf(dull, maxOf(abs((c shr 16 and 255) - 255), abs((c shr 8 and 255) - 217), abs((c and 255) - 138)))
                 }
                 if (length < 5.5f * d) continue
                 val clear = (p - sun).getDistance() > 34 * d && marks.all { (p - it).getDistance() > 16 * d } && p.y < 312 * d
                 if (clear) {
                     pieces++; worst = minOf(worst, most); if (behind > 0.6) bright++
                     if (most < 1.6) wrong += "$name at x ${(p.x / d).toInt()} dp: %.2f to 1 on a sky of luminance %.2f".format(most, behind)
+                    dullest = maxOf(dullest, dull); if (dull > 12) wrong += "$name at x ${(p.x / d).toInt()} dp: a dull middle, $dull of 255 from the gold"
                 }
-                length = 0f; most = 1.0; behind = 0.0
+                length = 0f; most = 1.0; behind = 0.0; dull = 255
             }
             // The way the Sun has come, looked at along both its sides: no beads.
             var rough = 1.0
@@ -119,7 +124,21 @@ class SunDotsReadOnCloudsTest {
                     before = now
                 }
             }
-            println("DOTS $name: $pieces dots, the faintest %.2f to 1; along the way passed %.2f to 1 from place to place".format(worst, rough))
+            // How much the path changes the picture for each dp of its way: the dots ahead against the gold line.
+            fun weight(begin: Double, end: Double): Double {
+                val seen = HashSet<Int>(); var sum = 0.0; var way = 0f; var q = begin; var was = at(q)
+                while (q < end) {
+                    q += 0.5 / 1440; val p = at(q); val step = (p - was).getDistance(); was = p
+                    if ((p - sun).getDistance() < 34 * d || marks.any { (p - it).getDistance() < 16 * d } || p.y > 312 * d) continue
+                    way += step; val rr = (3 * d).toInt()
+                    for (y in (p.y.toInt() - rr)..(p.y.toInt() + rr)) for (x in (p.x.toInt() - rr)..(p.x.toInt() + rr))
+                        if (x in 0 until with.width && y in 0 until with.height && seen.add(y * with.width + x)) sum += abs(luminance(with.getPixel(x, y)) - luminance(without.getPixel(x, y)))
+                }
+                return if (way > 20 * d) sum / way / d else -1.0
+            }
+            val dots = weight(shown, g.dayTo); val line = weight(g.dayFrom, shown)
+            println("DOTS $name: $pieces dots, the faintest %.2f to 1; along the way passed %.2f to 1 from place to place; the dullest middle $dullest of 255 from the gold; the dots' weight %.2f, the line's %.2f".format(worst, rough, dots, line))
+            if (dots > 0 && line > 0 && dots > line) wrong += "$name: the dots are louder than the gold line, %.2f against %.2f".format(dots, line)
             if (rough > 1.25) wrong += "$name: beads along the gold line, %.2f to 1 from place to place".format(rough)
         }
         println("DOTS on bright cloud: $bright")
