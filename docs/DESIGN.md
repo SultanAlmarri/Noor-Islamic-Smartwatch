@@ -1356,8 +1356,8 @@ short:
   The Today icon is Noor's sun path.
 - **Signs in place of words** (0.35, the owner: "when you can use an icon instead of using words, do that. Don't
   overdo it ... the user can click the icons and it would tell them what it means"). A sign stands for a word only
-  where nobody needs to learn it: a phone and a watch (where alerts ring), a sun, a moon and the automatic sign (the
-  theme), a tick, an exclamation and a cross (each alert in the history, in its colour: colour is no longer the only
+  where nobody needs to learn it: a phone and a watch (where alerts ring), a sun, a moon and the two together (the
+  theme: the phone's own choice; until 0.36 an A in a flower), a tick, an exclamation and a cross (each alert in the history, in its colour: colour is no longer the only
   sign), the alignment signs and the tab bar's own signs (the widget editor), the six signs of the feedback topics, the
   bed and the figure in prayer (the prayer of Dawud). Where a sample says it better than a sign, the choice shows
   itself: "0123" / "٠١٢٣" for the digits (Settings, Minhad Studio, the widget editor alike), "1:05" / "1 h 5 min" for

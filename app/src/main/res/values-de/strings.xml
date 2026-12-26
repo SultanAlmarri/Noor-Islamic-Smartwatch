@@ -35,7 +35,7 @@
     <string name="hl_middle">Mitte der Nacht</string>
     <string name="hl_seventh">Ein Siebtel der Nacht</string>
     <string name="hl_none">Keine</string>
-    <string name="adjustments">Eigene Anpassungen</string>
+    <string name="adjustments">Gebetszeiten anpassen</string>
     <string name="adjustments_body">In Minuten</string>
     <string name="language">Sprache</string>
     <string name="lang_system">Sprache des Telefons</string>
@@ -57,7 +57,6 @@
     <!-- long -->
     <string name="face_choose_ready">Stattdessen ein Minhad-Zifferblatt wählen</string>
     <!-- long -->
-    <string name="scenery_group">Landschaft</string>
     <!-- long -->
     <string name="privacy_title">Datenschutzerklärung</string>
     <string name="privacy_english_only">Diese Datenschutzerklärung gibt es nur auf Englisch.</string>
@@ -357,9 +356,11 @@
     <!-- long -->
     <string name="kw_asr">Hanafi Schafii Maliki Hanbali hanafitisch schafiitisch Schatten Nachmittag Asr</string>
     <string name="kw_high_latitude">Norden hohe Breite Sommer Nacht Mitternachtssonne</string>
-    <string name="kw_adjust">Minuten Versatz ändern früher später korrigieren Anpassung</string>
+    <string name="kw_adjust">Minuten Versatz ändern früher später korrigieren Anpassung Eigene Anpassungen</string>
     <!-- long -->
-    <string name="kw_alerts">Adhan Azan Athan Gebetsruf Ton Wecker Alarm Benachrichtigung Hinweis Verlauf Test</string>
+    <string name="kw_alerts">Adhan Azan Athan Gebetsruf Ton Wecker Alarm Benachrichtigung Hinweis Verlauf Test benachrichtigen erinnern Erinnerung Lautstärke lautlos stumm</string>
+    <string name="kw_alarms">Wecker Alarm Erinnerung erinnern vor vorher nach Gebet Minuten aufwachen</string>
+    <string name="kw_weather">Wetter Vorhersage Regen Temperatur Grad Wind Wolken Sturm Gewitter warm kalt</string>
     <string name="kw_status">dauerhaft laufend Countdown Benachrichtigung Leiste Status</string>
     <string name="kw_hijri">Hidschri Hijri Datum Mond Sichtung Kalender Monat Anpassung</string>
     <!-- long -->
@@ -367,9 +368,9 @@
     <string name="kw_numerals">Ziffern Zahlen arabisch-indisch</string>
     <!-- long -->
     <string name="kw_time">Uhr 12 24 Stunden AM PM Zeitformat</string>
-    <string name="kw_theme">dunkel hell Nacht Tag Design Erscheinungsbild System</string>
+    <string name="kw_theme">dunkel hell Nacht Tag Design Erscheinungsbild System Modus Dunkelmodus Nachtmodus schwarz weiß</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">Vibration</string>
+    <string name="vibration_setting">Vibration bei Berührung</string>
     <string name="kw_vibration">Vibration vibrieren Haptik Berührung Feedback</string>
     <string name="kw_watch">Wear OS Smartwatch Uhr Zifferblatt Kachel Komplikation Galaxy Pixel</string>
     <string name="lib_region_haramain">Mekka und Medina</string>
@@ -450,7 +451,7 @@
     <string name="loc_region_sub">Größte: %1$s · %2$s</string>
     <string name="loc_villages">Dörfer und kleine Orte (%1$s)</string>
     <string name="loc_find_in">Ort finden: %1$s</string>
-    <string name="scenery_title">Startbildschirm</string>
+    <string name="scenery_title">Landschaft</string>
     <string name="scenery_dunes">Dünen</string>
     <string name="scenery_rainforest">Bergsee</string>
     <string name="scenery_arctic">Arktis</string>
@@ -471,7 +472,7 @@
     <!-- long -->
     <string name="sky_graphics_low">Niedrig</string>
     <string name="sky_graphics_low_desc">Am schonendsten, für jedes Telefon.</string>
-    <string name="kw_scenery">Landschaft Hintergrund Dünen Regenwald Wald Arktis Eis Ozean Meer Savanne Canyon roter Fels Wüste Start Himmel Qualität Grafik Wolken</string>
+    <string name="kw_scenery">Landschaft Hintergrund Dünen Regenwald Wald Arktis Eis Ozean Meer Savanne Canyon roter Fels Wüste Start Himmel Qualität Grafik Wolken Startbildschirm</string>
     <string name="face_preview_desc">Das Minhad-Zifferblatt: %1$s</string>
     <string name="face_design_horizon">Horizont</string>
     <!-- long -->
@@ -622,6 +623,7 @@
     <string name="adhan_turn_on">Gebetserinnerungen einschalten</string>
     <string name="settings_group_prayer">Gebet</string>
     <string name="times_follow">Zeiten nach</string>
+    <string name="times_official">Offizielle Zeiten</string>
     <string name="settings_found_in">In %s</string>
     <string name="sky_scrub_hint_short">Himmel ziehen, um der Sonne zu folgen</string>
     <string name="onb_adhan_title">Den Adhan zu jedem Gebet hören</string>

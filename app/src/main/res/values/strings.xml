@@ -29,7 +29,7 @@
     <string name="hl_middle">Middle of the night</string>
     <string name="hl_seventh">One-seventh of the night</string>
     <string name="hl_none">None</string>
-    <string name="adjustments">Personal adjustments</string>
+    <string name="adjustments">Adjust prayer times</string>
     <string name="adjustments_body">In minutes</string>
     <string name="language">Language</string>
     <string name="lang_system">Phone\'s language</string>
@@ -51,7 +51,6 @@
     <string name="about_version_row">Version</string>
     <string name="status_chip_group">Status bar</string>
     <string name="face_choose_ready">Choose a Minhad face instead</string>
-    <string name="scenery_group">Scenery</string>
     <string name="privacy_title">Privacy policy</string>
     <string name="privacy_english_only">This privacy policy is available in English only.</string>
     <string name="kw_privacy">privacy data location policy</string>
@@ -303,16 +302,18 @@
     <string name="kw_authority">method calculation authority angle Fajr Isha Dulook IACAD Awqaf UAE Dubai Muslim World League Umm al-Qura Egypt Karachi ISNA Kuwait Qatar Singapore MUIS Malaysia JAKIM Indonesia Turkey Diyanet Tehran official timetable source</string>
     <string name="kw_asr">Hanafi Shafi Maliki Hanbali shadow afternoon</string>
     <string name="kw_high_latitude">north far latitude summer night midnight sun</string>
-    <string name="kw_adjust">minutes offset change earlier later correct</string>
-    <string name="kw_alerts">adhan azan athan sound alarm notification history test</string>
+    <string name="kw_adjust">minutes offset change earlier later correct Personal adjustments</string>
+    <string name="kw_alerts">adhan azan athan sound alarm notification history test notify remind reminder volume silent mute call to prayer</string>
+    <string name="kw_alarms">alarm reminder remind before after prayer minutes wake up</string>
+    <string name="kw_weather">weather forecast rain temperature degrees wind clouds storm hot cold</string>
     <string name="kw_status">persistent ongoing countdown notification bar status shade</string>
     <string name="kw_hijri">hijri date moon sighting calendar month adjustment</string>
     <string name="kw_language">Arabic English language</string>
     <string name="kw_numerals">digits numbers Arabic-Indic</string>
     <string name="kw_time">clock 12 24 hour AM PM</string>
-    <string name="kw_theme">dark light night day theme appearance system</string>
+    <string name="kw_theme">dark light night day theme appearance system mode black white</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">Vibration</string>
+    <string name="vibration_setting">Vibrate on touch</string>
     <string name="kw_vibration">vibration vibrate haptics haptic touch feedback</string>
     <string name="kw_watch">Wear OS smartwatch watch face tile complication Galaxy Pixel</string>
     <string name="lib_region_haramain">Makkah and Madinah</string>
@@ -392,7 +393,7 @@
     <string name="loc_region_sub">Largest: %1$s · %2$s</string>
     <string name="loc_villages">Villages and small places (%1$s)</string>
     <string name="loc_find_in">Find a place in %1$s</string>
-    <string name="scenery_title">Home screen</string>
+    <string name="scenery_title">Scenery</string>
     <string name="scenery_dunes">Dunes</string>
     <!-- 0.10: the real sky's six sceneries, and how finely it is drawn -->
     <string name="scenery_rainforest">Mountain lake</string>
@@ -412,7 +413,7 @@
     <string name="sky_graphics_medium_desc">Lighter on your phone.</string>
     <string name="sky_graphics_low">Low</string>
     <string name="sky_graphics_low_desc">The lightest, for any phone.</string>
-    <string name="kw_scenery">scenery landscape background dunes rainforest forest arctic ice ocean sea savanna canyon red rock desert home sky quality graphics clouds</string>
+    <string name="kw_scenery">scenery landscape background dunes rainforest forest arctic ice ocean sea savanna canyon red rock desert home sky quality graphics clouds Home screen</string>
     <string name="face_preview_desc">The Minhad watch face: %1$s</string>
     <string name="face_design_horizon">Horizon</string>
     <string name="face_design_dial">Dial</string>
@@ -551,6 +552,7 @@
     <!-- 0.15: Settings reorganised (prayer times and language each on a page of their own). -->
     <string name="settings_group_prayer">Prayer</string>
     <string name="times_follow">Times follow</string>
+    <string name="times_official">Official times</string>
     <string name="settings_found_in">In %s</string>
     <string name="sky_scrub_hint_short">Drag the sky to follow the Sun</string>
     <string name="onb_adhan_title">Hear the Adhan at each prayer</string>

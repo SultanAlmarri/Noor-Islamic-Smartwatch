@@ -37,6 +37,16 @@ import java.util.Locale
 class SettingsSearchTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    /** Reminder, before, notify, rain, temperature: as a person says them. */
+    private val everyday = mapOf(
+        "en" to listOf("reminder", "before", "notify", "rain", "temperature"), "ar" to listOf("تذكير", "قبل", "إشعارات", "مطر", "درجة الحرارة"),
+        "bn" to listOf("রিমাইন্ডার", "আগে", "জানান", "বৃষ্টি", "তাপমাত্রা"), "de" to listOf("Erinnerung", "vorher", "benachrichtigen", "Regen", "Temperatur"),
+        "es" to listOf("recordatorio", "antes", "avisar", "lluvia", "temperatura"), "fr" to listOf("rappel", "avant", "notifier", "pluie", "température"),
+        "in" to listOf("pengingat", "sebelum", "beri tahu", "hujan", "suhu"), "ms" to listOf("peringatan", "sebelum", "maklumkan", "hujan", "suhu"),
+        "ru" to listOf("напоминание", "перед", "уведомить", "дождь", "температура"), "tr" to listOf("hatırlatıcı", "önce", "bildir", "yağmur", "sıcaklık"),
+        "ur" to listOf("یاد دہانی", "پہلے", "اطلاع", "بارش", "درجہ حرارت"),
+    )
+
     @Test fun whatStandsOnTheOtherPagesIsFound() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication
         val opened = mutableListOf<String>()
@@ -63,14 +73,19 @@ class SettingsSearchTest {
                     rule.runOnUiThread { rows.first().config[SemanticsActions.OnClick].action!!() }; settle()
                     if (opened != listOf(route)) wrong += "$name opens $opened, not $route"
                 }
-                val home = "scenery"
-                look(c.getString(R.string.wx_switch), R.string.wx_switch, home)
+                val home = "scenery"; val weatherPage = com.noor.app.Routes.SCENERY_WEATHER   // (0.37: the same page, at the weather)
+                look(c.getString(R.string.wx_switch), R.string.wx_switch, weatherPage)
                 // (The degrees and the alerts stand on their page only while the weather is on: until then its switch is found.)
-                look(c.getString(R.string.wx_units), if (weather) R.string.wx_units else R.string.wx_switch, home)
-                look(c.getString(R.string.wx_celsius), if (weather) R.string.wx_units else R.string.wx_switch, home)
-                look(c.getString(R.string.wxa_switch), if (weather) R.string.wxa_switch else R.string.wx_switch, home)
-                look(c.getString(R.string.wxa_kind_fog), if (weather) R.string.wxa_switch else R.string.wx_switch, home)
+                look(c.getString(R.string.wx_units), if (weather) R.string.wx_units else R.string.wx_switch, weatherPage)
+                look(c.getString(R.string.wx_celsius), if (weather) R.string.wx_units else R.string.wx_switch, weatherPage)
+                look(c.getString(R.string.wxa_switch), if (weather) R.string.wxa_switch else R.string.wx_switch, weatherPage)
+                look(c.getString(R.string.wxa_kind_fog), if (weather) R.string.wxa_switch else R.string.wx_switch, weatherPage)
                 if (weather) continue
+                // (0.37) Everyday words for what is there: a first-time user's "reminder" found nothing.
+                val said = everyday.getValue(tag)
+                look(said[0], R.string.alarms_title, com.noor.app.Routes.ALARMS); look(said[1], R.string.alarms_title, com.noor.app.Routes.ALARMS)
+                look(said[2], R.string.adhan_title, "adhan")
+                look(said[3], R.string.wx_switch, weatherPage); look(said[4], R.string.wx_switch, weatherPage)
                 look(c.getString(R.string.sky_graphics_title), R.string.sky_graphics_title, home)
                 look(c.getString(R.string.scenery_seasons_title), R.string.scenery_seasons_title, home)
                 look(c.getString(R.string.scenery_stars_title), R.string.scenery_stars_title, home)
@@ -79,10 +94,10 @@ class SettingsSearchTest {
                 look(c.getString(R.string.a026_devices), R.string.a026_devices, "adhan/devices")
                 look(c.getString(R.string.adhan_my_sounds), R.string.adhan_my_sounds, "adhan/sounds")
                 if (tag == "en") {
-                    look("weather", R.string.wx_switch, home); h.shot("settings_search_weather_en")
+                    look("weather", R.string.wx_switch, weatherPage); h.shot("settings_search_weather_en")
                     look("stars", R.string.scenery_stars_title, home); look("season", R.string.scenery_seasons_title, home)
                 }
-                if (tag == "ar") { look("طقس", R.string.wx_switch, home); h.shot("settings_search_weather_ar") }
+                if (tag == "ar") { look("طقس", R.string.wx_switch, weatherPage); h.shot("settings_search_weather_ar") }
             }
         }
         assertEquals("the search in Settings (${wrong.size}):\n" + wrong.joinToString("\n"), 0, wrong.size)

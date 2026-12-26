@@ -34,6 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,6 +53,7 @@ import com.noor.app.sky.Biome
 import com.noor.app.sky.SkyLevel
 import com.noor.app.sky.SkyLevels
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.noor.app.ui.theme.NoorTheme
 
 /**
@@ -162,7 +165,9 @@ private fun levelName(l: SkyLevel): Int = when (l) {
  * place, removed). Above, how finely the sky is drawn: automatic by default, or fixed.
  */
 @Composable
-fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeather: () -> Unit = {}, vm: SettingsViewModel = viewModel()) {
+fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeather: () -> Unit = {},
+                  /** (0.37) Opened for the weather (Settings' search, the Weather widget): the page stands at its switch. */
+                  atWeather: Boolean = false, vm: SettingsViewModel = viewModel()) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
     val chosen = Biome.of(s.scenery)
     // (0.20) The graphics level is chosen here, over the sceneries, and every picture shows the sceneries as that level
@@ -185,17 +190,16 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeath
     androidx.compose.runtime.LaunchedEffect(Unit) {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { SceneryPictures.warm(context.resources, listOf(level) + SkyLevel.entries) }
     }
-    com.noor.app.ui.components.NoorPage(stringResource(R.string.scenery_title), contentPadding, onBack = onBack, spacing = 0.dp) {
+    val scroll = androidx.compose.foundation.rememberScrollState()
+    var switchesAt by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var arrived by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(!atWeather) }
+    androidx.compose.runtime.LaunchedEffect(switchesAt >= 0) { if (!arrived && switchesAt >= 0) { scroll.scrollTo(switchesAt); arrived = true } }
+    com.noor.app.ui.components.NoorPage(stringResource(R.string.scenery_title), contentPadding, onBack = onBack, scroll = scroll, spacing = 0.dp) {
         // (0.30 text pass: "The landscape under the home screen's sky." over the page is gone: the pictures say it.)
         GraphicsPicker(s.skyGraphics, level, autoLevel) { vm.setSkyGraphics(it) }
-        // (0.27) The Sun's path: shown (default) or not, one switch where its Simple / Real sky choice (0.23) was (the
-        // owner had that choice removed, and asked for a way to turn the path off, 28 November 2026).
-        Spacer(Modifier.height(16.dp))
-        SettingsSection("") {
-            SettingsSwitch(Icons.Rounded.LightMode, stringResource(R.string.sun_path_switch), null, s.sunPathShown) { on -> vm.setSunPathShown(on) }
-        }
-        Spacer(Modifier.height(24.dp))
-        com.noor.app.ui.settings.SectionHeader(stringResource(R.string.scenery_group))
+        // (0.37: the pictures follow at once, without a heading "Scenery" under the page's own title; the Sun's path, which
+        // stood between, is with the other switches below them.)
+        Spacer(Modifier.height(20.dp))
         val choices = listOf(
             Scenery.DUNES to Biome.DUNES, Scenery.RAINFOREST to Biome.RAINFOREST, Scenery.ARCTIC to Biome.ARCTIC,
             Scenery.SEA to Biome.OCEAN, Scenery.SAVANNA to Biome.MEADOW, Scenery.CANYON to Biome.CANYON,
@@ -214,16 +218,19 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeath
         // (0.25, second review: "Only nature: no buildings and no people." was the project's own rule, said to the user.)
         Spacer(Modifier.height(12.dp))
 
+        // (0.27) The Sun's path: shown (default) or not, one switch where its Simple / Real sky choice (0.23) was (the
+        // owner had that choice removed, and asked for a way to turn the path off, 28 November 2026).
         // The seasons: followed or not (not, unless asked). The stars: where they truly are, or the finest night sky.
-        SettingsSection("") {
+        // (0.36) Real weather: off by default. On: the degrees on the home screen and Minhad's weather page, fetched for
+        // the place of the prayer times; under the card, what is sent and to whom. (0.37: in one card with the others; the
+        // owner: "a feature in the settings next to the show real sky and show season".)
+        Box(Modifier.onPlaced { switchesAt = it.positionInParent().y.toInt() }) { SettingsSection("", footer = stringResource(R.string.wx_privacy, com.noor.app.util.Formatter(com.noor.app.ui.components.isArabicUi(), s.numerals, s.timeFormat).number(5))) {
+            SettingsSwitch(Icons.Rounded.LightMode, stringResource(R.string.sun_path_switch), null, s.sunPathShown) { on -> vm.setSunPathShown(on) }
+            SettingsDivider()
             SettingsSwitch(Icons.Rounded.Park, stringResource(R.string.scenery_seasons_title), null, s.seasons) { on -> vm.setSeasons(on) }
             SettingsDivider()
             SettingsSwitch(Icons.Rounded.AutoAwesome, stringResource(R.string.scenery_stars_title), null, s.trueStars) { on -> vm.setTrueStars(on) }
-        }
-        // (0.36) Real weather: off by default. On: the degrees on the home screen and Minhad's weather page, fetched for
-        // the place of the prayer times; under the switch, what is sent and to whom.
-        Spacer(Modifier.height(24.dp))
-        SettingsSection("", footer = stringResource(R.string.wx_privacy, com.noor.app.util.Formatter(com.noor.app.ui.components.isArabicUi(), s.numerals, s.timeFormat).number(5))) {
+            SettingsDivider()
             SettingsSwitch(Icons.Rounded.Cloud, stringResource(R.string.wx_switch), stringResource(R.string.wx_switch_desc), s.realWeather) { on -> vm.setRealWeather(on) }
             androidx.compose.animation.AnimatedVisibility(s.realWeather) {
                 androidx.compose.foundation.layout.Column {
@@ -236,7 +243,7 @@ fun SceneryScreen(contentPadding: PaddingValues, onBack: () -> Unit, onOpenWeath
                     WeatherAlertRows()
                 }
             }
-        }
+        } }
         // (0.27) The countdown's "time since each prayer" (0.15) was chosen here; the owner had it removed (28 November 2026).
         Spacer(Modifier.height(24.dp))
     }

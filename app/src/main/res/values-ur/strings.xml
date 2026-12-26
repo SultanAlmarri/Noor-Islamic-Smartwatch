@@ -31,7 +31,7 @@
     <string name="hl_seventh">رات کا ساتواں حصہ</string>
     <!-- long -->
     <string name="hl_none">کوئی نہیں</string>
-    <string name="adjustments">ذاتی ترمیم</string>
+    <string name="adjustments">اوقاتِ نماز میں ترمیم</string>
     <string name="adjustments_body">منٹوں میں</string>
     <string name="language">زبان</string>
     <string name="lang_system">فون کی زبان</string>
@@ -53,7 +53,6 @@
     <string name="status_chip_group">اسٹیٹس بار</string>
     <!-- long -->
     <string name="face_choose_ready">اس کے بجائے منہاد کا واچ فیس منتخب کریں</string>
-    <string name="scenery_group">منظر</string>
     <string name="privacy_title">رازداری کی پالیسی</string>
     <string name="privacy_english_only">یہ رازداری کی پالیسی صرف انگریزی میں دستیاب ہے۔</string>
     <string name="kw_privacy">رازداری ڈیٹا مقام پالیسی privacy</string>
@@ -319,17 +318,19 @@
     <string name="kw_authority">طریقہ حساب ادارہ زاویہ فجر عشاء دلوک IACAD اوقاف امارات دبئی رابطہ عالم اسلامی ام القری مصر کراچی ISNA کویت قطر سنگاپور MUIS ملائیشیا JAKIM انڈونیشیا ترکی دیانت تہران سرکاری نظام الاوقات ماخذ</string>
     <string name="kw_asr">حنفی شافعی مالکی حنبلی سایہ عصر سہ پہر</string>
     <string name="kw_high_latitude">شمال عرض البلد گرمی رات آدھی رات سورج</string>
-    <string name="kw_adjust">منٹ ترمیم تبدیلی پہلے بعد درستی</string>
-    <string name="kw_alerts">اذان آواز الارم اطلاع الرٹ تاریخچہ آزمائش</string>
+    <string name="kw_adjust">منٹ ترمیم تبدیلی پہلے بعد درستی ذاتی ترمیم</string>
+    <string name="kw_alerts">اذان آواز الارم اطلاع الرٹ تاریخچہ آزمائش اطلاع یاد دہانی یاد دلائیں آواز خاموش</string>
+    <string name="kw_alarms">الارم یاد دہانی یاد دلائیں پہلے بعد نماز منٹ جگانا</string>
+    <string name="kw_weather">موسم پیش گوئی بارش درجہ حرارت ڈگری ہوا بادل طوفان گرمی سردی</string>
     <string name="kw_status">مستقل جاری الٹی گنتی اطلاع بار اسٹیٹس پینل</string>
     <string name="kw_hijri">ہجری تاریخ چاند رویت ہلال کیلنڈر مہینہ ترمیم</string>
     <string name="kw_language">زبان اردو انگریزی عربی</string>
     <string name="kw_numerals">ہندسے نمبر اعداد عربی</string>
     <!-- long -->
     <string name="kw_time">گھڑی وقت 12 24 گھنٹے AM PM صبح شام</string>
-    <string name="kw_theme">تاریک روشن رات دن تھیم ظاہری شکل سسٹم</string>
+    <string name="kw_theme">تاریک روشن رات دن تھیم ظاہری شکل سسٹم موڈ ڈارک نائٹ کالا سفید</string>
     <!-- (0.35) The in-app vibration switch (docs/HAPTICS.md). -->
-    <string name="vibration_setting">وائبریشن</string>
+    <string name="vibration_setting">چھونے پر وائبریشن</string>
     <string name="kw_vibration">وائبریشن ارتعاش لمس</string>
     <string name="kw_watch">Wear OS اسمارٹ واچ گھڑی واچ فیس ٹائل Galaxy Pixel</string>
     <string name="lib_region_haramain">مکہ اور مدینہ</string>
@@ -404,7 +405,7 @@
     <string name="loc_region_sub">سب سے بڑے: %1$s · %2$s</string>
     <string name="loc_villages">گاؤں اور چھوٹی جگہیں (%1$s)</string>
     <string name="loc_find_in">%1$s میں جگہ تلاش کریں</string>
-    <string name="scenery_title">ہوم اسکرین</string>
+    <string name="scenery_title">منظر</string>
     <string name="scenery_dunes">ٹیلے</string>
     <string name="scenery_rainforest">پہاڑی جھیل</string>
     <!-- long -->
@@ -425,7 +426,7 @@
     <string name="sky_graphics_medium_desc">آپ کے فون پر ہلکا۔</string>
     <string name="sky_graphics_low">کم</string>
     <string name="sky_graphics_low_desc">سب سے ہلکا، ہر فون کے لیے۔</string>
-    <string name="kw_scenery">منظر قدرت پس منظر ٹیلے جنگل برساتی قطب برف سمندر ساوانا وادی سرخ چٹان صحرا ہوم آسمان معیار گرافکس بادل</string>
+    <string name="kw_scenery">منظر قدرت پس منظر ٹیلے جنگل برساتی قطب برف سمندر ساوانا وادی سرخ چٹان صحرا ہوم آسمان معیار گرافکس بادل ہوم اسکرین</string>
     <string name="face_preview_desc">منہاد واچ فیس: %1$s</string>
     <string name="face_design_horizon">افق</string>
     <string name="face_design_dial">ڈائل</string>
@@ -567,6 +568,7 @@
     <string name="adhan_turn_on">نماز کے الرٹس آن کریں</string>
     <string name="settings_group_prayer">نماز</string>
     <string name="times_follow">اوقات بمطابق</string>
+    <string name="times_official">سرکاری اوقات</string>
     <string name="settings_found_in">%s میں</string>
     <!-- long -->
     <string name="sky_scrub_hint_short">سورج کے ساتھ چلنے کے لیے آسمان پر انگلی پھیریں</string>
