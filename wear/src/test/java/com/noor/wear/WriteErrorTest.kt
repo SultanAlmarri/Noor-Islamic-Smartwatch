@@ -1,5 +1,6 @@
 package com.noor.wear
 
+import android.content.ComponentName
 import android.content.Context
 import android.os.Looper
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -25,6 +26,7 @@ import com.noor.prayer.SetupPlace
 import com.noor.prayer.dhikr.TasbihState
 import com.noor.shared.settingsStoreIn
 import com.noor.testing.steadyEmptyComposeRule
+import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.data.ConfigSource
 import com.noor.wear.data.PlayServices
 import com.noor.wear.ui.Dest
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -299,6 +302,35 @@ class WriteErrorTest {
             assertEquals(s, vm.tasbih.value)
         }
         assertEquals(s.encode(), storedCount())
+    }
+
+    /** How many times the watch face's tasbih was asked to show new data. */
+    @Suppress("DEPRECATION")
+    private fun faceAsked(): Int = shadowOf(app).broadcastIntents.count {
+        it.action == "android.support.wearable.complications.ACTION_REQUEST_UPDATE_ALL" &&
+            it.getParcelableExtra<ComponentName>("android.support.wearable.complications.EXTRA_PROVIDER_COMPONENT")?.className == TasbihComplicationService::class.java.name
+    }
+
+    /**
+     * (26 December 2026) The counter swiped away at once after a bead, the disk still busy with a write before it: the
+     * beads are written all the same, and the watch face is told once they are. Until then a write still waiting ended
+     * with the screen: the last beads were gone when the counter was next opened, and the face kept the count from before.
+     */
+    @Test fun closedBeforeTheBeadsAreWritten() {
+        wasSetUp(); counted(23)
+        val gate = CompletableDeferred<Unit>()
+        opened(Dest.TASBIH) {
+            assertTrue(waitFor(10) { "23" in words() })
+            scope.launch { counter.updateData { gate.await(); it } }
+            beads(3)
+            assertTrue("26: ${words()}", "26" in words())
+        }
+        val asked = faceAsked()
+        gate.complete(Unit)
+        waitFor(5) { TasbihState.decode(storedCount()).count == 26 && faceAsked() > asked }
+        assertEquals("nothing ends the app", emptyList<Throwable>(), crashes.toList())
+        assertEquals("the beads are stored", 26, TasbihState.decode(storedCount()).count)
+        assertTrue("the face is told, after that", faceAsked() > asked)
     }
 
     /** Another phrase on the options page: back at the counter the old phrase and count stand. */
