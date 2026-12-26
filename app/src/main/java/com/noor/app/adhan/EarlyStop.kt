@@ -60,8 +60,9 @@ internal class EarlyStop(context: Context, private val onStop: () -> Unit) : Vie
     }
 
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
-        // (As the screen's own WindowInsets.safeDrawing.)
-        bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+        // (As the screen's own [ringBars]: a bar Android hides over the lock screen keeps its place, so Stop stands still as it comes.)
+        bars = android.graphics.Insets.max(insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()),
+            insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars()))
         requestLayout()
         return insets
     }

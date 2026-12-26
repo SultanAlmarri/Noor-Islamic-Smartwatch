@@ -30,6 +30,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -276,6 +278,14 @@ internal object RingDebug {
 }
 
 /**
+ * (26 December 2026) What the system's bars and the display's cutouts take from the ringing window, a bar's own room also
+ * while Android hides it: over the lock screen the navigation bar is hidden until the lock screen has gone, a moment after
+ * the window's first frame, and Stop jumped up by its 48 dp when it came.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+internal val ringBars: WindowInsets @Composable get() = WindowInsets.safeDrawing.union(WindowInsets.systemBarsIgnoringVisibility)
+
+/**
  * The ringing screen (0.33; docs/RING_033_NOTES.md): the Earth's edge under the sky of the moment ([RingSky]); what
  * sounds and the time over it; and on the Earth, in the thumb's reach, what the hand can do. (0.35, the owner: "I couldn't
  * swipe to turn it off ... easy to use even for sleeping people") The Adhan's Stop is one large gold button, tapped, at
@@ -307,7 +317,7 @@ internal fun RingScreen(
     progress: () -> Float = { -1f }, remaining: () -> String? = { null }, level: () -> Float = { 1f },
     snoozedAt: Pair<String, String?>? = null, voice: () -> Float = { -1f },
     /** What the system's bars and the display's cutouts take (the renders give a phone's, which Robolectric has not). */
-    insets: WindowInsets = WindowInsets.safeDrawing,
+    insets: WindowInsets = ringBars,
     type: RingType = RingType.Chosen,
     controls: RingControls = RingControls.Chosen,
     /** (0.37) The digits the du'a's references are written in. */
