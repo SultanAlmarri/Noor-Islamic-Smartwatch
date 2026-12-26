@@ -219,13 +219,14 @@ fun AlarmScreen(contentPadding: PaddingValues, id: Int, onBack: () -> Unit, vm: 
             val answer by androidx.compose.runtime.produceState(remember { vm.nextRingIfReady(draft)?.let { listOf(it) } }, draftText, rings) { value = listOfNotNull(vm.nextRing(draft)) }
             val next = answer?.firstOrNull()
             val said = next ?: if (answer == null) likelyRing(draft, rings) else null
-            // (25 December 2026) It stands under the sky of that very moment over the user's place, which turns with the
-            // wheels ([AlarmSky]). No place known, or no ring to show yet: the card's own glass, as before.
+            // (25 December 2026) It stands under the sky over the user's place ([AlarmSky]) of the time the page opens with. (26
+            // December: it stands still. Turned with the wheels it took the frames they need; that waits until it does not.)
+            // No place known, or no ring to show yet: the card's own glass, as before.
             val ringPlace = remember(s) { com.noor.app.adhan.RingPrefs.of(s).scene }
-            var lastRing by remember { mutableStateOf(next?.at) }
-            next?.at?.let { lastRing = it }
+            var opened by remember { mutableStateOf(next?.at) }
+            if (opened == null) opened = next?.at
             val sun by androidx.compose.runtime.produceState(remember { vm.sunTimesIfReady() }, s) { value = vm.sunTimes() }
-            AlarmSkyHead(ringPlace, lastRing.takeIf { sun != null }, sun, waiting = answer == null || next != null) { ink, soft, warn, shade ->
+            AlarmSkyHead(ringPlace, opened.takeIf { sun != null }, sun, waiting = answer == null || next != null) { ink, soft, warn, shade ->
                 val big = MaterialTheme.typography.displayLarge.merge(com.noor.app.ui.theme.Tabular)
                     .copy(fontSize = 58.sp, lineHeight = 64.sp, fontWeight = FontWeight.Light, shadow = shade)
                 next?.let { ClockText(f.clockAt(it.at, rings.zone), big, ink, Modifier.testTag("alarm_time"), markerColor = soft, tight = (-1).sp) } ?: Text(if (answer == null) NBSP.toString() else "–", style = big, color = ink)
