@@ -3,8 +3,11 @@
 (26 December 2026) The phone's tests run in parts on several machines at once (.github/workflows/android.yml).
 
   python3 tools/ci/phone_parts.py check <folder>     every test class of the phone ran, and in one part only
+  python3 tools/ci/phone_parts.py seconds <folder>   writes the seconds of each class into app/test-seconds.txt, by which
+                                                     app/build.gradle.kts shares the classes out evenly
 
-<folder>: a finished run's reports, one folder for each part (the artifacts phone-0, phone-1 ... of a run).
+<folder>: a finished run's reports, one folder for each part (the artifacts phone-0, phone-1 ... of a run:
+`gh run download <run> -p 'phone-*' -D <folder>`).
 
 `check` compares what ran (the reports) with what there is (the sources), both ways: a class that no part took, a class
 that two parts took, and a class that ran but that this script does not find in the sources all end it with 1.
@@ -17,6 +20,7 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCES = ("app/src/test/java", "shared/src/testSteady/java")
 WORKFLOW = ".github/workflows/android.yml"
+SECONDS = "app/test-seconds.txt"
 CLASS = re.compile(r"^(?:@.*\)\s+)?((?:(?:private|internal|public|open|abstract|sealed|final|data)\s+)*)(?:class|object)\s+(\w+)", re.M)
 TEST = re.compile(r"@(?:org\.junit\.)?Test\b")
 
@@ -97,6 +101,25 @@ def some_only(root=ROOT):
     return any("--tests" in line for line in commands)
 
 
+def measured(root=ROOT):
+    """The seconds of each class in the list."""
+    with open(os.path.join(root, SECONDS), encoding="utf-8") as h:
+        return dict(line.split() for line in h if line.strip() and not line.startswith("#"))
+
+
+def seconds(folder):
+    done = ran(folder)
+    if in_the_sources() - done.keys():
+        print("Not every test class ran here (see `check`): the list stays as it is.")
+        return 1
+    with open(os.path.join(ROOT, SECONDS), "w", encoding="utf-8", newline="\n") as h:
+        h.write("# The seconds each of the phone's test classes took in a finished run on GitHub: by them app/build.gradle.kts shares the\n"
+                "# classes out evenly. Written by tools/ci/phone_parts.py seconds; a class that is not here goes by its name.\n")
+        h.writelines(f"{c} {max(1, round(r['seconds']))}\n" for c, r in sorted(done.items()))
+    print(f"{len(done)} classes written to {SECONDS}")
+    return 0
+
+
 def check(folder):
     if some_only():
         print("This run asks for some of the phone's tests only: nothing to check.")
@@ -112,6 +135,12 @@ def check(folder):
             wrong.append(f"{c} ran in {r['parts'][0]}, but this check does not find it in the sources")
     parts = sorted({p for r in done.values() for p in r["parts"]})
     print(f"{len(there)} test classes in the sources; {len(done)} ran, with {sum(r['tests'] for r in done.values())} tests, in {len(parts)} parts")
+    for p in parts:
+        its = [r["seconds"] for r in done.values() if p in r["parts"]]
+        print(f"  {p}: {len(its)} classes, {sum(its):.0f} s")
+    new = there - measured().keys()
+    if new:
+        print(f"{len(new)} of them are not in {SECONDS} yet and go by their name (together {sum(done[c]['seconds'] for c in new if c in done):.0f} s)")
     if wrong:
         print(f"\n{len(wrong)} wrong:")
         print("\n".join("  " + w for w in wrong))
@@ -121,6 +150,6 @@ def check(folder):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "check":
-        sys.exit(check(sys.argv[2]))
+    if len(sys.argv) == 3 and sys.argv[1] in ("check", "seconds"):
+        sys.exit(check(sys.argv[2]) if sys.argv[1] == "check" else seconds(sys.argv[2]))
     sys.exit(__doc__)

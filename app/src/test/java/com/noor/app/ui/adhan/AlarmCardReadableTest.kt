@@ -44,6 +44,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -114,8 +115,12 @@ class AlarmCardReadableTest {
                 }
             }
         }
-        fun settle() { for (i in 0 until 60) { rule.waitForIdle(); Thread.sleep(2) } }
-        val root = rule.activity.window.decorView
+        val root = rule.activity.window.decorView; val density = root.resources.displayMetrics.density
+        /** Until the sky of [k] is worked out (on another thread) and kept: then the strip that stands alone has it from its first frame. */
+        fun untilItsSkyIsThere(k: Card, r: Rect) {
+            val key = listOf(place, k.at, null, r.width.roundToInt(), r.height.roundToInt(), density); val end = System.nanoTime() + 20_000_000_000L
+            while (SkyStrip.ready(key) == null) { assertTrue("no sky for ${k.at} at ${r.size} within 20 seconds", System.nanoTime() < end); rule.waitForIdle(); Thread.sleep(1) }
+        }
         fun picture(): Bitmap { rule.waitForIdle(); val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(b)); return b }
         val bad = ArrayList<String>(); val worst = sortedMapOf<String, Pair<Double, String>>(); val out = File("build/design/alarmcards").apply { mkdirs() }
         val day = LocalDate.of(2026, 12, 26)
@@ -130,8 +135,10 @@ class AlarmCardReadableTest {
             val time = rule.onNode(hasText(clock), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val toggle = rule.onAllNodes(isToggleable(), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
             if (m == 0 && (toggle.width > 120f || label.overlaps(toggle))) bad += "the name $label runs into the switch $toggle, $width dp"
-            alone = k to sky; settle()
+            untilItsSkyIsThere(k, sky); alone = k to sky
             val b = picture(); val top = (340 * 2);
+            // (Until its sky is there the strip is the plain night, one colour, on which white is always read: such a picture proves nothing.)
+            assertTrue("the sky of ${k.at} is not in the picture", (1..20).map { b.getPixel((sky.width / 2).toInt(), top + (sky.height * 0.6f * it / 20).toInt()) }.distinct().size > 1)
             fun contrast(r: Rect, dim: Float, inner: Float, wash: Double = 0.0): Double {
                 val ls = ArrayList<Double>()
                 for (y in (r.top - sky.top + r.height * inner).toInt() until (r.bottom - sky.top - r.height * inner).toInt()) for (x in (r.left - sky.left).toInt() until (r.right - sky.left).toInt()) {
