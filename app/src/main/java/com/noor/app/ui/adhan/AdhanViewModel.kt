@@ -743,6 +743,7 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * [choice] for [target], or for the five prayers at once when null (sunrise keeps its own: it has no Adhan). Each
      * prayer keeps its switch, volume and days. At Fajr a voice plays its Fajr recording when it has one ([playing]).
+     * (26 December 2026) A sound for every prayer wakes nobody who silenced one ([playingForAll]).
      */
     internal fun choose(target: Prayer?, choice: Plays) = update { s0 ->
         if (target == null) offerUndo(EverySetting.SOUND, s0)
@@ -751,9 +752,8 @@ class AdhanViewModel(app: Application) : AndroidViewModel(app) {
         if (choice is Plays.Adhan && choice.voice == SoundIds.RANDOM)
             s = s.copy(favourites = library.adhans.map { it.id }.filter { id -> VOICE_LIBRARY_IDS.any { id == it || id == it + "_fajr" } })
         val custom = _custom.value
-        s.withEach(target?.let(::listOf) ?: FIVE_PRAYERS) { p, a ->
-            if (p == Prayer.SHURUQ && choice is Plays.Adhan) a else a.playing(p, choice, library, custom, forAll = target == null)
-        }
+        if (target == null) s.playingForAll(choice, library, custom)
+        else s.with(target, s.alert(target).let { a -> if (target == Prayer.SHURUQ && choice is Plays.Adhan) a else a.playing(target, choice, library, custom, forAll = false) })
     }
 
     /** "Start softly" for [target], or for every prayer when null: a rise over [PrayerAlert.SOFT_START_SECONDS], or none. */

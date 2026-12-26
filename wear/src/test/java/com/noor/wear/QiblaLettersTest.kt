@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -53,6 +52,7 @@ import com.noor.prayer.qibla.CompassIssue
 import com.noor.prayer.qibla.CompassQuality
 import com.noor.prayer.qibla.Qibla
 import com.noor.shared.compass.CompassReading
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.Gold
 import com.noor.wear.ui.Ink
 import com.noor.wear.ui.NoorScaffold
@@ -85,7 +85,7 @@ import kotlin.math.sin
  * arrow on its side. What was found: `build/screenshots/qibla_letters_<dp>.txt`.
  */
 abstract class QiblaLetters(private val dp: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     /** The dial's letters as they are drawn: 15 sp, their middle 33 dp from the edge ([thePictureHasThemThere] looks). */
     private val letterStyle = TextStyle(fontFamily = FontFamily(Font(R.font.plex_arabic_semibold, FontWeight.SemiBold)), fontWeight = FontWeight.SemiBold, fontSize = 15.sp)

@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.LayoutDirection
 import com.noor.app.NoorApplication
 import com.noor.app.data.DailyConfig
@@ -31,6 +30,7 @@ import com.noor.prayer.Prayer
 import com.noor.prayer.alerts.AlertDevice
 import com.noor.prayer.alerts.PlannedAlert
 import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
@@ -57,7 +57,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w360dp-h1400dp-hdpi")
 class NoTimeBeforeItIsKnownTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
     private var fresh by mutableIntStateOf(0)
     private var arabic by mutableStateOf(false)

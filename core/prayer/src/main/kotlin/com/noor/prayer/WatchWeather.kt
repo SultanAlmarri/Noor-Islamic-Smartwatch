@@ -54,7 +54,10 @@ data class WatchWeather(
         OFF,
         /** On, but the phone has no forecast yet. */
         NONE,
-        /** Older than [STALE_MS], or its hours no longer reach [nowMs]: not shown as the weather now. */
+        /**
+         * Older than [STALE_MS], or its hours no longer reach [nowMs]: not shown as the weather now. (26 December 2026) Or fetched ahead
+         * of now: the phone's clock was ahead then and is right again; its hours begin later, and the first of them was shown as now's.
+         */
         STALE,
         FRESH,
     }
@@ -62,7 +65,7 @@ data class WatchWeather(
     fun state(nowMs: Long): State = when {
         !on -> State.OFF
         fetchedAt <= 0L || hours.isEmpty() -> State.NONE
-        nowMs - fetchedAt * 1000L > STALE_MS -> State.STALE
+        nowMs - fetchedAt * 1000L > STALE_MS || fetchedAt * 1000L - nowMs > AHEAD_MS -> State.STALE
         nowMs / 1000L > hours.last().at + 3600L -> State.STALE
         else -> State.FRESH
     }
@@ -115,6 +118,8 @@ data class WatchWeather(
         const val HOURS = 13
         /** Past this the watch no longer shows it as the weather now (the owner's rule: say so honestly). */
         const val STALE_MS = 3 * 60 * 60 * 1000L
+        /** How far the watch's clock and the phone's may differ. */
+        const val AHEAD_MS = 15 * 60 * 1000L
 
         private fun hourText(h: Hour): String {
             fun num(v: Float) = if (v.isNaN()) "" else ((v * 10f).roundToInt() / 10f).toString()

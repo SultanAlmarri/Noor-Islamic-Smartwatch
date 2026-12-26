@@ -13,7 +13,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.unit.dp
@@ -30,6 +29,7 @@ import com.noor.app.weather.SavedPlacesRules
 import com.noor.app.weather.WeatherPlace
 import com.noor.app.weather.WeatherRepository
 import com.noor.prayer.GeoPoint
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -57,7 +57,7 @@ import java.time.ZoneId
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w400dp-h1800dp-xhdpi")
 class PlacesPagerTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private fun text(name: String) = javaClass.getResource("/weather/$name")!!.readText()
 

@@ -7,7 +7,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -16,6 +15,7 @@ import com.noor.prayer.WatchConfig
 import com.noor.prayer.WatchWeather
 import com.noor.prayer.dhikr.TasbihPreset
 import com.noor.prayer.dhikr.TasbihState
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.data.ConfigSource
 import com.noor.wear.data.PhoneLink
 import com.noor.wear.data.WatchState
@@ -50,7 +50,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class WatchOtherLanguagesTextTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     private val latin = Regex("[A-Za-z]")
     private fun has(text: String) = rule.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()

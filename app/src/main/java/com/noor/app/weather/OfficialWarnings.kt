@@ -232,7 +232,7 @@ object OfficialWarnings {
         if (report == null || report.sourceId != source.id || (place != null && report.key != place.key) || report.checkedAt <= 0) return WarningsStatus.NO_DATA
         if (report.warnings.any { it.inForce(now) }) return WarningsStatus.IN_FORCE
         if (report.stale || report.incomplete) return WarningsStatus.NO_DATA
-        return if (now - report.checkedAt <= TRUST_MINUTES * 60) WarningsStatus.NONE_IN_FORCE else WarningsStatus.NO_DATA
+        return if (recent(now, report.checkedAt, TRUST_MINUTES * 60 + 1)) WarningsStatus.NONE_IN_FORCE else WarningsStatus.NO_DATA
     }
 
     /** The warnings to show at [now]: in force or to come, the most severe first, then the soonest. */
@@ -314,6 +314,10 @@ object OfficialWarnings {
         tmp.renameTo(f) || run { f.delete(); tmp.renameTo(f) }
     }
 
+    /** Whether the service is asked again at [now]: neither the answer [kept] nor its last failure is recent. */
+    internal fun due(kept: WarningsReport, now: Long): Boolean =
+        !(kept.failedAt > kept.checkedAt && recent(now, kept.failedAt, RETRY_MINUTES * 60)) && !(kept.checkedAt > 0 && recent(now, kept.checkedAt, REFRESH_MINUTES * 60))
+
     /**
      * Asks the place's service for its warnings, unless the kept answer is recent ([REFRESH_MINUTES]) or a failure is
      * recent ([RETRY_MINUTES]); [force] asks anyway. Call only while the Real weather switch is on. Returns the report
@@ -326,10 +330,7 @@ object OfficialWarnings {
             if (source == null || source.kind == WarningSource.Kind.LINK_ONLY) return@withContext null
             val kept = _report.value?.takeIf { it.sourceId == source.id && it.key == place.key }
             val now = System.currentTimeMillis() / 1000
-            if (!force && kept != null) {
-                if (kept.failedAt > kept.checkedAt && now - kept.failedAt < RETRY_MINUTES * 60) return@withContext kept
-                if (kept.checkedAt > 0 && now - kept.checkedAt < REFRESH_MINUTES * 60) return@withContext kept
-            }
+            if (!force && kept != null && !due(kept, now)) return@withContext kept
             val fresh = runCatching { fetch(context, source, place, now) }.onFailure { Log.i(TAG, "${source.id}: ${it.message}") }.getOrNull()
             val r = fresh ?: (kept ?: WarningsReport(source.id, place.key, 0, emptyList())).copy(failedAt = now)
             _report.value = r

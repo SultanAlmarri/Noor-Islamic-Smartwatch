@@ -1,7 +1,6 @@
 package com.noor.wear
 
 import android.content.ComponentName
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -9,6 +8,7 @@ import androidx.lifecycle.Lifecycle
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.LocalSetup
 import com.noor.prayer.SetupPlace
+import com.noor.testing.steadyEmptyComposeRule
 import com.noor.wear.complication.TasbihComplicationService
 import com.noor.wear.ui.Dest
 import com.noor.wear.ui.MainActivity
@@ -33,7 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class TasbihLeftTest {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     private val app get() = RuntimeEnvironment.getApplication() as NoorWearApp
 

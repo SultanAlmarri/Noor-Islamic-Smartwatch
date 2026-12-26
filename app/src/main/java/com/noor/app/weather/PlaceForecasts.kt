@@ -115,8 +115,8 @@ class PlaceForecasts(private val context: Context) {
         }?.also { flow.value = it; keptFor[key] = lat to lon }
         // (The place moved and nothing is kept for where it is now: the old place's confidence is not shown for it.)
         if (kept == null && keptFor[key] != lat to lon) { flow.value = null; keptFor.remove(key) }
-        if (kept != null && now - kept.fetchedAt < ENSEMBLE_FRESH_HOURS * 3600L || !network) return@withLock kept
-        if (now - (ensembleTries[key] ?: 0L) < (ensembleWait[key] ?: ENSEMBLE_RETRY_MINUTES) * 60L) return@withLock kept
+        if (kept != null && recent(now, kept.fetchedAt, ENSEMBLE_FRESH_HOURS * 3600L) || !network) return@withLock kept
+        if (recent(now, ensembleTries[key] ?: 0L, (ensembleWait[key] ?: ENSEMBLE_RETRY_MINUTES) * 60L)) return@withLock kept
         // (12 Dec 2026) Open-Meteo refused one of the forecast's requests lately (the same IP): not asked until it may be.
         val gate = ForecastGate.of(context)
         withContext(Dispatchers.IO) { gate.warm() }

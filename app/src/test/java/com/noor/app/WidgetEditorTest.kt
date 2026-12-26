@@ -10,7 +10,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -33,6 +32,7 @@ import com.noor.app.widget.editor.EditorPart
 import com.noor.app.widget.editor.EditorTab
 import com.noor.app.widget.editor.WidgetEditor
 import com.noor.app.widget.editor.tabsOf
+import com.noor.testing.steadyComposeRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -71,7 +71,7 @@ abstract class WidgetEditorTest(private val part: Int) {
      * leaves; its share, -1 here, takes nothing). Each case opens its own page, so none needs another's state.
      */
     private val share = com.noor.app.Part(part - 1, EDITOR_PARTS - 1)
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
     private val rig by lazy { WidgetEditorRig(rule) }
     private var m: EditorModel? = null
     private var saved: WidgetOptions? = null

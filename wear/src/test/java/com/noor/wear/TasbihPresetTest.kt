@@ -4,12 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.noor.prayer.dhikr.TasbihPreset
 import com.noor.prayer.dhikr.TasbihState
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.NoorScaffold
 import com.noor.wear.ui.NoorWearTheme
 import com.noor.wear.ui.TasbihControls
@@ -31,7 +31,7 @@ import java.time.LocalDate
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w225dp-h225dp-round-watch-xhdpi")
 class TasbihPresetTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun aPresetChosenElsewhereIsTheCountersAtOnce() {
         val today = LocalDate.of(2026, 11, 5)

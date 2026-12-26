@@ -11,11 +11,11 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ApplicationProvider
 import com.noor.prayer.WatchConfig
 import com.noor.shared.geo.GazetteerStore
+import com.noor.testing.steadyComposeRule
 import com.noor.wear.ui.HomeExtras
 import com.noor.wear.ui.HomeScreen
 import com.noor.wear.ui.NoorScaffold
@@ -38,7 +38,7 @@ import kotlin.math.hypot
  * and Urdu, on the smallest round watch and a large one.
  */
 abstract class PlaceNameWhole(private val dp: Int) {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun thePlaceIsWhole() {
         val places = runBlocking { GazetteerStore(ApplicationProvider.getApplicationContext()).get() }.places

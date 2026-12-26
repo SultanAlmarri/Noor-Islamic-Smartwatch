@@ -8,7 +8,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -21,6 +20,7 @@ import com.noor.app.NoorApplication
 import com.noor.app.notify.StatusNotification
 import com.noor.app.ui.opening.Opening
 import com.noor.app.widget.Widgets
+import com.noor.testing.steadyEmptyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -47,7 +47,7 @@ import java.io.File
  * Android).
  */
 abstract class EveryPhone(private val kind: String, private val fontScale: Float = 1f) {
-    @get:Rule val rule = createEmptyComposeRule()
+    @get:Rule val rule = steadyEmptyComposeRule()
 
     @Test fun theAppStartsAndEveryTabOpens() {
         com.noor.app.sky.RealSky.forceOff = true

@@ -9,7 +9,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -20,6 +19,7 @@ import com.noor.app.data.FoundPlace
 import com.noor.app.ui.theme.NoorTheme
 import com.noor.prayer.GeoPoint
 import com.noor.prayer.geo.WorldPlaces
+import com.noor.testing.steadyComposeRule
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -86,7 +86,7 @@ private val dubai = WorldPlaces.Place(1, "Dubai", "دبي", GeoPoint(25.0772, 55
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", shadows = [TwiceGeocoder::class])
 class SearchTwiceTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun aPlaceAnsweredTwiceIsOneRow() {
         val vm = rule.open()
@@ -103,7 +103,7 @@ class SearchTwiceTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", shadows = [TwiceGeocoder::class])
 class SearchRowKeysTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theSearchListTakesAnyAnswer() {
         val vm = rule.open()
@@ -118,7 +118,7 @@ class SearchRowKeysTest {
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "w412dp-h915dp-xxhdpi", shadows = [TwiceGeocoder::class])
 class MapSearchRowKeysTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
 
     @Test fun theMapsSearchTakesAnyAnswer() {
         val vm = rule.open()
