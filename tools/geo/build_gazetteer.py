@@ -26,8 +26,9 @@ Readers before 0.35 read the first eleven fields and ignore the rest.
 
 The Arabic name is GeoNames' name tagged "ar" chosen as world.bin chose it (preferred, then without diacritics; a
 historic or colloquial one only where there is no other), else the first untagged
-alternate name written in Arabic script that uses no letters specific to Persian or Urdu; empty when there is none (the
-app then shows the Latin name). Nothing is transliterated.
+alternate name in Arabic; empty when there is none (the app then shows the Latin name). Nothing is transliterated. What
+GeoNames keeps in its name fields that is no name, and what is no Arabic though in its letters, names.py says (26 December
+2026); a name it changed is kept behind a '|' in the same field, for the search and for the places people have saved.
 
 Each place's zone keeps the clock the app's own time-zone map gives its point (--tzmap=app/src/main/assets/tzmap.bin,
 tools/geo/tzmap.py, numpy): GeoNames' zone is kept where it keeps the same clock, else the map's is written (all of
@@ -38,6 +39,7 @@ usage: build_gazetteer.py [--budget=<bytes>] [--tzmap=<tzmap.bin>] <allCountries
 import collections, io, math, os, re, sys, zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import names                    # noqa: E402
 from worldbin import gzip_best  # noqa: E402  (zopfli when installed)
 
 BUDGET = 1_000_000
@@ -56,8 +58,6 @@ DEAD = {'PPLQ', 'PPLW', 'PPLH', 'PPLCH'}
 ALWAYS = {'PPLC', 'PPLA'}
 # The Arab League's members (where an Arabic name is most wanted, and where GeoNames often has no population figures).
 ARAB_WORLD = set('AE SA QA BH KW OM YE IQ SY JO LB PS EG LY TN DZ MA MR SD SO DJ KM'.split())
-ARABIC = re.compile(r'^[؀-ۿ\s\-‌‍\'’ـ]+$')
-NOT_ARABIC_LANGS = set('پچژگیکٹڈڑںھہےۀې')
 
 
 def opened(path, member):
@@ -70,16 +70,8 @@ def clean(s):
     return ' '.join(s.replace('\t', ' ').replace('\n', ' ').split())
 
 
-def is_arabic(n):
-    return bool(n) and ARABIC.match(n) is not None and not (set(n) & NOT_ARABIC_LANGS) and any('ء' <= ch <= 'ي' for ch in n)
-
-
-def arabic_name(alternates):
-    for n in alternates.split(','):
-        n = clean(n)
-        if is_arabic(n):
-            return n
-    return ''
+def arabic_among(alternates, country):
+    return next((n for n in map(clean, alternates.split(',')) if names.is_arabic(n, country)), '')
 
 
 def tagged_arabic(path):
@@ -94,7 +86,7 @@ def tagged_arabic(path):
             gid = int(p[1])
             q = line.rstrip('\n').split('\t')
             n = clean(q[3])
-            if not is_arabic(n):
+            if not names.is_arabic(n):
                 continue
             pref = len(q) > 4 and q[4] == '1'; short = len(q) > 5 and q[5] == '1'
             colloq = len(q) > 6 and q[6] == '1'; hist = len(q) > 7 and q[7] == '1'
@@ -144,8 +136,8 @@ def km(lat1, lon1, lat2, lon2):
 
 
 def load(all_countries, alternates, admin1_path):
-    """The candidates: [gid, name, arabicName, lat, lon, cc, a1, pop, tz, elev, kind, fcode] lists; with the regions'
-    names (code -> (name, geonameId)) and Arabic names (code -> name)."""
+    """The candidates: [gid, name, arabicName, lat, lon, cc, a1, pop, tz, elev, kind, fcode, GeoNames' own name, its own
+    Arabic one] lists; with the regions' names (code -> (name, geonameId)) and Arabic names (code -> name)."""
     admin = {}
     for line in open(admin1_path, encoding='utf-8'):
         code, name, _ascii, gid = line.rstrip('\n').split('\t')
@@ -153,7 +145,7 @@ def load(all_countries, alternates, admin1_path):
 
     tagged = tagged_arabic(alternates)
     print(f'{len(tagged)} places with a name tagged "ar"', file=sys.stderr)
-    places = []   # [gid, name, arabicName, lat, lon, cc, a1, pop, tz, elev, kind, fcode]
+    places = []   # [gid, name, arabicName, lat, lon, cc, a1, pop, tz, elev, kind, fcode, name before, arabicName before]
     with opened(all_countries, 'allCountries.txt') as f:
         for line in f:
             p = line.rstrip('\n').split('\t')
@@ -164,14 +156,21 @@ def load(all_countries, alternates, admin1_path):
             elev = int(dem) if dem.lstrip('-').isdigit() and -500 < int(dem) < 9000 else 0
             fcode = p[7]
             gid = int(p[0])
-            ar = tagged.get(gid) or arabic_name(p[3])
+            own = clean(p[1])
+            name, behind = names.first_name(own)
+            if name is None:        # an editor's note
+                continue
+            if names.scripts(name) - {'LATIN'} and names.scripts(clean(p[2])) == {'LATIN'}:
+                name = clean(p[2])  # (its first name in another alphabet: GeoNames' plain Latin one)
+            own_ar = next((n for n in (tagged.get(gid, ''), arabic_among(p[3], p[8]), behind) if names.is_arabic(n, p[8])), '')
+            ar = names.arabic_name(own_ar, p[8])
             # A place GeoNames gives no population and no rank is a candidate only with an Arabic name, but in the Arab
             # world, where GeoNames often has no population figures, every village is (those without one only to bring
             # a region with few places up to ARAB_FLOOR: select).
             if pop <= 0 and fcode not in ALWAYS | {'PPLA2', 'PPLX'} and not ar and p[8] not in ARAB_WORLD:
                 continue
-            places.append([gid, clean(p[1]), ar, float(p[4]), float(p[5]), p[8], p[10], pop, p[17],
-                           elev, 1 if fcode == 'PPLX' else 0, fcode])
+            places.append([gid, name, ar, float(p[4]), float(p[5]), p[8], p[10], pop, p[17],
+                           elev, 1 if fcode == 'PPLX' else 0, fcode, own, own_ar])
     print(f'{len(places)} candidates', file=sys.stderr)
     admin_ar = {code: tagged.get(gid, '') for code, (_, gid) in admin.items()}
     return admin, admin_ar, places
@@ -295,11 +294,14 @@ def main(args):
 
     def line(r):
         a1 = f'{r[5]}.{r[6]}'
-        return '\t'.join(['', r[1], r[2], str(round(r[3] * 1e4) * 10), str(round(r[4] * 1e4) * 10), r[5], r[6],
+        return '\t'.join(['', names.keep_old(r[1], r[12]), names.keep_old(r[2], r[13]), str(round(r[3] * 1e4) * 10), str(round(r[4] * 1e4) * 10), r[5], r[6],
                           admin.get(a1, ('', 0))[0], str(two_figures(r[7])), r[8], str(r[9]), str(r[10]), admin_ar.get(a1, '')])
 
     base, order = select(places)
     print(f'{len(base)} always kept, {len(order)} more after spacing', file=sys.stderr)
+    chosen = base + order
+    for r, n in zip(chosen, names.shortened([(r[5], admin.get(f'{r[5]}.{r[6]}', ('', 0))[0], r[1]) for r in chosen])):
+        r[1] = n
     if tz_path:
         map_zones(base + order, tz_path)
 

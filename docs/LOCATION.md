@@ -57,12 +57,19 @@ The owner, 7 December 2026: the area was shown in English in the Arabic app, and
   1 MB, shared with the watch, `tools/geo/build_gazetteer.py`): every place of 15,000+ people, every capital and
   regional seat, then as many smaller towns and city districts as the megabyte holds, shared out fairly region by region
   (first-level divisions), a region of the Arab world eight times another's share, a region's districts capped, those
-  with Arabic names preferred (44,167 places, 15,043 named in Arabic; 0.34's had 34,197 and 9,668; in the Arab world
-  8,241 places, 5,155 named in Arabic, 0.34's 1,617). The first 0.35 build had put the bytes in order of kind, not of
+  with Arabic names preferred (44,166 places, 14,976 named in Arabic; 0.34's had 34,197 and 9,668; in the Arab world
+  8,241 places, 5,152 named in Arabic, 0.34's 1,617). The first 0.35 build had put the bytes in order of kind, not of
   region: Abu Dhabi had 544 districts and Ras Al Khaimah its seat alone ("1 place"); now the browse screen shows every
   emirate with 5 (Ajman, a small one) to 24 towns and villages (Ras Al Khaimah 23, Fujairah 24), districts besides
   (Dubai 43, Abu Dhabi 18). Offline, the position is named after the nearest of them (at least the city), the search and the browse by
   country show what it holds, without a word about being offline (the owner's choice).
+- **Names that are no names** (26 December 2026, `tools/geo/names.py`, `mend_names.py`): GeoNames keeps editors' and offices'
+  notes in its name fields ("Redford DUPLICATE OF https://…", "City of Milford (balance)"), an Arabic name behind the Latin
+  one, and Uyghur, Kurdish, Sindhi or Persian names tagged as Arabic. 83 names were mended by rules (nothing is translated or
+  guessed: a name in another language is none, and the English one is shown), one row went. What a name was stands behind a
+  `|` in the same field: never shown, found by the search, and how a place saved before is known to take today's name
+  (`Gazetteer.at`, `GazPlace.namesToday`, `namesOfToday` on phone and watch, once). Nine places in Belarus and North Macedonia
+  are still named in Cyrillic: their Latin names are in GeoNames' files, not in the list.
 
 ## What is saved, and how times follow
 
