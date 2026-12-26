@@ -125,7 +125,6 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
         val clear = com.noor.app.ui.adhan.Readiness(notificationsAllowed = true, canRequestNotifications = false, exactAlarms = true, alarmVolume = 0.7f, fullScreenAllowed = true)
         fun answer() { repeat(2) { Thread.sleep(250); settle(); readiness.value = clear; settle() } }
         fun open(p: @Composable (PaddingValues) -> Unit) { page = p; fresh++; settle(); answer() }
-        fun click(en: String, ar: String) { rule.onAllNodes(hasText(if (arabic) ar else en)).onFirst().performClick(); settle() }
         var saved = 0
         val shots = mutableListOf<String>()
         fun save(name: String) {
@@ -136,7 +135,9 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
             File(File("build/design/alarms").apply { mkdirs() }, "${if (phoneHeight) "phone_" else ""}$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             saved++; shots += name
         }
-        val adhan: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}) }
+        // (The alarms' own tab, as the app opens it since 10 December 2026. Until the 26th these pictures showed the page before it,
+        // headed "Adhan", with the switch between prayers and alarms.)
+        val alarmsPage: @Composable (PaddingValues) -> Unit = { com.noor.app.ui.adhan.AdhanScreen(it, {}, {}, {}, only = 1) }
         fun each(langs: List<String>, shots: (String) -> Unit) {
             for (tag in langs) {
                 arabic = tag == "ar"; fontScale = if (tag == "en_130") 1.3f else 1f; theme = if (tag == "en_light") ThemeMode.LIGHT else ThemeMode.DARK
@@ -145,7 +146,7 @@ abstract class AlarmsRenders(private val phoneHeight: Boolean) {
             arabic = false; fontScale = 1f; theme = ThemeMode.DARK
         }
         val all = listOf("en", "ar", "en_130", "en_light")
-        fun alarmsTab() { open(adhan); click("Alarms", "المنبهات") }
+        fun alarmsTab() = open(alarmsPage)
 
         /** Each card's sky is worked out aside: until it is there the card has the plain night. (A picture was taken before they were.) */
         fun skies() {
