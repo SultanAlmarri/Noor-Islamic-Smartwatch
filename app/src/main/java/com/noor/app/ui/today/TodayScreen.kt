@@ -906,7 +906,9 @@ fun TodayContent(
                         modifier = Modifier.verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, bottom = 16.dp),
                         onTimetable = onOpenTimetable?.let { open -> { month -> calendarOpen = false; open(month) } },
                         onOpenDay = { daySheet = it },
-                        onComing = { scope.launch { sheet.hide() }.invokeOnCompletion { calendarOpen = false; comingOpen = true } },
+                        // (26 December 2026) Over the calendar, as a day's sheet: Back comes to the calendar, as it was left (until 0.36
+                        // the calendar closed first, and Back from the coming days came to the home screen).
+                        onComing = { comingOpen = true }, onHijriStep = onHijriStep,
                     )
                 }
             }
