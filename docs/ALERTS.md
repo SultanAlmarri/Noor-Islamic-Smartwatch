@@ -383,7 +383,7 @@ sound is what it always did; what changed is how it looks and how it is touched:
 | **Stop** (0.35: the Adhan's, and an alarm's without Snooze, one large gold button, tapped; an alarm's with Snooze, a pane of glass above its gold Snooze (0.37: the gold one at the foot, Snooze the glass above); it was "Slide to stop" in 0.33 and 0.34, see below) | `AdhanService.stop`, as the old Stop button; the screen is gone at once (a 200 ms exit) |
 | **Snooze** (an alarm with Snooze; 0.35: the large gold button at the foot; 0.37: the pane of glass above Stop) | `AdhanService.snooze`, as before; "Snoozed until …" shows for 2.5 s with nothing to touch, then the screen goes (the notification keeps "Stop alarm") |
 | **A volume key** (0.35, while it rings; from Android 17 on with another app in front too, "The volume keys outside the ringing screen") | the Adhan stops; an alarm with Snooze snoozes; an alarm without Snooze stops |
-| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; 0.37: a pane of glass directly above Stop, at the foot; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification |
+| **Hide and keep playing** (the Adhan and the prayers' other alerts, 0.35: at the top under the status bar; 0.37: a pane of glass directly above Stop, at the foot; Back does the same for an alarm, as before) | the screen goes, the sound plays on, Stop stays in the notification; a touch on the notification brings the screen back (26 December 2026) |
 | the sound plays to its end | the screen stays, with what sounded and **Done**, for at most half a minute, no longer holding the phone's screen on; it closes when the screen goes off. (Until 0.32 it vanished at once.) |
 | the sound is stopped elsewhere (the notification's Stop, a call, an alarm nobody stopped in its ten minutes) | the screen goes, as before |
 
@@ -787,6 +787,25 @@ where a phone does not paint the card gold, the dark letters stay readable on it
 stop growing at 18 and 20 dp, and a long name grows smaller before it would be cut; `FoldedStopTest` holds every prayer's line in
 all eleven languages at text 1.0, 1.3 and 2.0 (sunrise's sentence may lose its end, as on Android's own line; on a 360 dp phone 1 to 3 letters
 sooner in four languages).
+
+## A touch on a notice (26 December 2026)
+
+| The notice | A touch on it opens |
+| --- | --- |
+| the Adhan, a prayer's alert or an alarm **while it sounds** | its ringing screen, with the large Stop (and an alarm's Snooze) |
+| a prayer's, once its sound is over; its reminder; one whose sound could not start | Today |
+| an alarm's, once it is over; snoozed; one whose sound could not start | the app as it was left |
+| an alarm's before it rings | the alarms |
+
+With the phone in use Android shows only the notice, not the ringing screen. Until 26 December a touch on it opened the app, which has
+no Stop, and after "Hide and keep playing" nothing led back to the screen. Now it does (`AlertNotifications.ringTouch`), as in Android's
+own clock and on the watch since 16 December. Opened by a touch:
+
+- the screen is there at once (`AdhanAlertActivity`, `EXTRA_TOUCHED`): on its picture, else on the colour of the moment, with Stop from
+  its first frame; it does not wait out of sight for its scene, as it may when Android opens it by itself;
+- Back and "Hide and keep playing" lead back to the app that was in use, and the sound goes on;
+- a second touch brings back the screen that is there; there is never a second one (it has a task of its own, `singleTask`);
+- should the sound have ended under the finger, the touch does what the notice does once it is over.
 
 ## The net under a ring (25 December 2026)
 

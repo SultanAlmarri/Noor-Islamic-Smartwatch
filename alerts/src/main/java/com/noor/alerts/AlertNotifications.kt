@@ -264,6 +264,21 @@ object AlertNotifications {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
+    /** On the ringing screen's intent: a touch on the sounding notice opened it, not Android by itself; and whether an alarm's. */
+    const val EXTRA_TOUCHED = "com.noor.alerts.TOUCHED"
+    const val EXTRA_ALARM = "com.noor.alerts.ALARM"
+
+    /**
+     * (26 December 2026) What a touch on a sounding notice opens: its ringing screen, with the large Stop, as Android's own clock does and
+     * the watch since 16 December. It opened the app, which has no Stop, and after "Hide and keep playing" nothing led back to the screen.
+     * (Its number is not the full screen's: Android opens that one by itself, and it may wait out of sight for its scene.)
+     */
+    private fun ringTouch(context: Context, alarm: Boolean): PendingIntent? {
+        val intent = context.alertHost?.adhanScreen(context) ?: return null
+        return PendingIntent.getActivity(context, 307, intent.putExtra(EXTRA_TOUCHED, true).putExtra(EXTRA_ALARM, alarm).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
     /** [alarm]: one of the user's alarms, whose notice opens the app as it was left; a prayer's opens the home screen. */
     private fun base(context: Context, channel: String, title: String, body: String, at: Instant, alarm: Boolean): NotificationCompat.Builder =
         NotificationCompat.Builder(context, channel)
@@ -284,6 +299,7 @@ object AlertNotifications {
         val stop = PendingIntent.getService(context, 1, Intent(context, AdhanService::class.java).setAction(AdhanService.ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return base(context, if (buzz) CHANNEL_ADHAN_BUZZ else CHANNEL_ADHAN, title, body, at, alarm)
+            .apply { ringTouch(context, alarm)?.let { setContentIntent(it) } }
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setOngoing(true)
