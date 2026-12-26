@@ -1,0 +1,252 @@
+package com.noor.app.ui.components
+
+import android.Manifest
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Park
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.isToggleable
+import androidx.core.app.ActivityOptionsCompat
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.noor.app.NoorApplication
+import com.noor.app.R
+import com.noor.app.data.ThemeMode
+import com.noor.app.ui.adhan.AdhanScreen
+import com.noor.app.ui.adhan.AdhanViewModel
+import com.noor.app.ui.adhan.PrayerAlertScreen
+import com.noor.app.ui.settings.SettingsSwitch
+import com.noor.app.ui.settings.SettingsViewModel
+import com.noor.app.ui.theme.NoorTheme
+import com.noor.prayer.Prayer
+import com.noor.prayer.alerts.AlertDevice
+import com.noor.prayer.alerts.PrayerAlarm
+import com.noor.testing.steadyComposeRule
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
+
+/**
+ * (26 December 2026) A switch goes with the finger; the writing follows. Here the phone's storage takes its time: until then
+ * a switch stood still as long, and a second touch meanwhile sent the first one's choice again. Not written at all, it goes
+ * back and one line says so. What hangs on the choice (the other switches, the head switch among them) goes by what is stored.
+ * One test method: DataStore allows one instance in a process.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h2600dp-hdpi")
+class SwitchGoesWithTheFingerTest {
+    @get:Rule val rule = steadyComposeRule<ComponentActivity>()
+    private var page by mutableStateOf<(@Composable () -> Unit)?>(null)
+    private val app get() = RuntimeEnvironment.getApplication() as NoorApplication
+    private val repo get() = app.container.settings
+
+    /** A store whose writes, one after the other, wait at the [gate]; [full], none of them is taken. */
+    private class Disk(private val real: DataStore<Preferences>) : DataStore<Preferences> {
+        private val turn = Mutex()
+        @Volatile var gate: CompletableDeferred<Unit>? = null
+        @Volatile var full = false
+        override val data = real.data
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences = turn.withLock {
+            gate?.await()
+            if (full) throw IOException("write failed: ENOSPC (No space left on device) (test)")
+            real.updateData(transform)
+        }
+    }
+    private val delegate: Any by lazy { Class.forName("com.noor.app.data.SettingsRepositoryKt").getDeclaredField("dataStore\$delegate").apply { isAccessible = true }.get(null)!! }
+    private fun instance() = delegate.javaClass.getDeclaredField("INSTANCE").apply { isAccessible = true }
+    private val disk: Disk by lazy {
+        // (The store itself, made by whoever asks first.)
+        delegate.javaClass.methods.first { it.name == "getValue" && it.parameterCount == 2 }.apply { isAccessible = true }.invoke(delegate, app, SwitchGoesWithTheFingerTest::rule)
+        @Suppress("UNCHECKED_CAST") Disk(instance().get(delegate) as DataStore<Preferences>).also { instance().set(delegate, it) }
+    }
+    @After fun end() { disk.gate?.complete(Unit); instance().set(delegate, null) }
+
+    /** Android's questions for the notification permission. */
+    private var asked = 0
+    private val questions = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                if (input == Manifest.permission.POST_NOTIFICATIONS) asked++
+            }
+        }
+    }
+
+    private val wrong = mutableListOf<String>()
+    private fun check(what: String, right: Boolean) { if (!right) wrong += what }
+
+    /** (An alarm's switch by the alarm's name alone: the time it rings at comes and goes with it.) */
+    private fun name(n: SemanticsNode): String = (n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")?.takeIf { it.isNotBlank() }
+        ?: n.config.getOrNull(SemanticsProperties.Text)?.firstOrNull()?.text.orEmpty()).let { all -> listOf("Wake", "Walk").firstOrNull { it in all } ?: all }
+    private fun switches(): List<SemanticsNode> = rule.onAllNodes(isToggleable()).fetchSemanticsNodes()
+    /** What TalkBack reads at each switch, by its name. */
+    private fun states(): Map<String, ToggleableState> = switches().associate { name(it) to it.config[SemanticsProperties.ToggleableState] }
+    private fun touch(which: String) = switches().first { name(it) == which }.config[SemanticsActions.OnClick].action!!.invoke()
+
+    /** [n] pictures, and what every switch says in each; until [until] holds, should that take longer. */
+    private fun pictures(n: Int, until: () -> Boolean = { true }): List<Map<String, ToggleableState>> {
+        val seen = ArrayList<Map<String, ToggleableState>>(); val end = System.nanoTime() + 20_000_000_000L
+        while (seen.size < n || (!until() && System.nanoTime() < end)) {
+            shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeByFrame(); Thread.sleep(2); seen += states()
+        }
+        return seen
+    }
+    private fun open(p: @Composable () -> Unit) {
+        rule.mainClock.autoAdvance = true; page = p
+        for (i in 0 until 60) { shadowOf(Looper.getMainLooper()).idle(); rule.waitForIdle(); Thread.sleep(10) }
+        rule.mainClock.advanceTimeBy(1500); rule.waitForIdle(); rule.mainClock.autoAdvance = false
+    }
+    private fun flipped(s: ToggleableState?) = if (s == ToggleableState.On) ToggleableState.Off else ToggleableState.On
+    private fun written() = runBlocking { repo.current() }
+
+    /** [which] is touched [times] times while the storage takes its time, and then writes. */
+    private fun goes(where: String, which: String, times: Int) {
+        val before = states(); val was = written()
+        val gate = CompletableDeferred<Unit>(); disk.gate = gate
+        var wanted = before[which]
+        repeat(times) { i ->
+            wanted = flipped(wanted); touch(which)
+            val now = pictures(3).last()
+            check("$where, $which: touched ${i + 1} times and not yet written, it says ${now[which]}, not $wanted", now[which] == wanted)
+            check("$where, $which: ${(now - which).filter { it.value != before[it.key] }.keys} changed before anything was written", now - which == before - which)
+        }
+        check("$where, $which: something was written behind the gate", written() == was)
+        disk.gate = null; gate.complete(Unit)
+        val on = pictures(60) { times % 2 == 0 || written() != was }
+        check("$where, $which: it jumps while it is written: ${on.map { it[which] }.distinct()}", on.all { it[which] == wanted })
+        val after = pictures(150).last()
+        check("$where, $which: in the end it says ${after[which]}, not $wanted", after[which] == wanted)
+        check("$where, $which: what is stored ${if (written() == was) "has not" else "has"} changed after $times touches", (written() == was) == (times % 2 == 0))
+    }
+
+    /** [which] is touched, and the storage takes nothing. */
+    private fun goesBack(where: String, which: String) {
+        val before = states(); val was = written(); val said = ShadowToast.shownToastCount()
+        val gate = CompletableDeferred<Unit>(); disk.gate = gate; disk.full = true
+        touch(which)
+        val now = pictures(3).last()
+        check("$where, $which: on a full storage it says ${now[which]} at the touch", now[which] == flipped(before[which]))
+        gate.complete(Unit); disk.gate = null
+        val back = pictures(8) { ShadowToast.shownToastCount() > said && states() == before }
+        val course = (listOf(now) + back).map { it[which] }.fold(emptyList<ToggleableState?>()) { l, s -> if (l.lastOrNull() == s) l else l + s }
+        check("$where, $which: not written, it goes $course", course == listOf(flipped(before[which]), before[which]))
+        check("$where, $which: said ${ShadowToast.shownToastCount() - said} times", ShadowToast.shownToastCount() == said + 1 && ShadowToast.getTextOfLatestToast() == app.getString(R.string.not_saved))
+        check("$where, $which: stored all the same", written() == was)
+        disk.full = false
+    }
+
+    /** Where the white thumb stands on a row's switch, 0 to 1 across it. */
+    private fun thumb(which: String): Float {
+        val root = rule.activity.window.decorView; val b = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888); root.draw(Canvas(b))
+        val r = switches().first { name(it) == which }.boundsInRoot; val d = rule.activity.resources.displayMetrics.density
+        val end = r.right - 16 * d; val y = r.center.y.toInt()
+        val white = ((end - 52 * d).toInt() until end.toInt()).filter { x -> val p = b.getPixel(x, y); minOf(p shr 16 and 255, p shr 8 and 255, p and 255) > 235 }
+        return if (white.isEmpty()) -1f else (white.average().toFloat() - (end - 52 * d)) / (52 * d)
+    }
+
+    @Test fun everySwitchGoesWithTheFinger() {
+        disk
+        runBlocking {
+            repo.setManualCity("dxb"); repo.setOnboardingDone(); repo.setSeasons(false)
+            repo.updateAlerts { it.copy(enabled = true, device = AlertDevice.PHONE)
+                .withAlarm(PrayerAlarm(0, Prayer.FAJR, 25, false, label = "Wake")).withAlarm(PrayerAlarm(0, Prayer.DHUHR, 30, true, label = "Walk", enabled = false)) }
+        }
+        com.noor.app.ui.today.SkyCompute.synchronous = true
+        rule.setContent {
+            CompositionLocalProvider(LocalAmbientMotion provides false, LocalActivityResultRegistryOwner provides questions) {
+                NoorTheme(ThemeMode.DARK) { NoorBackground { key(page) { page?.invoke() } } }
+            }
+        }
+
+        // The settings' rows; and one that asks something first: it waits for the answer.
+        var questions = 0
+        open { val vm: SettingsViewModel = viewModel(); val s = vm.settings.collectAsStateWithLifecycle().value
+            if (s != null) Column {
+                SettingsSwitch(Icons.Rounded.Park, "Seasons", null, s.seasons) { vm.setSeasons(it) }
+                SettingsSwitch(Icons.Rounded.Notifications, "Asks first", null, false) { questions++ }
+            } }
+        goes("settings", "Seasons", 1)
+        check("the thumb of a switch that is on stands at ${thumb("Seasons")}", thumb("Seasons") > 0.6f)
+        goes("settings", "Seasons", 2); goes("settings", "Seasons", 3)
+        check("the thumb of a switch that is off stands at ${thumb("Seasons")}", thumb("Seasons") in 0f..0.4f)
+        goesBack("settings", "Seasons")
+        touch("Asks first")
+        check("a switch that asks first moved before the answer", pictures(40).all { it["Asks first"] == ToggleableState.Off } && questions == 1)
+
+        // The Adhan tab: the head switch, the six prayers', and those for every prayer at once.
+        val adhan = @Composable { AdhanScreen(PaddingValues(), {}, {}, {}, only = 0) }
+        open(adhan)
+        val tab = switches().map(::name)
+        check("the Adhan tab's switches: $tab", tab.size >= 9 && "Asr" in tab)
+        for ((i, w) in tab.withIndex().filter { it.index > 0 }) goes("the Adhan tab", w, if (i % 3 == 0) 3 else 1)
+        goes("the Adhan tab", tab[0], 2)
+        goesBack("the Adhan tab", tab[0]); goesBack("the Adhan tab", "Asr"); goesBack("the Adhan tab", tab.last())
+        // All alerts off: Android's question comes once with the head switch, though the switch is on before the storage has it.
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+        open(adhan); asked = 0
+        goes("the Adhan tab, alerts off", tab[0], 1)
+        check("Android was asked $asked times for the notifications", asked == 1)
+        // And one prayer's switch turns the alerts on for that prayer alone; the head switch follows once that is stored.
+        runBlocking { repo.updateAlerts { it.copy(enabled = false) } }
+        open(adhan)
+        goes("the Adhan tab, alerts off", "Maghrib", 1)
+        val one = written().alerts
+        check("alone on: ${Prayer.entries.filter { one.alert(it).enabled }}, alerts ${one.enabled}", one.enabled && Prayer.entries.filter { one.alert(it).enabled } == listOf(Prayer.MAGHRIB))
+        check("the head switch follows what is stored: ${states()[tab[0]]}", states()[tab[0]] == ToggleableState.On)
+
+        // A prayer's own page.
+        open { PrayerAlertScreen(PaddingValues(), Prayer.ASR, {}, {}) }
+        val prayer = switches().map(::name)
+        goes("Asr's page", prayer[0], 1); goes("Asr's page", prayer[0], 2); goesBack("Asr's page", prayer[0])
+
+        // The alarms; and a card whose alarm goes away under the finger leaves nothing to the next one.
+        var vm: AdhanViewModel? = null
+        open { val v: AdhanViewModel = viewModel(); vm = v; AdhanScreen(PaddingValues(), {}, {}, {}, only = 1, vm = v) }
+        goes("the alarms", "Walk", 1); goes("the alarms", "Wake", 2); goesBack("the alarms", "Wake")
+        val gone = written().alerts.alarms.first { it.label == "Wake" }.id
+        val stays = states()["Walk"]
+        val gate = CompletableDeferred<Unit>(); disk.gate = gate
+        touch("Wake"); rule.runOnUiThread { vm!!.deleteAlarm(gone) }
+        pictures(3); disk.gate = null; gate.complete(Unit)
+        val left = pictures(40) { states().keys == setOf("Walk") }
+        check("an alarm deleted as it was touched left its choice to the next one: ${left.map { it["Walk"] }.distinct()}", left.all { it["Walk"] == stays } && left.last().keys == setOf("Walk"))
+
+        rule.mainClock.autoAdvance = true
+        assertEquals("", wrong.joinToString("\n"))
+    }
+}

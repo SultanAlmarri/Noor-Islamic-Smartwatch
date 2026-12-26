@@ -580,12 +580,13 @@ internal val MixedDash = Color(0xFF6A7180)
 internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, state: Shared, tint: Color, onChange: (Boolean) -> Unit) {
     val c = NoorTheme.colors
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val choice = com.noor.app.ui.components.rememberChoice(state, title) { onChange(it == Shared.ON) }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp)
             .triStateToggleable(
-                when (state) { Shared.ON -> ToggleableState.On; Shared.OFF -> ToggleableState.Off; Shared.MIXED -> ToggleableState.Indeterminate },
+                when (choice.shown) { Shared.ON -> ToggleableState.On; Shared.OFF -> ToggleableState.Off; Shared.MIXED -> ToggleableState.Indeterminate },
                 role = Role.Switch,
-            ) { haptics.feel(Feel.CLICK); onChange(state != Shared.ON) }
+            ) { haptics.feel(Feel.CLICK); choice.take(if (choice.shown != Shared.ON) Shared.ON else Shared.OFF) }
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -596,7 +597,7 @@ internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, stat
             if (value != null) Text(value, style = FootnoteStyle, color = c.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
-        if (state == Shared.MIXED) MixedSwitch() else com.noor.app.ui.settings.NoorSwitch(state == Shared.ON, null)
+        if (choice.shown == Shared.MIXED) MixedSwitch() else com.noor.app.ui.settings.NoorSwitch(choice.shown == Shared.ON, null)
     }
 }
 
@@ -606,13 +607,14 @@ internal fun TriSwitchRow(icon: ImageVector, title: String, value: String?, stat
  */
 @Composable
 internal fun NamedSwitch(name: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val change = withTick<Boolean>(onChange)
+    val choice = com.noor.app.ui.components.rememberChoice(checked, onChange = onChange)
+    val change = withTick<Boolean>(choice::take)
     Box(Modifier.clearAndSetSemantics {
         contentDescription = name
         role = Role.Switch
-        toggleableState = ToggleableState(checked)
-        onClick { change(!checked); true }
-    }) { com.noor.app.ui.settings.NoorSwitch(checked, onChange) }
+        toggleableState = ToggleableState(choice.shown)
+        onClick { change(!choice.shown); true }
+    }) { com.noor.app.ui.settings.NoorSwitch(choice.shown, choice::take) }
 }
 
 /**

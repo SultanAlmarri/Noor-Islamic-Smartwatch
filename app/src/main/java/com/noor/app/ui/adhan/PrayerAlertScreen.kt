@@ -288,9 +288,10 @@ internal fun StopAfterSheet(seconds: Int, f: Formatter, onSet: (Int) -> Unit, on
 @Composable
 private fun PrayerHead(p: Prayer, title: String, sub: String?, on: Boolean, onToggle: (Boolean) -> Unit) {
     val c = NoorTheme.colors
+    val choice = com.noor.app.ui.components.rememberChoice(on, p, onToggle)
     GlassCard(Modifier.fillMaxWidth(), padding = 0.dp, corner = 24.dp) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp).toggleable(on, role = Role.Switch, onValueChange = com.noor.app.ui.components.withTick(onToggle))
+            Modifier.fillMaxWidth().heightIn(min = 72.dp).toggleable(choice.shown, role = Role.Switch, onValueChange = com.noor.app.ui.components.withTick(choice::take))
                 .padding(start = 14.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -301,7 +302,7 @@ private fun PrayerHead(p: Prayer, title: String, sub: String?, on: Boolean, onTo
                 if (sub != null) Text(com.noor.prayer.text.Joined.of(sub), style = FootnoteStyle, color = c.textSecondary)
             }
             Spacer(Modifier.width(12.dp))
-            NoorSwitch(on, null)
+            NoorSwitch(choice.shown, null)
         }
     }
 }
