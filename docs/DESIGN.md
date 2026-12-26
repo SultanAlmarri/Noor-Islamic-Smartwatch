@@ -154,6 +154,11 @@ The scene (0.9.6), far to near:
    sand) instead of a flat dark band, the lit faces a pale pinkish beige as in photographs of dunes after sunset. Measured on emulator-5562 (Medium, the ringing screen, the land under the
    horizon): its spread of brightness (standard deviation) at Maghrib went from 20 to 27 grey levels, against 33 twenty
    minutes before sunset.
+   (26 December 2026) That pinkish step is for the sand after sunset; it had begun with the Sun still 5° up and turned the
+   orange sand salmon pink from about 25 to 10 minutes before Maghrib (hue down to 15), and after Shuruq the same way back. Now the
+   lit sand goes from orange straight to tan: no lit face is pinker than about hue 27, by a little green added, never by darkening;
+   the shaded faces keep their violet (`SandHueTest`: the whole hour, evening and morning). Medium on Android 13 and later; the
+   high graphics' sand never had it (hue 27 to 37), the painted land below Android 13 is untouched.
 6. **Over the land**: the sun path (behind the land, gold where the day has passed) and the prayers: on the path while
    the Sun is up, on the skyline at Fajr, Shuruq, Maghrib and Isha. The next prayer's ring breathes; a mark fills as
    the Sun passes it, over a few minutes rather than at once. Birds at dawn and dusk.
