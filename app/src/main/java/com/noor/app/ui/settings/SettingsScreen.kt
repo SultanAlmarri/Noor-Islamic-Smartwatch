@@ -811,7 +811,7 @@ private fun OffsetsSheet(offsets: Map<Prayer, Int>, f: Formatter, today: com.noo
                         Text(f.prayerName(p), style = MaterialTheme.typography.bodyLarge, color = c.textPrimary)
                         if (large && time != null) Text(time, style = timeStyle, color = timeInk)
                     }
-                    if (!large && time != null) Text(time, style = timeStyle, color = timeInk, modifier = Modifier.padding(start = 8.dp, end = 6.dp))
+                    if (!large && time != null) Text(time, style = timeStyle, color = timeInk, modifier = Modifier.padding(start = 8.dp, end = 12.dp))
                     Stepper(f.prayerName(p), f.signed(m), { onStep(p, -1) }, { onStep(p, +1) })
                 }
             }

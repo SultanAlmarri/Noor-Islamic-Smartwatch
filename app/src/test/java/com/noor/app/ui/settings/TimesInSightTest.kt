@@ -57,12 +57,13 @@ class TimesInSightTest {
     @Test fun aChangeIsSeenWhereItIsMade() {
         val app = RuntimeEnvironment.getApplication() as NoorApplication; val repo = app.container.settings
         runBlocking { repo.setManualCity("dxb"); repo.setOnboardingDone() }
-        var calendar by mutableStateOf(false); var turn by mutableIntStateOf(0); var adjust by mutableIntStateOf(0)
+        var calendar by mutableStateOf(false); var unheld by mutableStateOf(false); var turn by mutableIntStateOf(0); var adjust by mutableIntStateOf(0)
         val h = RenderHarness(rule).apply { theme = ThemeMode.LIGHT }
         val pad = PaddingValues(top = 28.dp, bottom = 112.dp)
         val today = LocalDate.now()
         h.screen = {
-            if (!calendar) androidx.compose.runtime.key(turn) { SettingsScreen(pad, {}) }
+            if (unheld) androidx.compose.material3.Text("الفجر −2")
+            else if (!calendar) androidx.compose.runtime.key(turn) { SettingsScreen(pad, {}) }
             else CalendarPicker(today, today, adjust, remember { Formatter(false, com.noor.app.data.Numerals.WESTERN, com.noor.app.data.TimeFormat.H12) }, onPick = {}, startHijri = true, onHijriStep = { adjust += it })
         }
         h.start()
@@ -89,15 +90,16 @@ class TimesInSightTest {
 
         // Fajr two minutes earlier, read from right to left too: the minus stands before its figure, on the figure's left, in
         // the row that sums the changes up and in the sheet. (Unheld, as a drawing of tonight had it, it stands behind: "2−".)
-        fun minusBefore(where: String) {
+        fun minusBefore(where: String, right: Boolean = true) {
             val texts = rule.onAllNodes(hasText("−", substring = true), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { n ->
                 val out = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
                 n.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult)?.action?.invoke(out); out.firstOrNull()
             }.filter { r -> r.layoutInput.text.text.let { t -> t.indexOf('−').let { i -> i >= 0 && t.drop(i + 1).any(Char::isDigit) } } }
             assertTrue("$where: no change shown", texts.isNotEmpty())
             for (r in texts) { val t = r.layoutInput.text.text; val i = t.indexOf('−'); val d = (i + 1 until t.length).first { t[it].isDigit() }
-                assertTrue("$where: the minus stands behind its figure in \"$t\"", r.getBoundingBox(i).left < r.getBoundingBox(d).left) }
+                assertEquals("$where: the minus before its figure in \"$t\"", right, r.getBoundingBox(i).left < r.getBoundingBox(d).left) }
         }
+        h.language = "ar"; unheld = true; settle(); minusBefore("not held (so that this check is known to see it)", right = false); unheld = false
         for (lang in listOf("en", "ar", "ur")) {
             h.language = lang; turn++; settle()
             val res = rule.activity.createConfigurationContext(android.content.res.Configuration(rule.activity.resources.configuration)
@@ -106,7 +108,8 @@ class TimesInSightTest {
             minusBefore("$lang, the row")
             rule.onAllNodes(hasText(res.getString(R.string.adjustments), substring = true) and hasClickAction()).onFirst().performScrollTo().performClick(); settle()
             minusBefore("$lang, row and sheet")
-            rule.onAllNodes(hasText(res.getString(R.string.done)) and hasClickAction()).onFirst().performClick(); settle()
+            // (In this harness a sheet, a window of its own, keeps the test phone's English words; the figures are the page's.)
+            rule.onAllNodes((hasText(res.getString(R.string.done)) or hasText(app.getString(R.string.done))) and hasClickAction()).onFirst().performClick(); settle()
         }
         h.language = null
 
